@@ -3153,7 +3153,92 @@ export const NotesIcon = (props) => (
       strokeWidth={1.34}
       strokeLinecap="round"
       strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const CheckCircleIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
     {...props}
+  >
+    <g clipPath="url(#clip0_453_2492)">
+      <path
+        d="M18.1351 8.34039C18.9162 12.1738 16.9144 16.0321 13.3306 17.601C9.74683 19.1698 5.55408 18.0231 3.26751 14.8488C0.980938 11.6744 1.22141 7.33437 3.84467 4.43206C6.46794 1.52976 10.7617 0.853291 14.1502 2.80844"
+        stroke="white"
+        strokeWidth={1.66}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.52539 9.15961L10.0154 11.6496L18.3154 3.34961"
+        stroke="white"
+        strokeWidth={1.66}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_453_2492">
+        <rect width={20} height={20} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const CubeIcon = (props) => (
+  <svg
+    width={24}
+    height={24}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M11 21.7299C11.6188 22.0872 12.3812 22.0872 13 21.7299L20 17.7299C20.6182 17.373 20.9993 16.7137 21 15.9999L21 7.9999C20.9993 7.2861 20.6182 6.6268 20 6.2699L13 2.2699C12.3812 1.91264 11.6188 1.91264 11 2.2699L4 6.2699C3.38183 6.6268 3.00073 7.2861 3 7.9999L3 15.9999C3.00073 16.7137 3.38183 17.373 4 17.7299L11 21.7299Z"
+      stroke="#7E6F67"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M12 22L12 12"
+      stroke="#7E6F67"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M3.2998 7L11.0028 11.734C11.6201 12.089 12.3795 12.089 12.9968 11.734L20.6998 7"
+      stroke="#7E6F67"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.5 4.26953L16.5 9.41953"
+      stroke="#7E6F67"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
 
     />
   </svg>
