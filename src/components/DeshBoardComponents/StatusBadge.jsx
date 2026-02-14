@@ -1,20 +1,20 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { CheckCircleIcon, CrossCeircleIcon, RightErrowIcon } from '../../assets/SvgIcons/SvgIcons'
 
-// You'll need to create this check icon component or import it
-const CheckIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M20 6L9 17L4 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
 
-const StatusBadge = () => {
+
+const StatusBadge = ({ initialStatus = 'Confirmed', onStatusChange }) => {
   const [isStatusOpen, setIsStatusOpen] = useState(false)
-  const [selectedStatus, setSelectedStatus] = useState('Confirmed')
+  const [selectedStatus, setSelectedStatus] = useState(initialStatus)
+
+  // Update selectedStatus when initialStatus prop changes
+  useEffect(() => {
+    setSelectedStatus(initialStatus)
+  }, [initialStatus])
 
   const statusOptions = [
-    { label: 'Confirmed', value: 'confirmed', color: 'text-green-500' },
     { label: 'Pending', value: 'pending', color: 'text-yellow-500' },
+    { label: 'Confirmed', value: 'confirmed', color: 'text-green-500' },
     { label: 'Processing', value: 'processing', color: 'text-blue-500' },
     { label: 'Shipped', value: 'shipped', color: 'text-purple-500' },
     { label: 'Delivered', value: 'delivered', color: 'text-green-600' },
@@ -61,7 +61,7 @@ const StatusBadge = () => {
 
   // Function to get circle color based on step
   const getCircleColor = (step) => {
-    if (!isStepActive(step)) return 'bg-[#F6F5F4] '
+    if (!isStepActive(step)) return 'bg-[#F6F5F4]'
     return 'bg-[#6789CE]'
   }
 
@@ -73,16 +73,19 @@ const StatusBadge = () => {
   const handleStatusSelect = (status) => {
     setSelectedStatus(status.label)
     setIsStatusOpen(false)
-    // You can add additional logic here when status changes
+    // Call the parent callback if provided
+    if (onStatusChange) {
+      onStatusChange(status)
+    }
     console.log('Status changed to:', status)
   }
 
-  // Array of step numbers
+  // Array of step numbers and names
   const stepNumbers = [1, 2, 3, 4, 5]
   const stepNames = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered']
 
   return (
-    <div className='flex px-5 pt-5 pb-8 flex-col bg-light border border-bordrColor rounded-2xl w-full  items-center text-sm font-medium text-green-500'>
+    <div className='flex px-5 pt-5 pb-8 flex-col bg-light border border-bordrColor rounded-2xl w-full items-center text-sm font-medium text-green-500'>
       <div className='flex flex-row w-full justify-between'>
         <div className='flex flex-row gap-5 items-center relative'>
           <p className='font-inter font-medium text-[16px] text-dark leading-6'>Order Status</p>
@@ -101,15 +104,17 @@ const StatusBadge = () => {
                 }
               }}
             >
-              <p className={`font-inter font-medium text-sm leading-5 ${selectedStatus === 'Cancelled' ? 'text-red-500' :
+              <p className={`font-inter font-medium text-sm leading-5 ${
+                selectedStatus === 'Cancelled' ? 'text-red-500' :
                 selectedStatus === 'Pending' ? 'text-yellow-500' :
-                  selectedStatus === 'Delivered' ? 'text-green-600' : 'text-dark'
-                }`}>
+                selectedStatus === 'Delivered' ? 'text-green-600' : 'text-dark'
+              }`}>
                 {selectedStatus}
               </p>
               <RightErrowIcon
-                className={`transform transition-transform duration-300 ease-in-out ${isStatusOpen ? '-rotate-90' : 'rotate-90'
-                  }`}
+                className={`transform transition-transform duration-300 ease-in-out ${
+                  isStatusOpen ? '-rotate-90' : 'rotate-90'
+                }`}
                 width={16}
                 height={16}
                 stroke={'gray'}
@@ -146,8 +151,6 @@ const StatusBadge = () => {
 
       {/* Progress Bar Section with Circles */}
       <div className='w-full mt-13 px-10 relative'>
-
-
         {/* Progress Bar Container with Circles Overlay */}
         <div className='relative w-full'>
           {/* Progress Bar Background */}
@@ -172,7 +175,7 @@ const StatusBadge = () => {
                 {isStepCompleted(step) ? (
                   <CheckCircleIcon />
                 ) : (
-                  <span className={`text-[14px] font-medium  text-[#7E6F67] font-inter leading-4 ${getTextColor(step)}`}>
+                  <span className={`text-[14px] font-medium text-[#7E6F67] font-inter leading-4 ${getTextColor(step)}`}>
                     {stepNumbers[index]}
                   </span>
                 )}
@@ -182,7 +185,7 @@ const StatusBadge = () => {
         </div>
 
         {/* Status Steps Indicator */}
-        <div className='flex justify-between mt-8 '>
+        <div className='flex justify-between mt-8'>
           {stepNames.map((step, index) => (
             <div key={index} className='flex flex-col items-center'>
               <span className='text-[10px] font-inter text-dark font-medium text-[12px] leading-4'>
