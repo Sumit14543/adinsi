@@ -1,16 +1,18 @@
 import React from 'react'
-import Home from './Home'
+import Home from '../Pages/Home'
 import Contactus from './Contactus'
 import WebNav from './WebNav'
-import Footer from './footer'
+import Footer from './Footer'
 
 const WebPage = () => {
     return (
-        <div>
+        <div >
             <WebNav />
-            <Home />
-            <Contactus />
-            <Footer />
+            <div className=' '>
+                <Home />
+                <Contactus />
+                <Footer />
+            </div>
         </div>
     )
 }
