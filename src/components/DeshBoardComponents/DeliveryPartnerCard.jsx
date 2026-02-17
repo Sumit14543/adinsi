@@ -5,7 +5,7 @@ const DeliveryPartnerCard = ({ deliveryData = {} }) => {
   
   // Default values from props
   const {
-    isAssigned = false,
+    isAssigned = true,
     partnerName = 'Ravi Kumar',
     partnerPhone = '+91 9876543210',
     partnerImage = null,

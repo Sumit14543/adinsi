@@ -1,0 +1,103 @@
+// components/Common/Dialog.jsx
+import React, { useEffect } from 'react';
+import { XIcon } from '../../../assets/SvgIcons/SvgIcons';
+
+const Dialog = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  size = 'sm', // sm, md, lg, xl, full
+  showCloseButton = true,
+  closeOnClickOutside = true,
+  closeOnEsc = true,
+}) => {
+  
+  // Handle ESC key press
+  useEffect(() => {
+    const handleEscKey = (event) => {
+      if (closeOnEsc && event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscKey);
+      // Prevent body scroll when dialog is open
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscKey);
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen, closeOnEsc, onClose]);
+
+  // Handle click outside
+  const handleOutsideClick = (e) => {
+    if (closeOnClickOutside && e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
+  if (!isOpen) return null;
+
+  // Size classes
+  const sizeClasses = {
+    sm: 'max-w-md',
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl',
+    full: 'max-w-6xl',
+  };
+
+  // Check if title exists and is not empty
+  const hasTitle = title && title.trim() !== '';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 bg-opacity-50 transition-opacity"
+      onClick={handleOutsideClick}
+    >
+      <div
+        className={`bg-white rounded-2xl pb-5 shadow-xl w-full ${sizeClasses[size]} transform transition-all`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+      >
+        {/* Header */}
+        <div className={`flex items-center ${hasTitle ? 'justify-between' : 'justify-end'} px-6 pt-4`}>
+          {hasTitle && (
+            <h2 id="dialog-title" className="text-xl font-semibold text-dark">
+              {title}
+            </h2>
+          )}
+          {showCloseButton && (
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              aria-label="Close dialog"
+            >
+              <XIcon width={20} height={20} />
+            </button>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
+          {children}
+        </div>
+
+        {/* Footer */}
+        {footer && (
+          <div className="px-6 py-4 border-t border-bordrColor bg-gray-50 rounded-b-2xl">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Dialog;

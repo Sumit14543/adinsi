@@ -2820,6 +2820,26 @@ export const RightErrowIcon = (props) => (
     <path
       d="M7.74466 6.27419C7.38199 5.91155 7.38199 5.3237 7.74466 4.96105C8.10733 4.59831 8.69518 4.59831 9.05786 4.96105L14.6299 10.5331C14.9926 10.8957 14.9926 11.4836 14.6299 11.8462L9.05786 17.4183L8.98712 17.4817C8.62236 17.7792 8.08466 17.7583 7.74466 17.4183C7.40466 17.0783 7.38368 16.5406 7.68118 16.1758L7.74466 16.1051L12.6601 11.1896L7.74466 6.27419Z"
       fill="#171A1F"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const DropDownIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M11.5447 5.51655C11.8064 5.2549 12.2305 5.2549 12.4921 5.51655C12.7538 5.7782 12.7538 6.20232 12.4921 6.46397L8.47212 10.484C8.21048 10.7456 7.78638 10.7456 7.52474 10.484L3.50473 6.46397L3.45893 6.41294C3.24429 6.14978 3.25943 5.76185 3.50473 5.51655C3.75002 5.27125 4.13796 5.25612 4.40111 5.47075L4.45215 5.51655L7.99843 9.06285L11.5447 5.51655Z"
+      fill="#B2B2B2"
+    {...props}
+
     />
   </svg>
 );
@@ -3243,3 +3263,244 @@ export const CubeIcon = (props) => (
     />
   </svg>
 );
+
+export const XIcon = (props) => (
+  <svg
+    width={28}
+    height={28}
+    viewBox="0 0 28 28"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g opacity={0.4}>
+      <path
+        d="M6.125 6.125L21.875 21.875"
+        stroke="black"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M6.125 21.875L21.875 6.125"
+        stroke="black"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+  </svg>
+);
+
+export const CheckCircleIcon2 = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_732_823)">
+      <path
+        d="M10 5C7.25 5 5 7.25 5 10C5 12.75 7.25 15 10 15C12.75 15 15 12.75 15 10C15 7.25 12.75 5 10 5Z"
+        fill="#8FC640"
+        {...props}
+
+      />
+      <path
+        d="M10 1.25C14.875 1.25 18.75 5.125 18.75 10C18.75 14.875 14.875 18.75 10 18.75C5.125 18.75 1.25 14.875 1.25 10C1.25 5.125 5.125 1.25 10 1.25ZM10 0C4.5 0 0 4.5 0 10C0 15.5 4.5 20 10 20C15.5 20 20 15.5 20 10C20 4.5 15.5 0 10 0Z"
+        fill="#8FC640"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_732_823">
+        <rect width={20} height={20} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const IIcon = (props) => (
+  <svg
+    width={24}
+    height={24}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12 16H12.01M12 8V12M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z"
+      stroke="#7A7667"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const ConfirmCircleIcon = (props) => (
+  <svg
+    width={94}
+    height={94}
+    viewBox="0 0 94 94"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M85.6858 46.7391C85.6858 68.2493 68.2479 85.6872 46.7377 85.6872C25.2272 85.6872 7.78961 68.2493 7.78961 46.7391C7.78961 25.2287 25.2272 7.79102 46.7377 7.79102C68.2479 7.79102 85.6858 25.2287 85.6858 46.7391ZM62.4349 34.9365C63.5757 36.0773 63.5757 37.9269 62.4349 39.0675L42.9609 58.5415C41.8201 59.6823 39.9708 59.6823 38.8299 58.5415L31.0403 50.7519C29.8996 49.6111 29.8996 47.7619 31.0403 46.6211C32.1811 45.4803 34.0306 45.4803 35.1714 46.6211L40.8955 52.3449L49.5996 43.6408L58.3041 34.9365C59.4449 33.7958 61.2941 33.7958 62.4349 34.9365Z"
+      fill="#78B643"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const CrocryIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_579_14841)">
+      <path
+        d="M6.6635 18.3241C7.12352 18.3241 7.49644 17.9512 7.49644 17.4911C7.49644 17.0311 7.12352 16.6582 6.6635 16.6582C6.20348 16.6582 5.83057 17.0311 5.83057 17.4911C5.83057 17.9512 6.20348 18.3241 6.6635 18.3241Z"
+        stroke="#155DFC"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M15.8256 18.3241C16.2856 18.3241 16.6585 17.9512 16.6585 17.4911C16.6585 17.0311 16.2856 16.6582 15.8256 16.6582C15.3656 16.6582 14.9927 17.0311 14.9927 17.4911C14.9927 17.9512 15.3656 18.3241 15.8256 18.3241Z"
+        stroke="#155DFC"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M1.70752 1.70703H3.37339L5.58899 12.0521C5.67027 12.4309 5.88108 12.7696 6.18514 13.0098C6.48919 13.25 6.86747 13.3767 7.25486 13.3681H15.401C15.7801 13.3675 16.1477 13.2376 16.443 12.9998C16.7383 12.7621 16.9437 12.4307 17.0252 12.0604L18.3995 5.8717H4.26463"
+        stroke="#155DFC"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_579_14841">
+        <rect width={19.9904} height={19.9904} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const GrowIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M13.3271 5.83008H18.3248V10.8277"
+      stroke="#00A63E"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M18.3247 5.83008L11.2448 12.91L7.08009 8.74535L1.66602 14.1594"
+      stroke="#00A63E"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const DollarIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M9.99512 1.66602V18.3247"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M14.1598 4.16406H7.91283C7.13965 4.16406 6.39814 4.47121 5.85142 5.01793C5.3047 5.56465 4.99756 6.30616 4.99756 7.07933C4.99756 7.85251 5.3047 8.59402 5.85142 9.14074C6.39814 9.68746 7.13965 9.99461 7.91283 9.99461H12.0775C12.8507 9.99461 13.5922 10.3017 14.1389 10.8485C14.6856 11.3952 14.9928 12.1367 14.9928 12.9099C14.9928 13.6831 14.6856 14.4246 14.1389 14.9713C13.5922 15.518 12.8507 15.8251 12.0775 15.8251H4.99756"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const PlusIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M3.33105 7.99414H12.6578"
+      stroke="white"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.99414 3.33105V12.6578"
+      stroke="white"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+

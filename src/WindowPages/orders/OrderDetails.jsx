@@ -1,3 +1,4 @@
+// OrderDetails.jsx
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import BackButton from '../../components/DeshBoardComponents/BackButton';
@@ -9,17 +10,75 @@ import OrderNotedCard from '../../components/DeshBoardComponents/OrderNotedCard'
 import CustomerDetailsCard from '../../components/DeshBoardComponents/CustomerDetailsCard';
 import PaymentDetailCard from '../../components/DeshBoardComponents/PaymentDetailCard';
 import DeliveryPartnerCard from '../../components/DeshBoardComponents/DeliveryPartnerCard';
+import AssignDeliveryModal from '../../components/DeshBoardComponents/common/AssignDeliveryModal';
+import ConfirmationDialog from '../../components/DeshBoardComponents/common/ConfirmationDialog';
 
 const OrderDetails = () => {
     const location = useLocation();
     const navigate = useNavigate();
 
+    const activeDeliveryPartners = [
+        // Online partners
+        {
+            status: 'online',
+            name: 'Faizan Khan',
+            numOfOrders: 3,
+            partnerImage: 'https://randomuser.me/api/portraits/men/32.jpg',
+            phone: '+91 9876543210'
+        },
+        {
+            status: 'online',
+            name: 'Rajesh Kumar',
+            numOfOrders: 5,
+            partnerImage: 'https://randomuser.me/api/portraits/men/45.jpg',
+            phone: '+91 9876543211'
+        },
+        {
+            status: 'online',
+            name: 'Priya Sharma',
+            numOfOrders: 2,
+            partnerImage: 'https://randomuser.me/api/portraits/women/68.jpg',
+            phone: '+91 9876543212'
+        },
+        // Offline partners
+        {
+            status: 'offline',
+            name: 'Amit Patel',
+            numOfOrders: 0,
+            partnerImage: 'https://randomuser.me/api/portraits/men/22.jpg',
+            phone: '+91 9876543213'
+        },
+        {
+            status: 'offline',
+            name: 'Sunita Reddy',
+            numOfOrders: 1,
+            partnerImage: 'https://randomuser.me/api/portraits/women/44.jpg',
+            phone: '+91 9876543214'
+        },
+        {
+            status: 'offline',
+            name: 'Vikram Singh',
+            numOfOrders: 4,
+            partnerImage: 'https://randomuser.me/api/portraits/men/56.jpg',
+            phone: '+91 9876543215'
+        }
+    ];
+
     // Get the order data from location state
     const order = location.state?.orderData || {};
-    
-    // State for order status (can be updated from parent)
+
+    // State for order status
     const [orderStatus, setOrderStatus] = useState(order.status || 'Confirmed');
-    
+
+    // State for assign modal visibility
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+
+    // confirmation dialog box state
+    const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+
+    // Store selected partner info for confirmation dialog
+    const [selectedPartner, setSelectedPartner] = useState(null);
+
     console.log('Order data received:', order);
 
     // Format customer data from order object
@@ -35,7 +94,25 @@ const OrderDetails = () => {
     const paymentData = {
         paymentType: order.paymentType || 'COD',
         payment: order.payment || 'Pending',
-        paymentAmount: order.paymentAmount || 0
+        paymentAmount: order.paymentAmount || 0,
+    };
+
+    // Current assigned partner data
+    const currentAssignedPartner = order.assignTo ? {
+        partnerName: order.assignTo,
+        partnerPhone: order.assignToPhoneNumber || '',
+        partnerImage: order.assignToImage || null,
+        status: 'online', // or whatever status
+        numOfOrders: 3 // example
+    } : null;
+
+    const deliveryData = {
+        isAssigned: !!order.assignTo,
+        partnerName: order.assignTo || '',
+        partnerPhone: order.assignToPhoneNumber || '',
+        partnerImage: order.assignToImage || null,
+        onAssign: () => setIsAssignModalOpen(true),
+        onReassign: () => setIsAssignModalOpen(true)
     };
 
     const handleInvoiceClick = () => {
@@ -46,11 +123,12 @@ const OrderDetails = () => {
     const handleStatusChange = (newStatus) => {
         setOrderStatus(newStatus.label);
         console.log('Order status updated to:', newStatus);
-        
-        // If payment status changes with order status, you can update it here
-        if (newStatus.label === 'Delivered') {
-            // Optionally update payment status when order is delivered
-            // setPaymentData(prev => ({ ...prev, payment: 'Paid' }));
+    };
+
+    // Handle call partner
+    const handleCallPartner = () => {
+        if (order.assignToPhoneNumber) {
+            window.location.href = `tel:${order.assignToPhoneNumber}`;
         }
     };
 
@@ -58,6 +136,30 @@ const OrderDetails = () => {
     const handleCancelOrder = () => {
         setOrderStatus('Cancelled');
         console.log('Order cancelled');
+    };
+
+    // Handle partner assignment
+    const handleAssignPartner = (partner) => {
+        console.log('Partner assigned:', partner);
+        
+        // Store selected partner info for confirmation dialog
+        setSelectedPartner({
+            name: partner.name,
+            orderId: order.id || '#ADINSI-002'
+        });
+        
+        // Open confirmation modal
+        setIsAssignModalOpen(false)
+        setIsConfirmationModalOpen(true);
+
+        // Here you would typically make an API call to assign the partner
+        // api.assignDeliveryPartner(order.id, partner.id)
+    };
+
+    // Handle confirmation dialog close
+    const handleConfirmationClose = () => {
+        setIsConfirmationModalOpen(false);
+        setSelectedPartner(null);
     };
 
     return (
@@ -79,25 +181,43 @@ const OrderDetails = () => {
             <div className='flex flex-row w-full h-full'>
                 <div className='flex flex-col gap-4 w-full pr-4'>
                     {/* Pass status and change handler to StatusBadge */}
-                    <StatusBadge 
+                    <StatusBadge
                         initialStatus={orderStatus}
                         onStatusChange={handleStatusChange}
                     />
-                    
+
                     <ItemListBadge />
                     <OrderNotedCard />
                 </div>
-                
+
                 <div className='flex flex-col w-[45%] gap-4'>
                     {/* Pass customer data to CustomerDetailsCard */}
                     <CustomerDetailsCard customerData={customerData} />
-                    
+
                     {/* Pass payment data to PaymentDetailCard */}
                     <PaymentDetailCard paymentData={paymentData} />
-                    
-                    <DeliveryPartnerCard />
+
+                    <DeliveryPartnerCard deliveryData={deliveryData} />
                 </div>
             </div>
+
+            {/* Assign Delivery Modal */}
+            <AssignDeliveryModal
+                isOpen={isAssignModalOpen}
+                onClose={() => setIsAssignModalOpen(false)}
+                onAssign={handleAssignPartner}
+                activeDeliveryPartners={activeDeliveryPartners}
+                orderId={order.id || '#ADINSI-002'}
+                initiallyAssignedPartner={currentAssignedPartner}
+            />
+
+            {/* Confirmation Dialog */}
+            <ConfirmationDialog
+                isOpen={isConfirmationModalOpen}
+                onClose={handleConfirmationClose}
+                orderId={selectedPartner?.orderId || order.id || '#ADINSI-002'}
+                partnerName={selectedPartner?.name || 'Rajeev Kumar'}
+            />
         </div>
     );
 };
