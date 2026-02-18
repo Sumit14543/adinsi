@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import Title from '../../components/DeshBoardComponents/common/Title';
-import { PlusIcon, RightErrowIcon, EditIcon, PhoneIcon, ViewIcon, CheckIcon, CloseIcon, ClockIcon, IIcon, DropDownIcon } from '../../assets/SvgIcons/SvgIcons';
-import Table from '../../components/DeshBoardComponents/DataTable'
+// import Title from '../../components/DeshBoardComponents/common/Title';
+import { PlusIcon, RightErrowIcon, EditIcon, PhoneIcon, ViewIcon, CheckIcon, CloseIcon, ClockIcon, IIcon, DropDownIcon } from '../../../assets/SvgIcons/SvgIcons';
+import Table from '../../../components/DeshBoardComponents/DataTable'
+import { ChevronDown } from 'lucide-react';
+import { PandingForVerify, partnersData } from '../../../constants/orderConstants';
+import Title from '../../../components/DeshBoardComponents/common/Title';
 
 const DeliveryPartners = () => {
   const [selectedTab, setSelectedTab] = useState('All Partners');
@@ -114,442 +117,8 @@ const DeliveryPartners = () => {
   }, []);
 
   // Dummy data for delivery partners
-  const partnersData = [
-    {
-      id: 1,
-      partnerName: 'Faizan Khan',
-      phone: '+91 9876543210',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 3,
-      cashInHand: '₹1,250',
-      rating: 4.8,
-      email: 'faizan.k@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 1245,
-      joinDate: '2024-01-15',
-      partnerImage: 'https://randomuser.me/api/portraits/men/32.jpg'
-    },
-    {
-      id: 2,
-      partnerName: 'Priya Sharma',
-      phone: '+91 9876543211',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 2,
-      cashInHand: '₹850',
-      rating: 4.9,
-      email: 'priya.s@example.com',
-      vehicleType: 'Scooty',
-      totalDeliveries: 892,
-      joinDate: '2024-02-20',
-      partnerImage: 'https://randomuser.me/api/portraits/women/44.jpg'
-    },
-    {
-      id: 3,
-      partnerName: 'Rajesh Kumar',
-      phone: '+91 9876543212',
-      status: 'Active',
-      availability: 'Offline',
-      activeOrders: 0,
-      cashInHand: '₹0',
-      rating: 4.5,
-      email: 'rajesh.k@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 2341,
-      joinDate: '2023-11-10',
-      partnerImage: 'https://randomuser.me/api/portraits/men/45.jpg'
-    },
-    {
-      id: 4,
-      partnerName: 'Sunita Reddy',
-      phone: '+91 9876543213',
-      status: 'Inactive',
-      availability: 'Offline',
-      activeOrders: 0,
-      cashInHand: '₹0',
-      rating: 4.2,
-      email: 'sunita.r@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 567,
-      joinDate: '2024-03-05',
-      partnerImage: 'https://randomuser.me/api/portraits/women/68.jpg'
-    },
-    {
-      id: 5,
-      partnerName: 'Amit Patel',
-      phone: '+91 9876543214',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 4,
-      cashInHand: '₹2,100',
-      rating: 4.7,
-      email: 'amit.p@example.com',
-      vehicleType: 'Car',
-      totalDeliveries: 1789,
-      joinDate: '2023-12-01',
-      partnerImage: 'https://randomuser.me/api/portraits/men/22.jpg'
-    },
-    {
-      id: 6,
-      partnerName: 'Meera Nair',
-      phone: '+91 9876543215',
-      status: 'Pending',
-      availability: 'Offline',
-      activeOrders: 0,
-      cashInHand: '₹0',
-      rating: 0,
-      email: 'meera.n@example.com',
-      vehicleType: 'Scooty',
-      totalDeliveries: 0,
-      joinDate: '2024-04-10',
-      partnerImage: 'https://randomuser.me/api/portraits/women/56.jpg',
-      documents: {
-        aadhar: 'verified',
-        pan: 'pending',
-        license: 'verified',
-        address: 'pending'
-      },
-      appliedDate: '2024-04-10',
-      experience: '2 years'
-    },
-    {
-      id: 7,
-      partnerName: 'Vikram Singh',
-      phone: '+91 9876543216',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 5,
-      cashInHand: '₹3,450',
-      rating: 4.9,
-      email: 'vikram.s@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 2134,
-      joinDate: '2023-09-18',
-      partnerImage: 'https://randomuser.me/api/portraits/men/56.jpg'
-    },
-    {
-      id: 8,
-      partnerName: 'Anjali Desai',
-      phone: '+91 9876543217',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 2,
-      cashInHand: '₹980',
-      rating: 4.6,
-      email: 'anjali.d@example.com',
-      vehicleType: 'Scooty',
-      totalDeliveries: 756,
-      joinDate: '2024-01-22',
-      partnerImage: 'https://randomuser.me/api/portraits/women/33.jpg'
-    },
-    {
-      id: 9,
-      partnerName: 'Karthik Menon',
-      phone: '+91 9876543218',
-      status: 'Inactive',
-      availability: 'Offline',
-      activeOrders: 0,
-      cashInHand: '₹0',
-      rating: 4.1,
-      email: 'karthik.m@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 432,
-      joinDate: '2024-02-28',
-      partnerImage: 'https://randomuser.me/api/portraits/men/75.jpg'
-    },
-    {
-      id: 10,
-      partnerName: 'Deepa Krishnan',
-      phone: '+91 9876543219',
-      status: 'Pending',
-      availability: 'Offline',
-      activeOrders: 0,
-      cashInHand: '₹0',
-      rating: 0,
-      email: 'deepa.k@example.com',
-      vehicleType: 'Scooty',
-      totalDeliveries: 0,
-      joinDate: '2024-04-05',
-      partnerImage: 'https://randomuser.me/api/portraits/women/90.jpg',
-      documents: {
-        aadhar: 'pending',
-        pan: 'verified',
-        license: 'pending',
-        address: 'verified'
-      },
-      appliedDate: '2024-04-05',
-      experience: '1 year'
-    },
-    {
-      id: 11,
-      partnerName: 'Rahul Verma',
-      phone: '+91 9876543220',
-      status: 'Active',
-      availability: 'Online',
-      activeOrders: 3,
-      cashInHand: '₹1,670',
-      rating: 4.8,
-      email: 'rahul.v@example.com',
-      vehicleType: 'Bike',
-      totalDeliveries: 1567,
-      joinDate: '2023-10-12',
-      partnerImage: 'https://randomuser.me/api/portraits/men/86.jpg'
-    }
-  ];
 
-  const PandingForVerify = [
-    {
-      id: 1,
-      name: 'Faizan Khan',
-      phone: '7078254220',
-      submitted: '10 Feb 2026',
-      time: '2:30 PM',
-      vehicle: 'Bike',
-      documentCount: 3,
-      email: 'faizan.k@example.com',
-      experience: '2 years',
-      partnerImage: 'https://randomuser.me/api/portraits/men/32.jpg',
-      address: {
-        street: '123 Main Street',
-        area: 'Andheri East',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pincode: '400093'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'pending',
-        license: 'verified',
-        address: 'pending'
-      }
-    },
-    {
-      id: 2,
-      name: 'Priya Sharma',
-      phone: '9876543210',
-      submitted: '12 Feb 2026',
-      time: '11:15 AM',
-      vehicle: 'Scooty',
-      documentCount: 2,
-      email: 'priya.s@example.com',
-      experience: '1 year',
-      partnerImage: 'https://randomuser.me/api/portraits/women/44.jpg',
-      address: {
-        street: '45 Gandhi Nagar',
-        area: 'Koramangala',
-        city: 'Bangalore',
-        state: 'Karnataka',
-        pincode: '560034'
-      },
-      documents: {
-        aadhar: 'pending',
-        pan: 'verified',
-        license: 'pending',
-        address: 'verified'
-      }
-    },
-    {
-      id: 3,
-      name: 'Rajesh Kumar',
-      phone: '8765432109',
-      submitted: '15 Feb 2026',
-      time: '4:45 PM',
-      vehicle: 'Bike',
-      documentCount: 4,
-      email: 'rajesh.k@example.com',
-      experience: '3 years',
-      partnerImage: 'https://randomuser.me/api/portraits/men/45.jpg',
-      address: {
-        street: '78 Patel Colony',
-        area: 'Borivali West',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pincode: '400092'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'verified',
-        license: 'pending',
-        address: 'verified'
-      }
-    },
-    {
-      id: 4,
-      name: 'Sunita Reddy',
-      phone: '7654321098',
-      submitted: '18 Feb 2026',
-      time: '10:00 AM',
-      vehicle: 'Scooty',
-      documentCount: 3,
-      email: 'sunita.r@example.com',
-      experience: '6 months',
-      partnerImage: 'https://randomuser.me/api/portraits/women/68.jpg',
-      address: {
-        street: '12 Jubilee Hills',
-        area: 'Jubilee Hills',
-        city: 'Hyderabad',
-        state: 'Telangana',
-        pincode: '500033'
-      },
-      documents: {
-        aadhar: 'pending',
-        pan: 'pending',
-        license: 'verified',
-        address: 'verified'
-      }
-    },
-    {
-      id: 5,
-      name: 'Amit Patel',
-      phone: '6543210987',
-      submitted: '20 Feb 2026',
-      time: '3:20 PM',
-      vehicle: 'Car',
-      documentCount: 5,
-      email: 'amit.p@example.com',
-      experience: '4 years',
-      partnerImage: 'https://randomuser.me/api/portraits/men/22.jpg',
-      address: {
-        street: '34 Satellite Road',
-        area: 'Navrangpura',
-        city: 'Ahmedabad',
-        state: 'Gujarat',
-        pincode: '380009'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'verified',
-        license: 'verified',
-        address: 'pending'
-      }
-    },
-    {
-      id: 6,
-      name: 'Meera Nair',
-      phone: '5432109876',
-      submitted: '22 Feb 2026',
-      time: '9:30 AM',
-      vehicle: 'Bike',
-      documentCount: 3,
-      email: 'meera.n@example.com',
-      experience: '1.5 years',
-      partnerImage: 'https://randomuser.me/api/portraits/women/56.jpg',
-      address: {
-        street: '56 Panampilly Nagar',
-        area: 'Panampilly Nagar',
-        city: 'Kochi',
-        state: 'Kerala',
-        pincode: '682036'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'pending',
-        license: 'pending',
-        address: 'verified'
-      }
-    },
-    {
-      id: 7,
-      name: 'Vikram Singh',
-      phone: '4321098765',
-      submitted: '25 Feb 2026',
-      time: '1:45 PM',
-      vehicle: 'Bike',
-      documentCount: 4,
-      email: 'vikram.s@example.com',
-      experience: '5 years',
-      partnerImage: 'https://randomuser.me/api/portraits/men/56.jpg',
-      address: {
-        street: '89 Civil Lines',
-        area: 'Civil Lines',
-        city: 'Delhi',
-        state: 'Delhi',
-        pincode: '110054'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'verified',
-        license: 'verified',
-        address: 'verified'
-      }
-    },
-    {
-      id: 8,
-      name: 'Anjali Desai',
-      phone: '3210987654',
-      submitted: '27 Feb 2026',
-      time: '5:15 PM',
-      vehicle: 'Scooty',
-      documentCount: 3,
-      email: 'anjali.d@example.com',
-      experience: '2 years',
-      partnerImage: 'https://randomuser.me/api/portraits/women/33.jpg',
-      address: {
-        street: '23 FC Road',
-        area: 'Shivajinagar',
-        city: 'Pune',
-        state: 'Maharashtra',
-        pincode: '411005'
-      },
-      documents: {
-        aadhar: 'pending',
-        pan: 'verified',
-        license: 'verified',
-        address: 'pending'
-      }
-    },
-    {
-      id: 9,
-      name: 'Karthik Menon',
-      phone: '2109876543',
-      submitted: '1 Mar 2026',
-      time: '12:00 PM',
-      vehicle: 'Bike',
-      documentCount: 4,
-      email: 'karthik.m@example.com',
-      experience: '3 years',
-      partnerImage: 'https://randomuser.me/api/portraits/men/75.jpg',
-      address: {
-        street: '67 Nungambakkam High Road',
-        area: 'Nungambakkam',
-        city: 'Chennai',
-        state: 'Tamil Nadu',
-        pincode: '600034'
-      },
-      documents: {
-        aadhar: 'verified',
-        pan: 'pending',
-        license: 'pending',
-        address: 'pending'
-      }
-    },
-    {
-      id: 10,
-      name: 'Deepa Krishnan',
-      phone: '1098765432',
-      submitted: '3 Mar 2026',
-      time: '2:15 PM',
-      vehicle: 'Scooty',
-      documentCount: 3,
-      email: 'deepa.k@example.com',
-      experience: '8 months',
-      partnerImage: 'https://randomuser.me/api/portraits/women/90.jpg',
-      address: {
-        street: '45 Lake View Road',
-        area: 'Indiranagar',
-        city: 'Bangalore',
-        state: 'Karnataka',
-        pincode: '560038'
-      },
-      documents: {
-        aadhar: 'pending',
-        pan: 'pending',
-        license: 'pending',
-        address: 'verified'
-      }
-    }
-  ];
+
 
   // Filter data based on selected tab, search, and filters
   const getFilteredData = () => {
@@ -995,76 +564,84 @@ const DeliveryPartners = () => {
           placeholder={selectedTab === 'All Partners' ? 'Search by name, phone or email...' : 'Search by name, phone, email or city...'}
           value={searchTerm}
           onChange={handleSearchChange}
-          className='border border-gray-200 py-2 px-4 min-w-96 rounded-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 flex-1'
+          className='border max-w-150 border-gray-200 py-2 px-4 min-w-96 rounded-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 flex-1'
         />
+        {
+          selectedTab === 'All Partners' && (
+            <>
 
-        {/* Status Filter Dropdown */}
-        <div className="relative">
-          <div
-            className='border border-gray-200 rounded-lg py-2 px-4 flex flex-row items-center gap-10 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowStatusDropdown(!showStatusDropdown);
-              setShowAvailabilityDropdown(false);
-            }}
-          >
-            <h1 className='font-inter font-normal text-gray-700 text-sm leading-6'>
-              {statusFilter}
-            </h1>
-            <RightErrowIcon width={16} height={16} stroke={'#B2B2B2'} className={`transition-transform duration-200 ${showStatusDropdown ? 'rotate-180' : 'rotate-90'}`} />
-          </div>
-
-          {showStatusDropdown && (
-            <div className='absolute top-12 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-40'>
-              {statusOptions.map((option) => (
+              {/* Status Filter Dropdown */}
+              <div className="relative">
                 <div
-                  key={option}
-                  className={`px-4 py-2 cursor-pointer hover:bg-gray-50 text-sm ${statusFilter === option ? 'bg-gray-100 font-medium' : ''}`}
-                  onClick={() => handleStatusSelect(option)}
+                  className='border border-gray-200 rounded-lg py-2 px-4 flex flex-row items-center gap-10 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowStatusDropdown(!showStatusDropdown);
+                    setShowAvailabilityDropdown(false);
+                  }}
                 >
-                  {option}
+                  <h1 className='font-inter font-normal text-gray-700 text-sm leading-6'>
+                    {statusFilter}
+                  </h1>
+                  <ChevronDown width={16} height={16} stroke={'#B2B2B2'} className={`transition-transform duration-200 ${showStatusDropdown ? 'rotate-180' : 'rotate-0'}`} />
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
 
-        {/* Availability Filter Dropdown */}
-        <div className="relative">
-          <div
-            className='border border-gray-200 rounded-lg py-2 px-4 flex flex-row items-center gap-10 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowAvailabilityDropdown(!showAvailabilityDropdown);
-              setShowStatusDropdown(false);
-            }}
-          >
-            <h1 className='font-inter font-normal text-gray-700 text-sm leading-6'>
-              {availabilityFilter}
-            </h1>
-            <DropDownIcon
-              width={16}
-              height={16}
-              stroke={'#B2B2B2'}
-              className={`transition-transform duration-200 ${showAvailabilityDropdown ? 'rotate-180' : 'rotate-0'}`}
-            />
-          </div>
+                {showStatusDropdown && (
+                  <div className='absolute top-12 left-0 bg-light border border-gray-200 rounded-lg shadow-lg z-10 min-w-40'>
+                    {statusOptions.map((option) => (
+                      <div
+                        key={option}
+                        className={`px-4 py-2 cursor-pointer hover:bg-gray-50 text-sm ${statusFilter === option ? 'bg-cyan-600 text-white font-medium' : ''}`}
+                        onClick={() => handleStatusSelect(option)}
+                      >
+                        {option}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-
-          {showAvailabilityDropdown && (
-            <div className='absolute top-12 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-40'>
-              {availabilityOptions.map((option) => (
+              {/* Availability Filter Dropdown */}
+              <div className="relative">
                 <div
-                  key={option}
-                  className={`px-4 py-2 cursor-pointer hover:bg-gray-50 text-sm ${availabilityFilter === option ? 'bg-gray-100 font-medium' : ''}`}
-                  onClick={() => handleAvailabilitySelect(option)}
+                  className='border border-gray-200 rounded-lg py-2 px-4 flex flex-row items-center gap-10 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAvailabilityDropdown(!showAvailabilityDropdown);
+                    setShowStatusDropdown(false);
+                  }}
                 >
-                  {option}
+                  <h1 className='font-inter font-normal text-gray-700 text-sm leading-6'>
+                    {availabilityFilter}
+                  </h1>
+                  <ChevronDown
+                    width={16}
+                    height={16}
+                    stroke={'#B2B2B2'}
+                    className={`transition-transform duration-200 ${showAvailabilityDropdown ? 'rotate-180' : 'rotate-0'}`}
+                  />
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+
+
+                {showAvailabilityDropdown && (
+                  <div className='absolute top-12 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-40'>
+                    {availabilityOptions.map((option) => (
+                      <div
+                        key={option}
+                        className={`px-4 py-2 cursor-pointer hover:bg-gray-50 text-sm ${availabilityFilter === option ? 'bg-gray-100 font-medium' : ''}`}
+                        onClick={() => handleAvailabilitySelect(option)}
+                      >
+                        {option}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )
+
+        }
+
 
         {/* Clear Filters Button - Show when filters are active */}
         {(statusFilter !== 'All Status' || availabilityFilter !== 'All Availability' || searchTerm) && (
@@ -1187,7 +764,7 @@ const DeliveryPartners = () => {
                           : 'hover:bg-gray-100 cursor-pointer'
                           }`}
                       >
-                        <RightErrowIcon width={16} height={16} fill={'black'} className="rotate-180" />
+                        <ChevronDown width={16} height={16} stroke={'#7E6F67'} className="rotate-90" />
                         <p className='font-inter text-gray-700 font-normal text-[12px] leading-5'>Previous</p>
                       </button>
 

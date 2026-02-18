@@ -3,7 +3,7 @@ import Title from '../../components/DeshBoardComponents/common/Title'
 import DeshBoardCard from '../../components/DeshBoardComponents/DeshBoardCard'
 import { CrocryIcon, CubeIcon, DeliveryPartnersIcon, DollarIcon, GrowIcon, IIcon } from '../../assets/SvgIcons/SvgIcons'
 
-const Deshboard = () => {
+const StoreAdminDeshboard = () => {
     const deshboardData = [
         {
             title: 'Total Orders Today',
@@ -272,4 +272,4 @@ const Deshboard = () => {
     )
 }
 
-export default Deshboard
+export default StoreAdminDeshboard

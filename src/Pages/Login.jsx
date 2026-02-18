@@ -13,6 +13,7 @@ const Login = () => {
   const location = useLocation();
   
   const from = location.state?.from?.pathname || '/dashboard';
+  console.log("path on login scren:",from)
 
   // Form state
   const [formData, setFormData] = useState({

@@ -1,10 +1,11 @@
 // components/common/DataTable.jsx
 import React from 'react';
 import { EditIcon, PhoneIcon, ViewIcon } from '../../assets/SvgIcons/SvgIcons';
+import { ChevronDown } from 'lucide-react';
 
-const DataTable = ({ 
-  data = [], 
-  columns = [], 
+const DataTable = ({
+  data = [],
+  columns = [],
   title = "",
   showPagination = true,
   currentPage = 1,
@@ -16,7 +17,7 @@ const DataTable = ({
   emptyMessage = "No data found",
   maxHeight = "500px"
 }) => {
-  
+
   // Default pagination info
   const startResult = ((currentPage - 1) * rowsPerPage) + 1;
   const endResult = Math.min(currentPage * rowsPerPage, totalResults);
@@ -52,14 +53,14 @@ const DataTable = ({
           </div>
 
           {/* Scrollable Body - Hidden Scrollbar */}
-          <div 
-            className="overflow-y-auto " 
+          <div
+            className="overflow-y-auto "
             style={{ maxHeight: maxHeight }}
           >
             {data.length > 0 ? (
               data.map((row, rowIndex) => (
-                <div 
-                  key={row.id || rowIndex} 
+                <div
+                  key={row.id || rowIndex}
                   className="flex min-w-max border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150"
                 >
                   {columns.map((column, colIndex) => (
@@ -95,19 +96,22 @@ const DataTable = ({
             <span className="font-medium">{totalResults}</span> results
           </div>
           <div className="flex space-x-2">
-            <button 
-              className="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+              className="px-3 py-1 flex items-center gap-3 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={() => onPageChange?.(currentPage - 1)}
               disabled={currentPage <= 1}
             >
+              <ChevronDown width={16} height={16} stroke={'currentColor'} className='rotate-90' />
+
               Previous
             </button>
-            <button 
-              className="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+              className="px-3 flex items-center gap-3  py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={() => onPageChange?.(currentPage + 1)}
               disabled={currentPage >= totalPages}
             >
-              Next
+              <p>Next</p>
+              <ChevronDown width={16} height={16} stroke={'currentColor'} className='rotate-270' />
             </button>
           </div>
         </div>

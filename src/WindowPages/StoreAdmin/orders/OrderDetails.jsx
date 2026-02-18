@@ -1,17 +1,17 @@
 // OrderDetails.jsx
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import BackButton from '../../components/DeshBoardComponents/BackButton';
-import Title from '../../components/DeshBoardComponents/Title';
-import { InvoiceButton } from '../../components/DeshBoardComponents/InvoiceButton';
-import StatusBadge from '../../components/DeshBoardComponents/StatusBadge';
-import ItemListBadge from '../../components/DeshBoardComponents/ItemListBadge';
-import OrderNotedCard from '../../components/DeshBoardComponents/OrderNotedCard';
-import CustomerDetailsCard from '../../components/DeshBoardComponents/CustomerDetailsCard';
-import PaymentDetailCard from '../../components/DeshBoardComponents/PaymentDetailCard';
-import DeliveryPartnerCard from '../../components/DeshBoardComponents/DeliveryPartnerCard';
-import AssignDeliveryModal from '../../components/DeshBoardComponents/common/AssignDeliveryModal';
-import ConfirmationDialog from '../../components/DeshBoardComponents/common/ConfirmationDialog';
+import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import Title from '../../../components/DeshBoardComponents/Title';
+import { InvoiceButton } from '../../../components/DeshBoardComponents/InvoiceButton';
+import StatusBadge from '../../../components/DeshBoardComponents/StatusBadge';
+import ItemListBadge from '../../../components/DeshBoardComponents/ItemListBadge';
+import OrderNotedCard from '../../../components/DeshBoardComponents/OrderNotedCard';
+import CustomerDetailsCard from '../../../components/DeshBoardComponents/CustomerDetailsCard';
+import PaymentDetailCard from '../../../components/DeshBoardComponents/PaymentDetailCard';
+import DeliveryPartnerCard from '../../../components/DeshBoardComponents/DeliveryPartnerCard';
+import AssignDeliveryModal from '../../../components/DeshBoardComponents/common/AssignDeliveryModal';
+import ConfirmationDialog from '../../../components/DeshBoardComponents/common/ConfirmationDialog';
 
 const OrderDetails = () => {
     const location = useLocation();

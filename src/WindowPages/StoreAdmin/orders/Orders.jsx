@@ -1,15 +1,15 @@
 // pages/Orders.jsx
 import React, { useState, useEffect } from 'react';
-import DataTable from '../../components/DeshBoardComponents/DataTable';
-import { PhoneIcon, ViewIcon, EditIcon } from '../../assets/SvgIcons/SvgIcons';
-import TableFilter from '../../components/DeshBoardComponents/TableFilter';
+import DataTable from '../../../components/DeshBoardComponents/DataTable';
+import { PhoneIcon, ViewIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
+import TableFilter from '../../../components/DeshBoardComponents/TableFilter';
 import {
   dummyOrdersData,
   statusFilters,
   generateFilterConfig
-} from '../../constants/orderConstants';
-import DropDownFiltersContainer from '../../components/DeshBoardComponents/DropDownFiltesContainer'; // Fix typo in import
-import { useDashboard } from '../../context/DeshBoardContext';
+} from '../../../constants/orderConstants';
+import DropDownFiltersContainer from '../../../components/DeshBoardComponents/DropDownFiltesContainer'; // Fix typo in import
+import { useDashboard } from '../../../context/DeshBoardContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 const Orders = () => {

@@ -11,46 +11,75 @@ import Footer from '../components/Footer';
 import WebNav from '../components/WebNav';
 import NotFound from '../Pages/NotFound';
 import DeshboardLayout from '../Pages/DeshboardLayout';
-import Deshboard from '../WindowPages/Deshboard/Deshboard';
-import Orders from '../WindowPages/orders/Orders';
-import DeliveryPartners from '../WindowPages/DeliveryPartners/DeliveryPartners';
-import Customers from '../WindowPages/Customers/Customers';
-import Inventery from '../WindowPages/Inventery/Inventery';
-import PurchaseOreders from '../WindowPages/PurchaseOreders/PurchaseOreders';
-import Suppliers from '../WindowPages/Suppliers/Suppliers';
-import GRN from '../WindowPages/GRN/GRN';
-import StockWriteOff from '../WindowPages/StockWriteOff/StockWriteOff';
-import Picklist from '../WindowPages/Picklist/Picklist';
-import Cycle from '../WindowPages/Cycle/Cycle';
-import StockLedger from '../WindowPages/StockLedger/StockLedger';
-import StockAlerts from '../WindowPages/StockAlerts/StockAlerts';
-import UserManagement from '../WindowPages/UserManagement/UserManagement';
-import Settings from '../WindowPages/Settings/Settings';
-import BatchExiry from '../WindowPages/BatchExiry/BatchExiry';
-import OrderDetails from '../WindowPages/orders/OrderDetails';
+import SuperAdminLayout from '../layouts/SuperAdminLayout';
+import StoreAdminLayout from '../layouts/StoreAdminLayout';
+import InventeryMangerLayout from '../layouts/InventeryMangerLayout';
+import ExecutiveLayout from '../layouts/ExecutiveLayout';
+import InventerymangerDesgboard from '../WindowPages/Inventerymanger /InventerymangerDesgboard';
+import ExecutiveDeshboard from '../WindowPages/Executive/ExecutiveDeshboard';
+import StoreAdminDeshboard from '../WindowPages/StoreAdmin/StoreAdminDeshboard';
+import SuperradminDeshBoard from '../WindowPages/SuperAdmin/SuperradminDeshBoard';
+import Orders from '../WindowPages/StoreAdmin/orders/Orders';
+import DeliveryPartners from '../WindowPages/StoreAdmin/DeliveryPartners/DeliveryPartners';
+import Customers from '../WindowPages/StoreAdmin/Customers/Customers';
+import Inventery from '../WindowPages/StoreAdmin/Inventery/Inventery';
+import PurchaseOreders from '../WindowPages/StoreAdmin/PurchaseOreders/PurchaseOreders';
+import Suppliers from '../WindowPages/StoreAdmin/Suppliers/Suppliers';
+import GRN from '../WindowPages/StoreAdmin/GRN/GRN';
+import StockWriteOff from '../WindowPages/StoreAdmin/StockWriteOff/StockWriteOff';
+import Picklist from '../WindowPages/StoreAdmin/Picklist/Picklist';
+import Cycle from '../WindowPages/StoreAdmin/Cycle/Cycle';
+import StockLedger from '../WindowPages/StoreAdmin/StockLedger/StockLedger';
+import BatchExiry from '../WindowPages/StoreAdmin/BatchExiry/BatchExiry';
+import StockAlerts from '../WindowPages/StoreAdmin/StockAlerts/StockAlerts';
+import UserManagement from '../WindowPages/StoreAdmin/UserManagement/UserManagement'
+import Settings from'../WindowPages/StoreAdmin/Settings/Settings'
+import OrderDetails from '../WindowPages/StoreAdmin/orders/OrderDetails';
+import Store from '../WindowPages/SuperAdmin/store/store';
 
-const AppRoutes = () => {
-    return (
-        <>
-            {/* <WebNav /> */}
-            <main className="flex-grow">
-                <Routes>
-                    {/* Public Routes */}
-                    <Route path="/" element={<Home />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/contact" element={<Contactus />} />
+// Get user role from auth context or localStorage
+const getUserRole = () => {
+    // Replace this with your actual auth logic
+    // return localStorage.getItem('userRole') || 'user';
 
-                    {/* Protected Routes */}
-                    <Route
-                        path="/dashboard"
-                        element={
-                            <ProtectedRoute>
-                                <DeshboardLayout />
-                            </ProtectedRoute>
-                        }
-                    >
-                        <Route index element={<Deshboard />} />
-                        <Route path="orders" element={<Orders />} />
+    return 'super-admin'
+    // return 'store-admin'
+    // return 'inventory-manager'; // Default role
+    // return 'executiv'; // Default role
+
+};
+
+function ChooseByRole(role) {
+    switch (role) {
+        case 'super-admin':
+            return (
+                <Route
+                    path="/dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <SuperAdminLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<SuperradminDeshBoard />} />
+                    <Route  path="store"element={<Store />} />
+
+
+
+                </Route>
+            );
+        case 'store-admin':
+            return (
+                <Route
+                    path="/dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <StoreAdminLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<StoreAdminDeshboard />} />
+                   <Route path="orders" element={<Orders />} />
                         <Route path="order-details" element={<OrderDetails />} />
                         <Route path="delivery-partners" element={<DeliveryPartners />} />
                         <Route path="customers-stock" element={<Customers />} />
@@ -66,12 +95,78 @@ const AppRoutes = () => {
                         <Route path="stock-alerts" element={<StockAlerts />} />
                         <Route path="user-management" element={<UserManagement />} />
                         <Route path="settings" element={<Settings />} />
-                    </Route>
+                </Route>
+            );
+        case 'inventory-manager':
+            return (
+                <Route
+                    path="/dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <InventeryMangerLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<InventerymangerDesgboard />} />
+
+                </Route>
+            );
+        default:
+            return (
+                <Route
+                    path="/dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <ExecutiveLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<ExecutiveDeshboard />} />
+                </Route>
+            );
+    }
+}
+
+const AppRoutes = () => {
+    const userRole = getUserRole();
+    // const isSuperAdmin = userRole === 'super-admin';
+
+    return (
+        <>
+            {/* Uncomment if you want navigation on all pages */}
+            {/* <WebNav /> */}
+            <main className="flex-grow">
+                <Routes>
+                    {/* Public Routes */}
+                    <Route path="/" element={<Home />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/contact" element={<Contactus />} />
+
+                    {/* Super Admin Specific Routes */}
+                    {/* {isSuperAdmin && (
+                        <Route
+                            path="/superadmin"
+                            element={
+                                <ProtectedRoute>
+                                    <SuperAdminLayout />
+                                </ProtectedRoute>
+                            }
+                        >
+                            <Route index element={<Deshboard />} />
+                            <Route path="users" element={<UserManagement />} />
+                            <Route path="settings" element={<Settings />} />
+                        </Route>
+                    )} */}
+
+                    {/* Role-based Dashboard Routes */}
+                    {ChooseByRole(userRole)}
 
                     {/* Catch all route */}
                     <Route path="*" element={<NotFound />} />
                 </Routes>
             </main>
+            {/* Uncomment if you want footer on all pages */}
+            {/* <Footer /> */}
         </>
     );
 };
