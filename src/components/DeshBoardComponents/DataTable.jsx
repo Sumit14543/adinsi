@@ -33,7 +33,7 @@ const DataTable = ({
   }
 
   return (
-    <div className="bg-white rounded-lg border border-[#E9E9E9] overflow-hidden">
+    <div className="bg-white  rounded-lg border border-[#E9E9E9] overflow-hidden">
       {/* Table container with fixed header and scrollable body */}
       <div className="overflow-hidden border border-gray-200 rounded-lg">
         <div className="w-full">
@@ -43,7 +43,7 @@ const DataTable = ({
               {columns.map((column, index) => (
                 <div
                   key={column.id || index}
-                  className={`px-8 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 min-w-37.5 ${column.headerClassName || ''}`}
+                  className={`px-0 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1  ${column.headerClassName || ''}`}
                   style={{ minWidth: column.minWidth || '150px', ...column.headerStyle }}
                 >
                   {column.header}
@@ -54,7 +54,7 @@ const DataTable = ({
 
           {/* Scrollable Body - Hidden Scrollbar */}
           <div
-            className="overflow-y-auto "
+            className="overflow-y-auto hide-scrollbar"
             style={{ maxHeight: maxHeight }}
           >
             {data.length > 0 ? (
@@ -66,7 +66,7 @@ const DataTable = ({
                   {columns.map((column, colIndex) => (
                     <div
                       key={`${rowIndex}-${colIndex}`}
-                      className={`px-3 py-4 flex-1 min-w-37.5 ${column.cellClassName || ''}`}
+                      className={`px-1 py-4 flex-1  ${column.cellClassName || ''}`}
                       style={{ minWidth: column.minWidth || '150px', ...column.cellStyle }}
                     >
                       {column.render ? (

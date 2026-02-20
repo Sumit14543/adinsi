@@ -36,7 +36,10 @@ const SuperAdminSideBar = () => {
         if (location.pathname === path) return true;
 
         // For orders page specifically, highlight it for order-details
-        if (path === '/dashboard/orders' && location.pathname.startsWith('/dashboard/order')) {
+        // For orders page specifically, highlight it for order-details
+        if (path === '/dashboard/store' &&
+            (location.pathname.startsWith('/dashboard/store-details') ||
+                location.pathname.startsWith('/dashboard/store-edit'))) {
             return true;
         }
 
@@ -51,7 +54,7 @@ const SuperAdminSideBar = () => {
         <div className={`
             bg-light h-screen flex flex-col
             transition-all duration-300 ease-in-out 
-            ${sidebarExpanded ? 'w-70' : 'w-20'}
+            ${sidebarExpanded ? 'min-w-50' : 'w-20'}
             relative
         `}>
             {/* Logo Section */}

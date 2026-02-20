@@ -33,9 +33,11 @@ import StockLedger from '../WindowPages/StoreAdmin/StockLedger/StockLedger';
 import BatchExiry from '../WindowPages/StoreAdmin/BatchExiry/BatchExiry';
 import StockAlerts from '../WindowPages/StoreAdmin/StockAlerts/StockAlerts';
 import UserManagement from '../WindowPages/StoreAdmin/UserManagement/UserManagement'
-import Settings from'../WindowPages/StoreAdmin/Settings/Settings'
+import Settings from '../WindowPages/StoreAdmin/Settings/Settings'
 import OrderDetails from '../WindowPages/StoreAdmin/orders/OrderDetails';
 import Store from '../WindowPages/SuperAdmin/store/store';
+import StoreDetails from '../WindowPages/SuperAdmin/store/StoreDetails';
+import StoreEdit from '../WindowPages/SuperAdmin/store/Storeedit';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -62,7 +64,13 @@ function ChooseByRole(role) {
                     }
                 >
                     <Route index element={<SuperradminDeshBoard />} />
-                    <Route  path="store"element={<Store />} />
+                    <Route path="store" element={<Store />} />
+                    <Route path="store-details" element={<StoreDetails />} />
+                    <Route path="store-edit" element={<StoreEdit />} />
+
+
+
+
 
 
 
@@ -79,22 +87,22 @@ function ChooseByRole(role) {
                     }
                 >
                     <Route index element={<StoreAdminDeshboard />} />
-                   <Route path="orders" element={<Orders />} />
-                        <Route path="order-details" element={<OrderDetails />} />
-                        <Route path="delivery-partners" element={<DeliveryPartners />} />
-                        <Route path="customers-stock" element={<Customers />} />
-                        <Route path="inventory" element={<Inventery />} />
-                        <Route path="purchase-orders" element={<PurchaseOreders />} />
-                        <Route path="suppliers" element={<Suppliers />} />
-                        <Route path="grn" element={<GRN />} />
-                        <Route path="stock-writeoff" element={<StockWriteOff />} />
-                        <Route path="picklist" element={<Picklist />} />
-                        <Route path="cycle-count" element={<Cycle />} />
-                        <Route path="stock-ledger" element={<StockLedger />} />
-                        <Route path="batch-expiry" element={<BatchExiry />} />
-                        <Route path="stock-alerts" element={<StockAlerts />} />
-                        <Route path="user-management" element={<UserManagement />} />
-                        <Route path="settings" element={<Settings />} />
+                    <Route path="orders" element={<Orders />} />
+                    <Route path="order-details" element={<OrderDetails />} />
+                    <Route path="delivery-partners" element={<DeliveryPartners />} />
+                    <Route path="customers-stock" element={<Customers />} />
+                    <Route path="inventory" element={<Inventery />} />
+                    <Route path="purchase-orders" element={<PurchaseOreders />} />
+                    <Route path="suppliers" element={<Suppliers />} />
+                    <Route path="grn" element={<GRN />} />
+                    <Route path="stock-writeoff" element={<StockWriteOff />} />
+                    <Route path="picklist" element={<Picklist />} />
+                    <Route path="cycle-count" element={<Cycle />} />
+                    <Route path="stock-ledger" element={<StockLedger />} />
+                    <Route path="batch-expiry" element={<BatchExiry />} />
+                    <Route path="stock-alerts" element={<StockAlerts />} />
+                    <Route path="user-management" element={<UserManagement />} />
+                    <Route path="settings" element={<Settings />} />
                 </Route>
             );
         case 'inventory-manager':

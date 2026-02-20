@@ -2838,7 +2838,7 @@ export const DropDownIcon = (props) => (
     <path
       d="M11.5447 5.51655C11.8064 5.2549 12.2305 5.2549 12.4921 5.51655C12.7538 5.7782 12.7538 6.20232 12.4921 6.46397L8.47212 10.484C8.21048 10.7456 7.78638 10.7456 7.52474 10.484L3.50473 6.46397L3.45893 6.41294C3.24429 6.14978 3.25943 5.76185 3.50473 5.51655C3.75002 5.27125 4.13796 5.25612 4.40111 5.47075L4.45215 5.51655L7.99843 9.06285L11.5447 5.51655Z"
       fill="#B2B2B2"
-    {...props}
+      {...props}
 
     />
   </svg>
@@ -3504,3 +3504,229 @@ export const PlusIcon = (props) => (
   </svg>
 );
 
+export const Optionicon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M7.49501 2.51501L3.34501 2.51501C2.88662 2.51501 2.51501 2.88662 2.51501 3.34501L2.51501 7.49501C2.51501 7.95341 2.88662 8.32501 3.34501 8.32501H7.49501C7.95341 8.32501 8.32501 7.95341 8.32501 7.49501V3.34501C8.32501 2.88662 7.95341 2.51501 7.49501 2.51501Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M16.655 2.51501L12.505 2.51501C12.0466 2.51501 11.675 2.88662 11.675 3.34501L11.675 7.49501C11.675 7.95341 12.0466 8.32501 12.505 8.32501H16.655C17.1134 8.32501 17.485 7.95341 17.485 7.49501V3.34501C17.485 2.88662 17.1134 2.51501 16.655 2.51501Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M16.655 11.675L12.505 11.675C12.0466 11.675 11.675 12.0466 11.675 12.505L11.675 16.655C11.675 17.1134 12.0466 17.485 12.505 17.485H16.655C17.1134 17.485 17.485 17.1134 17.485 16.655V12.505C17.485 12.0466 17.1134 11.675 16.655 11.675Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.49501 11.675L3.34501 11.675C2.88662 11.675 2.51501 12.0466 2.51501 12.505L2.51501 16.655C2.51501 17.1134 2.88662 17.485 3.34501 17.485H7.49501C7.95341 17.485 8.32501 17.1134 8.32501 16.655V12.505C8.32501 12.0466 7.95341 11.675 7.49501 11.675Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const MoreIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M2.5 10H2.5083"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.5 15H2.5083"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.5 5H2.5083"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.685 10L17.475 10"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.685 15L17.475 15"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.685 5L17.475 5"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const VirticalDotesIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M9.99998 10.83C10.4584 10.83 10.83 10.4584 10.83 10C10.83 9.5416 10.4584 9.17 9.99998 9.17C9.54159 9.17 9.16998 9.5416 9.16998 10C9.16998 10.4584 9.54159 10.83 9.99998 10.83Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M9.99998 5C10.4584 5 10.83 4.62839 10.83 4.17C10.83 3.7116 10.4584 3.34 9.99998 3.34C9.54159 3.34 9.16998 3.7116 9.16998 4.17C9.16998 4.62839 9.54159 5 9.99998 5Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M9.99998 16.66C10.4584 16.66 10.83 16.2884 10.83 15.83C10.83 15.3716 10.4584 15 9.99998 15C9.54159 15 9.16998 15.3716 9.16998 15.83C9.16998 16.2884 9.54159 16.66 9.99998 16.66Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const CycleIcon = (props) => (
+  <svg
+    width={11}
+    height={10}
+    viewBox="0 0 11 10"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M8.75 9C9.7165 9 10.5 8.2165 10.5 7.25C10.5 6.2835 9.7165 5.5 8.75 5.5C7.7835 5.5 7 6.2835 7 7.25C7 8.2165 7.7835 9 8.75 9Z"
+      stroke="#7E6F67"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.25 9C3.2165 9 4 8.2165 4 7.25C4 6.2835 3.2165 5.5 2.25 5.5C1.2835 5.5 0.5 6.2835 0.5 7.25C0.5 8.2165 1.2835 9 2.25 9Z"
+      stroke="#7E6F67"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7 1.5C7.27614 1.5 7.5 1.27614 7.5 1C7.5 0.723858 7.27614 0.5 7 0.5C6.72386 0.5 6.5 0.723858 6.5 1C6.5 1.27614 6.72386 1.5 7 1.5Z"
+      stroke="#7E6F67"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M5.5 7.255V5.505L4 4.005L6 2.505L7 4.005H8"
+      stroke="#7E6F67"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const SwitchIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M10 1.67999L10 9.97999"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M15.3171 5.52559C18.2292 8.43878 18.2336 13.1595 15.3268 16.0781C12.4201 18.9966 7.69934 19.0114 4.77437 16.1111C1.8494 13.2108 1.82417 8.49017 4.71799 5.55879"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+  </svg>
+);
