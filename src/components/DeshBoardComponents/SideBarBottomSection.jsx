@@ -2,6 +2,7 @@ import React from 'react';
 import { LogoutIcon } from '../../assets/SvgIcons/SvgIcons';
 import { useAuth } from '../../context/AuthContext' // Import useAuth
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner';
 
 export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
     // Function to get initials from store name
@@ -10,6 +11,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
     const handleLogout = () => {
         // Use the logout function from AuthContext
         logout();
+        toast.success('Logout Successfully');
 
         // Clear dashboard preferences
         localStorage.removeItem('dashboard-selected-tab');

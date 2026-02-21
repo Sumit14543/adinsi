@@ -12,7 +12,7 @@ const HeaderButton = ({
     return (
         <button
             onClick={onClick}
-            className={`flex flex-row items-center justify-center bg-green ${hoverClass} px-3 py-2 rounded-lg gap-3 ${className || ''}`}
+            className={`flex flex-row items-center justify-center  ${hoverClass} px-3 py-2  gap-3 ${className || ''}`}
         >
             <span>
                 {icon}

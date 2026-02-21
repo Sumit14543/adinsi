@@ -6,7 +6,7 @@ import {
     DeliveryPartnersIcon, DeshboardIcon, GRNIcon,
     InventryIcon, OrdersIcon, PhoneIcon, PicklistIcon,
     PurchesIcon, SettingsIcon, StockAlertsIcon,
-    StockLedgerIcon, StockWriteOffIcon, SuppliersIcon,
+    StockLedgerIcon, StockWriteOffIcon, StoreIcon, SuppliersIcon,
     UserManagementIcon
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext';
@@ -20,7 +20,7 @@ const SuperAdminSideBar = () => {
 
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
-        { id: 'store', label: 'Store', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
+        { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
         // { id: 'globalcatalog', label: 'Global Catalog', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
         // { id: 'analytics', label: 'Analytics', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
         // { id: 'UsersRoles', label: 'Users & Roles', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },

@@ -38,14 +38,17 @@ import OrderDetails from '../WindowPages/StoreAdmin/orders/OrderDetails';
 import Store from '../WindowPages/SuperAdmin/store/store';
 import StoreDetails from '../WindowPages/SuperAdmin/store/StoreDetails';
 import StoreEdit from '../WindowPages/SuperAdmin/store/Storeedit';
+import Pendingapproval from '../WindowPages/StoreAdmin/DeliveryPartners/Pendingapproval';
+import DeliveryPartnerDetails from '../WindowPages/StoreAdmin/DeliveryPartners/DeliveryPartnerDetails';
+import { useAuth } from '../context/AuthContext';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
     // Replace this with your actual auth logic
     // return localStorage.getItem('userRole') || 'user';
 
-    return 'super-admin'
-    // return 'store-admin'
+    // return 'super-admin'
+    return 'store-admin'
     // return 'inventory-manager'; // Default role
     // return 'executiv'; // Default role
 
@@ -87,9 +90,20 @@ function ChooseByRole(role) {
                     }
                 >
                     <Route index element={<StoreAdminDeshboard />} />
+
+                    {/* Orser tabs screens  */}
                     <Route path="orders" element={<Orders />} />
                     <Route path="order-details" element={<OrderDetails />} />
+
+
+                    {/* Delivery tab screens  */}
                     <Route path="delivery-partners" element={<DeliveryPartners />} />
+                    <Route path="delivery-partners-details" element={<DeliveryPartnerDetails />} />
+                    <Route path="delivery-panding-approval" element={<Pendingapproval />} />
+
+
+
+
                     <Route path="customers-stock" element={<Customers />} />
                     <Route path="inventory" element={<Inventery />} />
                     <Route path="purchase-orders" element={<PurchaseOreders />} />
@@ -136,8 +150,17 @@ function ChooseByRole(role) {
 }
 
 const AppRoutes = () => {
-    const userRole = getUserRole();
-    // const isSuperAdmin = userRole === 'super-admin';
+    const { user, getUserRole, loading } = useAuth();
+    // const userRole = getUserRole();
+
+
+    // Show loading state
+    if (loading) {
+        return <div>Loading...</div>;
+    }
+    // const isSuperAdmin = userRole === 'super-admin';\
+    const userRole = user ? getUserRole() : null;
+    console.log('Current user role:', userRole); // Should log 'super-admin' for SA
 
     return (
         <>

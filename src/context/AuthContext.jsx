@@ -1,5 +1,7 @@
-// context/AuthContext.js
+// context/AuthContext.jsx
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { loginApi } from '../lib/api';
+import Cookies from 'js-cookie';
 
 const AuthContext = createContext(null);
 
@@ -9,8 +11,8 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Check for existing auth token in localStorage
-    const token = localStorage.getItem('token');
+    // Check for existing auth token and user data
+    const token = Cookies.get("access-token") || localStorage.getItem("access-token");
     const userData = localStorage.getItem('user');
     
     if (token && userData) {
@@ -19,7 +21,8 @@ export const AuthProvider = ({ children }) => {
       } catch (err) {
         console.error('Error parsing user data:', err);
         // Clear invalid data
-        localStorage.removeItem('token');
+        Cookies.remove("access-token");
+        localStorage.removeItem('access-token');
         localStorage.removeItem('user');
       }
     }
@@ -29,35 +32,38 @@ export const AuthProvider = ({ children }) => {
   const login = async (username, password) => {
     setError(null);
     try {
-      // Using dummyjson.com auth endpoint
-      const response = await fetch('https://dummyjson.com/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          username, 
-          password,
-          // expiresInMins: 30 // optional, defaults to 30
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.accessToken) {
-        // Store the token and user data
-        localStorage.setItem('token', data.accessToken);
+      const result = await loginApi(username, password);
+      
+      if (result.success) {
+        // Store tokens
+        if (result.access_token) {
+          Cookies.set("access-token", result.access_token, { expires: 7 });
+          localStorage.setItem("access-token", result.access_token);
+        }
         
-        // Remove tokens from user object before storing
-        const { accessToken, refreshToken, ...userData } = data;
+        if (result.refresh_token) {
+          localStorage.setItem("refresh-token", result.refresh_token);
+        }
+
+        // Create user object from response
+        const userData = {
+          id: result.data.user_id,
+          username: result.data.username,
+          user_type: result.data.user_type,
+          // Add any other user data you need
+        };
+        
+        // Store user data
         localStorage.setItem('user', JSON.stringify(userData));
-        
         setUser(userData);
+        
         return { 
           success: true, 
           data: userData,
-          token: data.accessToken 
+          user_type: result.data.user_type
         };
       } else {
-        throw new Error(data.message || 'Login failed');
+        throw new Error(result.error || 'Login failed');
       }
     } catch (err) {
       const errorMessage = err.message || 'An error occurred during login';
@@ -70,7 +76,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
+    Cookies.remove("access-token");
+    localStorage.removeItem('access-token');
+    localStorage.removeItem('refresh-token');
     localStorage.removeItem('user');
     setUser(null);
     setError(null);
@@ -80,29 +88,21 @@ export const AuthProvider = ({ children }) => {
     setError(null);
   };
 
-  // Optional: Auto-refresh token function
-  const refreshToken = async () => {
-    const refreshTokenFromStorage = localStorage.getItem('refreshToken');
-    if (!refreshTokenFromStorage) return null;
-
-    try {
-      const response = await fetch('https://dummyjson.com/auth/refresh', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${refreshTokenFromStorage}`
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        localStorage.setItem('token', data.accessToken);
-        return data.accessToken;
-      }
-    } catch (err) {
-      console.error('Token refresh failed:', err);
-    }
-    return null;
+  // Get user role mapping
+  const getUserRole = () => {
+    if (!user) return null;
+    
+    // Map your user_type to route roles
+    const roleMap = {
+      'SA': 'super-admin',
+      'AD': 'store-admin',
+      'IM': 'inventory-manager',
+      'CE': 'executive',
+      'USER': 'user',
+      'DM': 'delivery-man'
+    };
+    
+    return roleMap[user.user_type] || null;
   };
 
   return (
@@ -113,7 +113,7 @@ export const AuthProvider = ({ children }) => {
       loading, 
       error,
       clearError,
-      refreshToken,
+      getUserRole,
       isAuthenticated: !!user
     }}>
       {children}

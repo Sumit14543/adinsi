@@ -2,18 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ShoppingCart, Leaf, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { loginApi } from '../lib/api';
+import Cookies from "js-cookie";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // Using AuthContext for authentication
   const { login, error, clearError, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   const from = location.state?.from?.pathname || '/dashboard';
-  console.log("path on login scren:",from)
+  console.log("path on login scren:", from)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -26,6 +29,7 @@ const Login = () => {
   useEffect(() => {
     if (user) {
       navigate(from, { replace: true });
+
     }
   }, [user, navigate, from]);
 
@@ -39,18 +43,25 @@ const Login = () => {
     if (error) clearError();
   };
 
+  // In Login.jsx - update handleSubmit
   const handleSubmit = async (e) => {
     e.preventDefault();
     clearError();
     setIsLoading(true);
 
     try {
+      // Use the context login instead of direct API call
       const result = await login(formData.username, formData.password);
+
       if (result.success) {
-        navigate(from, { replace: true });
+        toast.success('Login Successful');
+        // Navigation will happen automatically due to useEffect in Login
+      } else {
+        toast.error(result.error || "Login failed");
       }
     } catch (err) {
       console.error('Login error:', err);
+      toast.error("An error occurred during login");
     } finally {
       setIsLoading(false);
     }
@@ -58,8 +69,7 @@ const Login = () => {
 
   // Demo credentials for dummyjson.com
   const demoCredentials = [
-    { username: 'emilys', password: 'emilyspass' },
-    { username: 'kminchelle', password: '0lelplR' },
+    { username: 'superadmin@gmail.com', password: 'Rohit@123' },
     { username: 'atuny0', password: '9uQFF1Lh' },
   ];
 
@@ -92,8 +102,8 @@ const Login = () => {
           {/* Left Side - Image Section */}
           <div className="hidden lg:block relative rounded-3xl overflow-hidden shadow-2xl">
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10" />
-            <img 
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80" 
+            <img
+              src="https://images.unsplash.com/photo-1542838132-92c53300491e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80"
               alt="Fresh Grocery Store"
               className="w-full h-full object-cover"
             />
@@ -267,9 +277,9 @@ const Login = () => {
                   </div>
                   <p className="text-xs text-gray-500 mt-3 text-center">
                     These are dummy credentials from{' '}
-                    <a 
-                      href="https://dummyjson.com/docs/auth" 
-                      target="_blank" 
+                    <a
+                      href="https://dummyjson.com/docs/auth"
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="text-green-600 hover:underline"
                     >
@@ -296,7 +306,7 @@ const Login = () => {
                     disabled={isLoading}
                   >
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M20.283 10.356h-8.327v3.451h4.792c-.446 2.193-2.313 3.453-4.792 3.453a5.27 5.27 0 0 1-5.279-5.28 5.27 5.27 0 0 1 5.279-5.279c1.259 0 2.397.447 3.29 1.178l2.6-2.599c-1.584-1.381-3.615-2.233-5.89-2.233a8.908 8.908 0 0 0-8.934 8.934 8.907 8.907 0 0 0 8.934 8.934c4.467 0 8.529-3.249 8.529-8.934 0-.528-.081-1.097-.202-1.625z"/>
+                      <path d="M20.283 10.356h-8.327v3.451h4.792c-.446 2.193-2.313 3.453-4.792 3.453a5.27 5.27 0 0 1-5.279-5.28 5.27 5.27 0 0 1 5.279-5.279c1.259 0 2.397.447 3.29 1.178l2.6-2.599c-1.584-1.381-3.615-2.233-5.89-2.233a8.908 8.908 0 0 0-8.934 8.934 8.907 8.907 0 0 0 8.934 8.934c4.467 0 8.529-3.249 8.529-8.934 0-.528-.081-1.097-.202-1.625z" />
                     </svg>
                     Google
                   </button>
@@ -306,7 +316,7 @@ const Login = () => {
                     disabled={isLoading}
                   >
                     <svg className="w-5 h-5 mr-2 text-blue-500" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                     </svg>
                     Facebook
                   </button>

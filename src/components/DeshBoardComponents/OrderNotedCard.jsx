@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { NotesIcon } from '../../assets/SvgIcons/SvgIcons'
 
-const OrderNotedCard = () => {
+const OrderNotedCard = ({title,placeholder,}) => {
   const [note, setNote] = useState('')
   const [savedNote, setSavedNote] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -30,7 +30,7 @@ const OrderNotedCard = () => {
       {/* Header */}
       <div className='flex flex-row items-center gap-3 mb-4'>
         <NotesIcon />
-        <p className='font-inter font-medium text-[16px] text-dark leading-4'>Order Notes</p>
+        <p className='font-inter font-medium text-[16px] text-dark leading-4'>{title ||`Order Notes`}</p>
       </div>
 
       {/* Note Input Form */}
@@ -40,7 +40,7 @@ const OrderNotedCard = () => {
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder='Add notes about this order...'
+            placeholder={placeholder ? placeholder :'Add notes about this order...'}
             className='w-full min-h-20 p-3 border border-bordrColor rounded-lg font-inter text-sm text-dark placeholder:text-gray-400 focus:outline-none focus:border-blue-500 resize-vertical'
             disabled={isSubmitting}
           />

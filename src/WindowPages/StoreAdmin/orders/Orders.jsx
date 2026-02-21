@@ -162,7 +162,8 @@ const Orders = () => {
       id: 'orderId',
       header: 'Order ID',
       accessor: 'id',
-      cellClassName: 'text-sm font-medium text-gray-900',
+      headerClassName:" flex justify-center",
+      cellClassName: 'text-sm font-medium text-gray-900 ',
       render: (row) => (
         <div className='flex flex-col gap-1 items-center justify-center'>
           <p className='font-medium font-inter text-sm text-secondary'>{row.id}</p>
@@ -175,6 +176,7 @@ const Orders = () => {
     {
       id: 'customer',
       header: 'Customer',
+      headerClassName:" flex justify-center",
       accessor: 'customer',
       render: (row) => (
         <div className="flex flex-col items-center gap-1">
@@ -190,6 +192,7 @@ const Orders = () => {
       id: 'items',
       header: 'Items',
       accessor: 'items',
+      headerClassName:" flex justify-center",
       cellClassName: 'text-sm font-inter font-medium text-[#292929]',
       render: (row) => (
         <div className='flex flex-col justify-center items-center gap-1'>
@@ -215,6 +218,8 @@ const Orders = () => {
       id: 'assignTo',
       header: 'Assign To',
       accessor: 'assignTo',
+      headerClassName:" flex justify-center",
+
       render: (row) => {
         const isEmpty = !row.assignTo || row.assignTo === '';
         return (
@@ -232,6 +237,8 @@ const Orders = () => {
       header: 'Payment',
       accessor: 'payment',
       cellClassName: 'text-sm',
+      headerClassName:" flex justify-center",
+
       render: (row) => (
         <div className='px-4 py-1 flex flex-col justify-center  gap-1 font-inter font-medium text-[16px] leading-5 rounded-full'>
           <p>₹ {row.paymentAmount}</p>
@@ -249,6 +256,7 @@ const Orders = () => {
     {
       id: 'action',
       header: 'Action',
+      headerClassName:" flex justify-center",
       accessor: 'action',
       render: (row) => {
         return (

@@ -5,6 +5,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
+import { Toaster, toast } from 'sonner';
 
 const StoreDetails = () => {
     const navigate = useNavigate();
@@ -78,6 +79,8 @@ const StoreDetails = () => {
 
     const handleCancel = () => {
         navigate(-1);
+        toast.error('My first toastdjshfruiehfieruyteruitvrtgrtgerdfefeftgertfertert')
+
     };
 
     const handleStatusToggle = () => {

@@ -3,137 +3,152 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import { ClockIcon, CustomersIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { Stores } from '../../../constants/orderConstants';
 import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddStoreDialog';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { getAllStores } from '../../../lib/api';
+import { toast } from 'sonner';
 
 const Store = () => {
+    const [stores, setStores] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All Status');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const navigate = useNavigate();
-    const location = useLocation();
-
 
     // State for Add Store Modal
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
 
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            const result = await getAllStores();
+            console.log('API Response:', result);
+
+            if (result?.status === 200) {
+                toast.success('Stores fetched successfully');
+                setStores(result?.data?.data || []);
+            } else {
+                toast.error(result?.error || "Failed to fetch stores");
+            }
+        } catch (err) {
+            console.error('Error fetching stores:', err);
+            toast.error("An error occurred while fetching stores");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    // Status options for dropdown
+    const statusOptions = ['All Status', 'Active', 'Inactive'];
+
+    // Status badges configuration
     const statusbadge = [
         {
             title: 'Active Store',
-            value: 'Active',
+            status: 'Active',
             valueColor: '#16A34A'
         },
         {
             title: 'Inactive Store',
-            value: 'Inactive',
+            status: 'Inactive',
             valueColor: '#4B5563'
         },
-        {
-            title: 'Suspended',
-            value: 'Suspended',
-            valueColor: '#DC2626'
-        },
-        {
-            title: 'Maintenance',
-            value: 'Maintenance',
-            valueColor: '#F59E0B'
-        }
-    ]
+    ];
 
-    const statusOptions = ['All Status', 'Active', 'Inactive', 'Suspended', 'Maintenance'];
-
-    // Calculate status counts
+    // Calculate status counts based on cs__is_active
     const statusCounts = useMemo(() => {
         const counts = {
             Active: 0,
-            Inactive: 0,
-            Suspended: 0,
-            Maintenance: 0
+            Inactive: 0
         };
 
-        Stores.forEach(store => {
-            if (counts.hasOwnProperty(store.status)) {
-                counts[store.status]++;
+        stores.forEach(store => {
+            if (store.cs__is_active === true) {
+                counts.Active++;
+            } else {
+                counts.Inactive++;
             }
         });
 
         return counts;
-    }, []);
+    }, [stores]);
 
     // Update statusbadge with actual counts
     const updatedStatusbadge = statusbadge.map(badge => ({
         ...badge,
-        value: statusCounts[badge.value] || 0
+        value: badge.status === 'Active' ? statusCounts.Active : statusCounts.Inactive
     }));
 
     // Filter data based on search term and status filter
     const filteredData = useMemo(() => {
-        return Stores.filter(store => {
-            // Search filter
+        return stores.filter(store => {
+            // Search filter - search in available fields
+            const searchString = searchTerm.toLowerCase();
             const matchesSearch = searchTerm === '' ||
-                store.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                store.shop_no.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                store.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                store.manager.toLowerCase().includes(searchTerm.toLowerCase());
+                (store.cs__cs_name?.toLowerCase().includes(searchString) ||
+                 store.cs__cs_code?.toLowerCase().includes(searchString) ||
+                 store.cs__cs_city?.toLowerCase().includes(searchString) ||
+                 store.cs__cs_email?.toLowerCase().includes(searchString) ||
+                 store.first_name?.toLowerCase().includes(searchString) ||
+                 store.last_name?.toLowerCase().includes(searchString));
 
             // Status filter
-            const matchesStatus = statusFilter === 'All Status' || store.status === statusFilter;
+            let matchesStatus = true;
+            if (statusFilter !== 'All Status') {
+                if (statusFilter === 'Active') {
+                    matchesStatus = store.cs__is_active === true;
+                } else if (statusFilter === 'Inactive') {
+                    matchesStatus = store.cs__is_active === false;
+                }
+            }
 
             return matchesSearch && matchesStatus;
         });
-    }, [searchTerm, statusFilter]);
+    }, [stores, searchTerm, statusFilter]);
 
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm, statusFilter]);
 
-    // Handle form submission from dialog
-    const handleAddStore = (formData) => {
-        // Here you would typically make an API call to save the store
-        console.log('Form Data:', formData);
-
-        // Show success message
-        alert('Store added successfully!');
-
-        // Close the modal
-        setIsAddStoreModalOpen(false);
-
-        // Here you would typically refresh the store list
-        // For now, we'll just log the data
-    };
-
-    // Status badge color mapping
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'Active':
-                return 'bg-green-100 text-green-800';
-            case 'Inactive':
-                return 'bg-gray-100 text-gray-800';
-            case 'Maintenance':
-                return 'bg-yellow-100 text-yellow-800';
-            case 'Suspended':
-                return 'bg-red-100 text-red-800';
-            default:
-                return 'bg-gray-100 text-gray-800';
+    // Handle add store
+    const handleAddStore = async (formData) => {
+        try {
+            // Here you would make API call to add store
+            console.log('Form Data:', formData);
+            toast.success('Store added successfully!');
+            await fetchData(); // Refresh the store list
+            setIsAddStoreModalOpen(false);
+        } catch (error) {
+            toast.error('Failed to add store');
         }
     };
 
+    // Status badge color mapping
+    const getStatusColor = (isActive) => {
+        return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    };
+
+    // Keep all your existing columns exactly as they are
     const columns = [
         {
             id: 'store',
             header: 'Store',
             accessor: 'shop_no',
-            cellClassName: "text-sm font-medium text-gray-900 ",
-            headerClassName: " flex justify-center ",
+            cellClassName: "text-sm font-medium text-gray-900",
+            headerClassName: "flex justify-center",
             minWidth: '100px',
             render: (row) => (
                 <div className="flex flex-col">
-                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.address}</span>
-                    <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">{row.shop_no}</span>
+                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name
+                        || 'N/A'}</span>
+                    <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">{row.cs__cs_code || 'N/A'}</span>
                 </div>
             )
         },
@@ -141,15 +156,15 @@ const Store = () => {
             id: 'location',
             header: 'Location',
             accessor: 'city',
-            cellClassName: " px-0",
-            headerClassName: " flex justify-center",
+            cellClassName: "px-0",
+            headerClassName: "flex justify-center",
             minWidth: '100px',
             render: (row) => (
                 <div className='flex items-start gap-2'>
                     <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
                     <div className="flex flex-col">
-                        <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.city},</span>
-                        <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.pin_code}</span>
+                        <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.cs__cs_city || 'N/A'},</span>
+                        <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.cs__cs_pin || 'N/A'}</span>
                     </div>
                 </div>
             )
@@ -159,13 +174,13 @@ const Store = () => {
             header: 'Contact',
             accessor: 'phone',
             minWidth: '140px',
-            cellClassName: " ",
+            cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div className="flex justify-center gap-2">
                     <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
                     <div className="flex flex-col">
-                        <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>+91 {row.phone}</p>
+                        <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>+91 {row.mobile || 'N/A'}</p>
                     </div>
                 </div>
             )
@@ -175,12 +190,12 @@ const Store = () => {
             header: 'Hours',
             accessor: 'time',
             minWidth: '130px',
-            cellClassName: " text-center",
+            cellClassName: "text-center",
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div className="flex flex-row items-center gap-1">
                     <span><ClockIcon width={14} height={14} stroke={'#7E6F67'} /></span>
-                    <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.time}</span>
+                    <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.time || 'N/A'}</span>
                 </div>
             )
         },
@@ -192,8 +207,8 @@ const Store = () => {
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex justify-center ">
-                    <span className="font-inter font-medium text-sm text-dark">{row.order}</span>
+                <div className="flex justify-center">
+                    <span className="font-inter font-medium text-sm text-dark">{row.order || 0}</span>
                 </div>
             )
         },
@@ -205,8 +220,8 @@ const Store = () => {
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex justify-center ">
-                    <span className="font-inter font-medium text-sm text-dark">₹ {row.revenue}k</span>
+                <div className="flex justify-center">
+                    <span className="font-inter font-medium text-sm text-dark">₹ {row.revenue || 0}k</span>
                 </div>
             )
         },
@@ -218,9 +233,9 @@ const Store = () => {
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex justify-center items-center gap-2 ">
+                <div className="flex justify-center items-center gap-2">
                     <span><StarIcon stroke={'#EAB308'} /></span>
-                    <span className="font-inter font-medium text-sm text-dark">{row.rating}</span>
+                    <span className="font-inter font-medium text-sm text-dark">{row.rating || 0}</span>
                 </div>
             )
         },
@@ -229,11 +244,11 @@ const Store = () => {
             header: 'Radius',
             accessor: 'radius',
             cellClassName: "",
-            headerClassName: " flex justify-center",
+            headerClassName: "flex justify-center",
             minWidth: '100px',
             render: (row) => (
-                <div className="flex justify-center items-center gap-2 ">
-                    <span className="font-inter font-medium text-sm text-dark">{row.radius} km</span>
+                <div className="flex justify-center items-center gap-2">
+                    <span className="font-inter font-medium text-sm text-dark">{row.radius || 0} km</span>
                 </div>
             )
         },
@@ -242,14 +257,18 @@ const Store = () => {
             header: 'Manager',
             accessor: 'manager',
             cellClassName: "",
-            headerClassName: " flex justify-center",
+            headerClassName: "flex justify-center",
             minWidth: '100px',
             render: (row) => (
                 <div className="flex flex-col">
-                    <span className="font-inter font-medium text-sm text-dark">{row.manager}</span>
+                    <span className="font-inter font-medium text-sm text-dark">
+                        {row.first_name && row.last_name 
+                            ? `${row.first_name} ${row.last_name}` 
+                            : row.first_name || row.last_name || 'N/A'}
+                    </span>
                     <div className='flex items-center gap-2'>
                         <span><CustomersIcon width={14} height={14} stroke={'#7E6F67'} /></span>
-                        <span className="font-inter font-normal text-xs text-gray-500"> {row.facility} partners</span>
+                        <span className="font-inter font-normal text-xs text-gray-500"> {row.facility || 0} partners</span>
                     </div>
                 </div>
             )
@@ -259,11 +278,11 @@ const Store = () => {
             header: 'Status',
             accessor: 'status',
             minWidth: '10px',
-            headerClassName: " items-center flex justify-center",
-            cellClassName: "text-center ",
+            headerClassName: "items-center flex justify-center",
+            cellClassName: "text-center",
             render: (row) => (
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(row.status)}`}>
-                    {row.status}
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(row?.cs__is_active)}`}>
+                    {row.cs__is_active ? 'Active' : 'Inactive'}
                 </span>
             )
         },
@@ -272,10 +291,13 @@ const Store = () => {
             header: 'Actions',
             accessor: 'id',
             minWidth: '10px',
-            cellClassName: " flex justify-center text-center ",
-            headerClassName: "flex justify-center ",
+            cellClassName: "flex justify-center text-center",
+            headerClassName: "flex justify-center",
             render: (row) => (
-                <div onClick={() => navigate('/dashboard/store-details', { state: { storeData: row } })} className="flex gap-2">
+                <div
+                    onClick={() => navigate('/dashboard/store-details', { state: { storeData: row } })}
+                    className="flex gap-2 cursor-pointer"
+                >
                     <button className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
                         <VirticalDotesIcon />
                     </button>
@@ -305,7 +327,7 @@ const Store = () => {
 
     return (
         <div className='px-3 bg-gray-100 py-4 w-full'>
-            {/* Header  */}
+            {/* Header */}
             <div className='flex w-full justify-between items-center'>
                 <Title title={'Stores Management'} des={'Manage all stores across the platform'} />
                 <button
@@ -317,7 +339,7 @@ const Store = () => {
                 </button>
             </div>
 
-            {/* Filter section  */}
+            {/* Filter section */}
             <div className='flex gap-2 mt-4'>
                 <div className='flex px-4 py-2 w-full border border-bordrColor rounded-xl bg-light items-center gap-2'>
                     <SearchIcon />
@@ -372,9 +394,7 @@ const Store = () => {
                         key={index}
                         className='bg-light w-full gap-2 border border-bordrColor rounded-xl flex flex-col h-25 justify-center items-center p-4 cursor-pointer hover:shadow-md transition-shadow'
                         onClick={() => {
-                            setStatusFilter(item.title === 'Active Store' ? 'Active' :
-                                item.title === 'Inactive Store' ? 'Inactive' :
-                                    item.title);
+                            setStatusFilter(item.status);
                         }}
                     >
                         <p
@@ -391,11 +411,13 @@ const Store = () => {
             </div>
 
             {/* Results summary */}
-            <div className="mt-2 text-sm text-gray-600">
-                Showing {Math.min(totalResults, 1)} to {Math.min(endIndex, totalResults)} of {totalResults} results
-            </div>
+            {totalResults > 0 && (
+                <div className="mt-2 text-sm text-gray-600">
+                    Showing {startIndex + 1} to {Math.min(endIndex, totalResults)} of {totalResults} results
+                </div>
+            )}
 
-            {/* Table  */}
+            {/* Table */}
             <div className="mt-2 hide-scrollbar">
                 <DataTable
                     title="Stores Management"
@@ -419,7 +441,7 @@ const Store = () => {
                 onSubmit={handleAddStore}
             />
         </div>
-    )
-}
+    );
+};
 
 export default Store;
