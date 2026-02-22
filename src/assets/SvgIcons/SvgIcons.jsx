@@ -4016,3 +4016,40 @@ export const DusterbeenIcon = (props) => (
     />
   </svg>
 );
+
+export const BlockIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_578_4308)">
+      <path
+        d="M3.28368 3.2832L12.7043 12.7045"
+        stroke="#E7000B"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.99432 14.6559C11.6736 14.6559 14.6563 11.6733 14.6563 7.99397C14.6563 4.31468 11.6736 1.33203 7.99432 1.33203C4.31503 1.33203 1.33238 4.31468 1.33238 7.99397C1.33238 11.6733 4.31503 14.6559 7.99432 14.6559Z"
+        stroke="#E7000B"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_578_4308">
+        <rect width={15.9887} height={15.9887} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
