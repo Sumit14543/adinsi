@@ -1,21 +1,64 @@
 import React, { useState } from 'react';
 import Dialog from './Dialog';
+import { toast } from 'sonner';
+import { AddNewStore } from '../../../lib/api';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
     const [formData, setFormData] = useState({
         storeName: '',
-        storeCode: '',
         address: '',
         city: '',
+        state: '',
         pincode: '',
         phone: '',
         email: '',
         userRole: '',
-        managerName: '',
-        radius: 5 // Default radius set to 5km (as number)
+        managerFirstName: '',
+        managerLastName: '',
+        latitude: '',
+        longitude: '',
+        radius: 5
     });
 
-    const userRoleOptions = ['Store Manager', 'Inventery Manager', 'Executive'];
+    const indianStates = [
+        "Andhra Pradesh",
+        "Arunachal Pradesh",
+        "Assam",
+        "Bihar",
+        "Chhattisgarh",
+        "Goa",
+        "Gujarat",
+        "Haryana",
+        "Himachal Pradesh",
+        "Jharkhand",
+        "Karnataka",
+        "Kerala",
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Manipur",
+        "Meghalaya",
+        "Mizoram",
+        "Nagaland",
+        "Odisha",
+        "Punjab",
+        "Rajasthan",
+        "Sikkim",
+        "Tamil Nadu",
+        "Telangana",
+        "Tripura",
+        "Uttar Pradesh",
+        "Uttarakhand",
+        "West Bengal",
+        "Andaman and Nicobar Islands",
+        "Chandigarh",
+        "Dadra and Nagar Haveli and Daman and Diu",
+        "Delhi",
+        "Jammu and Kashmir",
+        "Ladakh",
+        "Lakshadweep",
+        "Puducherry"
+    ];
+    const userRoleOptions = ['Admin', 'Inventory Manager', 'Customer Executive'];
 
     // Handle form input changes
     const handleInputChange = (e) => {
@@ -26,29 +69,74 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         }));
     };
 
-    // Handle form submission
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        onSubmit(formData);
+
+        // const finalData = {
+        //     ...formData,
+        //     managerFullName: `${formData.managerFirstName} ${formData.managerLastName}`
+        // };
+
+        const data = {
+            cs_name: formData.storeName,
+            cs_email: formData.email,
+            cs_addr: formData.address,
+            cs_city: formData.city,
+            cs_state: formData.state,
+            cs_pin: formData.pincode,
+
+            first_name: formData.managerFirstName,
+            last_name: formData.managerLastName,
+            mobile: formData.phone,
+            email: formData.email,
+            cs_lat: formData.latitude,
+            cs_lon: formData.longitude,
+            cs_radius: formData.radius
+
+        }
+
+        try {
+            const result = await AddNewStore(data);
+            if (result.status) {
+                console.log('responce :', result)
+                onClose();
+                toast.success("successfully add new store!")
+
+            }
+            else {
+                console.log('error:', result.error);
+                toast.error('Fail to add new store.');
+            }
+
+        }
+        catch (error) {
+            console.log('error', error)
+
+        }
+
+        console.log("Submitted Store Object:", data);
+
+        onSubmit(data);
         resetForm();
     };
-
     // Reset form fields
     const resetForm = () => {
         setFormData({
             storeName: '',
-            storeCode: '',
             address: '',
             city: '',
+            state: '',
             pincode: '',
             phone: '',
             email: '',
             userRole: '',
-            managerName: '',
+            managerFirstName: '',
+            managerLastName: '',
+            latitude: '',
+            longitude: '',
             radius: 5
         });
     };
-
     // Handle cancel
     const handleCancel = () => {
         resetForm();
@@ -87,7 +175,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
 
             <form id="addStoreForm" onSubmit={handleSubmit} className="space-y-4">
                 {/* Store Name and Store Code */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Store Name <span className="text-red-500">*</span>
@@ -102,20 +190,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             placeholder="Enter store name"
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Store Code <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            name="storeCode"
-                            value={formData.storeCode}
-                            onChange={handleInputChange}
-                            required
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                            placeholder="e.g., BLR-HSR2"
-                        />
-                    </div>
+
                 </div>
 
                 {/* Address */}
@@ -135,7 +210,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                 </div>
 
                 {/* City and Pincode */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             City <span className="text-red-500">*</span>
@@ -152,6 +227,25 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
+                            State <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                            name="state"
+                            value={formData.state}
+                            onChange={handleInputChange}
+                            required
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        >
+                            <option value="">Select State</option>
+                            {indianStates.map((state) => (
+                                <option key={state} value={state}>
+                                    {state}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
                             Pincode <span className="text-red-500">*</span>
                         </label>
                         <input
@@ -164,6 +258,41 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             maxLength="6"
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                             placeholder="6-digit pincode"
+                        />
+                    </div>
+
+                </div>
+                {/* Latitude and Longitude */}
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Latitude <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="latitude"
+                            value={formData.latitude}
+                            onChange={handleInputChange}
+                            required
+                            step="any"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="e.g. 28.6139"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Longitude <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="longitude"
+                            value={formData.longitude}
+                            onChange={handleInputChange}
+                            required
+                            step="any"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="e.g. 77.2090"
                         />
                     </div>
                 </div>
@@ -202,8 +331,8 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                     </div>
                 </div>
 
-                {/* User Role and Manager Name */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* User Role and Manager First/Last Name */}
+                <div className="grid grid-cols-3 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             User Role <span className="text-red-500">*</span>
@@ -221,18 +350,34 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             ))}
                         </select>
                     </div>
+
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Manager Name <span className="text-red-500">*</span>
+                            Manager First Name <span className="text-red-500">*</span>
                         </label>
                         <input
                             type="text"
-                            name="managerName"
-                            value={formData.managerName}
+                            name="managerFirstName"
+                            value={formData.managerFirstName}
                             onChange={handleInputChange}
                             required
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                            placeholder="Enter manager name"
+                            placeholder="Enter first name"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Manager Last Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="managerLastName"
+                            value={formData.managerLastName}
+                            onChange={handleInputChange}
+                            required
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="Enter last name"
                         />
                     </div>
                 </div>
@@ -247,7 +392,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             {formData.radius} km
                         </span>
                     </div>
-                    
+
                     {/* Smooth Range Slider */}
                     <input
                         type="range"
@@ -262,7 +407,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             background: `linear-gradient(to right, #10b981 0%, #10b981 ${(formData.radius - 1) * 11.11}%, #e5e7eb ${(formData.radius - 1) * 11.11}%, #e5e7eb 100%)`
                         }}
                     />
-                    
+
                     {/* Min/Max Labels */}
                     <div className="flex justify-between text-xs text-gray-500">
                         <span>1 km</span>

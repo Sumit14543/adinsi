@@ -7,6 +7,8 @@ import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddSt
 import { useNavigate } from 'react-router-dom';
 import { getAllStores } from '../../../lib/api';
 import { toast } from 'sonner';
+import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
 
 const Store = () => {
     const [stores, setStores] = useState([]);
@@ -15,6 +17,7 @@ const Store = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All Status');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+    const [ShowSuccess, setShowSuccess] = useState(false);
     const navigate = useNavigate();
 
     // State for Add Store Modal
@@ -92,11 +95,11 @@ const Store = () => {
             const searchString = searchTerm.toLowerCase();
             const matchesSearch = searchTerm === '' ||
                 (store.cs__cs_name?.toLowerCase().includes(searchString) ||
-                 store.cs__cs_code?.toLowerCase().includes(searchString) ||
-                 store.cs__cs_city?.toLowerCase().includes(searchString) ||
-                 store.cs__cs_email?.toLowerCase().includes(searchString) ||
-                 store.first_name?.toLowerCase().includes(searchString) ||
-                 store.last_name?.toLowerCase().includes(searchString));
+                    store.cs__cs_code?.toLowerCase().includes(searchString) ||
+                    store.cs__cs_city?.toLowerCase().includes(searchString) ||
+                    store.cs__cs_email?.toLowerCase().includes(searchString) ||
+                    store.first_name?.toLowerCase().includes(searchString) ||
+                    store.last_name?.toLowerCase().includes(searchString));
 
             // Status filter
             let matchesStatus = true;
@@ -121,6 +124,7 @@ const Store = () => {
     const handleAddStore = async (formData) => {
         try {
             // Here you would make API call to add store
+            setShowSuccess(true)
             console.log('Form Data:', formData);
             toast.success('Store added successfully!');
             await fetchData(); // Refresh the store list
@@ -141,9 +145,9 @@ const Store = () => {
             id: 'store',
             header: 'Store',
             accessor: 'shop_no',
-            cellClassName: "text-sm font-medium text-gray-900",
+            cellClassName: "text-sm pl-3 font-medium text-gray-900",
             headerClassName: "flex justify-center",
-            minWidth: '100px',
+            minWidth: '150px',
             render: (row) => (
                 <div className="flex flex-col">
                     <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name
@@ -190,7 +194,7 @@ const Store = () => {
             header: 'Hours',
             accessor: 'time',
             minWidth: '130px',
-            cellClassName: "text-center",
+            cellClassName: "text-center flex justify-center",
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div className="flex flex-row items-center gap-1">
@@ -262,8 +266,8 @@ const Store = () => {
             render: (row) => (
                 <div className="flex flex-col">
                     <span className="font-inter font-medium text-sm text-dark">
-                        {row.first_name && row.last_name 
-                            ? `${row.first_name} ${row.last_name}` 
+                        {row.first_name && row.last_name
+                            ? `${row.first_name} ${row.last_name}`
                             : row.first_name || row.last_name || 'N/A'}
                     </span>
                     <div className='flex items-center gap-2'>
@@ -295,7 +299,9 @@ const Store = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div
-                    onClick={() => navigate('/dashboard/store-details', { state: { storeData: row } })}
+                    onClick={() =>
+                         navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })
+                        }
                     className="flex gap-2 cursor-pointer"
                 >
                     <button className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
@@ -324,6 +330,16 @@ const Store = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+
+    if (loading) {
+        return (
+           
+                <Skeleton />
+            
+        )
+
+    }
 
     return (
         <div className='px-3 bg-gray-100 py-4 w-full'>
@@ -440,6 +456,16 @@ const Store = () => {
                 onClose={() => setIsAddStoreModalOpen(false)}
                 onSubmit={handleAddStore}
             />
+            <SuccessfullDialog
+                isOpen={ShowSuccess}
+                onClose={() => setShowSuccess(false)}
+                message={'Cloude store Created Successfully ! '}
+                title={'Success'}
+                type='success' // 'success' or 'error'
+                // autoClose={true}
+                // autoCloseTime={3000}
+            />
+
         </div>
     );
 };

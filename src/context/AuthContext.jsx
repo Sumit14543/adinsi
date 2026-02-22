@@ -94,7 +94,7 @@ export const AuthProvider = ({ children }) => {
     
     // Map your user_type to route roles
     const roleMap = {
-      'SA': 'super-admin',
+      'SA': 'super-admin',//'store-admin', //'super-admin',
       'AD': 'store-admin',
       'IM': 'inventory-manager',
       'CE': 'executive',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
@@ -6,28 +6,100 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
+import { CloudeStoreById, UpdateCloudeStore } from '../../../lib/api';
+import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 
-const StoreDetails = () => {
+const StoreEdit = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const storeData = location?.state?.storeData;
-    console.log("storedata:", storeData);
+    const id = location?.state?.id;
+    console.log("id", id);
 
-    // State for editable fields
+    // console.log('store data from params:',store)
+    const [storeData, setStoreData] = useState(null);
+    console.log("storedata", storeData);
+
+    // const id = store?.cs__id;
+
+    const [loading, setLoading] = useState(false);
+
+    // State for editable fields - initialize with empty values first
     const [formData, setFormData] = useState({
-        shop_no: storeData?.shop_no || '',
-        manager: storeData?.manager || '',
-        openTime: storeData?.time ? storeData.time.split('–')[0]?.trim() : '',
-        closeTime: storeData?.time ? storeData.time.split('–')[1]?.trim() : '',
-        area: storeData?.area || '',
-        address: storeData?.address || '',
-        city: storeData?.city || '',
-        pin_code: storeData?.pin_code || '',
-        phone: storeData?.phone || '',
-        email: storeData?.email || '',
-        radius: storeData?.radius || 5,
-        status: storeData?.status || 'Active'
+        shop_no: '',
+        managerFirstName: '',
+        managerLastName: '',
+        openTime: '',
+        closeTime: '',
+        area: '',
+        address: '',
+        city: '',
+        state: '',
+        pin_code: '',
+        phone: '',
+        email: '',
+        radius: 5,
     });
+
+    // Update formData when storeData is fetched
+    useEffect(() => {
+        if (storeData) {
+            // Parse operating hours if they exist
+            let openTime = '';
+            let closeTime = '';
+            if (storeData?.time) {
+                const times = storeData.time.split('–');
+                openTime = times[0]?.trim() || '';
+                closeTime = times[1]?.trim() || '';
+            }
+
+            setFormData({
+                shop_no: storeData?.cs_name || '',  // Changed from cs__cs_name to cs_name
+                managerFirstName: storeData?.first_name || '',
+                managerLastName: storeData?.last_name || '',
+                openTime: openTime,
+                closeTime: closeTime,
+                area: storeData?.area || '',
+                address: storeData?.cs_addr || '',  // Changed from address to cs_addr
+                city: storeData?.cs_city || '',      // Changed from cs__cs_city to cs_city
+                state: storeData?.cs_state || '',    // Changed from cs__cs_state to cs_state
+                pin_code: storeData?.cs_pin || '',   // Changed from cs__cs_pin to cs_pin
+                phone: storeData?.mobile || '',
+                email: storeData?.cs_email || '',    // Changed from email to cs_email
+                radius: storeData?.radius || 5,
+            });
+        }
+    }, [storeData]);
+
+    const fetchStoreDetails = async () => {
+        if (!id) {
+            toast.error('Store ID not found');
+            return;
+        }
+
+        try {
+            setLoading(true);
+            const result = await CloudeStoreById(id);
+            if (result.status) {
+                console.log('Fetch data is:', result);
+                // Extract the actual store data from the nested structure
+                const storeDataFromApi = result.data?.data || result.data;
+                setStoreData(storeDataFromApi);
+                toast.success('Cloud store data fetched successfully!');
+            } else {
+                toast.error('Failed to fetch cloud store data');
+                console.error('Fetch store details error:', result.error);
+            }
+        } catch (err) {
+            console.error('Fetch store details error:', err);
+            toast.error('Error fetching store details');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchStoreDetails();
+    }, [id]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -44,86 +116,126 @@ const StoreDetails = () => {
         }));
     };
 
-    const handleSave = () => {
-        // Combine all form data into a single object
-        const updatedStoreData = {
-            // Include original store data
-            ...storeData,
-            // Override with updated form data
-            shop_no: formData.shop_no,
-            manager: formData.manager,
-            time: `${formData.openTime}–${formData.closeTime}`,
-            area: formData.area,
-            address: formData.address,
-            city: formData.city,
-            pin_code: formData.pin_code,
-            phone: formData.phone,
-            email: formData.email,
-            radius: formData.radius,
-            status: formData.status,
-            // Keep track of when it was updated
-            lastUpdated: new Date().toISOString()
+    const handleSave = async () => {
+        // Map form data to API expected format
+        const data = {
+            cs_name: formData.shop_no,
+            cs_addr: formData.address,
+            cs_city: formData.city,
+            cs_state: formData.state,
+            cs_pin: formData.pin_code,
+            first_name: formData.managerFirstName,
+            last_name: formData.managerLastName,
+            mobile: formData.phone,
+            cs_email: formData.email,
+            // Include time if both open and close times are provided
+            ...(formData.openTime && formData.closeTime && {
+                time: `${formData.openTime}–${formData.closeTime}`
+            })
         };
 
-        // Console all form data in a readable format
-        
-        console.log(JSON.stringify(updatedStoreData, null, 2));
-        console.log("======================================");
+        const storeId = storeData?.id || id;  // Changed from cs__id to id
 
-        // Here you would typically make an API call to save the data
-        // Example: await api.updateStore(storeData.id, updatedStoreData);
-        
-        // Navigate back to previous page
-        navigate(-1);
+        if (!storeId) {
+            toast.error('Store ID not found');
+            return;
+        }
+
+        try {
+            setLoading(true);
+            const result = await UpdateCloudeStore(storeId, data);
+
+            if (result.status) {
+                console.log(result);
+                toast.success('Update Successfully');
+            } else {
+                console.log('error:', result.error);
+                toast.error('Update Failed');
+            }
+        } catch (error) {
+            console.log('error:', error);
+            toast.error('Error updating store');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleCancel = () => {
         navigate(-1);
-        toast.error('My first toastdjshfruiehfieruyteruitvrtgrtgerdfefeftgertfertert')
-
+        toast.error('Changes cancelled');
     };
 
-    const handleStatusToggle = () => {
-        setFormData(prev => ({
-            ...prev,
-            status: prev.status === 'Active' ? 'Inactive' : 'Active'
-        }));
+    const handleStatusToggle = async () => {
+        if (!storeData?.id) {  // Changed from cs__id to id
+            toast.error('Store ID not found');
+            return;
+        }
+
+        const data = {
+            active_status: storeData?.is_active ? 'INACTIVE' : 'ACTIVE'  // Changed from cs__is_active to is_active
+        };
+
+        const storeId = storeData?.id;  // Changed from cs__id to id
+
+        try {
+            setLoading(true);
+            const result = await UpdateCloudeStore(storeId, data);
+            if (result.status) {
+                console.log(result);
+                // Update local state to reflect status change
+                setStoreData(prev => ({
+                    ...prev,
+                    is_active: !prev.is_active  // Changed from cs__is_active to is_active
+                }));
+                toast.success('Status Updated Successfully');
+            } else {
+                console.log('error:', result.error);
+                toast.error('Status Update Failed');
+            }
+        } catch (error) {
+            console.log('error:', error);
+            toast.error('Error updating status');
+        } finally {
+            setLoading(false);
+        }
     };
 
-    // Calculate color based on radius value
-    const getSliderColor = () => {
-        const percentage = ((formData.radius - 1) / 19) * 100; // Min 1, Max 20
-        if (percentage < 25) return 'bg-red-500';
-        if (percentage < 50) return 'bg-orange-500';
-        if (percentage < 75) return 'bg-yellow-500';
-        return 'bg-green-500';
+    const getStatusColor = (isActive) => {
+        return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
     };
 
+    // Update badge data to use correct property names
     const badge = [
         {
             title: 'Orders Today',
-            value: storeData?.order || 156,
+            value: storeData?.order_count || 156,  // Adjust based on actual API response
             icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Revenue',
-            value: storeData?.revenue || 1250,
+            value: storeData?.revenue || 1250,  // Adjust based on actual API response
             icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Avg Rating',
-            value: storeData?.rating || 90,
+            value: storeData?.rating || 90,  // Adjust based on actual API response
             icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Delivery Partners',
-            value: storeData?.facility || 1160,
+            value: storeData?.delivery_partners || 1160,  // Adjust based on actual API response
             icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} />
         }
     ];
 
+    if (loading) {
+        return <Skeleton />;
+    }
+
     return (
         <div className='flex flex-col w-full px-4 py-2 pb-30'>
+            <Toaster richColors position="top-right" />
+
             {/* Header */}
             <div>
                 <div className='inline-flex w-full mb-4 flex-row justify-between items-center h-16'>
@@ -131,19 +243,20 @@ const StoreDetails = () => {
                         <BackButton fallbackPath="/dashboard/orders" />
                         <Title
                             title={'Edit Store Details'}
-                            des={`${formData.shop_no} , ${formData.city}`}
+                            des={`${storeData?.cs_code || ''} , ${storeData?.cs_city || ''}`}  // Updated property names
                         />
                     </div>
                     <div className='flex gap-3'>
                         <HeaderButton
                             title={'Cancel'}
                             onClick={handleCancel}
-                            className={'bg-white border border-bordrColor'}
+                            className={'bg-white border border-bordrColor rounded-lg'}
                             titleClass={'text-dark'}
                             hoverClass={'hover:bg-gray-200'}
                         />
                         <HeaderButton
                             title={'Save Changes'}
+                            className={'bg-green border border-bordrColor rounded-lg'}
                             onClick={handleSave}
                         />
                     </div>
@@ -171,29 +284,27 @@ const StoreDetails = () => {
             </div>
 
             {/* store status */}
-            <div className='bg-light border border-bordrColor rounded-2xl mt-3 flex items-center justify-between px-6 py-4'>
-                <div className='flex gap-10 items-center'>
-                    <p className='font-inter font-medium text-sm text-[#7E6F67] leading-5'>Store Status</p>
-                    <div className={`px-3 py-1 rounded-full ${
-                        formData.status === 'Active' ? 'bg-[#DCFCE7]' : 'bg-[#FEE2E2]'
-                    }`}>
-                        <p className={`font-inter font-medium text-[12px] ${
-                            formData.status === 'Active' ? 'text-[#166534]' : 'text-[#991B1B]'
-                        }`}>
-                            {formData.status}
+            {storeData && (
+                <div className='bg-light border border-bordrColor rounded-2xl mt-3 flex items-center justify-between px-6 py-4'>
+                    <div className='flex gap-10 items-center'>
+                        <p className='font-inter font-medium text-sm text-[#7E6F67] leading-5'>Store Status</p>
+                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.is_active)}`}>  {/* Updated property name */}
+                            <p className='font-inter font-medium text-[12px]'>
+                                {storeData?.is_active ? 'Active' : 'Inactive'}  {/* Updated property name */}
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        onClick={handleStatusToggle}
+                        className='flex items-center gap-3 border-2 border-bordrColor hover:bg-gray-200 rounded-2xl px-4 py-2 cursor-pointer'
+                    >
+                        <SwitchIcon width={20} height={20} stroke={storeData?.is_active ? 'red' : 'green'} />  {/* Updated property name */}
+                        <p className='font-inter font-medium text-sm text-dark leading-5'>
+                            {storeData?.is_active ? 'Deactivate' : 'Activate'} Store  {/* Updated property name */}
                         </p>
                     </div>
                 </div>
-                <div 
-                    className='flex items-center gap-3 border-2 border-bordrColor hover:bg-gray-200 rounded-2xl px-4 py-2 cursor-pointer'
-                    onClick={handleStatusToggle}
-                >
-                    <SwitchIcon width={20} height={20} />
-                    <p className='font-inter font-medium text-sm text-dark leading-5'>
-                        {formData.status === 'Active' ? 'Deactivate Store' : 'Activate Store'}
-                    </p>
-                </div>
-            </div>
+            )}
 
             <div className='flex flex-row gap-4 mt-4'>
                 {/* Store Information Section */}
@@ -213,17 +324,26 @@ const StoreDetails = () => {
                     <input
                         className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                         placeholder='Store code'
-                        value={storeData?.id || ''}
+                        value={storeData?.cs_code || ''}  // Updated property name
                         disabled
                         readOnly
                     />
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager</h1>
+                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager First Name</h1>
                     <input
-                        name="manager"
+                        name="managerFirstName"
                         className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                        placeholder='Manager name'
-                        value={formData.manager}
+                        placeholder='First name'
+                        value={formData.managerFirstName}
+                        onChange={handleInputChange}
+                    />
+
+                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager Last Name</h1>
+                    <input
+                        name="managerLastName"
+                        className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
+                        placeholder='Last name'
+                        value={formData.managerLastName}
                         onChange={handleInputChange}
                     />
 
@@ -250,18 +370,9 @@ const StoreDetails = () => {
                     <div className='flex gap-2 items-center'>
                         <Calendar1Icon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
                         <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.established || '15 January 2024'}
+                            {storeData?.created_at ? new Date(storeData.created_at).toLocaleDateString() : '15 January 2024'}  {/* Format date properly */}
                         </h1>
                     </div>
-
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Area</h1>
-                    <input
-                        name="area"
-                        className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                        placeholder='Store area'
-                        value={formData.area}
-                        onChange={handleInputChange}
-                    />
                 </div>
 
                 {/* Contact & Location Section */}
@@ -288,6 +399,18 @@ const StoreDetails = () => {
                                 onChange={handleInputChange}
                             />
                         </div>
+
+                        <div className='w-full'>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">State</h1>
+                            <input
+                                name="state"
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
+                                placeholder='State'
+                                value={formData.state}
+                                onChange={handleInputChange}
+                            />
+                        </div>
+
                         <div className='w-full'>
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Pincode</h1>
                             <input
@@ -326,7 +449,7 @@ const StoreDetails = () => {
                                 {formData.radius} Km
                             </h1>
                         </div>
-                        
+
                         {/* Enhanced Slider for radius */}
                         <div className='w-full px-2'>
                             <div className='relative'>
@@ -370,9 +493,9 @@ const StoreDetails = () => {
                                     }}
                                 />
                                 {/* Tooltip showing current value */}
-                                <div 
+                                <div
                                     className='absolute -top-8 transform -translate-x-1/2 pointer-events-none'
-                                    style={{ 
+                                    style={{
                                         left: `${((formData.radius - 1) / 19) * 100}%`,
                                         transition: 'left 0.1s ease-out'
                                     }}
@@ -383,11 +506,6 @@ const StoreDetails = () => {
                                     </div>
                                 </div>
                             </div>
-                            
-                            {/* Value markers */}
-                          
-
-                          
                         </div>
                     </div>
                 </div>
@@ -396,4 +514,4 @@ const StoreDetails = () => {
     );
 };
 
-export default StoreDetails;
+export default StoreEdit;

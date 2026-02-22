@@ -70,7 +70,7 @@ const Login = () => {
   // Demo credentials for dummyjson.com
   const demoCredentials = [
     { username: 'superadmin@gmail.com', password: 'Rohit@123' },
-    { username: 'atuny0', password: '9uQFF1Lh' },
+    { username: 'rahul3@store.com', password: 'csstore123' },
   ];
 
   const fillDemoCredentials = (cred) => {

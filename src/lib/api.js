@@ -71,3 +71,54 @@ export const getAllStores = async () => {
 }
 
 export default apiClient;
+
+
+export const AddNewStore = async (payload) => {
+    try {
+        const response = await apiClient.post('/accounts/admin_reg/', payload);
+        return response;
+
+    }
+    catch (error) {
+        console.error('Add new store Erroe:', error);
+        throw error;
+    }
+}
+
+export const UpdateCloudeStore = async (id,payload) => {
+    try {
+        const response = await apiClient.put(`/accounts/cloudstore/${id}/`, payload);
+        return response;
+
+    }
+    catch (error) {
+        console.error('Add new store Erroe:', error);
+        throw error;
+    }
+}
+
+export const CloudeStoreById = async (id) => {
+    try {
+        const response = await apiClient.get(`/accounts/cloudstore/${id}/`);
+        return response;
+
+    }
+    catch (error) {
+        console.error('Add new store Erroe:', error);
+        throw error;
+    }
+}
+
+
+
+export const DeleteClodeStore = async (id) => {
+    try {
+        const response = await apiClient.delete(`/accounts/cloudstore/${id}/`, );
+        return response;
+
+    }
+    catch (error) {
+        console.error('Add new store Erroe:', error);
+        throw error;
+    }
+}

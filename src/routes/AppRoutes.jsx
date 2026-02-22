@@ -35,7 +35,7 @@ import StockAlerts from '../WindowPages/StoreAdmin/StockAlerts/StockAlerts';
 import UserManagement from '../WindowPages/StoreAdmin/UserManagement/UserManagement'
 import Settings from '../WindowPages/StoreAdmin/Settings/Settings'
 import OrderDetails from '../WindowPages/StoreAdmin/orders/OrderDetails';
-import Store from '../WindowPages/SuperAdmin/store/store';
+import Store from '../WindowPages/SuperAdmin/store/Store';
 import StoreDetails from '../WindowPages/SuperAdmin/store/StoreDetails';
 import StoreEdit from '../WindowPages/SuperAdmin/store/Storeedit';
 import Pendingapproval from '../WindowPages/StoreAdmin/DeliveryPartners/Pendingapproval';
