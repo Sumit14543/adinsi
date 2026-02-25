@@ -4001,21 +4001,61 @@ export const CalenderIcon = (props) => (
 
 export const DusterbeenIcon = (props) => (
   <svg
-    width="800px"
-    height="800px"
-    viewBox="0 0 24 24"
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     {...props}
   >
     <path
-      d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
-      fill="#0D0D0D"
+      d="M8.32935 9.16211V14.1597"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M11.6611 9.16211V14.1597"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M15.8256 4.99805V16.6591C15.8256 17.1009 15.6501 17.5247 15.3377 17.8371C15.0253 18.1495 14.6016 18.325 14.1598 18.325H5.83042C5.3886 18.325 4.96488 18.1495 4.65247 17.8371C4.34006 17.5247 4.16455 17.1009 4.16455 16.6591V4.99805"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.49878 4.99805H17.4916"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.66357 4.99775V3.33188C6.66357 2.89007 6.83909 2.46635 7.1515 2.15394C7.46391 1.84153 7.88763 1.66602 8.32944 1.66602H11.6612C12.103 1.66602 12.5267 1.84153 12.8391 2.15394C13.1515 2.46635 13.3271 2.89007 13.3271 3.33188V4.99775"
+      stroke="#E7000B"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       {...props}
 
     />
   </svg>
 );
+
 
 export const BlockIcon = (props) => (
   <svg
@@ -4048,6 +4088,145 @@ export const BlockIcon = (props) => (
     </g>
     <defs>
       <clipPath id="clip0_578_4308">
+        <rect width={15.9887} height={15.9887} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const CalenderIcon2 = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_984_46377)">
+      <path
+        d="M6.66357 1.66602V4.99775"
+        stroke="#99A1AF"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M13.3271 1.66602V4.99775"
+        stroke="#99A1AF"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M15.826 3.33203H4.16489C3.24486 3.33203 2.49902 4.07787 2.49902 4.9979V16.659C2.49902 17.579 3.24486 18.3249 4.16489 18.3249H15.826C16.746 18.3249 17.4918 17.579 17.4918 16.659V4.9979C17.4918 4.07787 16.746 3.33203 15.826 3.33203Z"
+        stroke="#99A1AF"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M2.49902 8.33008H17.4918"
+        stroke="#99A1AF"
+        strokeWidth={1.66587}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_984_46377">
+        <rect width={19.9904} height={19.9904} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+
+export const LowStockIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_768_24857)">
+      <path
+        d="M10.6602 11.3253H14.6573V7.32812"
+        stroke="#E7000B"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M14.6559 11.325L8.99326 5.66238L5.66229 8.99335L1.33203 4.66309"
+        stroke="#E7000B"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_768_24857">
+        <rect width={15.9887} height={15.9887} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const ErrorIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_768_24896)">
+      <path
+        d="M14.4763 11.9914L9.14676 2.66471C9.03055 2.45966 8.86203 2.2891 8.65839 2.17044C8.45475 2.05178 8.22327 1.98926 7.98758 1.98926C7.75189 1.98926 7.52041 2.05178 7.31677 2.17044C7.11313 2.2891 6.94461 2.45966 6.8284 2.66471L1.49885 11.9914C1.38139 12.1949 1.3198 12.4257 1.32032 12.6606C1.32084 12.8955 1.38345 13.1261 1.50181 13.329C1.62017 13.5319 1.79008 13.6999 1.9943 13.816C2.19852 13.9321 2.42979 13.9921 2.66469 13.99H13.3238C13.5576 13.9898 13.7872 13.928 13.9895 13.811C14.1919 13.694 14.3599 13.5257 14.4767 13.3232C14.5934 13.1207 14.6549 12.891 14.6548 12.6573C14.6548 12.4235 14.5932 12.1939 14.4763 11.9914Z"
+        stroke="#F54900"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.99609 5.99512V8.65989"
+        stroke="#F54900"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.99609 11.3252H8.00276"
+        stroke="#F54900"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_768_24896">
         <rect width={15.9887} height={15.9887} fill="white" />
       </clipPath>
     </defs>

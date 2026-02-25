@@ -44,7 +44,7 @@ const DataTable = ({
                 <div
                   key={column.id || index}
                   className={`px-0 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1  ${column.headerClassName || ''}`}
-                  style={{ minWidth: column.minWidth || '150px', ...column.headerStyle }}
+                  style={{ minWidth: column.minWidth || '10px', ...column.headerStyle }}
                 >
                   {column.header}
                 </div>
@@ -67,7 +67,7 @@ const DataTable = ({
                     <div
                       key={`${rowIndex}-${colIndex}`}
                       className={`px-1 py-4 flex-1  ${column.cellClassName || ''}`}
-                      style={{ minWidth: column.minWidth || '150px', ...column.cellStyle }}
+                      style={{ minWidth: column.minWidth || '10px', ...column.cellStyle }}
                     >
                       {column.render ? (
                         column.render(row, rowIndex)

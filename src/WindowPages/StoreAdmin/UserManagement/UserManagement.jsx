@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
-import { PlusIcon, SearchIcon, ViewIcon, EditIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { ChevronDown } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import {
   TotalNumOfUsers,
 } from '../../../constants/orderConstants';
 import { useNavigate } from 'react-router-dom'
+import AddUser from './AddUser'
 
 const UserManagement = () => {
   // State management
@@ -19,6 +20,9 @@ const UserManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [dialogMode, setDialogMode] = useState('add'); // 'add' or 'edit'
 
   const navigate = useNavigate();
 
@@ -79,21 +83,6 @@ const UserManagement = () => {
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'delivered':
-        return 'bg-green-100 text-green-800';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'cancelled':
-        return 'bg-red-100 text-red-800';
-      case 'processing':
-        return 'bg-blue-100 text-blue-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   const getRoleColor = (role) => {
     switch (role?.toLowerCase()) {
       case 'admin':
@@ -109,10 +98,22 @@ const UserManagement = () => {
     }
   };
 
-  const handleManageOrder = (row) => {
-    console.log('Manage order:', row);
-    navigate('/dashboard/user-details')
-    // Add your manage order logic here
+  const handleViewDetails = (row) => {
+    console.log('View details:', row);
+    navigate('/dashboard/user-details');
+  };
+
+ 
+
+  const handleAddUser = () => {
+    setSelectedUser(null);
+    setDialogMode('add');
+    setIsAddUserOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsAddUserOpen(false);
+    setSelectedUser(null);
   };
 
   // Filter orders based on search and filters
@@ -121,15 +122,12 @@ const UserManagement = () => {
       order.customer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.id?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    // Add role and status filtering logic based on your data structure
     return matchesSearch;
   });
 
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-
-
   }
 
   const getInitials = (name) => {
@@ -140,54 +138,49 @@ const UserManagement = () => {
 
     return (firstName.charAt(0).toUpperCase() + lastName.charAt(0).toUpperCase());
   }
-  // Define columns configuration
+  
+  // Define columns configuration with Edit button
   const columns = [
     {
       id: 'id',
       header: 'User',
       accessor: 'id',
       headerClassName: "flex justify-center",
-      cellClassName: 'text-sm font-medium text-gray-900  ',
+      cellClassName: 'text-sm font-medium text-gray-900',
       minWidth: '280px',
       render: (row) => (
-        <div className=' flex items-center gap-3 ml-3'>
-          {
-            row.image  ? (
-              <img
-              src={row.image }
+        <div className='flex items-center gap-3 ml-3'>
+          {row.image ? (
+            <img
+              src={row.image}
               alt='image'
               className='w-12 h-12 rounded-full'
-              />
-            ) : (
-              <div className='bg-[#00A63E] w-13 h-13 rounded-full flex justify-center items-center'>
-                <p className='font-bold text-[16px] text-white leading-6'>{getInitials(row.name)}</p>
-              </div>
-
-            )
-          }
+            />
+          ) : (
+            <div className='bg-[#00A63E] w-12 h-12 rounded-full flex justify-center items-center'>
+              <p className='font-bold text-[16px] text-white leading-6'>{getInitials(row.name)}</p>
+            </div>
+          )}
 
           <div>
             <h1 className='font-normal text-[16px] text-dark leading-6'>{row.name}</h1>
             <h1 className='font-normal text-sm text-[#6A7282] leading-5 mt-2'>{row.email}</h1>
-            <h1 className=' font-normal text-sm text-[#6A7282] leading-5'>{row.id}</h1>
-
-
+            <h1 className='font-normal text-sm text-[#6A7282] leading-5'>{row.id}</h1>
           </div>
         </div>
       )
     },
     {
       id: 'role',
-      header: 'role',
+      header: 'Role',
       headerClassName: "flex justify-center",
       accessor: 'role',
       render: (row) => (
-        <div className='flex justify-center items-center  h-full'>
-          <span className={` px-4 py-2 rounded-full flex justify-center items-center ${getRoleColor(row?.role)}`}>
-            <p className={`font-normal text-sm leading-4 `}>{capitalizeFirstLetter(row?.role)}</p>
+        <div className='flex justify-center items-center h-full'>
+          <span className={`px-4 py-2 rounded-full flex justify-center items-center ${getRoleColor(row?.role)}`}>
+            <p className='font-normal text-sm leading-4'>{capitalizeFirstLetter(row?.role)}</p>
           </span>
         </div>
-
       )
     },
     {
@@ -195,9 +188,8 @@ const UserManagement = () => {
       header: 'Department',
       accessor: 'department',
       headerClassName: "flex justify-center",
-      cellClassName: 'text-sm font-inter font-medium text-[#292929]',
       render: (row) => (
-        <div className='flex items-center h-full'>
+        <div className='flex items-center justify-center h-full'>
           <p className='font-normal text-[16px] leading-6 text-dark'>{row?.department}</p>
         </div>
       )
@@ -208,11 +200,12 @@ const UserManagement = () => {
       accessor: 'status',
       headerClassName: "flex justify-center",
       minWidth: '20px',
-
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
           <span className={`w-17 h-7 justify-center items-center rounded-full ${row?.status ? 'bg-[#DCFCE7]' : 'bg-gray-100'} flex`}>
-            <p className={`font-normal text-xs leading-5 ${row?.status ? 'text-[#008236]' : 'text-gray-500'}`}>{row.status ? 'Active' : 'Inactive'}</p>
+            <p className={`font-normal text-xs leading-5 ${row?.status ? 'text-[#008236]' : 'text-gray-500'}`}>
+              {row.status ? 'Active' : 'Inactive'}
+            </p>
           </span>
         </div>
       )
@@ -221,27 +214,21 @@ const UserManagement = () => {
       id: 'join_date',
       header: 'Joined Date',
       accessor: 'join_date',
-      headerClassName: "flex justify-center ",
-      render: (row) => {
-        const isEmpty = !row.assignTo || row.assignTo === '';
-        return (
-          <div className='flex justify-center h-full items-center'>
-            <p className='font-normal text-[16px] text-[#364153] leading-6'>{row?.join_date}</p>
-          </div>
-        );
-      }
+      headerClassName: "flex justify-center",
+      render: (row) => (
+        <div className='flex justify-center h-full items-center'>
+          <p className='font-normal text-[16px] text-[#364153] leading-6'>{row?.join_date}</p>
+        </div>
+      )
     },
     {
       id: 'last_active',
       header: 'Last Active',
       accessor: 'last_active',
-      // cellClassName: 'text-sm bg-pink-300' ,
-      // minWidth:'100px',
       headerClassName: "flex justify-center",
       render: (row) => (
-        <div className='flex justify-center items-center  h-full'>
+        <div className='flex justify-center items-center h-full'>
           <p className='font-normal text-sm text-[#6A7282] leading-5'>{row.last_active}</p>
-
         </div>
       )
     },
@@ -252,13 +239,14 @@ const UserManagement = () => {
       accessor: 'action',
       render: (row) => {
         return (
-          <div className=' flex justify-center items-center  h-full  '>
+          <div className='flex justify-center items-center h-full gap-2'>
             <button
-              className="text-dark border border-bordrColor px-3 py-2 rounded-xl  font-inter font-normal text-sm leading-5"
-              onClick={() => handleManageOrder(row)}
+              className="text-dark border border-bordrColor px-3 py-2 rounded-xl font-inter font-normal text-sm leading-5 hover:bg-gray-50"
+              onClick={() => handleViewDetails(row)}
             >
               View Details
             </button>
+            
           </div>
         );
       }
@@ -279,6 +267,7 @@ const UserManagement = () => {
           icon={<PlusIcon width={16} height={16} />}
           className={'bg-[#00A63E] rounded-lg'}
           title={'Add User'}
+          onClick={handleAddUser}
         />
       </div>
 
@@ -312,9 +301,10 @@ const UserManagement = () => {
           <ChevronDown width={16} height={16} stroke={'#000'} />
         </div>
       </div>
+      
       <div className='mt-4'>
         <DataTable
-          title="Orders Management"
+          title="Users List"
           data={paginatedData}
           columns={columns}
           showPagination={true}
@@ -323,10 +313,18 @@ const UserManagement = () => {
           totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
-          emptyMessage="No orders found"
+          emptyMessage="No users found"
           rowsPerPage={10}
         />
       </div>
+      
+      {/* Add/Edit User Dialog */}
+      <AddUser 
+        isOpen={isAddUserOpen}
+        onClose={handleCloseDialog}
+        user={selectedUser}
+        mode={dialogMode}
+      />
     </div>
   );
 };
