@@ -41,6 +41,7 @@ import StoreEdit from '../WindowPages/SuperAdmin/store/Storeedit';
 import Pendingapproval from '../WindowPages/StoreAdmin/DeliveryPartners/Pendingapproval';
 import DeliveryPartnerDetails from '../WindowPages/StoreAdmin/DeliveryPartners/DeliveryPartnerDetails';
 import { useAuth } from '../context/AuthContext';
+import UserDetails from '../WindowPages/StoreAdmin/UserManagement/UserDetails';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -115,7 +116,11 @@ function ChooseByRole(role) {
                     <Route path="stock-ledger" element={<StockLedger />} />
                     <Route path="batch-expiry" element={<BatchExiry />} />
                     <Route path="stock-alerts" element={<StockAlerts />} />
+
+                    {/* User management screens  */}
                     <Route path="user-management" element={<UserManagement />} />
+                    <Route path="user-details" element={<UserDetails />} />
+
                     <Route path="settings" element={<Settings />} />
                 </Route>
             );

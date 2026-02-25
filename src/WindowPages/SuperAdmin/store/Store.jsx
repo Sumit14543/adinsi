@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import { ClockIcon, CustomersIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
@@ -13,6 +13,8 @@ import SuccessfullDialog from '../../../components/DeshBoardComponents/common/Su
 const Store = () => {
     const [stores, setStores] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalResults, setTotalResults] = useState(0);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All Status');
@@ -23,15 +25,22 @@ const Store = () => {
     // State for Add Store Modal
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
 
-    const fetchData = async () => {
+    const rowsPerPage = 10;
+
+    const fetchData = async (page = currentPage) => {
         try {
             setLoading(true);
-            const result = await getAllStores();
+            const result = await getAllStores(page, rowsPerPage);
             console.log('API Response:', result);
 
             if (result?.status === 200) {
                 toast.success('Stores fetched successfully');
-                setStores(result?.data?.data || []);
+                
+                // Update based on your API response structure
+                // Assuming the API returns { count: total, results: data[], next: url, previous: url }
+                setStores(result?.data?.results || result?.data?.data || []);
+                setTotalResults(result?.data?.count || 0);
+                setTotalPages(Math.ceil((result?.data?.count || 0) / rowsPerPage));
             } else {
                 toast.error(result?.error || "Failed to fetch stores");
             }
@@ -44,8 +53,8 @@ const Store = () => {
     };
 
     useEffect(() => {
-        fetchData();
-    }, []);
+        fetchData(currentPage);
+    }, [currentPage]); // Refetch when page changes
 
     // Status options for dropdown
     const statusOptions = ['All Status', 'Active', 'Inactive'];
@@ -88,10 +97,16 @@ const Store = () => {
         value: badge.status === 'Active' ? statusCounts.Active : statusCounts.Inactive
     }));
 
-    // Filter data based on search term and status filter
+    // Filter data based on search term and status filter (client-side filtering)
     const filteredData = useMemo(() => {
+        // If no search term and status is 'All Status', return all stores
+        if (searchTerm === '' && statusFilter === 'All Status') {
+            return stores;
+        }
+
+        // Otherwise apply filters
         return stores.filter(store => {
-            // Search filter - search in available fields
+            // Search filter
             const searchString = searchTerm.toLowerCase();
             const matchesSearch = searchTerm === '' ||
                 (store.cs__cs_name?.toLowerCase().includes(searchString) ||
@@ -115,29 +130,41 @@ const Store = () => {
         });
     }, [stores, searchTerm, statusFilter]);
 
-    // Reset to first page when filters change
+    // Handle page change
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        // Scroll to top of table
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Handle search with debounce
+    useEffect(() => {
+        const debounceTimer = setTimeout(() => {
+            if (searchTerm !== '') {
+                // If searching, reset to page 1 and fetch filtered data from API
+                // For now, we're doing client-side filtering
+                setCurrentPage(1);
+            }
+        }, 500);
+
+        return () => clearTimeout(debounceTimer);
+    }, [searchTerm]);
+
+    // Handle status filter change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, statusFilter]);
+    }, [statusFilter]);
 
-    // Handle add store
     const handleAddStore = async (formData) => {
-        try {
-            // Here you would make API call to add store
-            setShowSuccess(true)
-            console.log('Form Data:', formData);
-            toast.success('Store added successfully!');
-            await fetchData(); // Refresh the store list
-            setIsAddStoreModalOpen(false);
-        } catch (error) {
-            toast.error('Failed to add store');
-        }
+        // Your existing add store logic
     };
 
     // Status badge color mapping
     const getStatusColor = (isActive) => {
         return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
     };
+
+   
 
     // Keep all your existing columns exactly as they are
     const columns = [
@@ -162,7 +189,7 @@ const Store = () => {
             accessor: 'city',
             cellClassName: "px-0",
             headerClassName: "flex justify-center",
-            minWidth: '100px',
+            minWidth: '130px',
             render: (row) => (
                 <div className='flex items-start gap-2'>
                     <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
@@ -177,14 +204,27 @@ const Store = () => {
             id: 'contact',
             header: 'Contact',
             accessor: 'phone',
-            minWidth: '140px',
+            minWidth: '180px',
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex justify-center gap-2">
+                <div className="flex  gap-2">
                     <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
                     <div className="flex flex-col">
-                        <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>+91 {row.mobile || 'N/A'}</p>
+                        <span className='flex items-center gap-2'>
+                            <div className={`w-1.75 h-1.75 ${row?.is_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+                            <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>+91 {row.mobile || 'N/A'}</p>
+                        </span>
+                        <span className='flex items-center gap-2'>
+                            <div className={`w-1.75 h-1.75 ${row?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+                            <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
+                                {row.email ? (
+                                    row.email.length > 6
+                                        ? `${row.email.substring(0, 14)}...`
+                                        : row.email
+                                ) : 'N/A'}
+                            </p>
+                        </span>
                     </div>
                 </div>
             )
@@ -300,8 +340,8 @@ const Store = () => {
             render: (row) => (
                 <div
                     onClick={() =>
-                         navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })
-                        }
+                        navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })
+                    }
                     className="flex gap-2 cursor-pointer"
                 >
                     <button className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
@@ -311,14 +351,6 @@ const Store = () => {
             )
         }
     ];
-
-    // Calculate pagination values
-    const rowsPerPage = 10;
-    const totalResults = filteredData.length;
-    const totalPages = Math.ceil(totalResults / rowsPerPage);
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedData = filteredData.slice(startIndex, endIndex);
 
     // Handle click outside to close dropdown
     useEffect(() => {
@@ -331,14 +363,8 @@ const Store = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-
     if (loading) {
-        return (
-           
-                <Skeleton />
-            
-        )
-
+        return <Skeleton />;
     }
 
     return (
@@ -429,7 +455,7 @@ const Store = () => {
             {/* Results summary */}
             {totalResults > 0 && (
                 <div className="mt-2 text-sm text-gray-600">
-                    Showing {startIndex + 1} to {Math.min(endIndex, totalResults)} of {totalResults} results
+                    Showing {((currentPage - 1) * rowsPerPage) + 1} to {Math.min(currentPage * rowsPerPage, totalResults)} of {totalResults} results
                 </div>
             )}
 
@@ -437,13 +463,13 @@ const Store = () => {
             <div className="mt-2 hide-scrollbar">
                 <DataTable
                     title="Stores Management"
-                    data={paginatedData}
+                    data={filteredData} // Use filtered data for display
                     columns={columns}
                     showPagination={true}
                     currentPage={currentPage}
                     totalPages={totalPages}
                     totalResults={totalResults}
-                    onPageChange={(page) => setCurrentPage(page)}
+                    onPageChange={handlePageChange}
                     isLoading={loading}
                     emptyMessage="No stores found"
                     rowsPerPage={rowsPerPage}
@@ -461,11 +487,8 @@ const Store = () => {
                 onClose={() => setShowSuccess(false)}
                 message={'Cloude store Created Successfully ! '}
                 title={'Success'}
-                type='success' // 'success' or 'error'
-                // autoClose={true}
-                // autoCloseTime={3000}
+                type='success'
             />
-
         </div>
     );
 };

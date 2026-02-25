@@ -70,12 +70,12 @@ const StoreDetails = () => {
         try {
             setDeleteLoading(true);
             const result = await DeleteClodeStore(storeData.id);
-            
+
             if (result.status === 200 || result.status === 204) {
                 toast.success('Store deleted successfully!');
                 setShowConfirmation(false);
                 // Navigate back to stores list after successful deletion
-               navigate(-1)
+                navigate(-1)
             } else {
                 toast.error('Failed to delete store');
                 console.error('Delete store error:', result.error);
@@ -95,7 +95,7 @@ const StoreDetails = () => {
         }
 
         const data = {
-            active_status: storeData?.is_active ? 'INACTIVE' : 'ACTIVE'
+            active_status: storeData?.cs_is_active ? 'INACTIVE' : 'ACTIVE'
         };
 
         const storeId = storeData?.id;
@@ -107,7 +107,8 @@ const StoreDetails = () => {
                 // Update local state to reflect status change
                 setStoreData(prev => ({
                     ...prev,
-                    is_active: !prev.is_active
+                    is_active: !prev.is_active,
+                    cs_is_active:!prev.cs_is_active
                 }));
                 toast.success('Status Updated Successfully');
             } else {
@@ -238,9 +239,9 @@ const StoreDetails = () => {
                 <div className='bg-light border border-bordrColor rounded-2xl mt-3 flex items-center justify-between px-6 py-4'>
                     <div className='flex gap-10 items-center'>
                         <p className='font-inter font-medium text-sm text-[#7E6F67] leading-5'>Store Status</p>
-                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.is_active)}`}>
+                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.cs_is_active)}`}>
                             <p className='font-inter font-medium text-[12px]'>
-                                {storeData?.is_active ? 'Active' : 'Inactive'}
+                                {storeData?.cs_is_active ? 'Active' : 'Inactive'}
                             </p>
                         </div>
                     </div>
@@ -250,7 +251,7 @@ const StoreDetails = () => {
                     >
                         <SwitchIcon width={20} height={20} stroke={storeData?.is_active ? 'red' : 'green'} />
                         <p className='font-inter font-medium text-sm text-dark leading-5'>
-                            {storeData?.is_active ? 'Deactivate' : 'Activate'} Store
+                            {storeData?.cs_is_active ? 'Deactivate' : 'Activate'} Store
                         </p>
                     </div>
                 </div>
@@ -274,10 +275,12 @@ const StoreDetails = () => {
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager</h1>
                     <div className='flex gap-2 items-center'>
                         <CustomersIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
+                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
                             {storeData?.first_name && storeData?.last_name
                                 ? `${storeData.first_name} ${storeData.last_name}`
                                 : storeData?.first_name || storeData?.last_name || 'Not set'}
+                            <div className={`w-1.75 h-1.75 ${storeData?.is_active ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+
                         </h1>
                     </div>
 
@@ -306,7 +309,8 @@ const StoreDetails = () => {
                     <div className='flex gap-2 items-start'>
                         <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
                         <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {formatAddress(storeData)}
+                            {/* {formatAddress(storeData)} */}
+                            {storeData?.cs_addr ?? 'Not Set'}
                         </h1>
                     </div>
 
@@ -334,16 +338,20 @@ const StoreDetails = () => {
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Phone</h1>
                     <div className='flex gap-2 items-center'>
                         <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
+                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
                             {storeData?.mobile ? `+91 ${storeData.mobile}` : 'Not set'}
+                            <div className={`w-1.75 h-1.75 ${storeData?.is_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+
                         </h1>
                     </div>
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Email</h1>
                     <div className='flex gap-2 items-center'>
                         <EmailIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
+                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
                             {storeData?.cs_email || 'Not set'}
+                            <div className={`w-1.75 h-1.75 ${storeData?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+
                         </h1>
                     </div>
 
@@ -351,7 +359,7 @@ const StoreDetails = () => {
                     <div className='flex gap-2 items-center'>
                         <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
                         <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.radius ? `${storeData.radius} km` : 'Not set'}
+                            {storeData?.cs_radius ? `${storeData?.cs_radius} km` : 'Not set'}
                         </h1>
                     </div>
                 </div>
@@ -389,7 +397,7 @@ const StoreDetails = () => {
                     </div>
                     <h3 className="text-lg font-medium text-dark mb-2">Are you sure?</h3>
                     <p className="text-sm text-[#7E6F67]">
-                        Are you sure you want to delete <span className="font-semibold text-dark">{storeData?.cs_name}</span>? 
+                        Are you sure you want to delete <span className="font-semibold text-dark">{storeData?.cs_name}</span>?
                         This action cannot be undone.
                     </p>
                 </div>

@@ -172,7 +172,7 @@ const StoreEdit = () => {
         }
 
         const data = {
-            active_status: storeData?.is_active ? 'INACTIVE' : 'ACTIVE'  // Changed from cs__is_active to is_active
+            active_status: storeData?.cs_is_active ? 'INACTIVE' : 'ACTIVE'  // Changed from cs__is_active to is_active
         };
 
         const storeId = storeData?.id;  // Changed from cs__id to id
@@ -185,7 +185,7 @@ const StoreEdit = () => {
                 // Update local state to reflect status change
                 setStoreData(prev => ({
                     ...prev,
-                    is_active: !prev.is_active  // Changed from cs__is_active to is_active
+                    cs_is_active: !prev.cs_is_active  // Changed from cs__is_active to is_active
                 }));
                 toast.success('Status Updated Successfully');
             } else {
@@ -288,9 +288,9 @@ const StoreEdit = () => {
                 <div className='bg-light border border-bordrColor rounded-2xl mt-3 flex items-center justify-between px-6 py-4'>
                     <div className='flex gap-10 items-center'>
                         <p className='font-inter font-medium text-sm text-[#7E6F67] leading-5'>Store Status</p>
-                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.is_active)}`}>  {/* Updated property name */}
+                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.cs_is_active)}`}>  {/* Updated property name */}
                             <p className='font-inter font-medium text-[12px]'>
-                                {storeData?.is_active ? 'Active' : 'Inactive'}  {/* Updated property name */}
+                                {storeData?.cs_is_active ? 'Active' : 'Inactive'}  {/* Updated property name */}
                             </p>
                         </div>
                     </div>
@@ -298,9 +298,9 @@ const StoreEdit = () => {
                         onClick={handleStatusToggle}
                         className='flex items-center gap-3 border-2 border-bordrColor hover:bg-gray-200 rounded-2xl px-4 py-2 cursor-pointer'
                     >
-                        <SwitchIcon width={20} height={20} stroke={storeData?.is_active ? 'red' : 'green'} />  {/* Updated property name */}
+                        <SwitchIcon width={20} height={20} stroke={storeData?.cs_is_active ? 'red' : 'green'} />  {/* Updated property name */}
                         <p className='font-inter font-medium text-sm text-dark leading-5'>
-                            {storeData?.is_active ? 'Deactivate' : 'Activate'} Store  {/* Updated property name */}
+                            {storeData?.cs_is_active ? 'Deactivate' : 'Activate'} Store  {/* Updated property name */}
                         </p>
                     </div>
                 </div>

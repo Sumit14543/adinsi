@@ -2,8 +2,14 @@ import React, { useState } from 'react';
 import Dialog from './Dialog';
 import { toast } from 'sonner';
 import { AddNewStore } from '../../../lib/api';
+import SuccessfullDialog from './SuccessfullDiloag';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
+    const [ShowSuccess, setShowSuccess] = useState(false);
+    const [dialogTitle, setdialogTitle] = useState('');
+    const [type, setType] = useState('Success');
+
+
     const [formData, setFormData] = useState({
         storeName: '',
         address: '',
@@ -98,26 +104,35 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         try {
             const result = await AddNewStore(data);
             if (result.status) {
-                console.log('responce :', result)
-                onClose();
+                // console.log('responce :', result)
                 toast.success("successfully add new store!")
+                setShowSuccess(true);
+                setdialogTitle(result?.data?.message);
+                setType('success');
 
             }
             else {
-                console.log('error:', result.error);
+                console.log('error dd:', result.error);
                 toast.error('Fail to add new store.');
+                setShowSuccess(true);
+                setdialogTitle(result?.data?.message);
+                setType('Error');
             }
 
         }
         catch (error) {
-            console.log('error', error)
+            console.log('error dd', )
+            toast.success(error.response?.data?.non_field_errors[0])
+            setShowSuccess(true);
+            setdialogTitle(error.response?.data?.non_field_errors[0]);
+            setType('error');
 
         }
 
-        console.log("Submitted Store Object:", data);
+        // console.log("Submitted Store Object:", data);
 
-        onSubmit(data);
-        resetForm();
+        // onSubmit(data);
+        // resetForm();
     };
     // Reset form fields
     const resetForm = () => {
@@ -416,6 +431,16 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                     </div>
                 </div>
             </form>
+            <SuccessfullDialog
+                isOpen={ShowSuccess}
+                onClose={() => { onClose(); setShowSuccess(false) }}
+                message={dialogTitle}
+                title={dialogTitle}
+                type={type} // 'success' or 'error'
+
+            />
+
+
         </Dialog>
     );
 };
