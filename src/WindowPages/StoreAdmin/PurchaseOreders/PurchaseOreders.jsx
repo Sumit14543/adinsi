@@ -545,11 +545,40 @@ const PurchaseOrders = () => {
   const navigate = useNavigate();
 
   // Status options for dropdown
+  // Status options for dropdown
   const statusOptions = [
-    { value: 'pending', label: 'Pending', icon: <Clock size={16} stroke={'#CA8A04'} />, color: 'bg-[#FEF9C3] text-[#854D0E]' },
-    { value: 'shipped', label: 'Shipped', icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} />, color: 'bg-[#F3E8FF] text-[#8200DB]' },
-    { value: 'confirmed', label: 'Confirmed', icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} />, color: 'bg-[#DBEAFE] text-[#1447E6]' },
-    { value: 'delivered', label: 'Delivered', icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} />, color: 'bg-[#DCFCE7] text-[#008236]' }
+    {
+      value: 'pending',
+      label: 'Pending',
+      icon: <Clock size={16} stroke={'#CA8A04'} />,
+      bgColor: 'bg-[#FEF9C3]',
+      textColor: 'text-[#854D0E]',
+      color: 'bg-[#FEF9C3] text-[#854D0E]'
+    },
+    {
+      value: 'shipped',
+      label: 'Shipped',
+      icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} />,
+      bgColor: 'bg-[#F3E8FF]',
+      textColor: 'text-[#8200DB]',
+      color: 'bg-[#F3E8FF] text-[#8200DB]'
+    },
+    {
+      value: 'confirmed',
+      label: 'Confirmed',
+      icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} />,
+      bgColor: 'bg-[#DBEAFE]',
+      textColor: 'text-[#1447E6]',
+      color: 'bg-[#DBEAFE] text-[#1447E6]'
+    },
+    {
+      value: 'delivered',
+      label: 'Delivered',
+      icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} />,
+      bgColor: 'bg-[#DCFCE7]',
+      textColor: 'text-[#008236]',
+      color: 'bg-[#DCFCE7] text-[#008236]'
+    }
   ];
 
   // Fetch orders data
@@ -866,20 +895,20 @@ const PurchaseOrders = () => {
                 className="fixed inset-0 z-10"
                 onClick={() => setActiveStatusDropdown(null)}
               />
-              <div className="absolute top-full mt-1 right-0 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+              <div className="absolute top-full mt-1 right-0 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
                 {statusOptions.map((option) => (
                   <button
                     key={option.value}
                     onClick={() => handleStatusChange(row, option.value)}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 first:rounded-t-lg last:rounded-b-lg ${row.status === option.value ? 'bg-gray-50' : ''
+                    className={`w-full px-4 py-3 text-left text-sm hover:bg-gray-50 flex items-center gap-3 first:rounded-t-lg last:rounded-b-lg ${row.status === option.value ? 'bg-gray-50' : ''
                       }`}
                   >
-                    <span className={option.color.split(' ')[0] + ' p-1 rounded-full'}>
+                    <span className={`p-1.5 rounded-full ${option.bgColor}`}>
                       {option.icon}
                     </span>
-                    <span className='text-gray-700'>{option.label}</span>
+                    <span className={`font-medium ${option.textColor}`}>{option.label}</span>
                     {row.status === option.value && (
-                      <CheckCircleIcon width={14} height={14} stroke={'#16A34A'} className="ml-auto" />
+                      <CheckCircleIcon width={16} height={16} stroke={'#16A34A'} className="ml-auto" />
                     )}
                   </button>
                 ))}
@@ -911,7 +940,8 @@ const PurchaseOrders = () => {
                   className="fixed inset-0 z-10"
                   onClick={() => setActiveActionDropdown(null)}
                 />
-                <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+                {/* Change from right-0 to left-0 with transform to shift left */}
+                <div className="absolute left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-20 -translate-x-3/4">
                   <button
                     onClick={() => handleViewDetails(row)}
                     className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 first:rounded-t-lg"
