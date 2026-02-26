@@ -103,7 +103,7 @@ const UserManagement = () => {
     navigate('/dashboard/user-details');
   };
 
- 
+
 
   const handleAddUser = () => {
     setSelectedUser(null);
@@ -138,7 +138,7 @@ const UserManagement = () => {
 
     return (firstName.charAt(0).toUpperCase() + lastName.charAt(0).toUpperCase());
   }
-  
+
   // Define columns configuration with Edit button
   const columns = [
     {
@@ -246,7 +246,7 @@ const UserManagement = () => {
             >
               View Details
             </button>
-            
+
           </div>
         );
       }
@@ -281,6 +281,8 @@ const UserManagement = () => {
         ))}
       </div>
 
+
+      {/* filter  */}
       <div className='bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3'>
         <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-bordrColor'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
@@ -301,7 +303,7 @@ const UserManagement = () => {
           <ChevronDown width={16} height={16} stroke={'#000'} />
         </div>
       </div>
-      
+
       <div className='mt-4'>
         <DataTable
           title="Users List"
@@ -317,9 +319,9 @@ const UserManagement = () => {
           rowsPerPage={10}
         />
       </div>
-      
+
       {/* Add/Edit User Dialog */}
-      <AddUser 
+      <AddUser
         isOpen={isAddUserOpen}
         onClose={handleCloseDialog}
         user={selectedUser}

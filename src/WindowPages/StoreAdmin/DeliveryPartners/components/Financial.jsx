@@ -5,7 +5,7 @@ import Settlement from './Settlement';
 
 const Financial = () => {
     const [isSettlementOpen, setIsSettlementOpen] = useState(false);
-    
+
     // Sample data - in real app, this would come from props or API
     const cashInHand = 5660; // Change this value to test different scenarios
     const totalEarnings = 45000;
@@ -16,15 +16,15 @@ const Financial = () => {
     // Function to format number with commas after 1000 (Indian numbering system)
     const formatIndianCurrency = (number) => {
         if (!number && number !== 0) return '0';
-        
+
         const [integerPart, decimalPart] = number.toString().split('.');
         const lastThree = integerPart.slice(-3);
         const otherNumbers = integerPart.slice(0, -3);
-        
+
         const formattedInteger = otherNumbers
             ? otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree
             : lastThree;
-        
+
         return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
     };
 
@@ -97,7 +97,7 @@ const Financial = () => {
                             {warningDetails.text}
                         </p>
                     </div>
-                    
+
                     {/* Show message when cash is zero */}
                     {isCashInHandZero && (
                         <p className='text-xs text-gray-500 mt-2 italic'>
@@ -113,14 +113,14 @@ const Financial = () => {
                     </h1>
                 </div>
 
-                <button 
+                <button
                     onClick={handleRecordSettlement}
                     disabled={isCashInHandZero}
                     className={`
                         p-3 w-full rounded-lg transition-all duration-200 
                         focus:outline-none focus:ring-2 focus:ring-offset-2
-                        ${isCashInHandZero 
-                            ? 'bg-[#00A63E] cursor-not-allowed opacity-50 ' 
+                        ${isCashInHandZero
+                            ? 'bg-[#00A63E] cursor-not-allowed opacity-50 '
                             : 'bg-[#00A63E] hover:bg-[#008f35] focus:ring-green-500'
                         }
                     `}
