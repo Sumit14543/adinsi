@@ -4232,3 +4232,112 @@ export const ErrorIcon = (props) => (
     </defs>
   </svg>
 );
+
+export const BagIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_636_8265)">
+      <path
+        d="M10.6591 6.66211C10.6591 7.36885 10.3784 8.04665 9.87865 8.54639C9.37891 9.04613 8.70111 9.32689 7.99437 9.32689C7.28762 9.32689 6.60983 9.04613 6.11008 8.54639C5.61034 8.04665 5.32959 7.36885 5.32959 6.66211"
+        stroke="#99A1AF"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M2.06738 4.01953H13.9216"
+        stroke="#99A1AF"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M2.26501 3.64173C2.09204 3.87236 1.99854 4.15287 1.99854 4.44116V13.3235C1.99854 13.6769 2.13891 14.0158 2.38878 14.2657C2.63865 14.5155 2.97755 14.6559 3.33092 14.6559H12.6576C13.011 14.6559 13.3499 14.5155 13.5998 14.2657C13.8497 14.0158 13.99 13.6769 13.99 13.3235V4.44116C13.99 4.15287 13.8965 3.87236 13.7236 3.64173L12.3912 1.86499C12.2671 1.69951 12.1061 1.5652 11.9211 1.4727C11.7361 1.38019 11.5321 1.33203 11.3253 1.33203H4.66331C4.45646 1.33203 4.25246 1.38019 4.06745 1.4727C3.88244 1.5652 3.72151 1.69951 3.5974 1.86499L2.26501 3.64173Z"
+        stroke="#99A1AF"
+        strokeWidth={1.33239}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_636_8265">
+        <rect width={15.9887} height={15.9887} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const SaveIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M10.1261 1.99902C10.4775 2.00403 10.8128 2.1477 11.0588 2.39874L13.5903 4.93028C13.8414 5.17628 13.985 5.51151 13.99 5.86295V12.6581C13.99 13.0115 13.8497 13.3504 13.5998 13.6003C13.3499 13.8501 13.011 13.9905 12.6576 13.9905H3.33092C2.97755 13.9905 2.63865 13.8501 2.38878 13.6003C2.13891 13.3504 1.99854 13.0115 1.99854 12.6581V3.33141C1.99854 2.97804 2.13891 2.63914 2.38878 2.38927C2.63865 2.1394 2.97755 1.99902 3.33092 1.99902H10.1261Z"
+      stroke="white"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M11.3253 13.9897V9.32635C11.3253 9.14966 11.2551 8.98022 11.1301 8.85528C11.0052 8.73034 10.8358 8.66016 10.6591 8.66016H5.32952C5.15284 8.66016 4.98339 8.73034 4.85845 8.85528C4.73352 8.98022 4.66333 9.14966 4.66333 9.32635V13.9897"
+      stroke="white"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M4.66333 1.99902V4.6638C4.66333 4.84049 4.73352 5.00993 4.85845 5.13487C4.98339 5.25981 5.15284 5.32999 5.32952 5.32999H9.99288"
+      stroke="white"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+// In your SvgIcons.jsx file, add:
+export const LoaderIcon = ({ width = 24, height = 24, stroke = "currentColor", fill = "none", className = "" }) => (
+  <svg
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill={fill}
+    stroke={stroke}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <line x1="12" y1="2" x2="12" y2="6"></line>
+    <line x1="12" y1="18" x2="12" y2="22"></line>
+    <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+    <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+    <line x1="2" y1="12" x2="6" y2="12"></line>
+    <line x1="18" y1="12" x2="22" y2="12"></line>
+    <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+    <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+  </svg>
+);

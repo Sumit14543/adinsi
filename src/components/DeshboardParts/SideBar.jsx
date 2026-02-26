@@ -51,7 +51,9 @@ const SideBar = () => {
         else if (path === '/dashboard/user-management' && location.pathname.startsWith('/dashboard/user')) {
             return true;
         }
-
+        else if (path === '/dashboard/customers-stock' && location.pathname.startsWith('/dashboard/customers')) {
+            return true;
+        }
         return false;
     };
 

@@ -1,11 +1,20 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ChevronDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const Customers = () => {
-
+  // State management
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [customersData, setCustomersData] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const navigate= useNavigate();
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const rowsPerPage = 10;
 
   const badge = [
     {
@@ -26,8 +35,8 @@ const Customers = () => {
     },
   ];
 
-  const getvalueColor = (value) => {
-    switch (value) {
+  const getvalueColor = (title) => {
+    switch (title) {
       case "Total Customers":
         return "text-dark";
       case "Active Customers":
@@ -47,7 +56,7 @@ const Customers = () => {
       id: "CUST001",
       name: "John Smith",
       email: "john.smith@email.com",
-      avatar: "https://i.pravatar.cc/150?img=1",
+      avatar: "",
       contact: "+1 (555) 123-4567",
       address: "123 Main St, New York, NY 10001",
       totalOrders: 45,
@@ -65,7 +74,7 @@ const Customers = () => {
       totalOrders: 32,
       totalSpent: 1940.75,
       lastOrder: "2024-02-14",
-      status: "active"
+      status: "blocked"
     },
     {
       id: "CUST003",
@@ -285,11 +294,21 @@ const Customers = () => {
     }
   ];
 
+  // Fetch customers data
+  useEffect(() => {
+    setLoading(true);
+    // Simulate API call
+    setTimeout(() => {
+      setCustomersData(allCustomersData);
+      setLoading(false);
+    }, 500);
+  }, []);
+
   // Format currency
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       minimumFractionDigits: 2
     }).format(amount);
   };
@@ -303,18 +322,195 @@ const Customers = () => {
     });
   };
 
+  // Get status text
+  const getStatusText = (status) => {
+    return status === 'active' ? 'Active' : 'Inactive';
+  };
+
+  // Filter customers based on search and filters
+  const filteredCustomers = customersData.filter(item => {
+    const matchesSearch = searchTerm === '' ||
+      item.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.contact?.includes(searchTerm);
+
+    const matchesStatus = statusFilter === 'All Status' ||
+      getStatusText(item.status) === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  // Paginate data
+  const paginatedData = filteredCustomers.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
+  );
+
+  // Calculate total pages
+  const totalPages = Math.ceil(filteredCustomers.length / rowsPerPage);
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  // Handle view customer
+  const handleViewCustomer = (row) => {
+    console.log('View customer:', row);
+    navigate('/dashboard/customers-details')
+    // Add your view logic here
+  };
+
   
+  // Get unique statuses for filter
+  const statuses = ['All Status', 'Active', 'Inactive', 'block'];
 
+  // Table columns configuration
+  const columns = [
+    {
+      id: 'customer',
+      header: 'Customer',
+      accessor: 'name',
+      minWidth: '200px',
+      headerClassName: "text-center flex items-center justify-center",
 
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          {
+            row.avatar ? (
+              <img
+                src={row.avatar}
+                alt={row.name}
+                className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
+              />
+            ) : (
+              <div  className='bg-[#dbeafe] w-10 h-10 flex rounded-full justify-center items-center'>
+                <UserIcon width={20} height={20} stroke={'#155DFC'}/>
+              </div>
+            )
+          }
+
+          <div className=" flex flex-col">
+            <span className="font-normal text-[16px] text-gray-900 truncate">{row.name}</span>
+            <span className="font-normal text-xs text-[#6A7282] leading-4">ID:{row.id}</span>
+
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'contact',
+      header: 'Contact',
+      accessor: 'contact',
+      minWidth: '160px',
+      headerClassName: "text-center flex items-center justify-center",
+
+      render: (row) => (
+        <div className="flex flex-row gap-2">
+          <PhoneIcon width={16} height={16} stroke={'#99A1AF'} />
+          <span className="text-sm text-gray-900">{row.contact}</span>
+          {/* <span className="text-xs text-gray-500">{row.email}</span> */}
+        </div>
+      )
+    },
+    {
+      id: 'address',
+      header: 'Address',
+      accessor: 'address',
+      minWidth: '170px',
+      headerClassName: "text-center flex items-center justify-center",
+      render: (row) => (
+        <div className='flex gap-2'>
+          <LocationIcon width={20} height={20} stroke={'#99A1AF'} />
+          <span className="text-sm text-dark leading-5 truncate">{row.address}</span>
+        </div>
+      )
+    },
+    {
+      id: 'totalOrders',
+      header: 'Total Orders',
+      accessor: 'totalOrders',
+      minWidth: '100px',
+      headerClassName: "text-center flex  justify-center",
+      cellClassName: "flex justify-center",
+      render: (row) => (
+        <div className='flex items-center gap-2 ml-2'>
+          <BagIcon />
+          <span className="font-normal text-sm leading-5 text-gray-900">{row.totalOrders}</span>
+        </div>
+      )
+    },
+    {
+      id: 'totalSpent',
+      header: 'Total Spent',
+      accessor: 'totalSpent',
+      minWidth: '100px',
+      headerClassName: "flex justify-center",
+      cellClassName: "flex justify-center items-center ",
+      render: (row) => (
+        <span className="font-normal text-sm leading-5 text-dark">{formatCurrency(row.totalSpent)}</span>
+      )
+    },
+    {
+      id: 'lastOrder',
+      header: 'Last Order',
+      accessor: 'lastOrder',
+      minWidth: '120px',
+      headerClassName: "text-center flex justify-center",
+      cellClassName: " flex justify-center items-center ",
+      render: (row) => (
+        <span className="text-sm text-[#4A5565] leading-5">{formatDate(row.lastOrder)}</span>
+      )
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      accessor: 'status',
+      minWidth: '100px',
+      headerClassName: "flex justify-center",
+      cellClassName: ' justify-center  flex items-center',
+      render: (row) => (
+        <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${row.status === 'active'
+          ? 'bg-green-100 text-[#00A63E]'
+          : row.status === 'blocked'
+            ? 'bg-red-100 text-red-600'
+            : 'bg-gray-100 text-gray-600'
+          }`}>
+          {row.status === 'active'
+            ? 'Active'
+            : row.status === 'blocked'
+              ? 'Blocked'
+              : 'Inactive'}
+        </span>
+      )
+    },
+    {
+      id: 'actions',
+      header: 'Action',
+      accessor: 'actions',
+      headerClassName: "text-center flex justify-center",
+      minWidth: '100px',
+      render: (row) => (
+        <div className= 'flex h-full justify-center'>
+
+          <div onClick={() => handleViewCustomer(row)} className="flex items-center gap-2 border border-gray-200 rounded-lg justify-center py-2 px-3 hover:bg-gray-50 cursor-pointer">
+            <p className='font-inter font-normal text-sm text-dark leading-5'>View Details</p>
+          </div>
+        </div>
+
+      )
+    }
+  ];
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col'>
+    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header  */}
       <div className='flex items-center justify-between px-4'>
         <Title title={'Customers'} des={'Manage customer database'} />
       </div>
 
-      {/* status  */}
+      {/* Status Cards */}
       <div className='flex gap-4 mt-4'>
         {badge.map((item, index) => (
           <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
@@ -326,10 +522,57 @@ const Customers = () => {
         ))}
       </div>
 
-      {/* Filter  */}
       <Filter />
 
-    
+      {/* Filters Section - Matching Inventory style */}
+      {/* <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-3 flex items-center gap-3'>
+        <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-gray-200'>
+          <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+          <input
+            type='text'
+            placeholder='Search by name, email, ID or contact...'
+            className='w-full outline-none bg-transparent'
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        <div className='relative group'>
+          <div className='flex items-center border min-w-40 justify-between border-gray-200 rounded-xl px-4 py-2 cursor-pointer bg-white'>
+            <h1 className="text-sm text-gray-700">{statusFilter}</h1>
+            <ChevronDown width={16} height={16} stroke={'#000'} />
+          </div>
+          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-10'>
+            {statuses.map((status, index) => (
+              <div
+                key={index}
+                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm text-gray-700'
+                onClick={() => setStatusFilter(status)}
+              >
+                {status}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div> */}
+
+      {/* Data Table */}
+      <div className='mt-2'>
+        <DataTable
+          title="Customers List"
+          data={paginatedData}
+          columns={columns}
+          showPagination={true}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalResults={filteredCustomers.length}
+          onPageChange={handlePageChange}
+          isLoading={loading}
+          emptyMessage="No customers found"
+          rowsPerPage={rowsPerPage}
+          maxHeight="500px"
+        />
+      </div>
     </div>
   )
 }

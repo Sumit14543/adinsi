@@ -42,6 +42,8 @@ import Pendingapproval from '../WindowPages/StoreAdmin/DeliveryPartners/Pendinga
 import DeliveryPartnerDetails from '../WindowPages/StoreAdmin/DeliveryPartners/DeliveryPartnerDetails';
 import { useAuth } from '../context/AuthContext';
 import UserDetails from '../WindowPages/StoreAdmin/UserManagement/UserDetails';
+import CustomerDetails from '../WindowPages/StoreAdmin/Customers/CustomerDetails';
+import CustomerEdit from '../WindowPages/StoreAdmin/Customers/CustomerEdit';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -104,8 +106,15 @@ function ChooseByRole(role) {
 
 
 
-
+                    {/* Customer screens  */}
+                 
                     <Route path="customers-stock" element={<Customers />} />
+                    <Route path="customers-details" element={<CustomerDetails />} />
+                    <Route path="customers-edit" element={<CustomerEdit />} />
+
+
+
+
                     <Route path="inventory" element={<Inventery />} />
                     <Route path="purchase-orders" element={<PurchaseOreders />} />
                     <Route path="suppliers" element={<Suppliers />} />
