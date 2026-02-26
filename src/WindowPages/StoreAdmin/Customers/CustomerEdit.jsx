@@ -192,12 +192,14 @@ const CustomerEdit = () => {
       });
     }
     setErrors({});
+   navigate(-1);
     toast.info('Changes discarded');
   };
 
   // Handle go back
   const handleGoBack = () => {
-    navigate(-1); // Go back to previous page
+    
+     // Go back to previous page
   };
 
   return (
@@ -205,7 +207,7 @@ const CustomerEdit = () => {
       {/* Header  */}
       <div className='flex justify-between items-center'>
         <div className='flex items-center gap-3'>
-          <BackButton onClick={handleGoBack} />
+          <BackButton  />
           <div className='flex items-center gap-3'>
             <div className='bg-[#dbeafe] w-10 h-10 flex rounded-full justify-center items-center'>
               <UserIcon width={20} height={20} stroke={'#155DFC'} />
