@@ -1,0 +1,346 @@
+// CreatePOModal.jsx
+import React, { useState } from 'react';
+import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import { DusterbeenIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { toast } from 'sonner';
+
+const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
+  const [formData, setFormData] = useState({
+    supplier: '',
+    expectedDelivery: '',
+    notes: '',
+    items: [{ name: '', quantity: 0, unit: 'kg', price: 0 }]
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSupplierChange = (e) => {
+    setFormData({ ...formData, supplier: e.target.value });
+  };
+
+  const handleDateChange = (e) => {
+    setFormData({ ...formData, expectedDelivery: e.target.value });
+  };
+
+  const handleNotesChange = (e) => {
+    setFormData({ ...formData, notes: e.target.value });
+  };
+
+  const handleItemChange = (index, field, value) => {
+    const updatedItems = [...formData.items];
+    
+    // Handle empty values
+    if (value === '' && (field === 'quantity' || field === 'price')) {
+      updatedItems[index][field] = '';
+    } else {
+      updatedItems[index][field] = value;
+    }
+    
+    setFormData({ ...formData, items: updatedItems });
+  };
+
+  const addNewItem = () => {
+    setFormData({
+      ...formData,
+      items: [...formData.items, { name: '', quantity: '', unit: 'kg', price: '' }]
+    });
+  };
+
+  const removeItem = (index) => {
+    if (formData.items.length > 1) {
+      const updatedItems = formData.items.filter((_, i) => i !== index);
+      setFormData({ ...formData, items: updatedItems });
+    } else {
+      toast.error('At least one item is required');
+    }
+  };
+
+  const calculateItemTotal = (item) => {
+    const quantity = parseFloat(item.quantity) || 0;
+    const price = parseFloat(item.price) || 0;
+    return quantity * price;
+  };
+
+  const calculateGrandTotal = () => {
+    return formData.items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
+  };
+
+  const handleSubmit = () => {
+    // Validation
+    if (!formData.supplier) {
+      toast.error('Please select a supplier');
+      return;
+    }
+    if (!formData.expectedDelivery) {
+      toast.error('Please select expected delivery date');
+      return;
+    }
+    
+    // Validate items
+    const invalidItems = formData.items.filter(
+      item => !item.name || !item.quantity || parseFloat(item.quantity) <= 0 || !item.price || parseFloat(item.price) <= 0
+    );
+    
+    if (invalidItems.length > 0) {
+      toast.error('Please fill all item details with valid quantities and prices');
+      return;
+    }
+
+    // Set loading state
+    setIsLoading(true);
+
+    // Simulate API call with 2 second delay
+    setTimeout(() => {
+      // Create PO object with parsed numbers
+      const processedItems = formData.items.map(item => ({
+        ...item,
+        quantity: parseFloat(item.quantity),
+        price: parseFloat(item.price)
+      }));
+
+      const newPO = {
+        ...formData,
+        items: processedItems,
+        id: Date.now(),
+        poNumber: `PO-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+        createdDate: new Date().toISOString().split('T')[0],
+        status: 'pending',
+        totalAmount: calculateGrandTotal()
+      };
+
+      onCreatePO?.(newPO);
+      toast.success('Purchase Order created successfully');
+      
+      // Reset loading state
+      setIsLoading(false);
+      
+      // Reset form and close
+      setFormData({
+        supplier: '',
+        expectedDelivery: '',
+        notes: '',
+        items: [{ name: '', quantity: '', unit: 'kg', price: '' }]
+      });
+      onClose();
+    }, 2000);
+  };
+
+  const footer = (
+    <div className="flex justify-end gap-3">
+      <button
+        onClick={onClose}
+        disabled={isLoading}
+        className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Cancel
+      </button>
+      <button
+        onClick={handleSubmit}
+        disabled={isLoading}
+        className="px-6 py-2 bg-[#00C900] text-white rounded-lg hover:bg-green-600 transition-colors font-medium disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2 min-w-[180px] justify-center"
+      >
+        {isLoading ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Creating...</span>
+          </>
+        ) : (
+          'Create Purchase Order'
+        )}
+      </button>
+    </div>
+  );
+
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Create Purchase Order"
+      size="full"
+      footer={footer}
+    >
+      <div className="space-y-6">
+        {/* Supplier and Expected Delivery in same line */}
+        <div className="grid grid-cols-2 gap-4">
+          {/* Supplier Field */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Supplier <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.supplier}
+              onChange={handleSupplierChange}
+              disabled={isLoading}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#00C900] focus:border-transparent outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+            >
+              <option value="">Select supplier</option>
+              <option value="Fresh Foods Supply Co.">Fresh Foods Supply Co.</option>
+              <option value="Dairy Fresh Farms">Dairy Fresh Farms</option>
+              <option value="Bakery Express">Bakery Express</option>
+              <option value="Beverage World">Beverage World</option>
+              <option value="Spice Hub">Spice Hub</option>
+              <option value="Meat & More">Meat & More</option>
+              <option value="Organic Harvest">Organic Harvest</option>
+            </select>
+          </div>
+
+          {/* Expected Delivery */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Expected Delivery <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={formData.expectedDelivery}
+              onChange={handleDateChange}
+              disabled={isLoading}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#00C900] focus:border-transparent outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+              min={new Date().toISOString().split('T')[0]}
+            />
+            <p className="text-xs text-gray-500 mt-1">dd-mm-yyyy</p>
+          </div>
+        </div>
+
+        {/* Order Items */}
+        <div>
+          <div className="flex justify-between items-center mb-3">
+            <label className="block text-sm font-medium text-gray-700">
+              Order Items <span className="text-red-500">*</span>
+            </label>
+            <button
+              onClick={addNewItem}
+              disabled={isLoading}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-dark rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium border border-bordrColor disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <PlusIcon width={16} height={16} stroke={'#000'}/>
+              Add Item
+            </button>
+          </div>
+
+          {/* Items Table */}
+          <div className="border border-gray-200 rounded-lg overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-[#EFF6FF]">
+                <tr>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-700">Product Name</th>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-700">SKU</th>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-700">Qty</th>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-700">Unit Price</th>
+                  <th className="text-right py-3 px-4 text-xs font-medium text-gray-700">Total</th>
+                  <th className="py-3 px-4 w-10"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {formData.items.map((item, index) => (
+                  <tr key={index} className="border-t border-gray-100">
+                    <td className="py-3 px-4">
+                      <input
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => handleItemChange(index, 'name', e.target.value)}
+                        placeholder="Enter product name"
+                        disabled={isLoading}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-[#00C900] focus:border-transparent outline-none text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                      />
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-gray-500">
+                        {item.name ? item.name.substring(0, 3).toUpperCase() + (index + 1) : 'Auto-generated'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          value={item.quantity}
+                          onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                          onWheel={(e) => e.target.blur()}
+                          min="0"
+                          step="any"
+                          placeholder="0"
+                          disabled={isLoading}
+                          className="w-20 px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-[#00C900] focus:border-transparent outline-none text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        />
+                        <select
+                          value={item.unit}
+                          onChange={(e) => handleItemChange(index, 'unit', e.target.value)}
+                          disabled={isLoading}
+                          className="w-16 px-2 py-2 border border-gray-200 rounded-lg text-sm bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        >
+                          <option value="kg">kg</option>
+                          <option value="g">g</option>
+                          <option value="ltr">ltr</option>
+                          <option value="ml">ml</option>
+                          <option value="pcs">pcs</option>
+                          <option value="packet">pkt</option>
+                          <option value="dozen">doz</option>
+                        </select>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <input
+                        type="number"
+                        value={item.price}
+                        onChange={(e) => handleItemChange(index, 'price', e.target.value)}
+                        onWheel={(e) => e.target.blur()}
+                        min="0"
+                        step="any"
+                        placeholder="0.00"
+                        disabled={isLoading}
+                        className="w-24 px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-[#00C900] focus:border-transparent outline-none text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                      />
+                    </td>
+                    <td className="py-3 px-4 text-right text-sm font-medium">
+                      ₹{calculateItemTotal(item).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        onClick={() => removeItem(index)}
+                        disabled={isLoading}
+                        className="text-gray-400 hover:text-red-500 transition-colors p-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Remove item"
+                      >
+                        <DusterbeenIcon width={18} height={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          {/* Total outside the table - aligned to the right */}
+          <div className="flex justify-end mt-4">
+            <div className="bg-gray-50 px-6 py-3 rounded-lg border border-gray-200">
+              <div className="flex items-center gap-8">
+                <span className="font-medium text-gray-700">Total Amount:</span>
+                <span className="font-bold text-xl text-dark">
+                  ₹{calculateGrandTotal().toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Notes */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Notes
+          </label>
+          <textarea
+            value={formData.notes}
+            onChange={handleNotesChange}
+            rows="3"
+            placeholder="Additional notes for supplier..."
+            disabled={isLoading}
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#00C900] focus:border-transparent outline-none resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+          />
+        </div>
+      </div>
+    </Dialog>
+  );
+};
+
+export default CreatePOModal;

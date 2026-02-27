@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
-import { CheckCircleIcon, DeliveredIcon, FileIcon, HorizontalMoreIcon, PlusIcon, RupeeIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { CheckCircleIcon, DeliveredIcon, FileIcon, HorizontalMoreIcon, PlusIcon, PrinterIcon, RupeeIcon, SuppliersIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { toast } from 'sonner'
 import Card from '../DeliveryPartners/components/Card'
@@ -8,10 +8,12 @@ import { Clock, Eye, Printer, ChevronDown } from 'lucide-react'
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
+import PODetails from './PODetails'
+import CreatePOModal from './CreatePO'
 
 const dummyPOData = [
   {
-    id: 'PO-001',
+    id: 1,
     poNumber: 'PO-2024-001',
     supplier: 'Fresh Foods Supply Co.',
     supplierDetails: {
@@ -37,7 +39,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-002',
+    id: 2,
     poNumber: 'PO-2024-002',
     supplier: 'Dairy Fresh Farms',
     supplierDetails: {
@@ -63,7 +65,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-003',
+    id: 3,
     poNumber: 'PO-2024-003',
     supplier: 'Bakery Express',
     supplierDetails: {
@@ -89,7 +91,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-004',
+    id: 4,
     poNumber: 'PO-2024-004',
     supplier: 'Beverage World',
     supplierDetails: {
@@ -115,7 +117,7 @@ const dummyPOData = [
     priority: 'Low'
   },
   {
-    id: 'PO-005',
+    id: 5,
     poNumber: 'PO-2024-005',
     supplier: 'Spice Hub',
     supplierDetails: {
@@ -141,7 +143,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-006',
+    id: 6,
     poNumber: 'PO-2024-006',
     supplier: 'Meat & More',
     supplierDetails: {
@@ -167,7 +169,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-007',
+    id: 7,
     poNumber: 'PO-2024-007',
     supplier: 'Organic Harvest',
     supplierDetails: {
@@ -193,7 +195,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-008',
+    id: 8,
     poNumber: 'PO-2024-008',
     supplier: 'Seafood Specialists',
     supplierDetails: {
@@ -219,7 +221,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-009',
+    id: 9,
     poNumber: 'PO-2024-009',
     supplier: 'Frozen Foods Ltd',
     supplierDetails: {
@@ -245,7 +247,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-010',
+    id: 10,
     poNumber: 'PO-2024-010',
     supplier: 'Grains & Pulses Co',
     supplierDetails: {
@@ -271,7 +273,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-011',
+    id: 11,
     poNumber: 'PO-2024-011',
     supplier: 'Paper Products Inc',
     supplierDetails: {
@@ -296,7 +298,7 @@ const dummyPOData = [
     priority: 'Low'
   },
   {
-    id: 'PO-012',
+    id: 12,
     poNumber: 'PO-2024-012',
     supplier: 'Cleaning Solutions',
     supplierDetails: {
@@ -322,7 +324,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-013',
+    id: 13,
     poNumber: 'PO-2024-013',
     supplier: 'Packaging World',
     supplierDetails: {
@@ -348,7 +350,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-014',
+    id: 14,
     poNumber: 'PO-2024-014',
     supplier: 'Kitchen Equipment Co',
     supplierDetails: {
@@ -374,7 +376,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-015',
+    id: 15,
     poNumber: 'PO-2024-015',
     supplier: 'Fresh Produce Ltd',
     supplierDetails: {
@@ -400,7 +402,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-016',
+    id: 16,
     poNumber: 'PO-2024-016',
     supplier: 'Beverage Distributors',
     supplierDetails: {
@@ -426,7 +428,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-017',
+    id: 17,
     poNumber: 'PO-2024-017',
     supplier: 'Snacks & More',
     supplierDetails: {
@@ -452,7 +454,7 @@ const dummyPOData = [
     priority: 'Low'
   },
   {
-    id: 'PO-018',
+    id: 18,
     poNumber: 'PO-2024-018',
     supplier: 'Dairy Delight',
     supplierDetails: {
@@ -478,7 +480,7 @@ const dummyPOData = [
     priority: 'High'
   },
   {
-    id: 'PO-019',
+    id: 19,
     poNumber: 'PO-2024-019',
     supplier: 'Organic Farms',
     supplierDetails: {
@@ -504,7 +506,7 @@ const dummyPOData = [
     priority: 'Medium'
   },
   {
-    id: 'PO-020',
+    id: 20,
     poNumber: 'PO-2024-020',
     supplier: 'Bakery Fresh',
     supplierDetails: {
@@ -541,8 +543,30 @@ const PurchaseOrders = () => {
   const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All Status' });
   const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const [activeStatusDropdown, setActiveStatusDropdown] = useState(null);
+  // Add these state variables inside the PurchaseOrders component
+  const [isPODetailsOpen, setIsPODetailsOpen] = useState(false);
+  const [selectedPOData, setSelectedPOData] = useState(null);
+  const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(false);
+
+
+  // Update the handleViewDetails function
+
 
   const navigate = useNavigate();
+
+  const handleCreatePO = () => {
+    setIsCreatePOModalOpen(true);
+    toast.info("Create PO Clicked");
+
+  };
+
+  // Add this function to handle new PO creation
+const handleCreatePOModal = (newPO) => {
+  // Here you can add the new PO to your data
+  console.log('New PO created:', newPO);
+  // You can update your dummyPOData or make an API call
+  toast.success('Purchase Order created successfully');
+};
 
   // Status options for dropdown
   // Status options for dropdown
@@ -617,9 +641,7 @@ const PurchaseOrders = () => {
     }
   };
 
-  const handleCreatePO = () => {
-    toast.info("Create PO Clicked");
-  };
+
 
   const handleSearch = (query) => {
     setSearchQuery(query);
@@ -632,10 +654,13 @@ const PurchaseOrders = () => {
   };
 
   const handleViewDetails = (row) => {
-    console.log('View PO details:', row);
     toast.info(`Viewing PO: ${row.poNumber}`);
+    console.log('View PO details:', row);
+    setSelectedPOData(row);
+    setIsPODetailsOpen(true);
     setActiveActionDropdown(null);
   };
+
 
   const handlePrintPO = (row) => {
     console.log('Print PO:', row);
@@ -807,10 +832,12 @@ const PurchaseOrders = () => {
       accessor: 'poNumber',
       headerClassName: "flex justify-center",
       cellClassName: 'text-sm font-medium text-gray-900',
-      minWidth: '120px',
+      minWidth: '180px',
       render: (row) => (
-        <div className='flex justify-center items-center h-full'>
-          <p className='font-normal text-[16px] text-[#1447E6] leading-6'>{row.poNumber}</p>
+        <div className='flex flex-col ml-3 h-full'>
+          <p className='font-normal text-[16px] text-dark leading-6'>{row.poNumber}</p>
+          <p className='font-normal text-[12px] text-[#6A7282] leading-4'>ID: {row.id}</p>
+
         </div>
       )
     },
@@ -819,10 +846,11 @@ const PurchaseOrders = () => {
       header: 'Supplier',
       headerClassName: "flex justify-center",
       accessor: 'supplier',
+      minWidth: '250px',
       render: (row) => (
-        <div className='flex flex-col items-start justify-center h-full'>
+        <div className='flex flex-row gap-2 items-center justify-start h-full '>
+          <SuppliersIcon width={16} height={16} stroke={'#7E6F67'} />
           <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
-          <p className='font-normal text-sm text-[#6A7282] leading-5'>{row.supplierDetails?.contact}</p>
         </div>
       )
     },
@@ -832,8 +860,10 @@ const PurchaseOrders = () => {
       accessor: 'items',
       headerClassName: "flex justify-center",
       render: (row) => (
-        <div className='flex items-start justify-center h-full'>
-          <p className='font-normal text-sm text-[#364153] leading-5 line-clamp-2 max-w-[200px]'>{row.items}</p>
+        <div className='flex  justify-center h-full  items-center '>
+          <div className='border-bordrColor rounded-2xl border-2 px-3 py-1 flex justify-center items-center'>
+            <p className='font-inter font-medium text-xs text-dark leading-4 '>{row.items.length} items</p>
+          </div>
         </div>
       )
     },
@@ -844,7 +874,7 @@ const PurchaseOrders = () => {
       headerClassName: "flex justify-center",
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{formatCurrency(row.totalAmount)}</p>
+          <p className='font-normal text-[14px] text-dark leading-5'>{formatCurrency(row.totalAmount)}</p>
         </div>
       )
     },
@@ -856,7 +886,7 @@ const PurchaseOrders = () => {
       minWidth: '100px',
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
-          <p className='font-normal text-sm text-[#6A7282] leading-5'>{formatDate(row.createdDate)}</p>
+          <p className='font-normal text-sm text-[#7E6F67] leading-5'>{formatDate(row.createdDate)}</p>
         </div>
       )
     },
@@ -868,7 +898,7 @@ const PurchaseOrders = () => {
       minWidth: '120px',
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
-          <p className='font-normal text-sm text-[#6A7282] leading-5'>{formatDate(row.expectedDelivery)}</p>
+          <p className='font-normal text-sm text-dark leading-5'>{formatDate(row.expectedDelivery)}</p>
         </div>
       )
     },
@@ -953,7 +983,7 @@ const PurchaseOrders = () => {
                     onClick={() => handlePrintPO(row)}
                     className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 last:rounded-b-lg"
                   >
-                    <Printer size={16} className="text-gray-500" />
+                    <PrinterIcon width={16} size={16} className="text-gray-500" />
                     Print
                   </button>
                 </div>
@@ -1026,6 +1056,19 @@ const PurchaseOrders = () => {
           rowsPerPage={10}
         />
       </div>
+      <PODetails
+        isOpen={isPODetailsOpen}
+        onClose={() => {
+          setIsPODetailsOpen(false);
+          setSelectedPOData(null);
+        }}
+        poData={selectedPOData}
+      />
+       <CreatePOModal
+      isOpen={isCreatePOModalOpen}
+      onClose={() => setIsCreatePOModalOpen(false)}
+      onCreatePO={handleCreatePOModal}
+    />
     </div>
   );
 };

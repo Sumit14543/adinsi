@@ -2893,6 +2893,8 @@ export const PrinterIcon = (props) => (
       strokeWidth={1.34266}
       strokeMiterlimit={10}
       strokeLinecap="square"
+      {...props}
+
     />
     <path
       d="M6.15381 4.4752V2.79688L16.2237 2.79688V4.4752"
@@ -2900,6 +2902,8 @@ export const PrinterIcon = (props) => (
       strokeWidth={1.34266}
       strokeMiterlimit={10}
       strokeLinecap="square"
+      {...props}
+
     />
     <path
       d="M16.2237 11.1895L6.15381 11.1895L6.15381 19.5811H16.2237V11.1895Z"
