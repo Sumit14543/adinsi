@@ -561,12 +561,12 @@ const PurchaseOrders = () => {
   };
 
   // Add this function to handle new PO creation
-const handleCreatePOModal = (newPO) => {
-  // Here you can add the new PO to your data
-  console.log('New PO created:', newPO);
-  // You can update your dummyPOData or make an API call
-  toast.success('Purchase Order created successfully');
-};
+  const handleCreatePOModal = (newPO) => {
+    // Here you can add the new PO to your data
+    console.log('New PO created:', newPO);
+    // You can update your dummyPOData or make an API call
+    toast.success('Purchase Order created successfully');
+  };
 
   // Status options for dropdown
   // Status options for dropdown
@@ -1064,11 +1064,11 @@ const handleCreatePOModal = (newPO) => {
         }}
         poData={selectedPOData}
       />
-       <CreatePOModal
-      isOpen={isCreatePOModalOpen}
-      onClose={() => setIsCreatePOModalOpen(false)}
-      onCreatePO={handleCreatePOModal}
-    />
+      <CreatePOModal
+        isOpen={isCreatePOModalOpen}
+        onClose={() => setIsCreatePOModalOpen(false)}
+        onCreatePO={handleCreatePOModal}
+      />
     </div>
   );
 };

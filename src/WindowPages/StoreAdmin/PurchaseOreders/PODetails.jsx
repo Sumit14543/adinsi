@@ -32,7 +32,7 @@ const PODetails = ({ isOpen, onClose, poData }) => {
       isOpen={isOpen}
       title={'Purchase Order Details'}
       onClose={onClose}
-      size="xl"
+      size="lg"
       showCloseButton={true}
     >
       <div className="p-2">
