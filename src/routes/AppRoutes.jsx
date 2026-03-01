@@ -46,6 +46,8 @@ import CustomerDetails from '../WindowPages/StoreAdmin/Customers/CustomerDetails
 import CustomerEdit from '../WindowPages/StoreAdmin/Customers/CustomerEdit';
 import SupplierDetails from '../WindowPages/StoreAdmin/Suppliers/SupplierDetails';
 import Add_Edit from '../WindowPages/StoreAdmin/Suppliers/Add_Edit';
+import GRNDetails from '../WindowPages/StoreAdmin/GRN/GRNDetails';
+import CreateGRN from '../WindowPages/StoreAdmin/GRN/CreateGRN';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -127,8 +129,14 @@ function ChooseByRole(role) {
 
 
 
-
+                    {/* GRN SCREENS  */}
                     <Route path="grn" element={<GRN />} />
+                    <Route path="grn-details" element={<GRNDetails />} />
+                    <Route path="grn-craete" element={<CreateGRN />} />
+
+
+
+
                     <Route path="stock-writeoff" element={<StockWriteOff />} />
                     <Route path="picklist" element={<Picklist />} />
                     <Route path="cycle-count" element={<Cycle />} />

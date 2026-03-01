@@ -12,9 +12,18 @@ const Customers = () => {
   const [loading, setLoading] = useState(false);
   const [customersData, setCustomersData] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const navigate= useNavigate();
+  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
   const rowsPerPage = 10;
+
+  // Define tabs array
+  const tabs = [
+    { id: 'all', label: 'All', count: 6 },
+    { id: 'active', label: 'Active', count: 4 },
+    { id: 'inactive', label: 'Inactive', count: 1 },
+    { id: 'blocked', label: 'Blocked', count: 1 }
+  ]
 
   const badge = [
     {
@@ -34,6 +43,17 @@ const Customers = () => {
       value: 24580,
     },
   ];
+
+  const handleFilterChange = (filters) => {
+    setFilterState(filters)
+    console.log('Filters changed:', filters)
+    // Here you can fetch filtered data from API
+  }
+
+  const handleSearch = (searchTerm) => {
+    console.log('Search term:', searchTerm)
+    // Here you can implement search logic
+  }
 
   const getvalueColor = (title) => {
     switch (title) {
@@ -362,7 +382,7 @@ const Customers = () => {
     // Add your view logic here
   };
 
-  
+
   // Get unique statuses for filter
   const statuses = ['All Status', 'Active', 'Inactive', 'block'];
 
@@ -385,8 +405,8 @@ const Customers = () => {
                 className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
               />
             ) : (
-              <div  className='bg-[#dbeafe] w-10 h-10 flex rounded-full justify-center items-center'>
-                <UserIcon width={20} height={20} stroke={'#155DFC'}/>
+              <div className='bg-[#dbeafe] w-10 h-10 flex rounded-full justify-center items-center'>
+                <UserIcon width={20} height={20} stroke={'#155DFC'} />
               </div>
             )
           }
@@ -492,7 +512,7 @@ const Customers = () => {
       headerClassName: "text-center flex justify-center",
       minWidth: '100px',
       render: (row) => (
-        <div className= 'flex h-full justify-center'>
+        <div className='flex h-full justify-center'>
 
           <div onClick={() => handleViewCustomer(row)} className="flex items-center gap-2 border border-gray-200 rounded-lg justify-center py-2 px-3 hover:bg-gray-50 cursor-pointer">
             <p className='font-inter font-normal text-sm text-dark leading-5'>View Details</p>
@@ -522,7 +542,15 @@ const Customers = () => {
         ))}
       </div>
 
-      <Filter />
+      {/* <Filter /> */}
+      <Filter
+        tabs={tabs}
+        defaultTab="all"
+        onFilterChange={handleFilterChange}
+        onSearch={handleSearch}
+        showSearch={true}
+        searchPlaceholder="Search suppliers..."
+      />
 
       {/* Filters Section - Matching Inventory style */}
       {/* <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-3 flex items-center gap-3'>
