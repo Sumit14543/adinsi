@@ -15,7 +15,8 @@ const DataTable = ({
   rowsPerPage = 10,
   isLoading = false,
   emptyMessage = "No data found",
-  maxHeight = "500px"
+  maxHeight = "500px",
+  hideScrollBar=true
 }) => {
 
   // Default pagination info
@@ -54,7 +55,7 @@ const DataTable = ({
 
           {/* Scrollable Body - Hidden Scrollbar */}
           <div
-            className="overflow-y-auto hide-scrollbar"
+            className={`overflow-y-auto ${ hideScrollBar && 'hide-scrollbar'}`}
             style={{ maxHeight: maxHeight }}
           >
             {data.length > 0 ? (

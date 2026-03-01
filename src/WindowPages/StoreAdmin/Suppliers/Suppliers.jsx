@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, PlusIcon, HorizontalMoreIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown } from 'lucide-react';
+import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, PlusIcon, HorizontalMoreIcon, StarIcon, EmailIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ChevronDown, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
+import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 
 const Suppliers = () => {
   // State management
@@ -14,9 +15,11 @@ const Suppliers = () => {
   const [loading, setLoading] = useState(false);
   const [customersData, setCustomersData] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('All Status');
   const rowsPerPage = 10;
+  
 
   const badge = [
     {
@@ -35,7 +38,7 @@ const Suppliers = () => {
       title: "Blocked Suppliers",
       value: 1,
     },
-     {
+    {
       title: "Total Orders",
       value: 156,
     },
@@ -44,6 +47,13 @@ const Suppliers = () => {
       value: 24580,
     },
   ];
+  const handleViewDetails = (row) => {
+    toast.info(`Viewing PO:`);
+    console.log('View PO details:', row);
+    navigate('/dashboard/suppliers-details');
+   
+    setActiveActionDropdown(null);
+  };
 
   const getvalueColor = (title) => {
     switch (title) {
@@ -59,7 +69,7 @@ const Suppliers = () => {
         return "text-[#155DFC]";
       case "Total Purchases":
         return "text-[#9810FA]";
-      
+
       default:
         return 'text-dark';
     }
@@ -309,227 +319,228 @@ const Suppliers = () => {
     }
   ];
   const data = [
-  {
-    id: 1,
-    name: "Fresh Farms Produce",
-    email: "freshfarms@gmail.com",
-    phone: "9876543210",
-    category: "Fruits & Vegetables",
-    orders: 156,
-    totalValue: 12345,
-    rating: 4.5,
-    status: "active"
-  },
-  {
-    id: 2,
-    name: "Daily Dairy Products",
-    email: "dailydairy@gmail.com",
-    phone: "9876543211",
-    category: "Dairy Products",
-    orders: 234,
-    totalValue: 45678,
-    rating: 4.8,
-    status: "active"
-  },
-  {
-    id: 3,
-    name: "Grain Masters",
-    email: "grainmasters@gmail.com",
-    phone: "9876543212",
-    category: "Grains & Cereals",
-    orders: 89,
-    totalValue: 23456,
-    rating: 4.2,
-    status: "active"
-  },
-  {
-    id: 4,
-    name: "Spice Kingdom",
-    email: "spicekingdom@gmail.com",
-    phone: "9876543213",
-    category: "Spices & Condiments",
-    orders: 67,
-    totalValue: 18900,
-    rating: 4.6,
-    status: "active"
-  },
-  {
-    id: 5,
-    name: "Beverage Bros",
-    email: "beveragebros@gmail.com",
-    phone: "9876543214",
-    category: "Beverages",
-    orders: 345,
-    totalValue: 56789,
-    rating: 4.7,
-    status: "inactive"
-  },
-  {
-    id: 6,
-    name: "Organic Harvest",
-    email: "organicharvest@gmail.com",
-    phone: "9876543215",
-    category: "Organic Products",
-    orders: 123,
-    totalValue: 34567,
-    rating: 4.9,
-    status: "active"
-  },
-  {
-    id: 7,
-    name: "Meat & More",
-    email: "meatandmore@gmail.com",
-    phone: "9876543216",
-    category: "Meat & Poultry",
-    orders: 98,
-    totalValue: 27890,
-    rating: 4.3,
-    status: "blocked"
-  },
-  {
-    id: 8,
-    name: "Seafood Specialists",
-    email: "seafood@gmail.com",
-    phone: "9876543217",
-    category: "Seafood",
-    orders: 76,
-    totalValue: 23456,
-    rating: 4.4,
-    status: "inactive"
-  },
-  {
-    id: 9,
-    name: "Bakery Delights",
-    email: "bakerydelights@gmail.com",
-    phone: "9876543218",
-    category: "Bakery Items",
-    orders: 234,
-    totalValue: 18900,
-    rating: 4.6,
-    status: "active"
-  },
-  {
-    id: 10,
-    name: "Frozen Foods Co",
-    email: "frozenfoods@gmail.com",
-    phone: "9876543219",
-    category: "Frozen Foods",
-    orders: 167,
-    totalValue: 34567,
-    rating: 4.2,
-    status: "active"
-  },
-  {
-    id: 11,
-    name: "Snack Factory",
-    email: "snackfactory@gmail.com",
-    phone: "9876543220",
-    category: "Snacks & Packaged Foods",
-    orders: 289,
-    totalValue: 45678,
-    rating: 4.5,
-    status: "active"
-  },
-  {
-    id: 12,
-    name: "Pure Oils",
-    email: "pureoils@gmail.com",
-    phone: "9876543221",
-    category: "Oils & Ghee",
-    orders: 145,
-    totalValue: 28900,
-    rating: 4.7,
-    status: "active"
-  },
-  {
-    id: 13,
-    name: "Sweet Treats",
-    email: "sweettreats@gmail.com",
-    phone: "9876543222",
-    category: "Confectionery",
-    orders: 98,
-    totalValue: 15678,
-    rating: 4.3,
-    status: "inactive"
-  },
-  {
-    id: 14,
-    name: "Herbal Life",
-    email: "herballife@gmail.com",
-    phone: "9876543223",
-    category: "Health Supplements",
-    orders: 67,
-    totalValue: 23456,
-    rating: 4.8,
-    status: "active"
-  },
-  {
-    id: 15,
-    name: "Baby Care Essentials",
-    email: "babycare@gmail.com",
-    phone: "9876543224",
-    category: "Baby Products",
-    orders: 123,
-    totalValue: 18900,
-    rating: 4.6,
-    status: "active"
-  },
-  {
-    id: 16,
-    name: "Home Needs",
-    email: "homeneeds@gmail.com",
-    phone: "9876543225",
-    category: "Household Items",
-    orders: 234,
-    totalValue: 23456,
-    rating: 4.4,
-    status: "blocked"
-  },
-  {
-    id: 17,
-    name: "Pet Supplies Plus",
-    email: "petsupplies@gmail.com",
-    phone: "9876543226",
-    category: "Pet Products",
-    orders: 89,
-    totalValue: 12345,
-    rating: 4.2,
-    status: "inactive"
-  },
-  {
-    id: 18,
-    name: "Personal Care Hub",
-    email: "personalcare@gmail.com",
-    phone: "9876543227",
-    category: "Personal Care",
-    orders: 178,
-    totalValue: 27890,
-    rating: 4.5,
-    status: "active"
-  },
-  {
-    id: 19,
-    name: "Cleaning Solutions",
-    email: "cleaningsolutions@gmail.com",
-    phone: "9876543228",
-    category: "Cleaning Products",
-    orders: 145,
-    totalValue: 15678,
-    rating: 4.3,
-    status: "active"
-  },
-  {
-    id: 20,
-    name: "Paper Products Ltd",
-    email: "paperproducts@gmail.com",
-    phone: "9876543229",
-    category: "Disposables",
-    orders: 112,
-    totalValue: 18900,
-    rating: 4.1,
-    status: "active"
-  }
-];
+    {
+      id: 1,
+      name: "Fresh Farms Produce",
+      email: "freshfarms@gmail.com",
+      phone: "9876543210",
+      category: "Fruits & Vegetables",
+      orders: 156,
+      totalValue: 12345,
+      rating: 4.5,
+      status: "active"
+    },
+    {
+      id: 2,
+      name: "Daily Dairy Products",
+      email: "dailydairy@gmail.com",
+      phone: "9876543211",
+      category: "Dairy Products",
+      orders: 234,
+      totalValue: 45678,
+      rating: 4.8,
+      status: "active"
+    },
+    {
+      id: 3,
+      name: "Grain Masters",
+      email: "grainmasters@gmail.com",
+      phone: "9876543212",
+      category: "Grains & Cereals",
+      orders: 89,
+      totalValue: 23456,
+      rating: 4.2,
+      status: "active"
+    },
+    {
+      id: 4,
+      name: "Spice Kingdom",
+      email: "spicekingdom@gmail.com",
+      phone: "9876543213",
+      category: "Spices & Condiments",
+      orders: 67,
+      totalValue: 18900,
+      rating: 4.6,
+      status: "active"
+    },
+    {
+      id: 5,
+      name: "Beverage Bros",
+      email: "beveragebros@gmail.com",
+      phone: "9876543214",
+      category: "Beverages",
+      orders: 345,
+      totalValue: 56789,
+      rating: 4.7,
+      status: "inactive"
+    },
+    {
+      id: 6,
+      name: "Organic Harvest",
+      email: "organicharvest@gmail.com",
+      phone: "9876543215",
+      category: "Organic Products",
+      orders: 123,
+      totalValue: 34567,
+      rating: 4.9,
+      status: "active"
+    },
+    {
+      id: 7,
+      name: "Meat & More",
+      email: "meatandmore@gmail.com",
+      phone: "9876543216",
+      category: "Meat & Poultry",
+      orders: 98,
+      totalValue: 27890,
+      rating: 4.3,
+      status: "blocked"
+    },
+    {
+      id: 8,
+      name: "Seafood Specialists",
+      email: "seafood@gmail.com",
+      phone: "9876543217",
+      category: "Seafood",
+      orders: 76,
+      totalValue: 23456,
+      rating: 4.4,
+      status: "inactive"
+    },
+    {
+      id: 9,
+      name: "Bakery Delights",
+      email: "bakerydelights@gmail.com",
+      phone: "9876543218",
+      category: "Bakery Items",
+      orders: 234,
+      totalValue: 18900,
+      rating: 4.6,
+      status: "active"
+    },
+    {
+      id: 10,
+      name: "Frozen Foods Co",
+      email: "frozenfoods@gmail.com",
+      phone: "9876543219",
+      category: "Frozen Foods",
+      orders: 167,
+      totalValue: 34567,
+      rating: 4.2,
+      status: "active"
+    },
+    {
+      id: 11,
+      name: "Snack Factory",
+      email: "snackfactory@gmail.com",
+      phone: "9876543220",
+      category: "Snacks & Packaged Foods",
+      orders: 289,
+      totalValue: 45678,
+      rating: 4.5,
+      status: "active"
+    },
+    {
+      id: 12,
+      name: "Pure Oils",
+      email: "pureoils@gmail.com",
+      phone: "9876543221",
+      category: "Oils & Ghee",
+      orders: 145,
+      totalValue: 28900,
+      rating: 4.7,
+      status: "active"
+    },
+    {
+      id: 13,
+      name: "Sweet Treats",
+      email: "sweettreats@gmail.com",
+      phone: "9876543222",
+      category: "Confectionery",
+      orders: 98,
+      totalValue: 15678,
+      rating: 4.3,
+      status: "inactive"
+    },
+    {
+      id: 14,
+      name: "Herbal Life",
+      email: "herballife@gmail.com",
+      phone: "9876543223",
+      category: "Health Supplements",
+      orders: 67,
+      totalValue: 23456,
+      rating: 4.8,
+      status: "active"
+    },
+    {
+      id: 15,
+      name: "Baby Care Essentials",
+      email: "babycare@gmail.com",
+      phone: "9876543224",
+      category: "Baby Products",
+      orders: 123,
+      totalValue: 18900,
+      rating: 4.6,
+      status: "active"
+    },
+    {
+      id: 16,
+      name: "Home Needs",
+      email: "homeneeds@gmail.com",
+      phone: "9876543225",
+      category: "Household Items",
+      orders: 234,
+      totalValue: 23456,
+      rating: 4.4,
+      status: "blocked"
+    },
+    {
+      id: 17,
+      name: "Pet Supplies Plus",
+      email: "petsupplies@gmail.com",
+      phone: "9876543226",
+      category: "Pet Products",
+      orders: 89,
+      totalValue: 12345,
+      rating: 4.2,
+      status: "inactive"
+    },
+    {
+      id: 18,
+      name: "Personal Care Hub",
+      email: "personalcare@gmail.com",
+      phone: "9876543227",
+      category: "Personal Care",
+      orders: 178,
+      totalValue: 27890,
+      rating: 4.5,
+      status: "active"
+    },
+    {
+      id: 19,
+      name: "Cleaning Solutions",
+      email: "cleaningsolutions@gmail.com",
+      phone: "9876543228",
+      category: "Cleaning Products",
+      orders: 145,
+      totalValue: 15678,
+      rating: 4.3,
+      status: "active"
+    },
+    {
+      id: 20,
+      name: "Paper Products Ltd",
+      email: "paperproducts@gmail.com",
+      phone: "9876543229",
+      category: "Disposables",
+      orders: 112,
+      totalValue: 18900,
+      rating: 4.1,
+      status: "active"
+    }
+  ];
+  
 
   // Fetch customers data
   useEffect(() => {
@@ -540,6 +551,11 @@ const Suppliers = () => {
       setLoading(false);
     }, 500);
   }, []);
+  if(loading){
+    return(
+      <Skeleton/>
+    )
+  }
 
   // Format currency
   const formatCurrency = (amount) => {
@@ -613,23 +629,11 @@ const Suppliers = () => {
       headerClassName: "text-center flex items-center justify-center",
 
       render: (row) => (
-        <div className="flex items-center gap-3">
-          {
-            row?.avatar ? (
-              <img
-                src={row.avatar}
-                alt={row.name}
-                className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
-              />
-            ) : (
-              <div className='bg-[#dbeafe] w-10 h-10 flex rounded-full justify-center items-center'>
-                <UserIcon width={20} height={20} stroke={'#155DFC'} />
-              </div>
-            )
-          }
+        <div className="flex items-center pl-2">
+
 
           <div className=" flex flex-col">
-            <span className="font-normal text-[16px] text-gray-900 truncate">{row.name}</span>
+            <span className="font-normal  text-[16px] text-gray-900 truncate">{row.name}</span>
             <span className="font-normal text-xs text-[#6A7282] leading-4">ID:{row.id}</span>
 
           </div>
@@ -644,10 +648,17 @@ const Suppliers = () => {
       headerClassName: "text-center flex items-center justify-center",
 
       render: (row) => (
-        <div className="flex flex-row gap-2">
-          <PhoneIcon width={16} height={16} stroke={'#99A1AF'} />
-          <span className="text-sm text-gray-900">{row.phone}</span>
-          {/* <span className="text-xs text-gray-500">{row.email}</span> */}
+        <div>
+          <div className="flex flex-row gap-2 ">
+            <EmailIcon width={16} height={16} stroke={'#434241'} />
+            <span className="text-sm text-[#101828] truncate">{row.email}</span>
+            {/* <span className="text-xs text-gray-500">{row.email}</span> */}
+          </div>
+          <div className="flex flex-row gap-2">
+            <PhoneIcon width={16} height={16} stroke={'#434241'} />
+            <span className="text-sm text-[#434241]">{row.phone}</span>
+            {/* <span className="text-xs text-gray-500">{row.email}</span> */}
+          </div>
         </div>
       )
     },
@@ -658,8 +669,7 @@ const Suppliers = () => {
       minWidth: '170px',
       headerClassName: "text-center flex items-center justify-center",
       render: (row) => (
-        <div className='flex gap-2'>
-          <LocationIcon width={20} height={20} stroke={'#99A1AF'} />
+        <div className='inline-flex px-3 py-1 border-bordrColor rounded-xl border'>
           <span className="text-sm text-dark leading-5 truncate">{row.category}</span>
         </div>
       )
@@ -673,7 +683,6 @@ const Suppliers = () => {
       cellClassName: "flex justify-center",
       render: (row) => (
         <div className='flex items-center gap-2 ml-2'>
-          <BagIcon />
           <span className="font-normal text-sm leading-5 text-gray-900">{row.orders}</span>
         </div>
       )
@@ -697,7 +706,10 @@ const Suppliers = () => {
       headerClassName: "text-center flex justify-center",
       cellClassName: " flex justify-center items-center ",
       render: (row) => (
-        <span className="text-sm text-[#4A5565] leading-5">{formatDate(row.rating)}</span>
+        <div className='flex items-center gap-1'>
+          <StarIcon width={16} height={16} fill={'#EAB308'} />
+          <span className="text-sm text-[#4A5565] leading-5">{row.rating}</span>
+        </div>
       )
     },
     {
@@ -729,16 +741,49 @@ const Suppliers = () => {
       headerClassName: "text-center flex justify-center",
       minWidth: '100px',
       render: (row) => (
-        <div className='flex h-full justify-center'>
+        // <div className='flex h-full justify-center'>
 
-          <div onClick={() => handleViewCustomer(row)} className="flex items-center gap-2 border border-gray-200 rounded-lg justify-center py-2 px-3 hover:bg-gray-50 cursor-pointer">
-          <HorizontalMoreIcon width={16} height={16} stroke={'#000'}/>
-          </div>
+        //   <div onClick={() => handleViewCustomer(row)} className="flex items-center gap-2 border border-gray-200 rounded-lg justify-center py-2 px-3 hover:bg-gray-50 cursor-pointer">
+        //     <HorizontalMoreIcon width={16} height={16} stroke={'#000'} />
+        //   </div>
+        // </div>
+        <div className='flex justify-center items-center h-full relative'>
+          <button
+            onClick={() => setActiveActionDropdown(activeActionDropdown === row.id ? null : row.id)}
+            className="text-dark border border-bordrColor p-2 rounded-xl hover:bg-gray-50 transition-colors"
+          >
+            <HorizontalMoreIcon className="text-gray-500" />
+          </button>
+
+          {/* Action Dropdown */}
+          {activeActionDropdown === row.id && (
+            <>
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setActiveActionDropdown(null)}
+              />
+              {/* Change from right-0 to left-0 with transform to shift left */}
+              <div className="absolute left-12 top-10 mt-1 w-30 flex justify-center items-center bg-white rounded-lg shadow-lg border border-gray-200 z-20 -translate-x-3/4">
+                <button
+                  onClick={() => handleViewDetails(row)}
+                  className="w-full px-2 py-2 text-left text-xs text-gray-700 hover:bg-gray-100 flex items-center gap-2 first:rounded-t-lg"
+                >
+                  <Eye size={16} className="text-gray-500" />
+                  View Details
+                </button>
+
+              </div>
+            </>
+          )}
         </div>
 
       )
     }
   ];
+
+  const handleAdd= ()=>{
+     navigate('/dashboard/suppliers-add-edit')
+  }
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
@@ -751,7 +796,7 @@ const Suppliers = () => {
           className={'bg-[#00C900]   rounded-2xl px-4'}
           titleClass={'text-white font-normal text-sm leading-5'}
           hoverClass='hover:bg-green-600'
-          onClick={()=>toast.info('add supplier')}
+          onClick={() => handleAdd()}
         />
       </div>
 

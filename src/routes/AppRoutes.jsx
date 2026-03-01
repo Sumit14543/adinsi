@@ -44,6 +44,8 @@ import { useAuth } from '../context/AuthContext';
 import UserDetails from '../WindowPages/StoreAdmin/UserManagement/UserDetails';
 import CustomerDetails from '../WindowPages/StoreAdmin/Customers/CustomerDetails';
 import CustomerEdit from '../WindowPages/StoreAdmin/Customers/CustomerEdit';
+import SupplierDetails from '../WindowPages/StoreAdmin/Suppliers/SupplierDetails';
+import Add_Edit from '../WindowPages/StoreAdmin/Suppliers/Add_Edit';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -117,7 +119,15 @@ function ChooseByRole(role) {
 
                     <Route path="inventory" element={<Inventery />} />
                     <Route path="purchase-orders" element={<PurchaseOreders />} />
+
+                    {/* Supplier  */}
                     <Route path="suppliers" element={<Suppliers />} />
+                    <Route path="suppliers-details" element={<SupplierDetails />} />
+                    <Route path="suppliers-add-edit" element={<Add_Edit />} />
+
+
+
+
                     <Route path="grn" element={<GRN />} />
                     <Route path="stock-writeoff" element={<StockWriteOff />} />
                     <Route path="picklist" element={<Picklist />} />
