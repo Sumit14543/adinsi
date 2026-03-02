@@ -97,7 +97,7 @@ const GRNDetails = () => {
             value: "MH-02-AB-1234",
             icon: <TruckIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-        
+
     ];
 
     return (
@@ -169,7 +169,7 @@ const GRNDetails = () => {
 
                 </div>
                 <div>
-                    <ItemsReceived/>
+                    <ItemsReceived />
                 </div>
 
             </div>

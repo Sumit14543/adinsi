@@ -4653,6 +4653,145 @@ export const AlertIcon = (props) => (
 
 export const WarningIcon = ({ width = 20, height = 20, stroke = '#000' }) => (
   <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 9V13M12 17H12.01M5.32171 21H18.6783C20.4125 21 21.5235 19.1346 20.6388 17.6346L13.9605 5.87741C13.1411 4.48831 11.0916 4.42026 10.245 5.75688L3.29912 17.575C2.43324 18.9974 3.47257 21 5.14231 21H5.32171Z" stroke={stroke} strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M12 9V13M12 17H12.01M5.32171 21H18.6783C20.4125 21 21.5235 19.1346 20.6388 17.6346L13.9605 5.87741C13.1411 4.48831 11.0916 4.42026 10.245 5.75688L3.29912 17.575C2.43324 18.9974 3.47257 21 5.14231 21H5.32171Z" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
+export const ScannerIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M2.49878 5.83052V4.16465C2.49878 3.72283 2.67429 3.29911 2.9867 2.9867C3.29911 2.67429 3.72283 2.49878 4.16465 2.49878H5.83052"
+      stroke="#F54900"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M14.1599 2.49878H15.8258C16.2676 2.49878 16.6913 2.67429 17.0037 2.9867C17.3161 3.29911 17.4917 3.72283 17.4917 4.16465V5.83052"
+      stroke="#F54900"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M17.4917 14.1599V15.8258C17.4917 16.2676 17.3161 16.6913 17.0037 17.0037C16.6913 17.3161 16.2676 17.4917 15.8258 17.4917H14.1599"
+      stroke="#F54900"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M5.83052 17.4917H4.16465C3.72283 17.4917 3.29911 17.3161 2.9867 17.0037C2.67429 16.6913 2.49878 16.2676 2.49878 15.8258V14.1599"
+      stroke="#F54900"
+      strokeWidth={1.66587}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const KeyBoardIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M6.66187 5.32959H6.66853"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M7.99438 7.99438H8.00105"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M9.32666 5.32959H9.33332"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M10.6592 7.99438H10.6658"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11.9915 5.32959H11.9981"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M3.99707 5.32959H4.00373"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M4.66333 10.6592H11.3253"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M5.32959 7.99438H5.33625"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M13.3238 2.66479H2.66466C1.92881 2.66479 1.33228 3.26133 1.33228 3.99718V11.9915C1.33228 12.7274 1.92881 13.3239 2.66466 13.3239H13.3238C14.0596 13.3239 14.6562 12.7274 14.6562 11.9915V3.99718C14.6562 3.26133 14.0596 2.66479 13.3238 2.66479Z"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
   </svg>
 );

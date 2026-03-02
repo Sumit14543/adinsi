@@ -1,6 +1,7 @@
 import React from 'react'
 import Card from '../../DeliveryPartners/components/Card'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
+import { CubeIcon } from '../../../../assets/SvgIcons/SvgIcons'
 
 const ItemsReceived = () => {
     // Summary data
@@ -200,23 +201,24 @@ const ItemsReceived = () => {
     return (
         <div className="p-0 bg-white border border-bordrColor rounded-2xl overflow-hidden">
             {/* Header */}
-            <div className="px-6 py-4 ">
+            <div className="px-6 py-4 flex items-center gap-3 ">
+                <CubeIcon width={20} height={20} stroke={'#000'} />
                 <h2 className="text-lg font-semibold text-gray-900">Items Received (8)</h2>
             </div>
 
             {/* Summary Cards */}
             <div className="grid grid-cols-3 gap-4 px-6 py-4">
-                <div className="bg-blue-50 rounded-lg p-4">
-                    <p className="text-sm text-blue-600 font-medium mb-1">Ordered Quantity</p>
-                    <p className="text-2xl font-bold text-blue-700">{summary.ordered} units</p>
+                <div className="bg-[#F9FAFB] border-2 border-[#e1e4eb] rounded-xl p-4">
+                    <p className="text-xs leading-4 text-[#4A5565] font-normal mb-3">Ordered Quantity</p>
+                    <p className="text-[18px] font-bold text-dark">{summary.ordered} units</p>
                 </div>
-                <div className="bg-green-50 rounded-lg p-4">
-                    <p className="text-sm text-green-600 font-medium mb-1">Accepted Quantity</p>
-                    <p className="text-2xl font-bold text-green-700">{summary.accepted} units</p>
+                <div className="bg-[#F0FDF4] border-2 border-[#B9F8CF] rounded-lg p-4">
+                    <p className="text-xs leading-4 text-[#008236] font-normal mb-3">Accepted Quantity</p>
+                    <p className="text-[18px] font-bold text-[#008236]">{summary.accepted} units</p>
                 </div>
-                <div className="bg-red-50 rounded-lg p-4">
-                    <p className="text-sm text-red-600 font-medium mb-1">Damaged/Rejected</p>
-                    <p className="text-2xl font-bold text-red-700">{summary.damaged} units</p>
+                <div className="bg-[#FEF2F2] border-2 border-[#FFC9C9] rounded-lg p-4">
+                    <p className="text-xs leading-4 text-[#C10007] font-normal mb-3">Damaged/Rejected</p>
+                    <p className="text-[18px] font-bold text-[#C10007]">{summary.damaged} units</p>
                 </div>
             </div>
 
