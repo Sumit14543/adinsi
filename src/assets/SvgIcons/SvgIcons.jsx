@@ -5215,3 +5215,33 @@ export const SelectBoxIcon = (props) => (
     </defs>
   </svg>
 );
+
+export const NextArrowIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M4.18994 10L15.8099 10"
+      stroke="white"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M10.0149 4.18994L15.8249 9.99994L10.0149 15.8099"
+      stroke="white"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
