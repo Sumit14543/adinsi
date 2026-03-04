@@ -50,6 +50,8 @@ import GRNDetails from '../WindowPages/StoreAdmin/GRN/GRNDetails';
 import CreateGRN from '../WindowPages/StoreAdmin/GRN/CreateGRN';
 import WriteOffDetails from '../WindowPages/StoreAdmin/StockWriteOff/WriteOffDetails';
 import CreateWriteOff from '../WindowPages/StoreAdmin/StockWriteOff/CreateWriteOff';
+import CycleCountDetails from '../WindowPages/StoreAdmin/Cycle/CycleCountDetails';
+import ScheduleCount from '../WindowPages/StoreAdmin/Cycle/ScheduleCount';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -142,7 +144,12 @@ function ChooseByRole(role) {
                     <Route path="stock-create-writeoff" element={<CreateWriteOff />} />
 
                     <Route path="picklist" element={<Picklist />} />
+
+                    {/* cycle Count  */}
                     <Route path="cycle-count" element={<Cycle />} />
+                    <Route path="cycle-count-detail" element={<CycleCountDetails />} />
+                    <Route path="cycle-schedule-count" element={<ScheduleCount />} />
+
                     <Route path="stock-ledger" element={<StockLedger />} />
                     <Route path="batch-expiry" element={<BatchExiry />} />
                     <Route path="stock-alerts" element={<StockAlerts />} />

@@ -649,26 +649,11 @@ const StatusScreen = ({ onClick }) => {
     };
 
     const statusLevel = [
-        {
-            label: "Verify Items",
-            icon: <DoubleCheckIcon width={20} height={20} stroke={'#ffff'} />
-        },
-        {
-            label: "Select Box",
-            icon: <SelectBoxIcon width={20} height={20} stroke={'#ffff'} />
-        },
-        {
-            label: "Weight & Notes",
-            icon: <WeightIcon width={20} height={20} stroke={'#ffff'} />
-        },
-        {
-            label: "Print Label",
-            icon: <TagIcon width={20} height={20} stroke={'#ffff'} />
-        },
-        {
-            label: "Seal & Done",
-            icon: <CubeWithCheckIcon width={20} height={20} stroke={'#ffff'} />
-        },
+        { label: "Verify Items", icon: DoubleCheckIcon },
+        { label: "Select Box", icon: SelectBoxIcon },
+        { label: "Weight & Notes", icon: WeightIcon },
+        { label: "Print Label", icon: TagIcon },
+        { label: "Seal & Done", icon: CubeWithCheckIcon },
     ];
 
     const getCurrentStep = () => {
@@ -710,30 +695,46 @@ const StatusScreen = ({ onClick }) => {
                     const isCompleted = stepNumber < currentStepNumber;
                     const isCurrent = stepNumber === currentStepNumber;
 
+                    const IconComponent = item.icon;
+
+                    const iconColor = isCompleted
+                        ? '#B84F0A'     // Green for completed
+                        : isCurrent
+                            ? '#ffffff' // White for current
+                            : '#7E6F67'; // Gray for upcoming
+
                     return (
                         <div key={index} className='flex items-center gap-3'>
                             <div
                                 className={`inline-flex px-5 py-2 rounded-2xl flex-col items-center gap-1 cursor-pointer ${isCompleted
-                                    ? 'bg-green-600'
+                                    ? 'bg-[#00A63E]/20'
                                     : isCurrent
-                                        ? 'bg-blue-600'
-                                        : 'bg-gray-400'
+                                        ? 'bg-[#00A63E]'
+                                        : 'bg-white'
                                     }`}
                                 onClick={() => {
-                                    // Allow navigation only to completed or current step
                                     if (stepNumber <= currentStepNumber) {
                                         setStatus(item.label);
                                     }
                                 }}
                             >
-                                {item.icon && item.icon}
-                                <h1 className='font-inter font-medium text-xs text-white leading-4'>
+                                <IconComponent width={20} height={20} stroke={iconColor} />
+
+                                <h1
+                                    className={`font-inter font-medium text-xs leading-4 ${isCompleted ? 'text-[#B84F0A]' : isCurrent ? 'text-white' : 'text-[#7E6F67]'
+                                        }`}
+                                >
                                     {item.label}
                                 </h1>
                             </div>
+
                             {index < statusLevel.length - 1 && (
-                                <div className={`border-t-2 w-27 ${index + 1 < currentStepNumber ? 'border-green-600' : 'border-bordrColor'
-                                    }`} />
+                                <div
+                                    className={`border-t-2 w-27 ${index + 1 < currentStepNumber
+                                        ? 'border-[#B84F0A]'
+                                        : 'border-bordrColor'
+                                        }`}
+                                />
                             )}
                         </div>
                     );

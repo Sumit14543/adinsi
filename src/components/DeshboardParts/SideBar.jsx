@@ -60,7 +60,10 @@ const SideBar = () => {
         else if (path === '/dashboard/grn' && location.pathname.startsWith('/dashboard/grn')) {
             return true;
         }
-          else if (path === '/dashboard/stock-writeoff' && location.pathname.startsWith('/dashboard/stock')) {
+        else if (path === '/dashboard/stock-writeoff' && location.pathname.startsWith('/dashboard/stock')) {
+            return true;
+        }
+        else if (path === '/dashboard/cycle-count' && location.pathname.startsWith('/dashboard/cycle')) {
             return true;
         }
         return false;
