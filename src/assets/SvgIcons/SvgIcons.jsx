@@ -4720,7 +4720,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4729,7 +4729,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4738,7 +4738,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4754,7 +4754,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4763,7 +4763,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4772,7 +4772,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4781,7 +4781,7 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -4790,8 +4790,428 @@ export const KeyBoardIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
+  </svg>
+);
+
+export const ScannerIcon2 = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M2.50977 5.83001L2.50977 4.17001C2.50977 3.25322 3.25297 2.51001 4.16977 2.51001L5.82977 2.51001"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M14.1699 2.51001L15.8299 2.51001C16.7467 2.51001 17.4899 3.25322 17.4899 4.17001V5.83001"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M17.4899 14.1699V15.8299C17.4899 16.7467 16.7467 17.4899 15.8299 17.4899H14.1699"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M5.82977 17.4899H4.16977C3.25297 17.4899 2.50977 16.7467 2.50977 15.8299L2.50977 14.1699"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+
+    />
+    <path
+      d="M5.84961 10L14.1496 10"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+
+
+    />
+  </svg>
+);
+
+export const ClipBoardIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12.1251 1.61694H7.27513C6.8287 1.61694 6.4668 1.97885 6.4668 2.42528V4.04194C6.4668 4.48837 6.8287 4.85028 7.27513 4.85028H12.1251C12.5716 4.85028 12.9335 4.48837 12.9335 4.04194V2.42528C12.9335 1.97885 12.5716 1.61694 12.1251 1.61694Z"
+      stroke="#155DFC"
+      strokeWidth={1.61667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M12.9334 3.2334H14.5501C14.9788 3.2334 15.39 3.40373 15.6932 3.70691C15.9964 4.01009 16.1667 4.4213 16.1667 4.85007V16.1667C16.1667 16.5955 15.9964 17.0067 15.6932 17.3099C15.39 17.6131 14.9788 17.7834 14.5501 17.7834H4.85007C4.4213 17.7834 4.01009 17.6131 3.70691 17.3099C3.40373 17.0067 3.2334 16.5955 3.2334 16.1667V4.85007C3.2334 4.4213 3.40373 4.01009 3.70691 3.70691C4.01009 3.40373 4.4213 3.2334 4.85007 3.2334H6.46673"
+      stroke="#155DFC"
+      strokeWidth={1.61667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.2749 11.3169L8.89157 12.9335L12.1249 9.7002"
+      stroke="#155DFC"
+      strokeWidth={1.61667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const BackRoundIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M2.52979 9.99979C2.52979 14.1254 5.87422 17.4698 9.99979 17.4698C14.1254 17.4698 17.4698 14.1254 17.4698 9.99979C17.4698 5.87422 14.1254 2.52979 9.99979 2.52979C7.91147 2.53764 5.90703 3.3525 4.40559 4.80398L2.52979 6.67979"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.50488 2.50488L2.50488 6.65488L6.65488 6.65488"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const DoubleCheckIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1087_33039)">
+      <path
+        d="M12.0301 3.98511L4.66006 11.3551L1.31006 8.00511"
+        stroke="white"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M14.6853 6.65771L9.66027 11.6827L8.65527 10.6777"
+        stroke="white"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1087_33039">
+        <rect width={16} height={16} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const CubeWithCheckIcon = (props) => (
+  <svg
+    width={15}
+    height={15}
+    viewBox="0 0 15 15"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M9.35986 10.0385L10.6999 11.3785L13.3799 8.69849"
+      stroke="#7E6F67"
+      strokeWidth={1.34}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M12.7299 6.02855V4.68855C12.7294 4.2103 12.4741 3.76857 12.0599 3.52945L7.36992 0.849448C6.95532 0.61008 6.44452 0.61008 6.02992 0.849448L1.33992 3.52945C0.925749 3.76857 0.670412 4.2103 0.669922 4.68855L0.669922 10.0485C0.670412 10.5268 0.925749 10.9685 1.33992 11.2076L6.02992 13.8876C6.44452 14.127 6.95532 14.127 7.36992 13.8876L8.70992 13.1238"
+      stroke="#7E6F67"
+      strokeWidth={1.34}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M3.68481 2.20654L9.71481 5.65704"
+      stroke="#7E6F67"
+      strokeWidth={1.34}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M0.864258 4.02344L6.69996 7.37344L12.5357 4.02344"
+      stroke="#7E6F67"
+      strokeWidth={1.34}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.69995 14.0486L6.69995 7.34863"
+      stroke="#7E6F67"
+      strokeWidth={1.34}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const TagIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1087_33092)">
+      <path
+        d="M8.39267 1.69267C8.14143 1.44135 7.80065 1.30012 7.44529 1.30005L2.64005 1.30005C1.89999 1.30005 1.30005 1.89999 1.30005 2.64005L1.30005 7.44529C1.30012 7.80065 1.44135 8.14143 1.69267 8.39267L7.52435 14.2243C8.15827 14.8543 9.18183 14.8543 9.81575 14.2243L14.2243 9.81575C14.8543 9.18183 14.8543 8.15827 14.2243 7.52435L8.39267 1.69267Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M5.00004 5.33504C5.18505 5.33504 5.33504 5.18505 5.33504 5.00004C5.33504 4.81502 5.18505 4.66504 5.00004 4.66504C4.81502 4.66504 4.66504 4.81502 4.66504 5.00004C4.66504 5.18505 4.81502 5.33504 5.00004 5.33504Z"
+        fill="#7E6F67"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1087_33092">
+        <rect width={16} height={16} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+export const WeightIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1087_33081)">
+      <path
+        d="M7.99999 5.34007C9.11008 5.34007 10.01 4.44016 10.01 3.33007C10.01 2.21998 9.11008 1.32007 7.99999 1.32007C6.8899 1.32007 5.98999 2.21998 5.98999 3.33007C5.98999 4.44016 6.8899 5.34007 7.99999 5.34007Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M4.31166 5.31519C3.7161 5.32137 3.19609 5.7199 3.03531 6.29339L1.36366 12.3502C1.26105 12.7473 1.34599 13.1696 1.5942 13.4962C1.84241 13.8228 2.22653 14.0177 2.63666 14.0252L13.3567 14.0252C13.7759 14.025 14.1709 13.8287 14.4241 13.4946C14.6774 13.1604 14.7596 12.7271 14.6464 12.3234L12.9547 6.32019C12.8029 5.73251 12.2752 5.3202 11.6683 5.31519L4.31166 5.31519Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1087_33081">
+        <rect width={16} height={16} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const SelectBoxIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1087_33050)">
+      <path
+        d="M1.96997 8.60285C1.56763 8.84457 1.3211 9.27918 1.32007 9.74855L1.32007 11.9193C1.3211 12.3887 1.56763 12.8233 1.96997 13.065L3.97997 14.271C4.40466 14.5262 4.93548 14.5262 5.36017 14.271L8.02007 12.6764L8.02007 8.99145L4.67007 6.98145L1.96997 8.60285Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M4.678 11.0081L1.5022 9.09863"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M4.65503 11.0049L8.00503 8.99487"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M4.67017 10.9846L4.67017 14.4485"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.97998 8.99145L7.97998 12.6764L10.6399 14.271C11.0646 14.5262 11.5954 14.5262 12.0201 14.271L14.0301 13.065C14.4324 12.8233 14.679 12.3887 14.68 11.9193V9.74855C14.679 9.27918 14.4324 8.84457 14.0301 8.60285L11.33 6.98145L7.97998 8.99145Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M11.3451 11.0049L7.99512 8.99487"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M11.3223 11.0081L14.4981 9.09863"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M11.3301 10.9846V14.4485"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M5.30005 2.93496C4.89771 3.17669 4.65118 3.6113 4.65015 4.08066L4.65015 7.00856L8.00015 9.01856L11.3501 7.00856L11.3501 4.08066C11.3491 3.6113 11.1026 3.17669 10.7002 2.93496L8.69025 1.72896C8.26556 1.47381 7.73474 1.47381 7.31005 1.72896L5.30005 2.93496Z"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M8.00808 5.33137L4.83228 3.42188"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.99219 5.33137L11.168 3.42188"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M8 9.01239L8 5.32739"
+        stroke="#7E6F67"
+        strokeWidth={1.34}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1087_33050">
+        <rect width={16} height={16} fill="white" />
+      </clipPath>
+    </defs>
   </svg>
 );
