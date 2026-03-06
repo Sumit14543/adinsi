@@ -5245,3 +5245,71 @@ export const NextArrowIcon = (props) => (
     />
   </svg>
 );
+
+export const DownIcon = (props) => (
+  <svg
+    width={12}
+    height={12}
+    viewBox="0 0 12 12"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_866_23129)">
+      <path
+        d="M7.99121 8.49086H10.9879V5.49414"
+        stroke="#C10007"
+        strokeWidth={0.998907}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    {...props}
+
+      />
+      <path
+        d="M10.9881 8.49063L6.74274 4.24527L4.24547 6.74254L0.999023 3.49609"
+        stroke="#C10007"
+        strokeWidth={0.998907}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_866_23129">
+        <rect width={11.9869} height={11.9869} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
+
+export const CrossIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M11.9915 3.99707L3.99716 11.9914"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M3.99716 3.99707L11.9915 11.9914"
+      stroke="#0A0A0A"
+      strokeWidth={1.33239}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+  </svg>
+);
+

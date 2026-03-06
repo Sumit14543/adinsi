@@ -27,7 +27,12 @@ const dummyProducts = [
     { id: 20, name: 'Olive Oil (500ml)', category: 'Oils', stock: 14, unit: 'units', price: 320 }
 ]
 
-const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
+const SelectProductModal = ({
+    isOpen,
+    onClose,
+    onSelectProducts,
+    selectionMode = 'multiple' // 'single' or 'multiple'
+}) => {
     const [searchTerm, setSearchTerm] = useState('')
     const [selectedProducts, setSelectedProducts] = useState([])
 
@@ -38,17 +43,25 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
     )
 
     const handleToggleProduct = (product) => {
-        setSelectedProducts(prev => {
-            const isSelected = prev.some(p => p.id === product.id)
-            if (isSelected) {
-                return prev.filter(p => p.id !== product.id)
-            } else {
-                return [...prev, product]
-            }
-        })
+        if (selectionMode === 'single') {
+            // Single selection mode - replace selection
+            setSelectedProducts([product])
+        } else {
+            // Multiple selection mode - toggle
+            setSelectedProducts(prev => {
+                const isSelected = prev.some(p => p.id === product.id)
+                if (isSelected) {
+                    return prev.filter(p => p.id !== product.id)
+                } else {
+                    return [...prev, product]
+                }
+            })
+        }
     }
 
     const handleSelectAll = () => {
+        if (selectionMode === 'single') return; // Disable select all in single mode
+
         if (selectedProducts.length === filteredProducts.length) {
             // Deselect all visible products
             setSelectedProducts(prev =>
@@ -78,14 +91,23 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
         setSearchTerm('')
     }
 
-    const isAllSelected = filteredProducts.length > 0 &&
+    const isAllSelected = selectionMode !== 'single' &&
+        filteredProducts.length > 0 &&
         filteredProducts.every(fp => selectedProducts.some(sp => sp.id === fp.id))
+
+    // Dynamic button text based on selection mode
+    const getButtonText = () => {
+        if (selectionMode === 'single') {
+            return selectedProducts.length > 0 ? 'Select Product' : 'Select Product';
+        }
+        return `Add ${selectedProducts.length > 0 ? `(${selectedProducts.length})` : ''} Products`;
+    };
 
     return (
         <Dialog
             isOpen={isOpen}
             onClose={handleClose}
-            title="Select Products"
+            title={selectionMode === 'single' ? "Select Product" : "Select Products"}
             footer={<div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E9ECF0]">
                 <HeaderButton
                     className="bg-white px-6 py-2.5 rounded-lg text-dark border-2 border-[#E9ECF0] font-medium"
@@ -97,7 +119,7 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
                 <HeaderButton
                     className={`bg-[#00A63E] px-6 py-2.5 rounded-lg text-white font-medium ${selectedProducts.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
-                    title={`Add ${selectedProducts.length > 0 ? `(${selectedProducts.length})` : ''} Products`}
+                    title={getButtonText()}
                     hoverClass={selectedProducts.length > 0 ? 'hover:bg-green-700' : ''}
                     disabled={selectedProducts.length === 0}
                     onClick={handleAddProducts}
@@ -127,11 +149,13 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
                 </div>
 
                 <p className="text-sm text-[#5F6A7A]">
-                    Search and select products you want to write off.
+                    {selectionMode === 'single'
+                        ? 'Search and select a product for this batch.'
+                        : 'Search and select products you want to write off.'}
                 </p>
 
-                {/* Select All Option */}
-                {filteredProducts.length > 0 && (
+                {/* Select All Option - Only show in multiple mode */}
+                {selectionMode !== 'single' && filteredProducts.length > 0 && (
                     <div className="flex items-center justify-between bg-[#F8FAFC] p-3 rounded-lg">
                         <div className="flex items-center gap-2">
                             <button
@@ -151,6 +175,8 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
                     </div>
                 )}
 
+
+
                 {/* Products List */}
                 <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
                     {filteredProducts.length > 0 ? (
@@ -161,31 +187,32 @@ const SelectProductModal = ({ isOpen, onClose, onSelectProducts }) => {
                                     key={product.id}
                                     onClick={() => handleToggleProduct(product)}
                                     className={`border-2 rounded-xl p-4 cursor-pointer transition-all ${isSelected
-                                        ? 'border-[#00A63E] bg-[#F0FDF4]'
-                                        : 'border-[#E9ECF0] hover:border-[#9AA6B5]'
+                                            ? 'border-[#00A63E] bg-[#F0FDF4]'
+                                            : 'border-[#E9ECF0] hover:border-[#9AA6B5]'
                                         }`}
                                 >
                                     <div className="flex justify-between items-start">
-                                        <div className='flex items-center gap-3 '>
-                                            <div className={`w-10 h-10  rounded-xl flex justify-center items-center ${isSelected ? 'bg-[#00A63E]/10':'bg-[#F3F4F6]'}`}>
-                                                <CubeIcon width={24} height={24} stroke={isSelected ? '#00A63E':'#99A1AF'} />
+                                        <div className='flex items-center gap-3'>
+                                            <div className={`w-10 h-10 rounded-xl flex justify-center items-center ${isSelected ? 'bg-[#00A63E]/10' : 'bg-[#F3F4F6]'
+                                                }`}>
+                                                <CubeIcon width={24} height={24} stroke={isSelected ? '#00A63E' : '#99A1AF'} />
                                             </div>
                                             <div className="flex items-start gap-3">
-
                                                 <div>
                                                     <h3 className="font-bold text-[16px] text-dark">{product.name}</h3>
                                                     <p className="text-sm text-[#4A5565] mt-1">{product.category}</p>
-                                                    <div className=' flex items-center gap-3 mt-1'>
+                                                    <div className='flex items-center gap-3 mt-1'>
                                                         <p className="text-sm font-normal text-[#4A5565]">
                                                             Stock: <span className="font-bold text-[16px] text-dark">{product.stock} {product.unit}</span>
                                                         </p>
                                                         <p className="text-sm font-normal text-[#4A5565]">
-                                                            Price: <span className="font-bold text-[16px] text-dark">₹{product.stock}/{product.unit}</span>
+                                                            Price: <span className="font-bold text-[16px] text-dark">₹{product.price}/{product.unit}</span>
                                                         </p>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
+
 
                                     </div>
                                 </div>

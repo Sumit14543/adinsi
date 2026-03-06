@@ -60,10 +60,16 @@ const SideBar = () => {
         else if (path === '/dashboard/grn' && location.pathname.startsWith('/dashboard/grn')) {
             return true;
         }
-        else if (path === '/dashboard/stock-writeoff' && location.pathname.startsWith('/dashboard/stock')) {
+        else if (path === '/dashboard/stock-writeoff' && location.pathname.startsWith('/dashboard/stock-writeoff')) {
             return true;
         }
         else if (path === '/dashboard/cycle-count' && location.pathname.startsWith('/dashboard/cycle')) {
+            return true;
+        }
+        else if (path === '/dashboard/stock-ledger' && location.pathname.startsWith('/dashboard/stock-ledger')) {
+            return true;
+        }
+         else if (path === '/dashboard/batch-expiry' && location.pathname.startsWith('/dashboard/batch-expiry')) {
             return true;
         }
         return false;

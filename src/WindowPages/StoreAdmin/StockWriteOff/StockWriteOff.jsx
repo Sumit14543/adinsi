@@ -204,7 +204,7 @@ const StockWriteOff = () => {
   };
 
   const handleAddWriteOff = () => {
-    navigate('/dashboard/stock-create-writeoff')
+    navigate('/dashboard/stock-writeoff-create')
   };
 
   const handleCloseDialog = () => {

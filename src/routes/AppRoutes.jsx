@@ -52,6 +52,9 @@ import WriteOffDetails from '../WindowPages/StoreAdmin/StockWriteOff/WriteOffDet
 import CreateWriteOff from '../WindowPages/StoreAdmin/StockWriteOff/CreateWriteOff';
 import CycleCountDetails from '../WindowPages/StoreAdmin/Cycle/CycleCountDetails';
 import ScheduleCount from '../WindowPages/StoreAdmin/Cycle/ScheduleCount';
+import StockAdjustment from '../WindowPages/StoreAdmin/StockLedger/StockAdjustment';
+import BatchDetails from '../WindowPages/StoreAdmin/BatchExiry/BatchDetails';
+import AddNewBatch from '../WindowPages/StoreAdmin/BatchExiry/AddNewBatch';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -141,7 +144,7 @@ function ChooseByRole(role) {
                     {/* stock-writeoff screns  */}
                     <Route path="stock-writeoff" element={<StockWriteOff />} />
                     <Route path="stock-writeoff-details" element={<WriteOffDetails/>} />
-                    <Route path="stock-create-writeoff" element={<CreateWriteOff />} />
+                    <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
 
                     <Route path="picklist" element={<Picklist />} />
 
@@ -150,8 +153,17 @@ function ChooseByRole(role) {
                     <Route path="cycle-count-detail" element={<CycleCountDetails />} />
                     <Route path="cycle-schedule-count" element={<ScheduleCount />} />
 
+                    {/* Stck Leader  */}
                     <Route path="stock-ledger" element={<StockLedger />} />
+                    <Route path="stock-ledger-adjustment" element={<StockAdjustment />} />
+
+
+                    {/* batch expiry screen   */}
                     <Route path="batch-expiry" element={<BatchExiry />} />
+                    {/* <Route path="batch-expiry-details" element={<BatchDetails />} /> */}
+                    <Route path="batch-expiry-details" element={<BatchDetails />} />
+                    <Route path="batch-expiry/add" element={<AddNewBatch />} />
+
                     <Route path="stock-alerts" element={<StockAlerts />} />
 
                     {/* User management screens  */}

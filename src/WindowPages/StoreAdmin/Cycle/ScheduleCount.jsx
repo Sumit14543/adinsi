@@ -1,14 +1,15 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Title from '../../../components/DeshBoardComponents/common/Title'
-import { CalenderIcon, ClockIcon, UserIcon, NotesIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { CalenderIcon, ClockIcon, UserIcon, NotesIcon, ClipBoardIcon, IIcon, CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Card from '../DeliveryPartners/components/Card'
+import { ChevronDown } from 'lucide-react'
 
 const ScheduleCount = () => {
   const navigate = useNavigate();
-  
+
   // State for form fields
   const [countType, setCountType] = useState('full');
   const [scheduledDate, setScheduledDate] = useState('');
@@ -77,16 +78,16 @@ const ScheduleCount = () => {
       case 'partial':
         return selectedItems.length;
       case 'category':
-        return selectedCategory 
-          ? mockItems.filter(item => item.category === selectedCategory).length 
+        return selectedCategory
+          ? mockItems.filter(item => item.category === selectedCategory).length
           : 0;
       case 'location':
-        return selectedLocation 
+        return selectedLocation
           ? mockItems.filter(item => {
-              // Simple location matching logic
-              const locationPrefix = selectedLocation.split(' ')[0];
-              return item.location.startsWith(locationPrefix);
-            }).length 
+            // Simple location matching logic
+            const locationPrefix = selectedLocation.split(' ')[0];
+            return item.location.startsWith(locationPrefix);
+          }).length
           : 0;
       default:
         return 0;
@@ -137,12 +138,15 @@ const ScheduleCount = () => {
       case 'full':
         return (
           <div className="space-y-4">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-blue-800">
-                <span className="font-semibold">Full Inventory Count</span>
-                <br />
-                This will count all {mockItems.length} items in the inventory.
-              </p>
+            <div className="bg-[#e4f0ff] border flex gap-2 border-[#c0d6f5] rounded-lg p-4">
+              <IIcon width={20} height={20} stroke={'#155DFC'} className={'mt-1'} />
+              <div>
+                <span className="font-bold text-[#1C398E] text-[16px]">Full Inventory Count</span>
+                <p className="text-sm text-[#193CB8] font-normal">
+
+                  This will count all {mockItems.length} items in the inventory.
+                </p>
+              </div>
             </div>
           </div>
         );
@@ -151,15 +155,15 @@ const ScheduleCount = () => {
         return (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="font-medium text-dark">Selected Items</h3>
+              <h3 className="font-medium text-dark">Selected Items<span className="text-red-500"> *</span></h3>
               <button
                 onClick={handleAddItems}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 border-bordrColor border bg-white text-dark rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors"
               >
                 <span>+</span> Add Items
               </button>
             </div>
-            
+
             {selectedItems.length > 0 ? (
               <div className="border border-gray-200 rounded-lg divide-y">
                 {selectedItems.map((item, index) => (
@@ -178,11 +182,12 @@ const ScheduleCount = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-lg">
-                <p className="text-gray-500 mb-2">No items selected</p>
+              <div className="text-center flex flex-col items-center py-8 gap-3 border-2 border-dashed border-gray-200 rounded-lg">
+                <CubeIcon width={40} height={40} stroke={'#99A1AF'}/>
+                <p className="text-[#4A5565] test-sm font-normal mb-2">No items selected</p>
                 <button
                   onClick={handleAddItems}
-                  className="text-blue-600 text-sm font-medium hover:text-blue-700"
+                  className="text-dark text-sm font-medium hover:bg-gray-100 border border-bordrColor px-5 py-2 rounded-xl"
                 >
                   + Add Items
                 </button>
@@ -201,7 +206,7 @@ const ScheduleCount = () => {
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none "
               >
                 <option value="">Choose a category</option>
                 {categories.map((category, index) => (
@@ -222,7 +227,7 @@ const ScheduleCount = () => {
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none"
               >
                 <option value="">Choose a location/zone</option>
                 {locations.map((location, index) => (
@@ -243,124 +248,154 @@ const ScheduleCount = () => {
       {/* Header with Back Button */}
       <div className='flex items-center gap-4 mb-6'>
         <BackButton fallbackPath='/dashboard/cycle-count' />
-        <Title 
-          title={'Schedule Cycle Count'} 
+        <Title
+          title={'Schedule Cycle Count'}
           des={'Set up a new inventory cycle count'}
-          titleClassName={'font-bold text-2xl text-dark'} 
+          titleClassName={'font-bold text-2xl text-dark'}
         />
       </div>
 
-      <div className='grid grid-cols-3 gap-6'>
+      <div className='grid grid-cols-[2fr_0.9fr] gap-4'>
         {/* Left Column - Count Type */}
         <div className='col-span-1 space-y-4'>
-          <Card title="Count Type" className="p-6">
-            <div className="space-y-3">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="radio"
-                  name="countType"
-                  value="full"
-                  checked={countType === 'full'}
-                  onChange={(e) => setCountType(e.target.value)}
-                  className="mt-1 w-4 h-4 text-blue-600"
-                />
-                <div>
-                  <span className="block font-medium text-dark">Full Count</span>
-                  <span className="block text-sm text-gray-500">Count all inventory items</span>
-                </div>
-              </label>
+          <Card >
+            <h1 className='font-bold text-[20px] text-dark'>Count Type</h1>
 
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="radio"
-                  name="countType"
-                  value="partial"
-                  checked={countType === 'partial'}
-                  onChange={(e) => setCountType(e.target.value)}
-                  className="mt-1 w-4 h-4 text-blue-600"
-                />
-                <div>
-                  <span className="block font-medium text-dark">Partial Count</span>
-                  <span className="block text-sm text-gray-500">Count selected items only</span>
-                </div>
-              </label>
-
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="radio"
-                  name="countType"
-                  value="category"
-                  checked={countType === 'category'}
-                  onChange={(e) => setCountType(e.target.value)}
-                  className="mt-1 w-4 h-4 text-blue-600"
-                />
-                <div>
-                  <span className="block font-medium text-dark">Category Count</span>
-                  <span className="block text-sm text-gray-500">Count by category</span>
-                </div>
-              </label>
-
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="radio"
-                  name="countType"
-                  value="location"
-                  checked={countType === 'location'}
-                  onChange={(e) => setCountType(e.target.value)}
-                  className="mt-1 w-4 h-4 text-blue-600"
-                />
-                <div>
-                  <span className="block font-medium text-dark">Location Count</span>
-                  <span className="block text-sm text-gray-500">Count by location/zone</span>
-                </div>
-              </label>
-            </div>
-          </Card>
-        </div>
-
-        {/* Right Column - Count Summary and Configuration */}
-        <div className='col-span-2 space-y-4'>
-          {/* Count Summary Card */}
-          <Card title="Count Summary" className="p-6">
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Count Type</span>
-                <span className="font-medium text-dark">
-                  {countType === 'full' && 'Full Count'}
-                  {countType === 'partial' && 'Partial Count'}
-                  {countType === 'category' && 'Category Count'}
-                  {countType === 'location' && 'Location Count'}
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <label className={`flex border-2 p-5  rounded-2xl items-start gap-3 cursor-pointer ${countType === 'full' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
+                <span className="relative mt-1">
+                  <input
+                    type="radio"
+                    name="countType"
+                    value="full"
+                    checked={countType === 'full'}
+                    onChange={(e) => setCountType(e.target.value)}
+                    className="sr-only"
+                  />
+                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
+      ${countType === 'full'
+                      ? 'border-[#00C950] bg-[#00C950]'
+                      : 'border-gray-300 bg-white'
+                    }`}
+                  >
+                    {/* Inner dot for checked state */}
+                    {countType === 'full' && (
+                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
+                    )}
+                  </span>
                 </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Items to Count</span>
-                <span className="font-medium text-dark">{getItemsToCount()}</span>
-              </div>
-            </div>
 
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={handleScheduleCount}
-                className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-              >
-                Schedule Count
-              </button>
-              <button
-                onClick={() => navigate('/dashboard/cycle-count')}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
+                <div>
+                  <span className="block font-bold text-[16px] text-dark">Full Count</span>
+                  <span className="block font-normal text-sm text-[#4A5565]">Count all inventory items</span>
+                </div>
+              </label>
+
+              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'partial' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
+                {/* Custom styled radio button */}
+                <span className="relative mt-1">
+                  <input
+                    type="radio"
+                    name="countType"
+                    value="partial"
+                    checked={countType === 'partial'}
+                    onChange={(e) => setCountType(e.target.value)}
+                    className="sr-only" // Hide the default radio button
+                  />
+                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
+      ${countType === 'partial'
+                      ? 'border-[#00C950] bg-[#00C950]'
+                      : 'border-gray-300 bg-white'
+                    }`}
+                  >
+                    {/* Inner dot for checked state */}
+                    {countType === 'partial' && (
+                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
+                    )}
+                  </span>
+                </span>
+                <div>
+                  <span className="block font-bold text-[16px] text-dark">Partial Count</span>
+                  <span className="block font-normal text-sm text-[#4A5565]">Count selected items only</span>
+                </div>
+              </label>
+
+
+              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'category' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
+                {/* Custom styled radio button */}
+                <span className="relative mt-1">
+                  <input
+                    type="radio"
+                    name="countType"
+                    value="category"
+                    checked={countType === 'category'}
+                    onChange={(e) => setCountType(e.target.value)}
+                    className="sr-only" // Hide the default radio button
+                  />
+                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
+      ${countType === 'category'
+                      ? 'border-[#00C950] bg-[#00C950]'
+                      : 'border-gray-300 bg-white'
+                    }`}
+                  >
+                    {/* Inner dot for checked state */}
+                    {countType === 'category' && (
+                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
+                    )}
+                  </span>
+                </span>
+                <div>
+                  <span className="block font-bold text-[16px] text-dark">Category Count</span>
+                  <span className="block font-normal text-sm text-[#4A5565]">Count by category</span>
+                </div>
+              </label>
+
+              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'location' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
+                {/* Custom styled radio button */}
+                <span className="relative mt-1">
+                  <input
+                    type="radio"
+                    name="countType"
+                    value="location"
+                    checked={countType === 'location'}
+                    onChange={(e) => setCountType(e.target.value)}
+                    className="sr-only" // Hide the default radio button
+                  />
+                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
+      ${countType === 'location'
+                      ? 'border-[#00C950] bg-[#00C950]'
+                      : 'border-gray-300 bg-white'
+                    }`}
+                  >
+                    {/* Inner dot for checked state */}
+                    {countType === 'location' && (
+                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
+                    )}
+                  </span>
+                </span>
+                <div>
+                  <span className="block font-bold text-[16px] text-dark">Location Count</span>
+                  <span className="block font-normal text-sm text-[#4A5565]">Count by location/zone</span>
+                </div>
+              </label>
+
+
+
+
+
             </div>
           </Card>
-
           {/* Count Configuration Card */}
-          <Card title="Count Configuration" className="p-6">
+          <Card  >
+            <h1 className='font-bold text-[20px] text-dark leading-7 mb-5'>Count Configuration </h1>
+
             {renderCountConfiguration()}
+
+
 
             <div className="grid grid-cols-2 gap-4 mt-6">
               <div>
-                <label className="block text-sm font-medium text-dark mb-2">
+                <label className="block text-[16px] font-bold text-dark mb-2">
                   Scheduled Date <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -368,15 +403,22 @@ const ScheduleCount = () => {
                     type="date"
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                    onFocus={(e) => e.target.showPicker()}
+                    onClick={(e) => e.target.showPicker()}
+                    className="w-full p-3 pl-15 border border-gray-200 rounded-xl bg-[#F3F3F5] focus:bg-white focus:outline-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-inner-spin-button]:hidden"
                     placeholder="dd-mm-yyyy"
                   />
-                  <CalenderIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" width={18} height={18} />
+                  <CalenderIcon
+                    className="absolute left-5 top-1/4 pointer-events-none"
+                    width={24}
+                    height={24}
+                    stroke="#000"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-2">
+                <label className="block text-[16px] font-bold text-dark mb-2">
                   Scheduled Time <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -384,34 +426,41 @@ const ScheduleCount = () => {
                     type="time"
                     value={scheduledTime}
                     onChange={(e) => setScheduledTime(e.target.value)}
-                    className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                    onFocus={(e) => e.target.showPicker()}
+                    onClick={(e) => e.target.showPicker()}
+                    className="w-full p-3 pl-15 border border-gray-200 rounded-lg bg-[#F3F3F5] focus:bg-white focus:outline-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-inner-spin-button]:hidden"
                   />
-                  <ClockIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" width={18} height={18} />
+                  <ClockIcon
+                    className="absolute left-5 top-1/4 pointer-events-none"
+                    width={24}
+                    height={24}
+                    stroke="#000"
+                  />
                 </div>
               </div>
             </div>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-dark mb-2">
+              <label className="block text-[16px] font-bold text-dark mb-2">
                 Assign To <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <select
                   value={assignTo}
                   onChange={(e) => setAssignTo(e.target.value)}
-                  className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 appearance-none"
+                  className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none appearance-none"
                 >
                   <option value="">Select user</option>
                   {users.map((user, index) => (
                     <option key={index} value={user}>{user}</option>
                   ))}
                 </select>
-                <UserIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" width={18} height={18} />
+                <ChevronDown className="absolute right-3 top-1/3 2 text-gray-400" width={18} height={18} stroke={'gray'} />
               </div>
             </div>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-dark mb-2">
+              <label className="block text-[16px] font-bold text-dark mb-2">
                 Notes (Optional)
               </label>
               <div className="relative">
@@ -425,6 +474,49 @@ const ScheduleCount = () => {
               </div>
             </div>
           </Card>
+        </div>
+
+        {/* Right Column - Count Summary and Configuration */}
+        <div className=''>
+          {/* Count Summary Card */}
+          <Card >
+            <h1 className='font-bold text-[20px] text-dark leading-7'>Count Summary</h1>
+
+            <div className="space-y-3">
+              <div className="flex flex-col border-b pb-7 mt-3 border-bordrColor">
+                <span className="text-[#4A5565] text-xs font-normal">Count Type</span>
+                <span className="font-bold text-[18px] text-dark">
+                  {countType === 'full' && 'Full Count'}
+                  {countType === 'partial' && 'Partial Count'}
+                  {countType === 'category' && 'Category Count'}
+                  {countType === 'location' && 'Location Count'}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[#4A5565] text-xs font-normal">Items to Count</span>
+                <span className="font-bold text-[#00A63E] text-[30px] ">{getItemsToCount()}</span>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6 flex-col">
+              <button
+                onClick={handleScheduleCount}
+                className="flex justify-center gap-3 px-4 py-3 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+              >
+                <ClipBoardIcon width={20} height={20} stroke={'#fff'} />
+
+                <p className='font-bold text-[16px] text-white'> Schedule Count</p>
+              </button>
+              <button
+                onClick={() => navigate('/dashboard/cycle-count')}
+                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </Card>
+
+
         </div>
       </div>
     </div>
