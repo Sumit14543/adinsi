@@ -15,7 +15,7 @@ export const DashboardProvider = ({ children }) => {
   useEffect(() => {
     const savedTab = localStorage.getItem('dashboard-selected-tab');
     const savedSidebarState = localStorage.getItem('dashboard-sidebar-expanded');
-    
+
     if (savedTab) setSelectedTab(savedTab);
     if (savedSidebarState) setSidebarExpanded(JSON.parse(savedSidebarState));
   }, []);
@@ -40,88 +40,88 @@ export const DashboardProvider = ({ children }) => {
   };
 
   // Mock data for tabs
- const tabsData = {
+  const tabsData = {
     dashboard: {
-        title: 'Dashboard',
-        icon: '📊',
-        description: 'Overview of your analytics and metrics'
+      title: 'Dashboard',
+      icon: '📊',
+      description: 'Overview of your analytics and metrics'
     },
     orders: {
-        title: 'Orders',
-        icon: '📦',
-        description: 'Manage customer orders and tracking'
+      title: 'Orders',
+      icon: '📦',
+      description: 'Manage customer orders and tracking'
     },
     'delivery-partners': {
-        title: 'Delivery Partners',
-        icon: '🚚',
-        description: 'Manage delivery partners and tracking'
+      title: 'Delivery Partners',
+      icon: '🚚',
+      description: 'Manage delivery partners and tracking'
     },
     'customers-stock': {
-        title: 'Customers Stock',
-        icon: '📦',
-        description: 'View and manage customer stock'
+      title: 'Customers Stock',
+      icon: '📦',
+      description: 'View and manage customer stock'
     },
     inventory: {
-        title: 'Inventory',
-        icon: '📊',
-        description: 'Manage your inventory items'
+      title: 'Inventory',
+      icon: '📊',
+      description: 'Manage your inventory items'
     },
     'purchase-orders': {
-        title: 'Purchase Orders',
-        icon: '📋',
-        description: 'Manage purchase orders and suppliers'
+      title: 'Purchase Orders',
+      icon: '📋',
+      description: 'Manage purchase orders and suppliers'
     },
     suppliers: {
-        title: 'Suppliers',
-        icon: '🏢',
-        description: 'Manage supplier information'
+      title: 'Suppliers',
+      icon: '🏢',
+      description: 'Manage supplier information'
     },
     grn: {
-        title: 'GRN',
-        icon: '📥',
-        description: 'Goods Received Notes management'
+      title: 'GRN',
+      icon: '📥',
+      description: 'Goods Received Notes management'
     },
     'stock-writeoff': {
-        title: 'Stock Write-Off',
-        icon: '🗑️',
-        description: 'Manage stock write-offs and damages'
+      title: 'Stock Write-Off',
+      icon: '🗑️',
+      description: 'Manage stock write-offs and damages'
     },
     picklist: {
-        title: 'Picklist & Packing',
-        icon: '📝',
-        description: 'Manage picklists and packing slips'
+      title: 'Picklist & Packing',
+      icon: '📝',
+      description: 'Manage picklists and packing slips'
     },
     'cycle-count': {
-        title: 'Cycle Count',
-        icon: '🔄',
-        description: 'Inventory cycle counting'
+      title: 'Cycle Count',
+      icon: '🔄',
+      description: 'Inventory cycle counting'
     },
     'stock-ledger': {
-        title: 'Stock Ledger',
-        icon: '📒',
-        description: 'View stock movement history'
+      title: 'Stock Ledger',
+      icon: '📒',
+      description: 'View stock movement history'
     },
     'batch-expiry': {
-        title: 'Batch & Expiry',
-        icon: '⏰',
-        description: 'Manage batch numbers and expiry dates'
+      title: 'Batch & Expiry',
+      icon: '⏰',
+      description: 'Manage batch numbers and expiry dates'
     },
     'stock-alerts': {
-        title: 'Stock Alerts',
-        icon: '⚠️',
-        description: 'View low stock and expiry alerts'
+      title: 'Stock Alerts',
+      icon: '⚠️',
+      description: 'View low stock and expiry alerts'
     },
     'user-management': {
-        title: 'User Management',
-        icon: '👥',
-        description: 'Manage users and permissions'
+      title: 'User Management',
+      icon: '👥',
+      description: 'Manage users and permissions'
     },
     settings: {
-        title: 'Settings',
-        icon: '⚙️',
-        description: 'Configure your dashboard settings'
+      title: 'Settings',
+      icon: '⚙️',
+      description: 'Configure your dashboard settings'
     }
-};
+  };
 
   // Get current tab data
   const getCurrentTabData = () => {
@@ -130,27 +130,23 @@ export const DashboardProvider = ({ children }) => {
 
   // Context value
   const contextValue = {
-    // State
     selectedTab,
+    setSelectedTab, // ✅ add this
     sidebarExpanded,
     userData,
     notifications,
     globalLoading,
-    
-    // State setters
+
     setUserData,
     setNotifications,
     setGlobalLoading,
-    
-    // Actions
+
     navigateToTab,
     toggleSidebar,
     getCurrentTabData,
-    
-    // Data
+
     tabsData,
-    
-    // Convenience getters
+
     isTabActive: (tabId) => selectedTab === tabId,
     isSidebarExpanded: sidebarExpanded
   };
@@ -165,13 +161,10 @@ export const DashboardProvider = ({ children }) => {
 // Custom hook to use the context
 export const useDashboard = () => {
   const context = useContext(DashboardContext);
-  
+
   if (!context) {
     throw new Error('useDashboard must be used within a DashboardProvider');
   }
-  
+
   return context;
 };
-
-// Export the context itself for rare cases
-export default DashboardContext;

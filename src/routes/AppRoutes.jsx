@@ -55,6 +55,7 @@ import ScheduleCount from '../WindowPages/StoreAdmin/Cycle/ScheduleCount';
 import StockAdjustment from '../WindowPages/StoreAdmin/StockLedger/StockAdjustment';
 import BatchDetails from '../WindowPages/StoreAdmin/BatchExiry/BatchDetails';
 import AddNewBatch from '../WindowPages/StoreAdmin/BatchExiry/AddNewBatch';
+import ResetPassword from '../Pages/ResetPassword';
 
 // Get user role from auth context or localStorage
 const getUserRole = () => {
@@ -118,7 +119,7 @@ function ChooseByRole(role) {
 
 
                     {/* Customer screens  */}
-                 
+
                     <Route path="customers-stock" element={<Customers />} />
                     <Route path="customers-details" element={<CustomerDetails />} />
                     <Route path="customers-edit" element={<CustomerEdit />} />
@@ -143,7 +144,7 @@ function ChooseByRole(role) {
 
                     {/* stock-writeoff screns  */}
                     <Route path="stock-writeoff" element={<StockWriteOff />} />
-                    <Route path="stock-writeoff-details" element={<WriteOffDetails/>} />
+                    <Route path="stock-writeoff-details" element={<WriteOffDetails />} />
                     <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
 
                     <Route path="picklist" element={<Picklist />} />
@@ -225,6 +226,7 @@ const AppRoutes = () => {
                     {/* Public Routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/contact" element={<Contactus />} />
 
                     {/* Super Admin Specific Routes */}

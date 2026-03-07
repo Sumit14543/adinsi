@@ -1,22 +1,24 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
 import {
     BatchExpiryIcon, CustomersIcon, CycleCountIcon,
     DeliveryPartnersIcon, DeshboardIcon, GRNIcon,
-    InventryIcon, OrdersIcon, PhoneIcon, PicklistIcon,
+    InventryIcon, OrdersIcon, PicklistIcon,
     PurchesIcon, SettingsIcon, StockAlertsIcon,
     StockLedgerIcon, StockWriteOffIcon, SuppliersIcon,
     UserManagementIcon
 } from '../../assets/SvgIcons/SvgIcons';
-import { useDashboard } from '../../context/DeshBoardContext';
+import { useDashboard } from '../../context/DeshBoardContext'; // Fixed import path
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 const SideBar = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { sidebarExpanded, toggleSidebar } = useDashboard(); // Get from context
+    
+    // Get context values
+    const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
 
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
@@ -37,46 +39,56 @@ const SideBar = () => {
         { id: 'settings', label: 'Settings', icon: <SettingsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/settings' },
     ];
 
-    const isTabActive = (path) => {
-        // Exact match
-        if (location.pathname === path) return true;
+    // Update selected tab based on location when component mounts or location changes
+    useEffect(() => {
+        // Handle nested routes
+        if (location.pathname.startsWith('/dashboard/order')) {
+            setSelectedTab('orders');
+        } else if (location.pathname.startsWith('/dashboard/delivery')) {
+            setSelectedTab('delivery-partners');
+        } else if (location.pathname.startsWith('/dashboard/user')) {
+            setSelectedTab('user-management');
+        } else if (location.pathname.startsWith('/dashboard/customers')) {
+            setSelectedTab('customers-stock');
+        } else if (location.pathname.startsWith('/dashboard/cycle')) {
+            setSelectedTab('cycle-count');
+        } else if (location.pathname.startsWith('/dashboard/batch')) {
+            setSelectedTab('batch-expiry');
+        } else {
+            // Handle exact matches
+            const pathToId = {
+                '/dashboard': 'dashboard',
+                '/dashboard/orders': 'orders',
+                '/dashboard/delivery-partners': 'delivery-partners',
+                '/dashboard/customers-stock': 'customers-stock',
+                '/dashboard/inventory': 'inventory',
+                '/dashboard/purchase-orders': 'purchase-orders',
+                '/dashboard/suppliers': 'suppliers',
+                '/dashboard/grn': 'grn',
+                '/dashboard/stock-writeoff': 'stock-writeoff',
+                '/dashboard/picklist': 'picklist',
+                '/dashboard/cycle-count': 'cycle-count',
+                '/dashboard/stock-ledger': 'stock-ledger',
+                '/dashboard/batch-expiry': 'batch-expiry',
+                '/dashboard/stock-alerts': 'stock-alerts',
+                '/dashboard/user-management': 'user-management',
+                '/dashboard/settings': 'settings',
+            };
+            
+            if (pathToId[location.pathname]) {
+                setSelectedTab(pathToId[location.pathname]);
+            }
+        }
+    }, [location.pathname, setSelectedTab]);
 
-        // For orders page specifically, highlight it for order-details
-        if (path === '/dashboard/orders' && location.pathname.startsWith('/dashboard/order')) {
-            return true;
-        }
-        else if (path === '/dashboard/delivery-partners' && location.pathname.startsWith('/dashboard/delivery')) {
-            return true;
-        }
-        else if (path === '/dashboard/user-management' && location.pathname.startsWith('/dashboard/user')) {
-            return true;
-        }
-        else if (path === '/dashboard/customers-stock' && location.pathname.startsWith('/dashboard/customers')) {
-            return true;
-        }
-        else if (path === '/dashboard/suppliers' && location.pathname.startsWith('/dashboard/suppliers')) {
-            return true;
-        }
-        else if (path === '/dashboard/grn' && location.pathname.startsWith('/dashboard/grn')) {
-            return true;
-        }
-        else if (path === '/dashboard/stock-writeoff' && location.pathname.startsWith('/dashboard/stock-writeoff')) {
-            return true;
-        }
-        else if (path === '/dashboard/cycle-count' && location.pathname.startsWith('/dashboard/cycle')) {
-            return true;
-        }
-        else if (path === '/dashboard/stock-ledger' && location.pathname.startsWith('/dashboard/stock-ledger')) {
-            return true;
-        }
-         else if (path === '/dashboard/batch-expiry' && location.pathname.startsWith('/dashboard/batch-expiry')) {
-            return true;
-        }
-        return false;
+    const handleNavigation = (path, id) => {
+        navigate(path);
+        setSelectedTab(id);
     };
 
-    const handleNavigation = (path) => {
-        navigate(path);
+    // Check if item should be active based on selected tab from context
+    const isItemActive = (itemId) => {
+        return itemId === selectedTab;
     };
 
     return (
@@ -101,23 +113,23 @@ const SideBar = () => {
 
             {/* Menu Items */}
             <div className="flex-1 py-3 overflow-y-auto hide-scrollbar">
-                <nav className="space-y-0 px-4">
+                <nav className="space-y-1 px-4">
                     {menuItems.map((item) => (
                         <div key={item.id} className='relative flex items-center w-full'>
                             <button
-                                onClick={() => handleNavigation(item.path)}
+                                onClick={() => handleNavigation(item.path, item.id)}
                                 className={`
                                     w-full flex items-center rounded-2xl
                                     transition-all duration-300 ease-in-out font-inter 
                                     font-medium text-lg
-                                    ${isTabActive(item.path)
+                                    ${isItemActive(item.id)
                                         ? 'bg-green text-white hover:bg-green/90'
                                         : 'text-[#030201] hover:bg-gray-300'
                                     }
                                     ${sidebarExpanded ? 'px-4 py-2.5 justify-start' : 'px-4 py-2.5 justify-center'}
                                 `}
                             >
-                                <div className={`${isTabActive(item.path) ? 'text-white' : 'text-[#251D18]'}`}>
+                                <div className={`${isItemActive(item.id) ? 'text-white' : 'text-[#251D18]'}`}>
                                     {item.icon}
                                 </div>
 

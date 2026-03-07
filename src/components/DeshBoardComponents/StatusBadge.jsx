@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { CheckCircleIcon, CrossCeircleIcon, RightErrowIcon } from '../../assets/SvgIcons/SvgIcons'
+import { ChevronDown } from 'lucide-react'
 
 
 
@@ -111,9 +112,9 @@ const StatusBadge = ({ initialStatus = 'Confirmed', onStatusChange }) => {
               }`}>
                 {selectedStatus}
               </p>
-              <RightErrowIcon
+              <ChevronDown
                 className={`transform transition-transform duration-300 ease-in-out ${
-                  isStatusOpen ? '-rotate-90' : 'rotate-90'
+                  isStatusOpen ? '-rotate-180' : 'rotate-0'
                 }`}
                 width={16}
                 height={16}
