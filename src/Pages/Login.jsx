@@ -5,9 +5,9 @@ import { Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
 // Images (keeping your exact imports)
-import loginImage from '../../public/LoginScreenImage.png'
-import logo from '../../public/logo.png'
-import adinci from '../../public/Adinci.png'
+import loginImage from '../../src/assets/images/LoginScreenImage.png'
+import logo from '../../src/assets/images/logo.png'
+import adinci from '../../src/assets/images/Adinci.png'
 import { InventryIcon, SuppliersIcon, UserIcon } from '../assets/SvgIcons/SvgIcons'
 
 const Login = () => {

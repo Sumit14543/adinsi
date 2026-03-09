@@ -25,7 +25,6 @@ const DeliveryPartnerDetails = () => {
   
   return (
     <div className='p-6 '>
-      {/* <Toaster richColors position="bottom-right" /> */}
 
       {/* Header  */}
       <div className=' flex justify-between items-center'>

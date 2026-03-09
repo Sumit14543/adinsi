@@ -1,0 +1,573 @@
+import React, { useState, useEffect } from 'react'
+import Title from '../../../components/DeshBoardComponents/common/Title'
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
+import { CubeIcon, PlusIcon, SearchIcon, EditIcon, GrowIcon, LowStockIcon, ErrorIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { toast } from 'sonner'
+import { ChevronDown, Package, Scale, Box, Droplet, Eye } from 'lucide-react'
+import DataTable from '../../../components/DeshBoardComponents/DataTable'
+import { useNavigate } from 'react-router-dom'
+import AddProduct from './AddProduct'
+import ImageModal from './ImageModal'
+
+// Sample inventory data with 20 entries
+const sampleInventoryData = [
+  {
+    id: '1',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 48,
+    status: 'critical',
+    currentStock: 5,
+    unit: 'kg',
+    inventoryValue: 87500,
+    lastUpdated: '2 hrs ago'
+  },
+  {
+    id: '2',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 48,
+    status: 'low_stock',
+    currentStock: 12,
+    unit: 'kg',
+    inventoryValue: 92000,
+    lastUpdated: '1 hr ago'
+  },
+  {
+    id: '3',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 52,
+    status: 'in_stock',
+    currentStock: 45,
+    unit: 'kg',
+    inventoryValue: 78300,
+    lastUpdated: '3 hrs ago'
+  },
+  {
+    id: '4',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 52,
+    status: 'low_stock',
+    currentStock: 8,
+    unit: 'units',
+    inventoryValue: 78300,
+    lastUpdated: '1 day ago'
+  },
+  {
+    id: '5',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 52,
+    status: 'critical',
+    currentStock: 3,
+    unit: 'bags',
+    inventoryValue: 78300,
+    lastUpdated: '1 day ago'
+  },
+  {
+    id: '6',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 56,
+    status: 'in_stock',
+    currentStock: 25,
+    unit: 'dozen',
+    inventoryValue: 78300,
+    lastUpdated: '48 hrs ago'
+  },
+  {
+    id: '7',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 44,
+    status: 'in_stock',
+    currentStock: 18,
+    unit: 'kg',
+    inventoryValue: 78300,
+    lastUpdated: '3 hrs ago'
+  },
+  {
+    id: '8',
+    store: 'Jayanagar 4th Block',
+    storeId: '1',
+    totalSku: 52,
+    status: 'in_stock',
+    currentStock: 22,
+    unit: 'units',
+    inventoryValue: 78300,
+    lastUpdated: '3 hrs ago'
+  },
+  {
+    id: '9',
+    store: 'Indiranagar 1st Stage',
+    storeId: '2',
+    totalSku: 62,
+    status: 'in_stock',
+    currentStock: 38,
+    unit: 'kg',
+    inventoryValue: 124500,
+    lastUpdated: '5 hrs ago'
+  },
+  {
+    id: '10',
+    store: 'Indiranagar 1st Stage',
+    storeId: '2',
+    totalSku: 62,
+    status: 'low_stock',
+    currentStock: 7,
+    unit: 'units',
+    inventoryValue: 124500,
+    lastUpdated: '5 hrs ago'
+  },
+  {
+    id: '11',
+    store: 'Koramangala 5th Block',
+    storeId: '3',
+    totalSku: 54,
+    status: 'critical',
+    currentStock: 2,
+    unit: 'bags',
+    inventoryValue: 67200,
+    lastUpdated: '6 hrs ago'
+  },
+  {
+    id: '12',
+    store: 'Koramangala 5th Block',
+    storeId: '3',
+    totalSku: 54,
+    status: 'in_stock',
+    currentStock: 42,
+    unit: 'kg',
+    inventoryValue: 67200,
+    lastUpdated: '6 hrs ago'
+  },
+  {
+    id: '13',
+    store: 'HSR Layout Sector 2',
+    storeId: '4',
+    totalSku: 58,
+    status: 'in_stock',
+    currentStock: 67,
+    unit: 'kg',
+    inventoryValue: 98300,
+    lastUpdated: '12 hrs ago'
+  },
+  {
+    id: '14',
+    store: 'HSR Layout Sector 2',
+    storeId: '4',
+    totalSku: 58,
+    status: 'low_stock',
+    currentStock: 9,
+    unit: 'dozen',
+    inventoryValue: 98300,
+    lastUpdated: '12 hrs ago'
+  },
+  {
+    id: '15',
+    store: 'Whitefield Main Road',
+    storeId: '5',
+    totalSku: 46,
+    status: 'in_stock',
+    currentStock: 31,
+    unit: 'units',
+    inventoryValue: 54100,
+    lastUpdated: '1 day ago'
+  },
+  {
+    id: '16',
+    store: 'Whitefield Main Road',
+    storeId: '5',
+    totalSku: 46,
+    status: 'critical',
+    currentStock: 4,
+    unit: 'kg',
+    inventoryValue: 54100,
+    lastUpdated: '1 day ago'
+  },
+  {
+    id: '17',
+    store: 'Electronic City Phase 1',
+    storeId: '6',
+    totalSku: 51,
+    status: 'in_stock',
+    currentStock: 29,
+    unit: 'liters',
+    inventoryValue: 78900,
+    lastUpdated: '2 days ago'
+  },
+  {
+    id: '18',
+    store: 'Electronic City Phase 1',
+    storeId: '6',
+    totalSku: 51,
+    status: 'low_stock',
+    currentStock: 6,
+    unit: 'bags',
+    inventoryValue: 78900,
+    lastUpdated: '2 days ago'
+  },
+  {
+    id: '19',
+    store: 'Marathahalli Bridge',
+    storeId: '7',
+    totalSku: 49,
+    status: 'in_stock',
+    currentStock: 23,
+    unit: 'units',
+    inventoryValue: 63200,
+    lastUpdated: '2 days ago'
+  },
+  {
+    id: '20',
+    store: 'Marathahalli Bridge',
+    storeId: '7',
+    totalSku: 49,
+    status: 'critical',
+    currentStock: 1,
+    unit: 'kg',
+    inventoryValue: 63200,
+    lastUpdated: '2 days ago'
+  }
+];
+
+const Inventory = () => {
+  // State management
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [inventoryData, setInventoryData] = useState([]);
+  const [totalResults, setTotalResults] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [dialogMode, setDialogMode] = useState('add');
+
+  const navigate = useNavigate();
+
+  const handleViewStore = (row) => {
+    navigate('/dashboard/inventory-details', {
+      state: { store: row }
+    });
+  };
+
+  // Badge data - updated with calculated values from 20 entries
+  const badge = [
+    {
+      title: "Total Stores",
+      value: 7, // 7 unique stores
+    },
+    {
+      title: "Total SKUs",
+      value: sampleInventoryData.reduce((sum, item) => sum + item.totalSku, 0),
+    },
+    {
+      title: "Low Stock Warning",
+      value: sampleInventoryData.filter(item => item.status === 'low_stock').length,
+    },
+    {
+      title: "Total Inventory Value",
+      value: sampleInventoryData.reduce((sum, item) => sum + item.inventoryValue, 0),
+    },
+  ];
+
+  // Fetch inventory data
+  const fetchInventory = async () => {
+    setLoading(true);
+    try {
+      setTimeout(() => {
+        setInventoryData(sampleInventoryData);
+        setTotalResults(sampleInventoryData.length);
+        setTotalPages(Math.ceil(sampleInventoryData.length / 10));
+        setLoading(false);
+      }, 500);
+    } catch (error) {
+      console.error('Error fetching inventory:', error);
+      setInventoryData(sampleInventoryData);
+      setTotalResults(sampleInventoryData.length);
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchInventory();
+  }, [currentPage]);
+
+  const getvalueColor = (title) => {
+    switch (title) {
+      case "Total Stores":
+        return "text-dark";
+      case "Total SKUs":
+        return "text-dark";
+      case "Low Stock Warning":
+        return "text-[#F54900]";
+      case "Total Inventory Value":
+        return "text-[#00A63E]";
+      default:
+        return 'text-dark';
+    }
+  };
+
+  const getStockStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'text-[#008236] bg-[#DCFCE7]';
+      case 'low_stock':
+        return 'text-[#CA3500] bg-[#FFEDD4]';
+      case 'critical':
+        return 'text-[#C10007] bg-[#FFE2E2]';
+      default:
+        return 'text-[#364153] bg-[#F3F4F6]';
+    }
+  };
+
+  const getStockStatusText = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'In Stock';
+      case 'low_stock':
+        return 'Low Stock';
+      case 'critical':
+        return 'Critical';
+      default:
+        return status;
+    }
+  };
+
+  const getStockDisplay = (stock, unit, status) => {
+    let colorClass = 'text-dark';
+    if (status === 'critical') {
+      colorClass = 'text-[#E7000B]';
+    } else if (status === 'low_stock') {
+      colorClass = 'text-[#F54900]';
+    }
+    return { colorClass };
+  };
+
+  const getUnitDisplay = (unit) => {
+    switch (unit?.toLowerCase()) {
+      case 'kg':
+        return 'kg';
+      case 'bags':
+        return 'bags';
+      case 'liters':
+        return 'liters';
+      case 'dozen':
+        return 'dozen';
+      case 'units':
+        return 'units';
+      default:
+        return unit;
+    }
+  };
+
+  function formatIndianNumber(num) {
+    if (!num && num !== 0) return '';
+    const numStr = Math.round(num).toString();
+    const lastThree = numStr.slice(-3);
+    const otherNumbers = numStr.slice(0, -3);
+
+    if (otherNumbers !== '') {
+      return otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree;
+    }
+    return lastThree;
+  }
+
+  // Filter inventory based on search and filters
+  const filteredInventory = inventoryData.filter(item => {
+    const matchesSearch = searchTerm === '' ||
+      item.store?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.storeId?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus = statusFilter === 'All Status' ||
+      getStockStatusText(item.status) === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const paginatedData = filteredInventory.slice(
+    (currentPage - 1) * 10,
+    currentPage * 10
+  );
+
+  // Columns configuration matching the reference image
+  const columns = [
+    {
+      id: 'store',
+      header: 'STORE',
+      accessor: 'store',
+      headerClassName: "text-left text-[#6A7282] font-medium text-sm pl-5",
+      minWidth: '250px',
+      render: (row) => (
+        <div className='py-3 pl-5'>
+          <h1 className='font-medium text-[16px] text-dark leading-6'>
+            {row.store}
+          </h1>
+          <h1 className='font-normal text-sm text-[#6A7282] leading-5'>ID: {row.storeId}</h1>
+        </div>
+      )
+    },
+    {
+      id: 'total_sku',
+      header: 'TOTAL SKU',
+      accessor: 'totalSku',
+      headerClassName: "text-center text-[#6A7282] font-medium text-sm",
+      render: (row) => (
+        <div className='flex justify-start items-center h-full'>
+          <p className='font-normal text-[16px] leading-6 text-dark'>{row.totalSku}</p>
+        </div>
+      )
+    },
+    {
+      id: 'status',
+      header: 'STATUS',
+      accessor: 'status',
+      headerClassName: "text-center text-[#6A7282] font-medium text-sm",
+      minWidth: '120px',
+      render: (row) => (
+        <div className='flex justify-start items-center h-full'>
+          <span className={`px-4 py-1.5 rounded-lg flex justify-center items-center ${getStockStatusColor(row?.status)}`}>
+            <p className='font-normal text-sm leading-4'>{getStockStatusText(row?.status)}</p>
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'current_stock',
+      header: 'CURRENT STOCK',
+      accessor: 'currentStock',
+      headerClassName: "text-center text-[#6A7282] font-medium text-sm",
+      render: (row) => {
+        const { colorClass } = getStockDisplay(row.currentStock, row.unit, row.status);
+        return (
+          <div className='flex justify-start items-center h-full'>
+            <p className={`font-normal text-[16px] leading-6 ${colorClass}`}>
+              {row.currentStock} {row.unit}
+            </p>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'inventory_value',
+      header: 'INVENTORY VALUE',
+      accessor: 'inventoryValue',
+      headerClassName: "flex justify-left",
+      render: (row) => (
+        <div className='flex justify-start items-center h-full'>
+          <p className='font-normal text-[16px] leading-6 text-dark'>
+            ₹{formatIndianNumber(row.inventoryValue)}
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'last_updated',
+      header: 'LAST UPDATED',
+      accessor: 'lastUpdated',
+      headerClassName: "flex justify-center",
+      render: (row) => (
+        <div className='flex justify-center items-center h-full'>
+          <p className='font-normal text-sm text-[#4A5565]] leading-5'>{row.lastUpdated}</p>
+        </div>
+      )
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      headerClassName: "flex justify-center",
+
+      accessor: 'action',
+      render: (row) => {
+        return (
+          <div className='flex justify-center items-center h-full'>
+            <button
+              className="text-dark px-4 py-1.5 flex items-center gap-2 rounded-lg border border-bordrColor hover:bg-gray-100  transition-colors"
+              onClick={() => handleViewStore(row)}
+            >
+              <Eye width={16} height={16} />
+              <p className='font-medium text-sm'>View</p>
+            </button>
+          </div>
+        );
+      }
+    }
+  ];
+
+  return (
+    <div className='px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100'>
+      {/* Header */}
+      <div className='flex items-center justify-between'>
+        <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
+      </div>
+
+      {/* Status Cards */}
+      <div className='grid grid-cols-4 gap-4 mt-4'>
+        {badge.map((item, index) => (
+          <div key={index} className='bg-light flex flex-col justify-between px-6 py-4 w-full border rounded-2xl border-bordrColor gap-2'>
+            <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+            <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+              {item.title === "Total Inventory Value" ? '₹' : ''}{formatIndianNumber(item.value)}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Search Bar and Filter */}
+      <div className='bg-light flex items-center gap-3 border-bordrColor border rounded-2xl mt-4 p-3'>
+        <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-bordrColor'>
+          <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+          <input
+            type='text'
+            placeholder='Search Store ...'
+            className='w-full outline-none bg-transparent'
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        {/* Status Filter */}
+        <div className='flex justify-end'>
+          <div className='relative group'>
+            <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
+              <h1 className='text-sm font-medium'>{statusFilter}</h1>
+              <ChevronDown width={16} height={16} stroke={'#000'} />
+            </div>
+            <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
+              {['All Status', 'In Stock', 'Low Stock', 'Critical'].map((status, index) => (
+                <div
+                  key={index}
+                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm'
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Data Table */}
+      <div className='mt-4'>
+        <DataTable
+          data={paginatedData}
+          columns={columns}
+          showPagination={true}
+          currentPage={currentPage}
+          totalPages={Math.ceil(filteredInventory.length / 10)}
+          totalResults={filteredInventory.length}
+          onPageChange={(page) => setCurrentPage(page)}
+          isLoading={loading}
+          emptyMessage="No inventory found"
+          rowsPerPage={10}
+          rowsPerPageOptions={[10]}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default Inventory;

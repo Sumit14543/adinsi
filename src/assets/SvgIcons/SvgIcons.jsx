@@ -5262,7 +5262,7 @@ export const DownIcon = (props) => (
         strokeWidth={0.998907}
         strokeLinecap="round"
         strokeLinejoin="round"
-    {...props}
+        {...props}
 
       />
       <path
@@ -5271,7 +5271,7 @@ export const DownIcon = (props) => (
         strokeWidth={0.998907}
         strokeLinecap="round"
         strokeLinejoin="round"
-    {...props}
+        {...props}
 
       />
     </g>
@@ -5298,7 +5298,7 @@ export const CrossIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -5307,9 +5307,221 @@ export const CrossIcon = (props) => (
       strokeWidth={1.33239}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
   </svg>
 );
 
+export const AnalyticsIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M2.5293 2.53027L2.5293 15.8103C2.5293 16.7271 3.2725 17.4703 4.1893 17.4703L17.4693 17.4703"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M15 14.1507L15 7.51074"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M10.8291 14.1504L10.8291 4.19043"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.66992 14.1648L6.66992 11.6748"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const UserRolesIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M13.3104 17.4898L13.3104 15.8298C13.3104 13.9962 11.824 12.5098 9.99043 12.5098L5.01043 12.5098C3.17684 12.5098 1.69043 13.9962 1.69043 15.8298L1.69043 17.4898"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.50066 9.14977C9.33425 9.14977 10.8207 7.66335 10.8207 5.82977C10.8207 3.99618 9.33425 2.50977 7.50066 2.50977C5.66708 2.50977 4.18066 3.99618 4.18066 5.82977C4.18066 7.66335 5.66708 9.14977 7.50066 9.14977Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M18.3259 17.4903V15.8303C18.3248 14.3173 17.3009 12.9964 15.8359 12.6182"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M13.3457 2.62793C14.8147 3.00406 15.8422 4.32776 15.8422 5.84418C15.8422 7.3606 14.8147 8.6843 13.3457 9.06043"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const PromotionsIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M16.6393 6.66992L3.3593 6.66992C2.9009 6.66992 2.5293 7.04153 2.5293 7.49992L2.5293 9.15992C2.5293 9.61832 2.9009 9.98992 3.3593 9.98992L16.6393 9.98992C17.0977 9.98992 17.4693 9.61832 17.4693 9.15992V7.49992C17.4693 7.04153 17.0977 6.66992 16.6393 6.66992Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M10 6.68555L10 17.4755"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M15.8095 10.0156L15.8095 15.8256C15.8095 16.7424 15.0662 17.4856 14.1495 17.4856L5.84945 17.4856C4.93266 17.4856 4.18945 16.7424 4.18945 15.8256L4.18945 10.0156"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6.26445 6.65525C5.11846 6.65525 4.18945 5.72624 4.18945 4.58025C4.18945 3.43426 5.11846 2.50525 6.26445 2.50525C7.90307 2.4767 9.38503 4.12333 9.99945 6.65525C10.6139 4.12333 12.0958 2.4767 13.7345 2.50525C14.8804 2.50525 15.8095 3.43426 15.8095 4.58025C15.8095 5.72624 14.8804 6.65525 13.7345 6.65525"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const WalletIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M15.8142 5.84539V3.35539C15.8142 2.89699 15.4426 2.52539 14.9842 2.52539L4.19418 2.52539C3.27739 2.52539 2.53418 3.2686 2.53418 4.18539C2.53418 5.10218 3.27739 5.84539 4.19418 5.84539L16.6442 5.84539C17.1026 5.84539 17.4742 6.21699 17.4742 6.67539V9.99539M17.4742 9.99539H14.9842C14.0674 9.99539 13.3242 10.7386 13.3242 11.6554C13.3242 12.5722 14.0674 13.3154 14.9842 13.3154H17.4742C17.9326 13.3154 18.3042 12.9438 18.3042 12.4854V10.8254C18.3042 10.367 17.9326 9.99539 17.4742 9.99539Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M2.5293 4.19043L2.5293 15.8104C2.5293 16.7272 3.2725 17.4704 4.1893 17.4704L16.6393 17.4704C17.0977 17.4704 17.4693 17.0988 17.4693 16.6404L17.4693 13.3204"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const ComplianceIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12.4894 1.69922L5.01937 1.69922C4.10258 1.69922 3.35938 2.44243 3.35937 3.35922L3.35937 16.6392C3.35937 17.556 4.10258 18.2992 5.01937 18.2992L14.9794 18.2992C15.8962 18.2992 16.6394 17.556 16.6394 16.6392L16.6394 5.84922L12.4894 1.69922Z"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M11.6797 1.67969V4.99969C11.6797 5.91648 12.4229 6.65969 13.3397 6.65969L16.6597 6.65969"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M7.50977 12.4998L9.16977 14.1598L12.4898 10.8398"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);

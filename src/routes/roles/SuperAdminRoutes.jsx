@@ -1,0 +1,32 @@
+// SuperAdminRoutes.jsx
+import React from 'react'
+import { Route } from 'react-router-dom'
+import ProtectedRoute from '../../components/ProtectedRoute'
+import SuperAdminLayout from '../../layouts/SuperAdminLayout'
+import SuperradminDeshBoard from '../../WindowPages/SuperAdmin/SuperradminDeshBoard'
+import Store from '../../WindowPages/SuperAdmin/store/Store'
+import StoreDetails from '../../WindowPages/SuperAdmin/store/StoreDetails'
+import StoreEdit from '../../WindowPages/SuperAdmin/store/Storeedit'
+
+const SuperAdminRoutes = () => {
+  return [
+    <Route
+      key="super-admin-dashboard"
+      path="/dashboard"
+      element={
+        <ProtectedRoute>
+          <SuperAdminLayout />
+        </ProtectedRoute>
+      }
+    >
+      <Route index element={<SuperradminDeshBoard />} />
+      <Route path="store" element={<Store />} />
+      <Route path="store-details" element={<StoreDetails />} />
+      <Route path="store-edit" element={<StoreEdit />} />
+    </Route>
+  ]
+}
+
+export default SuperAdminRoutes
+
+

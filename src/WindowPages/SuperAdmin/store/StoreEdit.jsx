@@ -234,7 +234,6 @@ const StoreEdit = () => {
 
     return (
         <div className='flex flex-col w-full px-4 py-2 pb-30'>
-            <Toaster richColors position="top-right" />
 
             {/* Header */}
             <div>

@@ -46,6 +46,11 @@ export const DashboardProvider = ({ children }) => {
       icon: '📊',
       description: 'Overview of your analytics and metrics'
     },
+    store: {
+      title: 'Store',
+      icon: '🏪',
+      description: 'Manage store information and settings'
+    },
     orders: {
       title: 'Orders',
       icon: '📦',
@@ -81,12 +86,12 @@ export const DashboardProvider = ({ children }) => {
       icon: '📥',
       description: 'Goods Received Notes management'
     },
-    'stock-writeoff': {
+    'stock-write-off': {
       title: 'Stock Write-Off',
       icon: '🗑️',
       description: 'Manage stock write-offs and damages'
     },
-    picklist: {
+    'picklist-packing': {
       title: 'Picklist & Packing',
       icon: '📝',
       description: 'Manage picklists and packing slips'
@@ -110,6 +115,31 @@ export const DashboardProvider = ({ children }) => {
       title: 'Stock Alerts',
       icon: '⚠️',
       description: 'View low stock and expiry alerts'
+    },
+    analytics: {
+      title: 'Analytics',
+      icon: '📈',
+      description: 'View analytics and reports'
+    },
+    'users-roles': {
+      title: 'Users & Roles',
+      icon: '👥',
+      description: 'Manage users and permissions'
+    },
+    promotions: {
+      title: 'Promotions',
+      icon: '🎉',
+      description: 'Manage promotions and discounts'
+    },
+    'wallet-rules': {
+      title: 'Wallet Rules',
+      icon: '💰',
+      description: 'Manage wallet rules and configurations'
+    },
+    compliance: {
+      title: 'Compliance',
+      icon: '✅',
+      description: 'Manage compliance and regulations'
     },
     'user-management': {
       title: 'User Management',
