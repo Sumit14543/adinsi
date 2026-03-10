@@ -1,0 +1,263 @@
+import React from 'react'
+import Card from '../../DeliveryPartners/components/Card'
+import DataTable from '../../../../components/DeshBoardComponents/DataTable'
+import { CubeIcon } from '../../../../assets/SvgIcons/SvgIcons'
+
+const ItemsReceived = () => {
+    // Summary data
+    const summary = {
+        ordered: 190,
+        accepted: 187,
+        damaged: 3,
+        total: 6005
+    }
+
+    // Items data
+    const itemsData = [
+        {
+            id: 1,
+            product: "Tomatoes kg",
+            ordered: 50,
+            received: 48,
+            damaged: 2,
+            batchNo: "BTH-TOM-001",
+            expiryDate: "20 Feb 2026",
+            unitPrice: 30,
+            total: 1440
+        },
+        {
+            id: 2,
+            product: "Onions kg",
+            ordered: 30,
+            received: 30,
+            damaged: 0,
+            batchNo: "BTH-ONI-002",
+            expiryDate: "25 Feb 2026",
+            unitPrice: 35,
+            total: 1050
+        },
+        {
+            id: 3,
+            product: "Potatoes kg",
+            ordered: 45,
+            received: 45,
+            damaged: 0,
+            batchNo: "BTH-POT-003",
+            expiryDate: "28 Feb 2026",
+            unitPrice: 25,
+            total: 1125
+        },
+        {
+            id: 4,
+            product: "Cauliflower kg",
+            ordered: 15,
+            received: 15,
+            damaged: 0,
+            batchNo: "BTH-CAU-004",
+            expiryDate: "18 Feb 2026",
+            unitPrice: 40,
+            total: 600
+        },
+        {
+            id: 5,
+            product: "Cabbage kg",
+            ordered: 10,
+            received: 10,
+            damaged: 0,
+            batchNo: "BTH-CAB-005",
+            expiryDate: "22 Feb 2026",
+            unitPrice: 20,
+            total: 200
+        },
+        {
+            id: 6,
+            product: "Carrots kg",
+            ordered: 20,
+            received: 20,
+            damaged: 0,
+            batchNo: "BTH-CAR-006",
+            expiryDate: "24 Feb 2026",
+            unitPrice: 28,
+            total: 560
+        },
+        {
+            id: 7,
+            product: "Capsicum kg",
+            ordered: 12,
+            received: 11,
+            damaged: 1,
+            batchNo: "BTH-CAP-007",
+            expiryDate: "19 Feb 2026",
+            unitPrice: 50,
+            total: 550
+        },
+        {
+            id: 8,
+            product: "Broccoli kg",
+            ordered: 8,
+            received: 8,
+            damaged: 0,
+            batchNo: "BTH-BRO-008",
+            expiryDate: "21 Feb 2026",
+            unitPrice: 60,
+            total: 480
+        }
+    ]
+
+    // Table columns configuration
+    const columns = [
+        {
+            id: 'product',
+            header: 'PRODUCT',
+            accessor: 'product',
+            minWidth: '100px',
+            headerClassName: "text-left pl-4",
+            cellClassName: "pl-4  font-medium truncate",
+            render: (row) => (
+                <span className="text-sm text-[#101828]">{row.product}</span>
+            )
+        },
+        {
+            id: 'ordered',
+            header: 'ORDERED',
+            accessor: 'ordered',
+            minWidth: '10px',
+            headerClassName: "text-center ",
+            cellClassName: "text-center ",
+            render: (row) => (
+                <span className="text-sm text-[#434241]">{row.ordered}</span>
+            )
+        },
+        {
+            id: 'received',
+            header: 'RECEIVED',
+            accessor: 'received',
+            minWidth: '10px',
+            headerClassName: "text-center",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className="text-sm text-[#434241]">{row.received}</span>
+            )
+        },
+        {
+            id: 'damaged',
+            header: 'DAMAGED',
+            accessor: 'damaged',
+            minWidth: '10px',
+            headerClassName: "text-center",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className={`text-sm ${row.damaged > 0 ? 'text-red-600 font-medium' : 'text-[#434241]'}`}>
+                    {row.damaged}
+                </span>
+            )
+        },
+        {
+            id: 'batchNo',
+            header: 'BATCH NO.',
+            accessor: 'batchNo',
+            minWidth: '10px',
+            headerClassName: "text-left",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className="text-sm text-[#434241]">{row.batchNo}</span>
+            )
+        },
+        {
+            id: 'expiryDate',
+            header: 'EXPIRY DATE',
+            accessor: 'expiryDate',
+            minWidth: '10px',
+            headerClassName: "text-left",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className="text-sm text-[#434241]">{row.expiryDate}</span>
+            )
+        },
+        {
+            id: 'unitPrice',
+            header: 'UNIT PRICE',
+            accessor: 'unitPrice',
+            minWidth: '10px',
+            headerClassName: "text-center",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className="text-sm text-[#434241]">₹{row.unitPrice}</span>
+            )
+        },
+        {
+            id: 'total',
+            header: 'TOTAL',
+            accessor: 'total',
+            minWidth: '10px',
+            headerClassName: "text-center pr-4",
+            cellClassName: "text-left pr-4  font-medium",
+            render: (row) => (
+                <span className="text-sm text-[#101828]">₹{row.total.toLocaleString()}</span>
+            )
+        }
+    ]
+
+    return (
+        <div className="p-0 bg-white border border-bordrColor rounded-2xl overflow-hidden">
+            {/* Header */}
+            <div className="px-6 py-4 flex items-center gap-3 ">
+                <CubeIcon width={20} height={20} stroke={'#000'} />
+                <h2 className="text-lg font-semibold text-gray-900">Items Received (8)</h2>
+            </div>
+
+            {/* Summary Cards */}
+            <div className="grid grid-cols-3 gap-4 px-6 py-4">
+                <div className="bg-[#F9FAFB] border-2 border-[#e1e4eb] rounded-xl p-4">
+                    <p className="text-xs leading-4 text-[#4A5565] font-normal mb-3">Ordered Quantity</p>
+                    <p className="text-[18px] font-bold text-dark">{summary.ordered} units</p>
+                </div>
+                <div className="bg-[#F0FDF4] border-2 border-[#B9F8CF] rounded-lg p-4">
+                    <p className="text-xs leading-4 text-[#008236] font-normal mb-3">Accepted Quantity</p>
+                    <p className="text-[18px] font-bold text-[#008236]">{summary.accepted} units</p>
+                </div>
+                <div className="bg-[#FEF2F2] border-2 border-[#FFC9C9] rounded-lg p-4">
+                    <p className="text-xs leading-4 text-[#C10007] font-normal mb-3">Damaged/Rejected</p>
+                    <p className="text-[18px] font-bold text-[#C10007]">{summary.damaged} units</p>
+                </div>
+            </div>
+
+            {/* Table */}
+            <div className="px-6 pb-4">
+                <DataTable
+                    data={itemsData}
+                    columns={columns}
+                    showPagination={false}
+                    maxHeight="400px"
+                    hideScrollBar={false}
+                />
+            </div>
+
+            {/* Footer Total */}
+            <div className="border-t border-gray-200 bg-gray-50 px-6 py-3">
+                <div className="flex items-center justify-between gap-8">
+                    <div className='flex items-center gap-20 '>
+                        <div className="flex items-center">
+                            <span className="text-sm text-gray-600">Total</span>
+                            <span className="font-semibold text-gray-900 ">{summary.ordered}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-600">Accepted:</span>
+                            <span className="font-semibold text-green-600">{summary.accepted}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-600">Damaged:</span>
+                            <span className="font-semibold text-red-600 ">{summary.damaged}</span>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-600">Total Value:</span>
+                        <span className="font-semibold text-gray-900">₹{summary.total.toLocaleString()}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default ItemsReceived

@@ -69,7 +69,12 @@ import Super_Suppliers from '../WindowPages/SuperAdmin/Suppliers/Suppliers';
 import Super_Suppliers_Details from '../WindowPages/SuperAdmin/Suppliers/SupplierDetails';
 import Super_Add_Edit from '../WindowPages/SuperAdmin/Suppliers/Add_Edit';
 import Super_GRN from '../WindowPages/SuperAdmin/GRN/GRN';
+import Super_GRN_Details from '../WindowPages/SuperAdmin/GRN/GRNDetails';
+import Super_GRN_Store from '../WindowPages/SuperAdmin/GRN/GRNStore';
+
 import Super_Stock_WriteOff from '../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOff';
+import Super_Stcock_Write_Off_Details from '../WindowPages/SuperAdmin/StockWrite-Off/WriteOffDetails';
+import Super_Stock_writeOff_Stores from '../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOffStores';
 import Super_Picklist_Packing from '../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking';
 import Super_Cycle_Count from '../WindowPages/SuperAdmin/CycleCount/CycleCount';
 import Super_Stock_Ledger from '../WindowPages/SuperAdmin/StockLedger/StockLedger';
@@ -155,9 +160,17 @@ const AppRoutes = () => {
                         <Route path="suppliers-add-edit" element={<Super_Add_Edit />} />
 
 
-
+                        {/* GRN screen   */}
                         <Route path="grn" element={<Super_GRN />} />
+                        <Route path="grn-details" element={<Super_GRN_Details />} />
+                        <Route path="grn-store" element={<Super_GRN_Store />} />
+
+
                         <Route path="stock-Write-Off" element={<Super_Stock_WriteOff />} />
+                        <Route path="stock-writeoff-details" element={<Super_Stcock_Write_Off_Details />} />
+                        <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
+
+
                         <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
                         <Route path="Cycle-Count" element={<Super_Cycle_Count />} />
                         <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
