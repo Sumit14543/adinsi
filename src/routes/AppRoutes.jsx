@@ -66,6 +66,8 @@ import Super_Inventory from '../WindowPages/SuperAdmin/Inventory/Inventory';
 import Super_PurchaseOrders from '../WindowPages/SuperAdmin/PurchaseOrders/PurchaseOrders';
 import Super_Purchase_Order_Details from '../WindowPages/SuperAdmin/PurchaseOrders/PurchaseOrderDetails';
 import Super_Suppliers from '../WindowPages/SuperAdmin/Suppliers/Suppliers';
+import Super_Suppliers_Details from '../WindowPages/SuperAdmin/Suppliers/SupplierDetails';
+import Super_Add_Edit from '../WindowPages/SuperAdmin/Suppliers/Add_Edit';
 import Super_GRN from '../WindowPages/SuperAdmin/GRN/GRN';
 import Super_Stock_WriteOff from '../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOff';
 import Super_Picklist_Packing from '../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking';
@@ -147,7 +149,13 @@ const AppRoutes = () => {
                         <Route path="purchase-orders" element={<Super_PurchaseOrders />} />
                         <Route path="purchase-order-details" element={<Super_Purchase_Order_Details />} />
 
+                        {/* Suppliers screen  */}
                         <Route path="suppliers" element={<Super_Suppliers />} />
+                        <Route path="suppliers-details" element={<Super_Suppliers_Details />} />
+                        <Route path="suppliers-add-edit" element={<Super_Add_Edit />} />
+
+
+
                         <Route path="grn" element={<Super_GRN />} />
                         <Route path="stock-Write-Off" element={<Super_Stock_WriteOff />} />
                         <Route path="picklist-packing" element={<Super_Picklist_Packing />} />

@@ -309,7 +309,7 @@ const DeliveryPartnerDetails = () => {
       {/* Header */}
       <div className='flex justify-between items-center '>
         <div className='flex items-center gap-3'>
-          <BackButton fallbackPath='/dashboard/inventory' />
+          <BackButton  />
           <Title title={`Store : Jayanagar 4th Block`} />
           <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusStyles['Active'] || 'bg-gray-100 text-gray-700'}`}>
             {'Active'}

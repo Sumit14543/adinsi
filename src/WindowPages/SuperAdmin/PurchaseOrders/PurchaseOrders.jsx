@@ -360,7 +360,7 @@ const PurchaseOrders = () => {
     setCurrentPage(1);
   };
 
-   const handleViewStore = (row) => {
+  const handleViewStore = (row) => {
     navigate('/dashboard/purchase-order-details', {
       state: { store: row }
     });
