@@ -77,8 +77,10 @@ import Super_Stcock_Write_Off_Details from '../WindowPages/SuperAdmin/StockWrite
 import Super_Stock_writeOff_Stores from '../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOffStores';
 import Super_Picklist_Packing from '../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking';
 import Super_Cycle_Count from '../WindowPages/SuperAdmin/CycleCount/CycleCount';
+import Super_Cycle_Count_Details from '../WindowPages/SuperAdmin/CycleCount/CycleCountDetails';
 import Super_Stock_Ledger from '../WindowPages/SuperAdmin/StockLedger/StockLedger';
 import Super_Batch_Expiry from '../WindowPages/SuperAdmin/BatchExpiry/BatchExpiry';
+import Super_Batch_Expirt_Details from '../WindowPages/SuperAdmin/BatchExpiry/BatchDetails';
 import Super_Stock_Alerts from '../WindowPages/SuperAdmin/StockAlerts/StockAlerts';
 import Super_Analytics from '../WindowPages/SuperAdmin/Analytics/Analytics';
 import Super_Users_Roles from '../WindowPages/SuperAdmin/UsersRoles/UsersRoles';
@@ -173,8 +175,13 @@ const AppRoutes = () => {
 
                         <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
                         <Route path="Cycle-Count" element={<Super_Cycle_Count />} />
+                        <Route path="cycle-count-details" element={<Super_Cycle_Count_Details />} />
+
+
                         <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
                         <Route path="Batch-Expiry" element={<Super_Batch_Expiry />} />
+                        <Route path="batch-expiry-details" element={<Super_Batch_Expirt_Details  />} />
+
                         <Route path="stock-alerts" element={<Super_Stock_Alerts/>} />
                         <Route path="analytics" element={<Super_Analytics />} />
                         <Route path="users-roles" element={<Super_Users_Roles />} />
