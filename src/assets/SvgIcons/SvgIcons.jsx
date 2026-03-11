@@ -5525,3 +5525,97 @@ export const ComplianceIcon = (props) => (
     />
   </svg>
 );
+
+export const ExportIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M17.47 12.5098V15.8298C17.47 16.7466 16.7268 17.4898 15.81 17.4898L4.19003 17.4898C3.27324 17.4898 2.53003 16.7466 2.53003 15.8298L2.53003 12.5098"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M5.8501 8.34375L10.0001 12.4938L14.1501 8.34375"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M10 12.4795L10 2.51953"
+      stroke="#251D18"
+      strokeWidth={1.66}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+// Add this to your SvgIcons.js file
+export const ChevronDownIcon = ({ width = 20, height = 20, stroke = "#000", className = "" }) => (
+  <svg
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+  >
+    <path
+      d="M6 9L12 15L18 9"
+      stroke={stroke}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const SuperAdminicon = (props) => (
+  <svg
+    width={12}
+    height={12}
+    viewBox="0 0 12 12"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1363_37399)">
+      <path
+        d="M5.78099 1.63333C5.82494 1.5535 5.90885 1.50391 5.99999 1.50391C6.09112 1.50391 6.17503 1.5535 6.21899 1.63333L7.69499 4.43533C7.76626 4.5667 7.89256 4.6593 8.03929 4.68776C8.18601 4.71621 8.33777 4.67754 8.45299 4.58233L10.5915 2.75033C10.6757 2.68182 10.7945 2.67551 10.8855 2.7347C10.9765 2.79389 11.019 2.90506 10.9905 3.00983L9.57349 8.13283C9.51406 8.34823 9.31892 8.49805 9.09549 8.49983L2.90499 8.49983C2.68136 8.49827 2.48597 8.3484 2.42649 8.13283L1.00999 3.01033C0.981519 2.90556 1.02392 2.79439 1.11494 2.7352C1.20595 2.67601 1.32476 2.68232 1.40899 2.75083L3.54699 4.58283C3.6622 4.67804 3.81396 4.71671 3.96069 4.68826C4.10741 4.6598 4.23372 4.5672 4.30499 4.43583L5.78099 1.63333Z"
+        stroke="#6B21A8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M2.5 10.5L9.5 10.5"
+        stroke="#6B21A8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1363_37399">
+        <rect width={12} height={12} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);
