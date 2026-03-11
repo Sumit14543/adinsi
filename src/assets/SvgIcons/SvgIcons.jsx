@@ -5619,3 +5619,33 @@ export const SuperAdminicon = (props) => (
     </defs>
   </svg>
 );
+
+export const ToggleRight = ({ width = 24, height = 24, stroke = "#000", fill = "#000", className = "" }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <rect x="2" y="6" width="20" height="12" rx="6" fill={fill} fillOpacity="0.2" stroke={stroke} strokeWidth="1.5" />
+    <circle cx="16" cy="12" r="5" fill={fill} stroke={stroke} strokeWidth="1.5" />
+  </svg>
+);
+
+export const ToggleLeft = ({ width = 24, height = 24, stroke = "#000", fill = "#000", className = "" }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <rect x="2" y="6" width="20" height="12" rx="6" fill={fill} fillOpacity="0.1" stroke={stroke} strokeWidth="1.5" />
+    <circle cx="8" cy="12" r="5" fill={fill} stroke={stroke} strokeWidth="1.5" />
+  </svg>
+);
+
+export const PercentageIcon = ({ width = 20, height = 20, stroke = "#000", className = "" }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <circle cx="7" cy="7" r="3" stroke={stroke} strokeWidth="1.5" />
+    <circle cx="17" cy="17" r="3" stroke={stroke} strokeWidth="1.5" />
+    <path d="M7 17L17 7" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
+export const DescriptionIcon = ({ width = 20, height = 20, stroke = "#000", className = "" }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <path d="M4 6H20" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M4 12H20" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M4 18H14" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
