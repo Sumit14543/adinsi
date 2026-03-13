@@ -5,12 +5,12 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { AlertIcon, BellIcon2, CardIcon, ClockIcon, FlashIcon, GrowIcon, LowStockIcon, PlusIcon, RupeeIcon, SettingIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
 import WalletRulesTable from './WalletRulesTable'
-import Notifications from './Notifications'
+import Transactions from './Transactions'
 import { CreditCard } from 'lucide-react'
 import CreateWalletRuleModal from './CreateWalletRuleModal'
 
 const WalletRules = () => {
-  const [selectedTab, setselectedTab] = useState('Inventory Thresholds')
+  const [selectedTab, setselectedTab] = useState('Wallet Rules')
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
   const [isCreateRuleModalOpen, setIsCreateRuleModalOpen] = useState(false);
 
@@ -81,24 +81,7 @@ const WalletRules = () => {
           des={'Manage customer wallet credits and cashback rules'}
         />
 
-        {/* <div className='flex items-center gap-3'>
-          <HeaderButton
-            onClick={handleAutoGeneratePO}
-            icon={<FlashIcon width={20} height={20} stroke={'#fff'} />}
-            title={'Auto Generate POs'}
-            titleClass={'text-white'}
-            hoverClass={'hover:bg-green-600'}
-            className={'bg-green-600 rounded-lg px-4 py-2'}
-          />
-          <HeaderButton
-            onClick={() => handleAlertseeting()}
-            icon={<SettingIcon width={20} height={20} stroke={'#374151'} />}
-            title={'Alert Settings'}
-            titleClass={'text-gray-700'}
-            hoverClass={'hover:bg-gray-100'}
-            className={'bg-white border border-gray-200 rounded-lg px-4 py-2'}
-          />
-        </div> */}
+       
       </div>
 
       {/* Status Cards - Clickable for filtering */}
@@ -157,7 +140,7 @@ const WalletRules = () => {
         selectedTab === 'Wallet Rules' ? (
           <WalletRulesTable />
         ) : (
-          <Notifications />
+          <Transactions />
         )
       }
       <CreateWalletRuleModal

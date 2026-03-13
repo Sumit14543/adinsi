@@ -148,4 +148,4 @@ const StockAlerts = () => {
   )
 }
 
-export default StockAlerts
+export default StockAlerts  

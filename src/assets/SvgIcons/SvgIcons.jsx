@@ -5649,3 +5649,77 @@ export const DescriptionIcon = ({ width = 20, height = 20, stroke = "#000", clas
     <path d="M4 18H14" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
+
+export const UploadIcon = (props) => (
+  <svg
+    width={32}
+    height={32}
+    viewBox="0 0 32 32"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12.9375 3.9375V15.9375M17.9375 8.9375L12.9375 3.9375L7.9375 8.9375M21.9375 15.9375V19.9375C21.9375 21.0413 21.0413 21.9375 19.9375 21.9375H5.9375C4.83367 21.9375 3.9375 21.0413 3.9375 19.9375V15.9375"
+      stroke="#1F2937"
+      strokeWidth={2.625}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+
+    />
+  </svg>
+);
+
+
+export const ClipIcon = (props) => (
+  <svg
+    width={18}
+    height={18}
+    viewBox="0 0 18 18"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12 4.49977L5.68951 10.9393C5.31049 11.3183 5.16247 11.8707 5.3012 12.3885C5.43993 12.9062 5.84433 13.3106 6.36207 13.4493C6.87982 13.5881 7.43224 13.44 7.81125 13.061L14.1218 6.62152C15.2926 5.4507 15.2926 3.54959 14.1218 2.37877C12.9509 1.20795 11.0498 1.20795 9.879 2.37877L3.59476 8.79202C2.4425 9.92566 1.98678 11.5902 2.40091 13.1527C2.81503 14.7152 4.03536 15.9355 5.59784 16.3496C7.16031 16.7637 8.82486 16.308 9.95851 15.1558L16.2428 8.74252"
+      stroke="#111827"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+  </svg>
+);
+
+export const ZoomIcon = (props) => (
+  <svg
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M1.75 6.41667C1.75 8.99227 3.84106 11.0833 6.41667 11.0833C8.99227 11.0833 11.0833 8.99227 11.0833 6.41667C11.0833 3.84106 8.99227 1.75 6.41667 1.75C3.84106 1.75 1.75 3.84106 1.75 6.41667V6.41667"
+      stroke="#111827"
+      strokeWidth={1.16667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M12.25 12.2513L9.71249 9.7138M6.41666 4.66797V8.16797M4.66666 6.41797H8.16666"
+      stroke="#111827"
+      strokeWidth={1.16667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+  </svg>
+); 

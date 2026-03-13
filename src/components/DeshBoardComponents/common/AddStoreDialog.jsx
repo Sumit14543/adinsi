@@ -23,7 +23,8 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         managerLastName: '',
         latitude: '',
         longitude: '',
-        radius: 5
+        radius: 5,
+        
     });
 
     const indianStates = [
