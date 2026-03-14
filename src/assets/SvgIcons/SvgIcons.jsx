@@ -1301,7 +1301,7 @@ export const ProtectedIcon = (props) => (
     width={16}
     height={16}
     viewBox="0 0 16 16"
-    fill="#ffff"
+    fill="transparent"
     xmlns="http://www.w3.org/2000/svg"
     {...props}
   >
@@ -5665,7 +5665,7 @@ export const UploadIcon = (props) => (
       strokeWidth={2.625}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
 
     />
@@ -5688,7 +5688,7 @@ export const ClipIcon = (props) => (
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
   </svg>
@@ -5709,7 +5709,7 @@ export const ZoomIcon = (props) => (
       strokeWidth={1.16667}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
     <path
@@ -5718,8 +5718,75 @@ export const ZoomIcon = (props) => (
       strokeWidth={1.16667}
       strokeLinecap="round"
       strokeLinejoin="round"
-    {...props}
+      {...props}
 
     />
   </svg>
-); 
+);
+
+export const PlatFormIcon = (props) => (
+  <svg
+    width={24}
+    height={24}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12 10H12.01M12 14H12.01M12 6H12.01M16 10H16.01M16 14H16.01M16 6H16.01M8 10H8.01M8 14H8.01M8 6H8.01M9 22V19C9 18.4481 9.44808 18 10 18H14C14.5519 18 15 18.4481 15 19V22"
+      stroke="#2B2B2B"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+    <path
+      d="M6 2H18C19.1038 2 20 2.89617 20 4V20C20 21.1038 19.1038 22 18 22H6C4.89617 22 4 21.1038 4 20V4C4 2.89617 4.89617 2 6 2V2"
+      stroke="#2B2B2B"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+
+    />
+  </svg>
+);
+
+export const GloabIcon = (props) => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <g clipPath="url(#clip0_1742_48615)">
+      <path
+        d="M1.33325 7.9987C1.33325 11.6781 4.32049 14.6654 7.99992 14.6654C11.6794 14.6654 14.6666 11.6781 14.6666 7.9987C14.6666 4.31926 11.6794 1.33203 7.99992 1.33203C4.32049 1.33203 1.33325 4.31926 1.33325 7.9987V7.9987"
+        stroke="#2B2B2B"
+        strokeWidth={1.33333}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+      <path
+        d="M7.99992 1.33203C4.44436 5.06536 4.44436 10.932 7.99992 14.6654C11.5555 10.932 11.5555 5.06536 7.99992 1.33203M1.33325 7.9987H14.6666"
+        stroke="#2B2B2B"
+        strokeWidth={1.33333}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1742_48615">
+        <rect width={16} height={16} fill="white" />
+      </clipPath>
+    </defs>
+  </svg>
+);

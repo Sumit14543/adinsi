@@ -154,7 +154,7 @@ const AllDocuments = () => {
     const getDocumentTypeBadge = (type) => {
         switch (type) {
             case 'GST Certificate':
-                return <span className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">GST Certificate</span>;
+                return <span className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#b7e2f9]">GST Certificate</span>;
             case 'FSSAI License':
                 return <span className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">FSSAI License</span>;
             case 'Trade License':
