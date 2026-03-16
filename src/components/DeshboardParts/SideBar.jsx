@@ -7,7 +7,7 @@ import {
     DeliveryPartnersIcon, DeshboardIcon, GRNIcon,
     InventryIcon, OrdersIcon, PicklistIcon,
     PurchesIcon, SettingsIcon, StockAlertsIcon,
-    StockLedgerIcon, StockWriteOffIcon, SuppliersIcon,
+    StockLedgerIcon, StockWriteOffIcon, StoreAdminLogo, SuppliersIcon,
     UserManagementIcon
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext'; // Fixed import path
@@ -100,7 +100,7 @@ const SideBar = () => {
         `}>
             {/* Logo Section */}
             <div className="border-b border-gray-200">
-                <LogoSection isExpent={sidebarExpanded} />
+                <LogoSection isExpent={sidebarExpanded} icon={<StoreAdminLogo/>} />
             </div>
 
             {/* Toggle Button */}

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
+    console.log('user on side bar ',user)
     const navigate = useNavigate();
     const handleLogout = () => {
         // Use the logout function from AuthContext
@@ -50,7 +51,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
                                 />
                                 :
                                 <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px">
-                                    {getInitials(user?.firstName+" "+user?.lastName || user?.username || 'User Name')}
+                                    {getInitials(user?.username+" "+user?.lastName || user?.username || 'User Name')}
                                 </div>
                         }
 

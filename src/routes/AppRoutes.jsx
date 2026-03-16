@@ -85,6 +85,9 @@ import Super_Stock_Alerts from '../WindowPages/SuperAdmin/StockAlerts/StockAlert
 import Super_Analytics from '../WindowPages/SuperAdmin/Analytics/Analytics';
 import Super_Users_Roles from '../WindowPages/SuperAdmin/UsersRoles/UsersRoles';
 import Super_Promotions from '../WindowPages/SuperAdmin/Promotions/Promotions';
+import Super_PromotionDetails from '../WindowPages/SuperAdmin/Promotions/PromotionDetails';
+import Super_BundleDetails from '../WindowPages/SuperAdmin/Promotions/BundleDetails';
+
 import Super_Wallet_Rules from '../WindowPages/SuperAdmin/WalletRules/WalletRules';
 import Super_Compliance from '../WindowPages/SuperAdmin/Compliance/Compliance';
 import Super_Compliance_ViewDetails from '../WindowPages/SuperAdmin/Compliance/ViewDetails';
@@ -190,6 +193,10 @@ const AppRoutes = () => {
                         <Route path="analytics" element={<Super_Analytics />} />
                         <Route path="users-roles" element={<Super_Users_Roles />} />
                         <Route path="promotions" element={<Super_Promotions />} />
+                        <Route path="promotions-details" element={<Super_PromotionDetails />} />
+                        <Route path="promotions-bundle-details" element={<Super_BundleDetails />} />
+
+
                         <Route path="wallet-rules" element={<Super_Wallet_Rules />} />
                         <Route path="compliance" element={<Super_Compliance />} />
                         <Route path="compliance-store-comliance" element={<Super_Compliance_StoreComplianceDetails />} />

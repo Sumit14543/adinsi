@@ -216,7 +216,7 @@ const General = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="inline-flex items-center gap-2 justify-center py-2 px-6 border border-transparent text-sm font-medium rounded-md text-white bg-[#00A63E] hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-2 justify-center py-2 px-6 border border-transparent text-sm font-medium rounded-md text-white bg-[#00A63E] hover:bg-green-700 focus:outline-none focus:ring-2  disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? (
                             <Loader2 width={16} height={16} className="animate-spin" stroke="#fff" />
