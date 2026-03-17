@@ -105,7 +105,16 @@ import Super_Settings from '../WindowPages/SuperAdmin/Settings/Settings';
 import ExecutiveDeshboard from '../WindowPages/Executive/ExecutiveDeshboard';
 
 // Import Inventory Manager pages
-import InventerymangerDesgboard from '../WindowPages/Inventerymanger /InventerymangerDesgboard';
+import InventerymangerDesgboard from '../WindowPages/Inventerymanger/InventerymangerDesgboard';
+import Inventory_Deshboard from '../WindowPages/Inventerymanger/DashBaord/DashBoard';
+import Inventory_AddProduct from '../WindowPages/Inventerymanger/DashBaord/AddProduct';
+import Inventory_Products from '../WindowPages/Inventerymanger/Products/Products';
+import Inventory_Categories from '../WindowPages/Inventerymanger/Categories/Categories';
+import Inventory_Subcategories from '../WindowPages/Inventerymanger/Subcategories/Subcategories';
+import Inventory_Brands from '../WindowPages/Inventerymanger/Brands/Brands';
+import Inventory_Units from '../WindowPages/Inventerymanger/Units/Units';
+import Inventory_StockAlerts from '../WindowPages/Inventerymanger/StockAlerts/StockAlerts';
+
 
 const AppRoutes = () => {
     const { user, getUserRole, loading } = useAuth();
@@ -187,9 +196,9 @@ const AppRoutes = () => {
 
                         <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
                         <Route path="Batch-Expiry" element={<Super_Batch_Expiry />} />
-                        <Route path="batch-expiry-details" element={<Super_Batch_Expirt_Details  />} />
+                        <Route path="batch-expiry-details" element={<Super_Batch_Expirt_Details />} />
 
-                        <Route path="stock-alerts" element={<Super_Stock_Alerts/>} />
+                        <Route path="stock-alerts" element={<Super_Stock_Alerts />} />
                         <Route path="analytics" element={<Super_Analytics />} />
                         <Route path="users-roles" element={<Super_Users_Roles />} />
                         <Route path="promotions" element={<Super_Promotions />} />
@@ -282,7 +291,21 @@ const AppRoutes = () => {
                             </ProtectedRoute>
                         }
                     >
-                        <Route index element={<InventerymangerDesgboard />} />
+                        {/* <Route index element={<InventerymangerDesgboard />} /> */}
+                        <Route index element={<Inventory_Deshboard />} />
+                        <Route path="add-product" element={<Inventory_AddProduct />} />
+
+
+                        <Route path="products" element={<Inventory_Products />} />
+                        <Route path="categories" element={<Inventory_Categories />} />
+                        <Route path="sub-categories" element={<Inventory_Subcategories />} />
+                        <Route path="brands" element={<Inventory_Brands />} />
+                        <Route path="units" element={<Inventory_Units />} />
+                        <Route path="stock-alerts" element={<Inventory_StockAlerts />} />
+
+
+
+
                     </Route>
                 )}
 

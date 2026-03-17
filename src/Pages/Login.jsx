@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, ShoppingBagIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 // Images (keeping your exact imports)
@@ -36,6 +36,11 @@ const Login = () => {
       role: 'inventory-manager',
       icon: <SuppliersIcon width={20} height={20} stroke={'#3DA459'} />,
       username: 'rahul3@store.com', password: 'csstore123', label: 'Inventory Manager'
+    },
+    {
+      role: 'inventory-manager',
+      icon: <ShoppingBagIcon width={20} height={20} stroke={'#3DA459'} />,
+      username: 'faizanpatha1340@gmail.com', password: 'csstore@123', label: 'Inventory Manager'
     },
   ]
 

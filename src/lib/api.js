@@ -2,10 +2,12 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 
-const BASE_URL = '/api';
+const BASE_URL = 'http://api.adinsi.com/';
+const dev_url = 'https://api.adinsi.com';
 
+// const dev_url= '/api';
 const apiClient = axios.create({
-    baseURL: BASE_URL,
+    baseURL: dev_url,
 });
 
 // Request interceptor
@@ -38,21 +40,24 @@ apiClient.interceptors.response.use(
 
 // Helper function to extract error message
 const getErrorMessage = (error) => {
-    return error.response?.data?.non_field_errors || 
+    return error.response?.data?.non_field_errors ||
         //    error.response?.non_field_errors || 
         //    error.non_field_errors || 
-           "An unexpected error occurred";
+        "An unexpected error occurred";
 };
 
 export const loginApi = async (username, password) => {
     try {
+        // No need to manually construct URL – axios uses baseURL + path
+        console.log('Request URL:', apiClient.defaults.baseURL + '/accounts/login/');
+
         const response = await apiClient.post("/accounts/login/", {
             email_or_username: username,
             password: password
         });
 
         toast.success("Login successful!");
-        
+
         return {
             success: true,
             data: response.data,
@@ -63,7 +68,6 @@ export const loginApi = async (username, password) => {
         console.error("Login Initiate Error:", error);
         const errorMessage = getErrorMessage(error);
         toast.error(errorMessage);
-        
         return {
             success: false,
             error: errorMessage,
@@ -71,11 +75,10 @@ export const loginApi = async (username, password) => {
         };
     }
 };
-
 export const getAllStores = async (page = 1, pageSize = 10) => {
     try {
         const response = await apiClient.get(`/accounts/admin_reg/?page=${page}&page_size=${pageSize}`);
-        console.log('responce:',response)
+        console.log('responce:', response)
         return response;
     }
     catch (error) {

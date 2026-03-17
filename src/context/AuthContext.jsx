@@ -14,7 +14,7 @@ export const AuthProvider = ({ children }) => {
     // Check for existing auth token and user data
     const token = Cookies.get("access-token") || localStorage.getItem("access-token");
     const userData = localStorage.getItem('user');
-    
+
     if (token && userData) {
       try {
         setUser(JSON.parse(userData));
@@ -33,14 +33,14 @@ export const AuthProvider = ({ children }) => {
     setError(null);
     try {
       const result = await loginApi(username, password);
-      
+
       if (result.success) {
         // Store tokens
         if (result.access_token) {
           Cookies.set("access-token", result.access_token, { expires: 7 });
           localStorage.setItem("access-token", result.access_token);
         }
-        
+
         if (result.refresh_token) {
           localStorage.setItem("refresh-token", result.refresh_token);
         }
@@ -52,13 +52,13 @@ export const AuthProvider = ({ children }) => {
           user_type: result.data.user_type,
           // Add any other user data you need
         };
-        
+
         // Store user data
         localStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
-        
-        return { 
-          success: true, 
+
+        return {
+          success: true,
           data: userData,
           user_type: result.data.user_type
         };
@@ -68,9 +68,9 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       const errorMessage = err.message || 'An error occurred during login';
       setError(errorMessage);
-      return { 
-        success: false, 
-        error: errorMessage 
+      return {
+        success: false,
+        error: errorMessage
       };
     }
   };
@@ -91,26 +91,27 @@ export const AuthProvider = ({ children }) => {
   // Get user role mapping
   const getUserRole = () => {
     if (!user) return null;
-    
+
     // Map your user_type to route roles
     const roleMap = {
       'SA': 'super-admin',//'store-admin', //'super-admin',
-      'AD': 'store-admin',
+      // 'AD': 'store-admin',
+      'AD': 'inventory-manager',
       'IM': 'inventory-manager',
       'CE': 'executive',
       'USER': 'user',
       'DM': 'delivery-man'
     };
-    
+
     return roleMap[user.user_type] || null;
   };
 
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      login, 
-      logout, 
-      loading, 
+    <AuthContext.Provider value={{
+      user,
+      login,
+      logout,
+      loading,
       error,
       clearError,
       getUserRole,
