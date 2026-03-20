@@ -114,7 +114,7 @@ import Inventory_Subcategories from '../WindowPages/Inventerymanger/Subcategorie
 import Inventory_Brands from '../WindowPages/Inventerymanger/Brands/Brands';
 import Inventory_Units from '../WindowPages/Inventerymanger/Units/Units';
 import Inventory_StockAlerts from '../WindowPages/Inventerymanger/StockAlerts/StockAlerts';
-
+import Inventory_ViewDetails from '../WindowPages/Inventerymanger/StockAlerts/ViewDetails';
 
 const AppRoutes = () => {
     const { user, getUserRole, loading } = useAuth();
@@ -302,6 +302,8 @@ const AppRoutes = () => {
                         <Route path="brands" element={<Inventory_Brands />} />
                         <Route path="units" element={<Inventory_Units />} />
                         <Route path="stock-alerts" element={<Inventory_StockAlerts />} />
+                        <Route path="stock-view-details" element={<Inventory_ViewDetails />} />
+
 
 
 
