@@ -83,7 +83,7 @@ const ViewDetails = () => {
     ];
 
     return (
-        <div className="w-full h-full px-6 py-4 overflow-y-auto hide-scrollbar flex flex-col bg-gray-50">
+        <div className="w-full h-full px-6 py-4 overflow-y-auto hide-scrollbar flex flex-col pb-50 bg-gray-50">
             {/* Header */}
             <div className="flex justify-between items-center mb-4">
                 <div className="flex gap-2 items-center">

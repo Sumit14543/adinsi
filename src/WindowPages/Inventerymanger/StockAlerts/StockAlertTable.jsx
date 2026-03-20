@@ -422,7 +422,6 @@ const StockAlertTable = () => {
         maxHeight="500px"
         onPageChange={handlePageChange}
       />
-     // Pass toast function
       <RequestPO
         isOpen={isRequestPOOpen}
         onClose={handleClosePO}
