@@ -100,6 +100,7 @@ const UserDetails = () => {
       title: 'Email',
       value: userData.email || 'N/A',
       icon: <EmailIcon width={20} height={20} stroke={'#99A1AF'} />,
+      is_varified:userData.is_mobile_verified || false,
     },
     {
       title: 'Phone',
@@ -236,14 +237,12 @@ const UserDetails = () => {
             <div className="flex items-center gap-3">
               <Title title={getFullName()} />
               <div
-                className={`px-3 py-1 rounded-full ${
-                  userData.is_active ? 'bg-[#DCFCE7]' : 'bg-gray-200'
-                }`}
+                className={`px-3 py-1 rounded-full ${userData.is_active ? 'bg-[#DCFCE7]' : 'bg-gray-200'
+                  }`}
               >
                 <p
-                  className={`font-normal text-xs leading-4 ${
-                    userData.is_active ? 'text-[#008236]' : 'text-gray-600'
-                  }`}
+                  className={`font-normal text-xs leading-4 ${userData.is_active ? 'text-[#008236]' : 'text-gray-600'
+                    }`}
                 >
                   {userData.is_active ? 'Active' : 'Inactive'}
                 </p>
@@ -311,13 +310,17 @@ const UserDetails = () => {
                     {item.icon}
                     <div>
                       <p className="font-normal text-sm text-[#4A5565] leading-5">{item.title}</p>
-                      <p className="font-normal text-sm text-dark leading-6">{item.value}</p>
+                      <div>
+                        <p className="font-normal text-sm text-dark leading-6">{item.value}</p>
+                       {item.is_varified &&  <div className={`w-2 h-2 rounded-full ${item.value ? 'bg-green-500' : 'bg-red-500'}`} /> }
+
+                      </div>
+                      </div>
                     </div>
+                    {index < contactInfo.length - 1 && <div className="border-t-2 border-bordrColor py-1" />}
                   </div>
-                  {index < contactInfo.length - 1 && <div className="border-t-2 border-bordrColor py-1" />}
-                </div>
               ))}
-            </div>
+                </div>
           </Card>
 
           <Card title={'Role & Department'} className={''}>
@@ -354,9 +357,8 @@ const UserDetails = () => {
               {permissions.map((item, index) => (
                 <div
                   key={index}
-                  className={`border ${
-                    item.permissions ? 'border-[#B9F8CF] bg-[#F0FDF4]' : 'border-bordrColor bg-[#F9FAFB]'
-                  } rounded-xl px-4 py-3 flex gap-2`}
+                  className={`border ${item.permissions ? 'border-[#B9F8CF] bg-[#F0FDF4]' : 'border-bordrColor bg-[#F9FAFB]'
+                    } rounded-xl px-4 py-3 flex gap-2`}
                 >
                   {item.permissions ? (
                     <CheckCircleIcon width={17} height={17} stroke={'#00A63E'} className={'mt-1'} />
@@ -365,16 +367,14 @@ const UserDetails = () => {
                   )}
                   <div>
                     <h1
-                      className={`font-normal text-sm leading-5 ${
-                        item.permissions ? 'text-[#0D542B]' : 'text-[#4A5565]'
-                      }`}
+                      className={`font-normal text-sm leading-5 ${item.permissions ? 'text-[#0D542B]' : 'text-[#4A5565]'
+                        }`}
                     >
                       {item.title}
                     </h1>
                     <p
-                      className={`font-normal text-xs leading-4 ${
-                        item.permissions ? 'text-[#008236]' : 'text-[#6A7282]'
-                      }`}
+                      className={`font-normal text-xs leading-4 ${item.permissions ? 'text-[#008236]' : 'text-[#6A7282]'
+                        }`}
                     >
                       {item.des}
                     </p>

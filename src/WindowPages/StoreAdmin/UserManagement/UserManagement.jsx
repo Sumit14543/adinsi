@@ -222,10 +222,12 @@ const UserManagement = () => {
               {getFullName(row.first_name, row.last_name)}
             </h1>
             <div className='flex items-center gap-1 mt-1'>
+              <div className={`w-2 h-2 rounded-full ${row.is_mobile_verified ? 'bg-green-500':'bg-red-500'}`}/>
               <PhoneIcon width={14} height={14} stroke={'#6A7282'} />
               <span className='font-normal text-sm text-[#6A7282]'>{row.mobile}</span>
             </div>
             <div className='flex items-center gap-1 mt-1'>
+              <div className={`w-2 h-2 rounded-full ${row.is_email_verified ? 'bg-green-500':'bg-red-500'}`}/>
               <EmailIcon width={14} height={14} stroke={'#6A7282'} />
               <span className='font-normal text-sm text-[#6A7282]  max-w-45 truncate'>{row.email}</span>
             </div>

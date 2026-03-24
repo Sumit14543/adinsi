@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -6,15 +6,10 @@ import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/Im_Api'; // import actual API functions
 
-// Sample units data (with product usage count for filtering)
-const sampleUnits = [
-  { id: 1, name: 'Piece', symbol: 'pcs', products: 12 },
-  { id: 2, name: 'Kilogram', symbol: 'kg', products: 8 },
-  { id: 3, name: 'Liter', symbol: 'L', products: 5 },
-  { id: 4, name: 'Box', symbol: 'box', products: 3 },
-  { id: 5, name: 'Meter', symbol: 'm', products: 0 },
-];
+// Helper to get API client (assuming you have it)
+// import apiClient from '../../../lib/apiClient'; // if needed
 
 const Units = () => {
   const [units, setUnits] = useState([]);
@@ -24,6 +19,7 @@ const Units = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
+  const rowsPerPage = 5;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -33,71 +29,111 @@ const Units = () => {
   // Add/Edit dialog
   const [isUnitDialogOpen, setIsUnitDialogOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState(null);
-  const [formData, setFormData] = useState({ name: '', symbol: '' });
+  const [formData, setFormData] = useState({
+    unit_name: '',
+    unit_value: '',
+    unit_type: '',
+    description: '',
+  });
   const [isSaving, setIsSaving] = useState(false);
 
-  // Simulate fetching units
-  const fetchUnits = async () => {
+  // Fetch units from API
+  const fetchUnits = useCallback(async () => {
     setLoading(true);
-    setTimeout(() => {
-      setUnits(sampleUnits);
-      setTotalResults(sampleUnits.length);
-      setTotalPages(Math.ceil(sampleUnits.length / 5));
+    try {
+      const response = await getUnits();
+      let data = [];
+      if (response?.status === 200) {
+        // Check if response.data is an array
+        if (Array.isArray(response.data)) {
+          data = response.data;
+        } else if (response.data?.results && Array.isArray(response.data.results)) {
+          data = response.data.results;
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          data = response.data.data;
+        } else {
+          console.warn('Unexpected response structure:', response.data);
+        }
+        setUnits(data);
+        setTotalResults(data.length);
+        setTotalPages(Math.ceil(data.length / rowsPerPage));
+      } else {
+        toast.error('Failed to fetch units');
+      }
+    } catch (error) {
+      console.error('Error fetching units:', error);
+      toast.error('An error occurred while fetching units');
+      setUnits([]); // ensure it's an array on error
+    } finally {
       setLoading(false);
-    }, 500);
-  };
+    }
+  }, []);
 
   useEffect(() => {
     fetchUnits();
-  }, []);
+  }, [fetchUnits]);
 
-  // Filter units based on search and usage filter
+  // Filter units based on search and usage filter (assuming each unit has a 'used' flag or product count)
+  // For now, we'll use a placeholder – replace with actual data if available.
   const filteredUnits = units.filter((unit) => {
-    const matchesSearch = unit.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          unit.symbol.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      unit.unit_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      unit.unit_type?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesUsage =
       usageFilter === 'All Units' ||
-      (usageFilter === 'Used' && unit.products > 0) ||
-      (usageFilter === 'Unused' && unit.products === 0);
+      (usageFilter === 'Used' && (unit.used || false)) ||
+      (usageFilter === 'Unused' && !(unit.used || false));
 
     return matchesSearch && matchesUsage;
   });
 
   // Paginate results
   const paginatedUnits = filteredUnits.slice(
-    (currentPage - 1) * 5,
-    currentPage * 5
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
   );
 
   // Handlers
   const handleAddClick = () => {
     setEditingUnit(null);
-    setFormData({ name: '', symbol: '' });
+    setFormData({ unit_name: '', unit_value: '', unit_type: '', description: '' });
     setIsUnitDialogOpen(true);
   };
 
   const handleEditClick = (unit) => {
     setEditingUnit(unit);
-    setFormData({ name: unit.name, symbol: unit.symbol });
+    setFormData({
+      unit_name: unit.unit_name,
+      unit_value: unit.unit_value,
+      unit_type: unit.unit_type,
+      description: unit.description,
+    });
     setIsUnitDialogOpen(true);
   };
 
   const handleDeleteClick = (unit) => {
+    console.log('unit dleete:',unit)
     setUnitToDelete(unit);
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!unitToDelete) return;
     setIsDeleting(true);
-    setTimeout(() => {
-      setUnits((prev) => prev.filter((u) => u.id !== unitToDelete.id));
-      toast.success(`${unitToDelete.name} unit deleted.`);
+    try {
+      await deleteUnit(unitToDelete.id);
+      toast.success(`${unitToDelete.unit_name} unit deleted.`);
+      // Refresh the list
+      await fetchUnits();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error('Failed to delete unit');
+    } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setUnitToDelete(null);
-    }, 2000);
+    }
   };
 
   const cancelDelete = () => {
@@ -105,62 +141,85 @@ const Units = () => {
     setUnitToDelete(null);
   };
 
-  const handleSaveUnit = () => {
-    if (!formData.name.trim()) {
+  const handleSaveUnit = async () => {
+    // Validate required fields
+    if (!formData.unit_name.trim()) {
       toast.error('Unit name is required');
       return;
     }
-    if (!formData.symbol.trim()) {
-      toast.error('Symbol is required');
+    if (!formData.unit_value) {
+      toast.error('Unit value is required');
       return;
     }
+    if (!formData.unit_type.trim()) {
+      toast.error('Unit type is required');
+      return;
+    }
+
     setIsSaving(true);
-    setTimeout(() => {
+    try {
       if (editingUnit) {
-        // Update existing
-        setUnits((prev) =>
-          prev.map((u) =>
-            u.id === editingUnit.id
-              ? { ...u, name: formData.name, symbol: formData.symbol }
-              : u
-          )
-        );
+        // Update existing unit
+        await updateUnit(editingUnit.id, formData);
         toast.success('Unit updated');
       } else {
-        // Add new
-        const newUnit = {
-          id: Date.now(),
-          name: formData.name,
-          symbol: formData.symbol,
-          products: 0, // new units start with zero products
-        };
-        setUnits((prev) => [...prev, newUnit]);
+        // Add new unit
+        await addUnit(
+          formData.unit_name,
+          formData.unit_value,
+          formData.unit_type,
+          formData.description
+        );
         toast.success('Unit added');
       }
-      setIsSaving(false);
+      // Refresh the list
+      await fetchUnits();
       setIsUnitDialogOpen(false);
       setEditingUnit(null);
-      setFormData({ name: '', symbol: '' });
-    }, 1000);
+      setFormData({ unit_name: '', unit_value: '', unit_type: '', description: '' });
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error('Failed to save unit');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Table columns definition (matches image: UNIT NAME, SYMBOL, ACTION)
+  // Table columns – update to match the new fields
   const columns = [
     {
       id: 'name',
       header: 'UNIT NAME',
-      accessor: 'name',
+      accessor: 'unit_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.name}</span>,
+      render: (row) => <span className="font-medium">{row.unit_name}</span>,
     },
     {
-      id: 'symbol',
-      header: 'SYMBOL',
-      accessor: 'symbol',
+      id: 'value',
+      header: 'UNIT VALUE',
+      accessor: 'unit_value',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{row.symbol}</span>,
+      render: (row) => <span className="text-gray-600">{row.unit_value}</span>,
+    },
+    {
+      id: 'type',
+      header: 'UNIT TYPE',
+      accessor: 'unit_type',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.unit_type}</span>,
+    },
+    {
+      id: 'description',
+      header: 'DESCRIPTION',
+      accessor: 'description',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => (
+        <span className="text-gray-500 text-sm">{row.description || '—'}</span>
+      ),
     },
     {
       id: 'action',
@@ -189,7 +248,7 @@ const Units = () => {
     },
   ];
 
-  // Filter options for usage
+  // Filter options for usage – you can adjust if needed
   const filterOptions = ['All Units', 'Used', 'Unused'];
 
   return (
@@ -213,7 +272,7 @@ const Units = () => {
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder="Search Unit name......"
+            placeholder="Search unit name or type..."
             className="w-full outline-none bg-transparent"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -233,7 +292,7 @@ const Units = () => {
                 className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
                 onClick={() => {
                   setUsageFilter(option);
-                  setCurrentPage(1); // reset to first page on filter change
+                  setCurrentPage(1);
                 }}
               >
                 {option}
@@ -256,7 +315,7 @@ const Units = () => {
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
           emptyMessage="No units found"
-          rowsPerPage={5}
+          rowsPerPage={rowsPerPage}
         />
       </div>
 
@@ -288,7 +347,7 @@ const Units = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{unitToDelete?.name}</span>? This action cannot be
+          <span className="font-semibold">{unitToDelete?.unit_name}</span>? This action cannot be
           undone.
         </p>
       </Dialog>
@@ -325,19 +384,41 @@ const Units = () => {
             <input
               type="text"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., Kilogram"
+              value={formData.unit_name}
+              onChange={(e) => setFormData({ ...formData, unit_name: e.target.value })}
+              placeholder="e.g., Gram"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Symbol</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Unit Value</label>
+            <input
+              type="number"
+              step="any"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              value={formData.unit_value}
+              onChange={(e) => setFormData({ ...formData, unit_value: e.target.value })}
+              placeholder="e.g., 1000"
+            />
+            <p className="text-xs text-gray-500 mt-1">Numeric value representing the unit in base unit</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Unit Type</label>
             <input
               type="text"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.symbol}
-              onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
-              placeholder="e.g., kg"
+              value={formData.unit_type}
+              onChange={(e) => setFormData({ ...formData, unit_type: e.target.value })}
+              placeholder="e.g., gm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea
+              rows="2"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="e.g., 1000 gram pack"
             />
           </div>
         </div>
