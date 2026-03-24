@@ -1,35 +1,68 @@
 import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { toast } from 'sonner';
+import { CsUserReg } from '../../../lib/CS_Api';
 
-const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
+const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) => {
   const [formData, setFormData] = useState({
-    fullName: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
-    role: '',
-    department: ''
+    role: ''
   });
   const [isLoading, setIsLoading] = useState(false);
+
+  // Map role text to user_type code
+  const getRoleCode = (role) => {
+    switch (role) {
+      case 'sub admin':
+        return 'AD';
+      case 'inventory manager':
+        return 'IM';
+      default:
+        return '';
+    }
+  };
+
+  // Validate email format
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  // Validate mobile number (10 digits, numeric only)
+  const isValidMobile = (mobile) => {
+    const mobileRegex = /^[0-9]{10}$/;
+    return mobileRegex.test(mobile);
+  };
+
+  // Restrict input to numbers only
+  const handleNumericInput = (e) => {
+    const charCode = e.which ? e.which : e.keyCode;
+    if (charCode < 48 || charCode > 57) {
+      e.preventDefault();
+    }
+  };
 
   // Load user data when in edit mode
   useEffect(() => {
     if (user && mode === 'edit') {
       setFormData({
-        fullName: user.fullName || user.name || '',
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
         email: user.email || '',
         phone: user.phone || '',
-        role: user.role || '',
-        department: user.department || ''
+        role: user.role || ''
       });
     } else {
       // Reset form when in add mode or when modal closes
       setFormData({
-        fullName: '',
+        firstName: '',
+        lastName: '',
         email: '',
         phone: '',
-        role: '',
-        department: ''
+        role: ''
       });
     }
     // Reset loading state when modal opens/closes
@@ -46,31 +79,61 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Validate required fields
+    if (!formData.firstName || !formData.lastName || !formData.phone || !formData.role || !formData.email) {
+      toast.error('Please fill all required fields');
+      return;
+    }
+
+    // Validate email format
+    if (!isValidEmail(formData.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    // Validate mobile number (10 digits)
+    if (!isValidMobile(formData.phone)) {
+      toast.error('Mobile number must be exactly 10 digits');
+      return;
+    }
+
     // Set loading state
     setIsLoading(true);
 
     try {
-      // Simulate API call with 3 second delay
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      // Handle form submission here
-      if (mode === 'edit') {
-        console.log('Updating User:', formData);
-        toast.success('User updated successfully');
-        // Add your update logic here
-      } else {
-        console.log('Creating New User:', formData);
-        toast.success('New user created successfully');
-        // Add your create logic here
+      // Map role to user_type code
+      const userType = getRoleCode(formData.role);
+      if (!userType) {
+        toast.error('Invalid role selected');
+        setIsLoading(false);
+        return;
       }
-      
-      // Close dialog after successful submission
-      onClose();
+      console.log("data", formData, userType);
+
+      // Call the actual API
+      const response = await CsUserReg(
+        formData.firstName,
+        formData.lastName,
+        formData.email,
+        formData.phone,
+        userType
+      );
+
+      // If API call is successful
+      if (response?.status === 200 || response?.status === 201) {
+        toast.success(mode === 'edit' ? 'User updated successfully' : 'User created successfully');
+        // Optionally trigger a refresh of the user list
+        if (onUserCreated) onUserCreated();
+        onClose();
+      } else {
+        throw new Error(response?.data?.message || 'Failed to create user');
+      }
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Something went wrong. Please try again.');
-      setIsLoading(false); // Reset loading on error
+      console.error('Error creating/updating user:', error);
+      toast.error(error?.response?.data?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -106,14 +169,14 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
   );
 
   const dialogTitle = mode === 'edit' ? 'Edit User' : 'Add New User';
-  const dialogDescription = mode === 'edit' 
-    ? 'Update user account details, roles and permissions' 
+  const dialogDescription = mode === 'edit'
+    ? 'Update user account details, roles and permissions'
     : 'Create a new admin user account with roles and permissions';
 
   return (
     <Dialog
       isOpen={isOpen}
-      onClose={isLoading ? undefined : onClose} // Prevent closing while loading
+      onClose={isLoading ? undefined : onClose}
       title={dialogTitle}
       size="md"
       footer={footer}
@@ -123,18 +186,18 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
           {dialogDescription}
         </p>
 
-        {/* Full Name and Email - Same Row */}
+        {/* First Name and Last Name - Same Row */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Full Name <span className="text-red-500">*</span>
+              First Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              name="fullName"
-              value={formData.fullName}
+              name="firstName"
+              value={formData.firstName}
               onChange={handleChange}
-              placeholder="Enter full name"
+              placeholder="Enter first name"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-200"
               required
               disabled={isLoading}
@@ -143,33 +206,35 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email <span className="text-red-500">*</span>
+              Last Name <span className="text-red-500">*</span>
             </label>
             <input
-              type="email"
-              name="email"
-              value={formData.email}
+              type="text"
+              name="lastName"
+              value={formData.lastName}
               onChange={handleChange}
-              placeholder="user@grocery.com"
+              placeholder="Enter last name"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-200"
               required
-              disabled={mode === 'edit' || isLoading}
+              disabled={isLoading}
             />
           </div>
         </div>
 
-        {/* Phone Number and Role - Same Row */}
+        {/* Mobile and Role - Same Row */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number <span className="text-red-500">*</span>
+              Mobile Number <span className="text-red-500">*</span>
             </label>
             <input
               type="tel"
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="+91 98765 43210"
+              onKeyPress={handleNumericInput}
+              placeholder="9876543210"
+              maxLength="10"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-200"
               required
               disabled={isLoading}
@@ -189,27 +254,26 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add' }) => {
               disabled={isLoading}
             >
               <option value="">Select Role</option>
-              <option value="Manager">Manager</option>
-              <option value="Admin">Admin</option>
-              <option value="Inventory Manager">Inventory Manager</option>
-              <option value="Delivery Boy">Delivery Boy</option>
+              <option value="sub admin">Sub Admin</option>
+              <option value="inventory manager">Inventory Manager</option>
             </select>
           </div>
         </div>
 
-        {/* Department - Full Width */}
+        {/* Email - Full Width */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Department
+            Email <span className="text-red-500">*</span>
           </label>
           <input
-            type="text"
-            name="department"
-            value={formData.department}
+            type="email"
+            name="email"
+            value={formData.email}
             onChange={handleChange}
-            placeholder="e.g., Operations, Inventory, Customer Support"
+            placeholder="user@example.com"
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-200"
-            disabled={isLoading}
+            required
+            disabled={mode === 'edit' || isLoading}
           />
         </div>
       </form>

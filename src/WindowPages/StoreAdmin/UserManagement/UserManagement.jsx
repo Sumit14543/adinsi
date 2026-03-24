@@ -261,7 +261,7 @@ const UserManagement = () => {
   );
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar'>
+    <div className='w-full bg-gray-100 h-full px-5 py-3 overflow-y-auto hide-scrollbar'>
       {/* Header  */}
       <div className='flex items-center justify-between px-4'>
         <Title title={'User Management'} des={'Manage admin users, roles and permissions'} />
