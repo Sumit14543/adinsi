@@ -5,6 +5,14 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import { FiUploadCloud, FiX, FiPlus, FiLoader } from 'react-icons/fi';
 import { S3_Uplaod_Photo } from '../../../lib/Im_Api'; // adjust import path
+import { 
+  Info, 
+  Package, 
+  DollarSign, 
+  User, 
+  Shield, 
+  Image as ImageIcon,
+} from 'lucide-react';
 
 const AddProduct = () => {
   const navigate = useNavigate();
@@ -18,8 +26,8 @@ const AddProduct = () => {
   const [productId, setProductId] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [highlights, setHighlights] = useState(''); // store as comma-separated string
-  const [tags, setTags] = useState(''); // comma-separated string
+  const [highlights, setHighlights] = useState('');
+  const [tags, setTags] = useState('');
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [unit, setUnit] = useState('');
@@ -31,20 +39,19 @@ const AddProduct = () => {
   const [sellerName, setSellerName] = useState('');
   const [sellerEmail, setSellerEmail] = useState('');
   const [dietaryPreference, setDietaryPreference] = useState('');
-  const [ingredients, setIngredients] = useState(''); // comma-separated
-  const [allergens, setAllergens] = useState(''); // comma-separated
-  const [nutritionInfo, setNutritionInfo] = useState(''); // comma-separated
+  const [ingredients, setIngredients] = useState('');
+  const [allergens, setAllergens] = useState('');
+  const [nutritionInfo, setNutritionInfo] = useState('');
   const [manufacturerName, setManufacturerName] = useState('');
   const [countryOfOrigin, setCountryOfOrigin] = useState('');
   const [shelfLifeMonths, setShelfLifeMonths] = useState(0);
 
-  const [images, setImages] = useState([]); // array of { file, uploaded, key, url, loading }
+  const [images, setImages] = useState([]); // { file, uploaded, key, url, loading }
 
   // UI state
   const [loading, setLoading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
-  // Determine mode
   const mode = editingProduct ? 'edit' : 'add';
 
   // Dummy options (replace with actual API calls)
@@ -99,13 +106,12 @@ const AddProduct = () => {
       setCountryOfOrigin(editingProduct.country_of_origin || '');
       setShelfLifeMonths(editingProduct.shelf_life_months || 0);
 
-      // If product has existing images, convert them to the image object format
       if (editingProduct.images && editingProduct.images.length) {
         const existingImages = editingProduct.images.map((img) => ({
           file: null,
           uploaded: true,
-          key: img.key, // assuming each image object has a key
-          url: img.url, // optional
+          key: img.key,
+          url: img.url,
           loading: false,
         }));
         setImages(existingImages);
@@ -224,12 +230,10 @@ const AddProduct = () => {
     e.preventDefault();
     setLoading(true);
 
-    // Collect all uploaded image keys (only those that are successfully uploaded)
     const imageKeys = images
       .filter((img) => img.uploaded && img.key)
       .map((img) => img.key);
 
-    // Build product data according to the required structure
     const productData = {
       name,
       description,
@@ -273,494 +277,486 @@ const AddProduct = () => {
     navigate(-1);
   };
 
+  const SectionHeader = ({ icon: Icon, title, description }) => (
+    <div className="flex items-start gap-3 mb-6 pb-3 border-b border-gray-200">
+      <div className="p-2 bg-green-50 rounded-lg">
+        <Icon className="w-5 h-5 text-green-600" />
+      </div>
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        {description && <p className="text-sm text-gray-500">{description}</p>}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-background-color">
+    <div className="px-4 md:px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-50">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <BackButton />
-        <Title title={mode === 'add' ? 'Add Product' : 'Edit Product'} />
+        <Title title={mode === 'add' ? 'Add New Product' : 'Edit Product'} />
       </div>
 
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="bg-light rounded-xl shadow-lg p-6 md:p-8 border border-bordrColor"
+        className="w-full mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden"
       >
-        {/* Basic Information */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Product Name <span className="text-orange">*</span>
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="e.g. Cheese Cubes"
-              />
+        <div className="p-6 md:p-8 space-y-8">
+          {/* Basic Information */}
+          <div>
+            <SectionHeader icon={Info} title="Basic Information" description="Provide the essential details about your product" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Product Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="e.g. Cheese Cubes"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Description <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                  disabled={loading}
+                  rows={2}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="Soft and creamy processed cheese cubes..."
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Description <span className="text-orange">*</span>
-              </label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-                disabled={loading}
-                rows={2}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="Soft and creamy processed cheese cubes..."
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Highlights (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={highlights}
+                  onChange={(e) => setHighlights(e.target.value)}
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="Creamy Taste, Ready to Eat, High Calcium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Tags (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="cheese, snack, dairy"
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Highlights & Tags */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Highlights (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={highlights}
-                onChange={(e) => setHighlights(e.target.value)}
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="Creamy Taste, Ready to Eat, High Calcium"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Tags (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="cheese, snack, dairy"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Category, Subcategory, Unit, Brand */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Category <span className="text-orange">*</span>
-              </label>
-              <select
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setSubcategory(''); // reset subcategory when category changes
-                }}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              >
-                <option value="">-Select-</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Subcategory <span className="text-orange">*</span>
-              </label>
-              <select
-                value={subcategory}
-                onChange={(e) => setSubcategory(e.target.value)}
-                required
-                disabled={loading || !category}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              >
-                <option value="">-Select-</option>
-                {category &&
-                  subcategories[category]?.map((sub, idx) => (
-                    <option key={idx} value={idx + 1}> {/* assuming subcategory IDs */}
-                      {sub}
+          {/* Categorization */}
+          <div>
+            <SectionHeader icon={Package} title="Categorization" description="Select category, subcategory, brand, and unit" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Category <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setSubcategory('');
+                  }}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                >
+                  <option value="">-Select-</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
                     </option>
                   ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Unit <span className="text-orange">*</span>
-              </label>
-              <select
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              >
-                <option value="">-Select-</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Brand <span className="text-orange">*</span>
-              </label>
-              <select
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              >
-                <option value="">-Select-</option>
-                {brandsList.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Pricing & Stock */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Original Price <span className="text-orange">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                value={originalPrice}
-                onChange={(e) => setOriginalPrice(parseFloat(e.target.value))}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="0.00"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Selling Price <span className="text-orange">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                value={sellingPrice}
-                onChange={(e) => setSellingPrice(parseFloat(e.target.value))}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="0.00"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Stock <span className="text-orange">*</span>
-              </label>
-              <input
-                type="number"
-                value={stock}
-                onChange={(e) => setStock(parseInt(e.target.value))}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="0"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Expiry & Shelf Life */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Expiry Date <span className="text-orange">*</span>
-              </label>
-              <input
-                type="date"
-                value={expireDate}
-                onChange={(e) => setExpireDate(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Shelf Life (months)
-              </label>
-              <input
-                type="number"
-                value={shelfLifeMonths}
-                onChange={(e) => setShelfLifeMonths(parseInt(e.target.value))}
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="9"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Seller Info */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Seller Name <span className="text-orange">*</span>
-              </label>
-              <input
-                type="text"
-                value={sellerName}
-                onChange={(e) => setSellerName(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="Dairy Best Suppliers"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Seller Email <span className="text-orange">*</span>
-              </label>
-              <input
-                type="email"
-                value={sellerEmail}
-                onChange={(e) => setSellerEmail(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="contact@dairybest.com"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Dietary & Manufacturer */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Dietary Preference <span className="text-orange">*</span>
-              </label>
-              <select
-                value={dietaryPreference}
-                onChange={(e) => setDietaryPreference(e.target.value)}
-                required
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-              >
-                <option value="">-Select-</option>
-                {dietaryOptions.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Manufacturer Name
-              </label>
-              <input
-                type="text"
-                value={manufacturerName}
-                onChange={(e) => setManufacturerName(e.target.value)}
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="Dairy Best Industries"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Country of Origin */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Country of Origin
-              </label>
-              <input
-                type="text"
-                value={countryOfOrigin}
-                onChange={(e) => setCountryOfOrigin(e.target.value)}
-                disabled={loading}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="India"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Ingredients, Allergens, Nutrition */}
-        <div className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Ingredients (comma-separated)
-              </label>
-              <textarea
-                value={ingredients}
-                onChange={(e) => setIngredients(e.target.value)}
-                disabled={loading}
-                rows={3}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="milk solids, salt, emulsifiers, stabilizers"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Allergens (comma-separated)
-              </label>
-              <textarea
-                value={allergens}
-                onChange={(e) => setAllergens(e.target.value)}
-                disabled={loading}
-                rows={3}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="milk"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-dark mb-1">
-                Nutrition Info (comma-separated)
-              </label>
-              <textarea
-                value={nutritionInfo}
-                onChange={(e) => setNutritionInfo(e.target.value)}
-                disabled={loading}
-                rows={3}
-                className="w-full border border-bordrColor rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-[#00A63E] outline-none transition"
-                placeholder="Protein: 15g, Fat: 22g, Calories: 280"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Image Upload */}
-        <div className="mb-5">
-          <label className="block text-sm font-medium text-dark mb-2">
-            Product Images
-          </label>
-          <div
-            className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
-              dragActive
-                ? 'border-[#00A63E] bg-[#00A63E]/5'
-                : 'border-bordrColor hover:border-[#00A63E]/50'
-            } ${loading ? 'opacity-50 pointer-events-none' : ''}`}
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleImageChange}
-              disabled={loading}
-              className="hidden"
-            />
-
-            {images.length === 0 && (
-              <div
-                className="text-center cursor-pointer"
-                onClick={openFileDialog}
-              >
-                <FiUploadCloud className="mx-auto h-12 w-12 text-gray-400" />
-                <p className="mt-2 text-sm text-gray-600">
-                  <span className="font-semibold text-[#00A63E]">Click to upload</span> or drag and drop
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  PNG, JPG, GIF up to 10MB each
-                </p>
+                </select>
               </div>
-            )}
-
-            {images.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mt-4">
-                {images.map((img, index) => (
-                  <div
-                    key={index}
-                    className="relative group aspect-square rounded-lg border border-bordrColor overflow-hidden bg-gray-50"
-                  >
-                    <img
-                      src={
-                        img.file
-                          ? URL.createObjectURL(img.file)
-                          : img.url
-                      }
-                      alt={`preview-${index}`}
-                      className="w-full h-full object-cover"
-                    />
-                    {img.loading && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <FiLoader className="w-6 h-6 text-white animate-spin" />
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => removeImage(index, e)}
-                      disabled={loading || img.loading}
-                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 disabled:opacity-30"
-                    >
-                      <FiX className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-                {/* Add more tile */}
-                <button
-                  type="button"
-                  onClick={openFileDialog}
-                  disabled={loading}
-                  className="aspect-square rounded-lg border-2 border-dashed border-bordrColor hover:border-[#00A63E]/50 transition-colors flex flex-col items-center justify-center text-gray-400 hover:text-[#00A63E]/70"
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Subcategory <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={subcategory}
+                  onChange={(e) => setSubcategory(e.target.value)}
+                  required
+                  disabled={loading || !category}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
-                  <FiPlus className="w-6 h-6" />
-                  <span className="text-xs mt-1">Add more</span>
-                </button>
+                  <option value="">-Select-</option>
+                  {category &&
+                    subcategories[category]?.map((sub, idx) => (
+                      <option key={idx} value={idx + 1}>
+                        {sub}
+                      </option>
+                    ))}
+                </select>
               </div>
-            )}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Unit <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                >
+                  <option value="">-Select-</option>
+                  {units.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Brand <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                >
+                  <option value="">-Select-</option>
+                  {brandsList.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing & Inventory */}
+          <div>
+            <SectionHeader icon={DollarSign} title="Pricing & Inventory" description="Set price, stock, and expiry details" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Original Price <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={originalPrice}
+                  onChange={(e) => setOriginalPrice(parseFloat(e.target.value))}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Selling Price <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={sellingPrice}
+                  onChange={(e) => setSellingPrice(parseFloat(e.target.value))}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Stock <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  value={stock}
+                  onChange={(e) => setStock(parseInt(e.target.value))}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="0"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Expiry Date <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={expireDate}
+                  onChange={(e) => setExpireDate(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Shelf Life (months)
+                </label>
+                <input
+                  type="number"
+                  value={shelfLifeMonths}
+                  onChange={(e) => setShelfLifeMonths(parseInt(e.target.value))}
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="9"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Seller Information */}
+          <div>
+            <SectionHeader icon={User} title="Seller Information" description="Details about the seller and manufacturer" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Seller Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sellerName}
+                  onChange={(e) => setSellerName(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="Dairy Best Suppliers"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Seller Email <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  value={sellerEmail}
+                  onChange={(e) => setSellerEmail(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="contact@dairybest.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Manufacturer Name
+                </label>
+                <input
+                  type="text"
+                  value={manufacturerName}
+                  onChange={(e) => setManufacturerName(e.target.value)}
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="Dairy Best Industries"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Country of Origin
+                </label>
+                <input
+                  type="text"
+                  value={countryOfOrigin}
+                  onChange={(e) => setCountryOfOrigin(e.target.value)}
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="India"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Dietary & Allergen Information */}
+          <div>
+            <SectionHeader icon={Shield} title="Dietary & Allergen Information" description="Specify dietary preferences and allergen details" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Dietary Preference <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={dietaryPreference}
+                  onChange={(e) => setDietaryPreference(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                >
+                  <option value="">-Select-</option>
+                  {dietaryOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Ingredients (comma-separated)
+                </label>
+                <textarea
+                  value={ingredients}
+                  onChange={(e) => setIngredients(e.target.value)}
+                  disabled={loading}
+                  rows={3}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="milk solids, salt, emulsifiers, stabilizers"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Allergens (comma-separated)
+                </label>
+                <textarea
+                  value={allergens}
+                  onChange={(e) => setAllergens(e.target.value)}
+                  disabled={loading}
+                  rows={3}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="milk"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nutrition Info (comma-separated)
+                </label>
+                <textarea
+                  value={nutritionInfo}
+                  onChange={(e) => setNutritionInfo(e.target.value)}
+                  disabled={loading}
+                  rows={3}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
+                  placeholder="Protein: 15g, Fat: 22g, Calories: 280"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Media */}
+          <div>
+            <SectionHeader icon={ImageIcon} title="Product Images" description="Upload product photos (max 5, drag & drop supported)" />
+            <div
+              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
+                dragActive
+                  ? 'border-green-500 bg-green-50'
+                  : 'border-gray-300 hover:border-green-400'
+              } ${loading ? 'opacity-50 pointer-events-none' : ''}`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageChange}
+                disabled={loading}
+                className="hidden"
+              />
+
+              {images.length === 0 && (
+                <div
+                  className="text-center cursor-pointer"
+                  onClick={openFileDialog}
+                >
+                  <FiUploadCloud className="mx-auto h-12 w-12 text-gray-400" />
+                  <p className="mt-2 text-sm text-gray-600">
+                    <span className="font-semibold text-green-600">Click to upload</span> or drag and drop
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    PNG, JPG, GIF up to 10MB each
+                  </p>
+                </div>
+              )}
+
+              {images.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mt-4">
+                  {images.map((img, index) => (
+                    <div
+                      key={index}
+                      className="relative group aspect-square rounded-lg border border-gray-200 overflow-hidden bg-gray-50"
+                    >
+                      <img
+                        src={img.file ? URL.createObjectURL(img.file) : img.url}
+                        alt={`preview-${index}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {img.loading && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                          <FiLoader className="w-6 h-6 text-white animate-spin" />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => removeImage(index, e)}
+                        disabled={loading || img.loading}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 disabled:opacity-30"
+                      >
+                        <FiX className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={openFileDialog}
+                    disabled={loading}
+                    className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-green-400 transition-colors flex flex-col items-center justify-center text-gray-400 hover:text-green-500"
+                  >
+                    <FiPlus className="w-6 h-6" />
+                    <span className="text-xs mt-1">Add more</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Form Actions */}
-        <div className="flex justify-end gap-3 mt-5">
+        <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200">
           <button
             type="button"
             onClick={handleCancel}
             disabled={loading}
-            className="px-6 py-2.5 border border-bordrColor rounded-lg text-dark font-medium hover:bg-gray-50 transition"
+            className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-100 transition"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-2.5 bg-[#00A63E] text-light font-medium rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+            className="px-6 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center gap-2"
           >
             {loading && (
               <svg
-                className="animate-spin h-5 w-5 text-light"
+                className="animate-spin h-5 w-5 text-white"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
