@@ -85,3 +85,25 @@ export const CSgetAllusers = async (page = 1, length = 10,  filters = {}) => {
         throw error;
     }
 };
+
+export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_active }) => {
+  try {
+    const payload = {
+      first_name,
+      last_name,
+      user_type,
+    };
+    if (is_active !== undefined) payload.status = is_active; // only include if provided
+
+    console.log("payload:",payload)
+
+    const response = await apiClient.put(`/accounts/cs_user/${id}/`, payload);
+    toast.success("User updated successfully!");
+    return response;
+  } catch (error) {
+    console.error('User Update Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
