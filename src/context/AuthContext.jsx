@@ -1,9 +1,23 @@
 // context/AuthContext.jsx
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { loginApi } from '../lib/api';
+import { loginApi, refreshtokenApi } from '../lib/api';
 import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode'; // install: npm install jwt-decode
 
 const AuthContext = createContext(null);
+
+// Helper to check if JWT is expired
+const isTokenExpired = (token) => {
+  if (!token) return true;
+  try {
+    const decoded = jwtDecode(token);
+    const currentTime = Date.now() / 1000;
+    return decoded.exp < currentTime;
+  } catch (error) {
+    console.error('Invalid token', error);
+    return true; // treat invalid token as expired
+  }
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -11,22 +25,80 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Check for existing auth token and user data
-    const token = Cookies.get("access-token") || localStorage.getItem("access-token");
-    const userData = localStorage.getItem('user');
+    const initAuth = async () => {
+      // Get tokens from storage
+      const accessToken = Cookies.get("access-token") || localStorage.getItem("access-token");
+      const refreshToken = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
+      const userData = localStorage.getItem('user');
 
-    if (token && userData) {
-      try {
-        setUser(JSON.parse(userData));
-      } catch (err) {
-        console.error('Error parsing user data:', err);
-        // Clear invalid data
-        Cookies.remove("access-token");
-        localStorage.removeItem('access-token');
-        localStorage.removeItem('user');
+      // If no access token, we can't authenticate
+      if (!accessToken && !refreshToken) {
+        setLoading(false);
+        return;
       }
-    }
-    setLoading(false);
+
+      // If access token exists and is not expired, just set user
+      if (accessToken && !isTokenExpired(accessToken)) {
+        if (userData) {
+          try {
+            setUser(JSON.parse(userData));
+          } catch (err) {
+            console.error('Error parsing user data:', err);
+            // Clear invalid data
+            Cookies.remove("access-token");
+            localStorage.removeItem('access-token');
+            localStorage.removeItem('user');
+          }
+        }
+        setLoading(false);
+        return;
+      }
+
+      // If access token is missing or expired, try to refresh
+      if (refreshToken) {
+        try {
+          const response = await refreshtokenApi(refreshToken);
+          if (response?.status === 200 && response.data?.access) {
+            const newAccessToken = response.data.access;
+            // Store new access token
+            Cookies.set("access-token", newAccessToken, { expires: 7 });
+            localStorage.setItem("access-token", newAccessToken);
+            // Optionally store new refresh token if provided
+            if (response.data?.refresh) {
+              Cookies.set("refresh-token", response.data.refresh, { expires: 7 });
+              localStorage.setItem("refresh-token", response.data.refresh);
+            }
+
+            // Set user from stored data
+            if (userData) {
+              try {
+                setUser(JSON.parse(userData));
+              } catch (err) {
+                console.error('Error parsing user data:', err);
+                // If user data is corrupt, clear everything
+                logout();
+              }
+            } else {
+              // No user data, maybe fetch from API? For now, we can't set user.
+              console.warn('No user data found after refresh');
+            }
+          } else {
+            // Refresh failed, clear everything
+            logout();
+          }
+        } catch (error) {
+          console.error('Refresh token error:', error);
+          logout();
+        }
+      } else {
+        // No refresh token, clear everything
+        logout();
+      }
+
+      setLoading(false);
+    };
+
+    initAuth();
   }, []);
 
   const login = async (username, password) => {
@@ -42,6 +114,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         if (result.refresh_token) {
+          Cookies.set("refresh-token", result.refresh_token, { expires: 7 });
           localStorage.setItem("refresh-token", result.refresh_token);
         }
 
@@ -77,6 +150,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     Cookies.remove("access-token");
+    Cookies.remove("refresh-token");
     localStorage.removeItem('access-token');
     localStorage.removeItem('refresh-token');
     localStorage.removeItem('user');
@@ -92,13 +166,12 @@ export const AuthProvider = ({ children }) => {
   const getUserRole = () => {
     if (!user) return null;
 
-    // Map your user_type to route roles
     const roleMap = {
-      'SA': 'super-admin',//'store-admin', //'super-admin',
+      'SA': 'super-admin',
       'AD': 'store-admin',
       'IM': 'inventory-manager',
       'CE': 'executive',
-      'USER': 'user',
+      'CU': 'customer',
       'DM': 'delivery-man'
     };
 

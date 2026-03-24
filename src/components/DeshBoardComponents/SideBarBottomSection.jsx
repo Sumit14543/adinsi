@@ -3,14 +3,19 @@ import { LogoutIcon } from '../../assets/SvgIcons/SvgIcons';
 import { useAuth } from '../../context/AuthContext' // Import useAuth
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner';
-
+import { logoutApi } from '../../lib/api';
+import Cookies from 'js-cookie';
 export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
-    console.log('user on side bar ',user)
+    console.log('user on side bar ', user)
     const navigate = useNavigate();
-    const handleLogout = () => {
+
+    const handleLogout = async () => {
         // Use the logout function from AuthContext
+        const refresh_token = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
+
+        await logoutApi(refresh_token);
         logout();
         toast.success('Logout Successfully');
 
@@ -51,7 +56,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
                                 />
                                 :
                                 <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px">
-                                    {getInitials(user?.username+" "+user?.lastName || user?.username || 'User Name')}
+                                    {getInitials(user?.username + " " + user?.lastName || user?.username || 'User Name')}
                                 </div>
                         }
 
@@ -83,7 +88,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
                     {/* User Icon - Collapsed */}
                     <div className="flex justify-center">
                         <div className="w-10 h-10 bg-green/20 font-inter text-[16px] font-bold rounded-full flex items-center justify-center text-green">
-                            {getInitials(user?.firstName+" "+user?.lastName || user?.username || 'User Name')}
+                            {getInitials(user?.firstName + " " + user?.lastName || user?.username || 'User Name')}
                         </div>
                     </div>
 

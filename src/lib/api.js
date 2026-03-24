@@ -75,6 +75,34 @@ export const loginApi = async (username, password) => {
         };
     }
 };
+
+export const refreshtokenApi = async (refresh_token) => {
+    try {
+        const response = await apiClient.post(`/accounts/refresh_token/`,{
+            refresh_token:refresh_token
+        });
+        return response;
+    }
+    catch (error) {
+        console.error('Referesh Token  Error:', error);
+        toast.error(getErrorMessage(error));
+        throw error;
+    }
+};
+
+export const logoutApi = async (refresh_token) => {
+    try {
+        const response = await apiClient.post(`/accounts/logout/`,{
+            refresh_token:refresh_token
+        });
+        return response;
+    }
+    catch (error) {
+        console.error('Logout Error:', error);
+        toast.error(getErrorMessage(error));
+        throw error;
+    }
+};
 // lib/api.js
 export const getAllStores = async (page = 1, length = 10, is_active = null, filters = {}) => {
     try {
