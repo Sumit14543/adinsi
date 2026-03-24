@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import { ClockIcon, CustomersIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ClockIcon, CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddStoreDialog';
@@ -9,6 +9,7 @@ import { getAllStores } from '../../../lib/api';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
+import SearchDialogBox from './components/SearchDialogBox';
 
 const Store = () => {
     const [stores, setStores] = useState([]);
@@ -16,28 +17,38 @@ const Store = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
     const [loading, setLoading] = useState(false);
+    const [tableloading, setTableLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('All Status');
+    const [statusFilter, setStatusFilter] = useState('Active');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
+
+    // Advanced filters state
+    const [filters, setFilters] = useState({
+        cs_code_name: '',
+        cs_addr: '',
+        user_name: '',
+        mobile: '',
+        email: '',
+    });
+    const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
     const navigate = useNavigate();
 
-    // State for Add Store Modal
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
-
     const rowsPerPage = 10;
 
-    const fetchData = async (page = currentPage) => {
+    // Fetch data from API with current filters and status
+    const fetchData = async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
         try {
-            setLoading(true);
-            const result = await getAllStores(page, rowsPerPage);
-            console.log('API Response:', result);
+            setTableLoading(true);
+            let isActiveParam = null;
+            if (activeStatus === 'Active') isActiveParam = 1;
+            else if (activeStatus === 'Inactive') isActiveParam = 0;
+
+            // Pass filters object to getAllStores
+            const result = await getAllStores(page, rowsPerPage, isActiveParam, filterParams);
 
             if (result?.status === 200) {
-                toast.success('Stores fetched successfully');
-                
-                // Update based on your API response structure
-                // Assuming the API returns { count: total, results: data[], next: url, previous: url }
                 setStores(result?.data?.results || result?.data?.data || []);
                 setTotalResults(result?.data?.count || 0);
                 setTotalPages(Math.ceil((result?.data?.count || 0) / rowsPerPage));
@@ -48,16 +59,68 @@ const Store = () => {
             console.error('Error fetching stores:', err);
             toast.error("An error occurred while fetching stores");
         } finally {
-            setLoading(false);
+            setTableLoading(false);
         }
     };
 
+    // Trigger fetch when page, status, or advanced filters change
     useEffect(() => {
-        fetchData(currentPage);
-    }, [currentPage]); // Refetch when page changes
+        fetchData(currentPage, statusFilter, filters);
+    }, [currentPage, statusFilter, filters]);
+
+    // Debounced search: update filters.cs_code_name when searchTerm changes
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setFilters(prev => ({
+                ...prev,
+                cs_code_name: searchTerm,
+            }));
+            setCurrentPage(1); // Reset to first page on search
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    // Handle advanced filter confirmation from dialog
+    const handleFilterConfirm = (newFilters) => {
+        setFilters(newFilters);
+        setCurrentPage(1);
+    };
+
+    // Reset all filters and search
+    const handleResetFilters = () => {
+        // Clear search input
+        setSearchTerm('');
+        // Reset advanced filters
+        setFilters({
+            cs_code_name: '',
+            cs_addr: '',
+            user_name: '',
+            mobile: '',
+            email: '',
+        });
+        // Reset status to Active
+        setStatusFilter('Active');
+        // Reset page to 1
+        setCurrentPage(1);
+        // Close dropdown if open
+        setShowStatusDropdown(false);
+    };
+
+    // Handle status filter change
+    const handleStatusChange = (status) => {
+        setStatusFilter(status);
+        setCurrentPage(1);
+        setShowStatusDropdown(false);
+    };
+
+    // Open advanced filter dialog
+    const openFilterDialog = () => {
+        setIsFilterDialogOpen(true);
+    };
 
     // Status options for dropdown
-    const statusOptions = ['All Status', 'Active', 'Inactive'];
+    const statusOptions = ['Active', 'Inactive'];
 
     // Status badges configuration
     const statusbadge = [
@@ -75,11 +138,7 @@ const Store = () => {
 
     // Calculate status counts based on cs__is_active
     const statusCounts = useMemo(() => {
-        const counts = {
-            Active: 0,
-            Inactive: 0
-        };
-
+        const counts = { Active: 0, Inactive: 0 };
         stores.forEach(store => {
             if (store.cs__is_active === true) {
                 counts.Active++;
@@ -87,7 +146,6 @@ const Store = () => {
                 counts.Inactive++;
             }
         });
-
         return counts;
     }, [stores]);
 
@@ -97,66 +155,18 @@ const Store = () => {
         value: badge.status === 'Active' ? statusCounts.Active : statusCounts.Inactive
     }));
 
-    // Filter data based on search term and status filter (client-side filtering)
-    const filteredData = useMemo(() => {
-        // If no search term and status is 'All Status', return all stores
-        if (searchTerm === '' && statusFilter === 'All Status') {
-            return stores;
-        }
-
-        // Otherwise apply filters
-        return stores.filter(store => {
-            // Search filter
-            const searchString = searchTerm.toLowerCase();
-            const matchesSearch = searchTerm === '' ||
-                (store.cs__cs_name?.toLowerCase().includes(searchString) ||
-                    store.cs__cs_code?.toLowerCase().includes(searchString) ||
-                    store.cs__cs_city?.toLowerCase().includes(searchString) ||
-                    store.cs__cs_email?.toLowerCase().includes(searchString) ||
-                    store.first_name?.toLowerCase().includes(searchString) ||
-                    store.last_name?.toLowerCase().includes(searchString));
-
-            // Status filter
-            let matchesStatus = true;
-            if (statusFilter !== 'All Status') {
-                if (statusFilter === 'Active') {
-                    matchesStatus = store.cs__is_active === true;
-                } else if (statusFilter === 'Inactive') {
-                    matchesStatus = store.cs__is_active === false;
-                }
-            }
-
-            return matchesSearch && matchesStatus;
-        });
-    }, [stores, searchTerm, statusFilter]);
-
     // Handle page change
     const handlePageChange = (page) => {
         setCurrentPage(page);
-        // Scroll to top of table
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Handle search with debounce
-    useEffect(() => {
-        const debounceTimer = setTimeout(() => {
-            if (searchTerm !== '') {
-                // If searching, reset to page 1 and fetch filtered data from API
-                // For now, we're doing client-side filtering
-                setCurrentPage(1);
-            }
-        }, 500);
-
-        return () => clearTimeout(debounceTimer);
-    }, [searchTerm]);
-
-    // Handle status filter change
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [statusFilter]);
-
     const handleAddStore = async (formData) => {
         // Your existing add store logic
+        console.log('Add store:', formData);
+        // After success, you may want to refresh the list
+        // setShowSuccess(true);
+        // fetchData(1, statusFilter, filters);
     };
 
     // Status badge color mapping
@@ -164,9 +174,7 @@ const Store = () => {
         return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
     };
 
-   
-
-    // Keep all your existing columns exactly as they are
+    // Columns definition (unchanged)
     const columns = [
         {
             id: 'store',
@@ -177,8 +185,7 @@ const Store = () => {
             minWidth: '150px',
             render: (row) => (
                 <div className="flex flex-col">
-                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name
-                        || 'N/A'}</span>
+                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name || 'N/A'}</span>
                     <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">{row.cs__cs_code || 'N/A'}</span>
                 </div>
             )
@@ -208,7 +215,7 @@ const Store = () => {
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex  gap-2">
+                <div className="flex gap-2">
                     <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
                     <div className="flex flex-col">
                         <span className='flex items-center gap-2'>
@@ -218,11 +225,7 @@ const Store = () => {
                         <span className='flex items-center gap-2'>
                             <div className={`w-1.75 h-1.75 ${row?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
                             <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                                {row.email ? (
-                                    row.email.length > 6
-                                        ? `${row.email.substring(0, 14)}...`
-                                        : row.email
-                                ) : 'N/A'}
+                                {row.email ? (row.email.length > 6 ? `${row.email.substring(0, 14)}...` : row.email) : 'N/A'}
                             </p>
                         </span>
                     </div>
@@ -339,9 +342,7 @@ const Store = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div
-                    onClick={() =>
-                        navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })
-                    }
+                    onClick={() => navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })}
                     className="flex gap-2 cursor-pointer"
                 >
                     <button className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
@@ -352,7 +353,7 @@ const Store = () => {
         }
     ];
 
-    // Handle click outside to close dropdown
+    // Click outside to close dropdown
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (!event.target.closest('.status-dropdown')) {
@@ -386,7 +387,7 @@ const Store = () => {
                 <div className='flex px-4 py-2 w-full border border-bordrColor rounded-xl bg-light items-center gap-2'>
                     <SearchIcon />
                     <input
-                        placeholder='Search stores by name, code, or city...'
+                        placeholder='Search stores by name, code...'
                         className='font-inter font-normal text-dark text-sm placeholder:text-[#7E6F67] w-full outline-none bg-transparent'
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -411,10 +412,7 @@ const Store = () => {
                                     key={option}
                                     className={`px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors ${statusFilter === option ? 'bg-green-50 text-green-600' : ''
                                         }`}
-                                    onClick={() => {
-                                        setStatusFilter(option);
-                                        setShowStatusDropdown(false);
-                                    }}
+                                    onClick={() => handleStatusChange(option)}
                                 >
                                     {option}
                                 </div>
@@ -423,9 +421,22 @@ const Store = () => {
                     )}
                 </div>
 
-                <div className='flex items-center gap-5 border border-bordrColor rounded-xl px-3 py-2 bg-light cursor-pointer hover:bg-gray-50 transition-colors'>
-                    <Optionicon />
+                {/* Filter Button */}
+                <div
+                    onClick={openFilterDialog}
+                    className='flex items-center gap-2 border border-bordrColor rounded-xl px-3 py-2 bg-light cursor-pointer hover:bg-gray-50 transition-colors'
+                >
                     <MoreIcon />
+                    <h1>Filter</h1>
+                </div>
+
+                {/* Reset Button */}
+                <div
+                    onClick={handleResetFilters}
+                    className='flex items-center gap-2 border border-bordrColor rounded-xl px-3 py-2 bg-light cursor-pointer hover:bg-gray-50 transition-colors'
+                >
+                    <CycleCountIcon />
+                    <h1 className='font-inter text-lg text-dark font-normal'>Reset</h1>
                 </div>
             </div>
 
@@ -434,10 +445,8 @@ const Store = () => {
                 {updatedStatusbadge.map((item, index) => (
                     <div
                         key={index}
-                        className='bg-light w-full gap-2 border border-bordrColor rounded-xl flex flex-col h-25 justify-center items-center p-4 cursor-pointer hover:shadow-md transition-shadow'
-                        onClick={() => {
-                            setStatusFilter(item.status);
-                        }}
+                        className='bg-light w-full gap-2 border border-bordrColor rounded-xl flex flex-col h-25 justify-center items-center p-4 cursor-pointer transition-shadow'
+                        onClick={() => handleStatusChange(item.status)}
                     >
                         <p
                             className='font-inter font-bold text-3xl leading-8'
@@ -461,22 +470,26 @@ const Store = () => {
 
             {/* Table */}
             <div className="mt-2 hide-scrollbar">
-                <DataTable
-                    title="Stores Management"
-                    data={filteredData} // Use filtered data for display
-                    columns={columns}
-                    showPagination={true}
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    totalResults={totalResults}
-                    onPageChange={handlePageChange}
-                    isLoading={loading}
-                    emptyMessage="No stores found"
-                    rowsPerPage={rowsPerPage}
-                />
+                {tableloading ? (
+                    <Skeleton />
+                ) : (
+                    <DataTable
+                        title="Stores Management"
+                        data={stores}
+                        columns={columns}
+                        showPagination={true}
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        totalResults={totalResults}
+                        onPageChange={handlePageChange}
+                        isLoading={loading}
+                        emptyMessage="No stores found"
+                        rowsPerPage={rowsPerPage}
+                    />
+                )}
             </div>
 
-            {/* Add Store Dialog Component */}
+            {/* Add Store Dialog */}
             <AddStoreDialog
                 isOpen={isAddStoreModalOpen}
                 onClose={() => setIsAddStoreModalOpen(false)}
@@ -485,9 +498,15 @@ const Store = () => {
             <SuccessfullDialog
                 isOpen={ShowSuccess}
                 onClose={() => setShowSuccess(false)}
-                message={'Cloude store Created Successfully ! '}
+                message={'Store Created Successfully!'}
                 title={'Success'}
                 type='success'
+            />
+            <SearchDialogBox
+                isOpen={isFilterDialogOpen}
+                onClose={() => setIsFilterDialogOpen(false)}
+                onConfirm={handleFilterConfirm}
+                initialValues={filters}
             />
         </div>
     );

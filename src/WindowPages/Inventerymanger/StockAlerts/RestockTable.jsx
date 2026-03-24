@@ -361,7 +361,7 @@ const StockRequestTable = () => {
 
       {/* Search and Filter Bar (unchanged) */}
       <div className="flex bg-white flex-wrap items-center gap-3 mb-4 p-4 border border-bordrColor rounded-2xl">
-        <div className="relative flex-1 min-w-[240px]">
+        <div className="relative flex-1 min-w-60">
           <Search
             size={18}
             className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"

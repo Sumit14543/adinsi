@@ -40,7 +40,7 @@ const Login = () => {
     {
       role: 'inventory-manager',
       icon: <ShoppingBagIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'faizanpatha1340@gmail.com', password: 'csstore@123', label: 'Inventory Manager'
+      username: 'ammankhan9368@gmail.com', password: 'csim@123', label: 'Inventory Manager'
     },
   ]
 
@@ -97,7 +97,7 @@ const Login = () => {
   return (
     <div className='grid grid-cols-[2.5fr_3fr] w-full h-screen'>
       {/* left div */}
-      <div className='bg-gradient-to-b from-[#F0FCF2] via-[#E8F8DF] to-[#ACE1B9]'>
+      <div className='bg-linear-to-b from-[#F0FCF2] via-[#E8F8DF] to-[#ACE1B9]'>
         <div className='ml-17 mt-19'>
           {/* logo */}
           <div className='flex items-start gap-1'>

@@ -75,15 +75,25 @@ export const loginApi = async (username, password) => {
         };
     }
 };
-export const getAllStores = async (page = 1, pageSize = 10) => {
+// lib/api.js
+export const getAllStores = async (page = 1, length = 10, is_active = null, filters = {}) => {
     try {
-        const response = await apiClient.get(`/accounts/admin_reg/?page=${page}&page_size=${pageSize}`);
-        console.log('responce:', response)
+        const params = new URLSearchParams();
+        params.append('page', page);
+        params.append('length', length);
+        if (is_active !== null) params.append('is_active', is_active);
+
+        // Optional filters
+        if (filters.cs_code_name) params.append('cs_code_name', filters.cs_code_name);
+        if (filters.cs_addr) params.append('cs_addr', filters.cs_addr);
+        if (filters.user_name) params.append('user_name', filters.user_name);
+        if (filters.mobile) params.append('mobile', filters.mobile);
+        if (filters.email) params.append('email', filters.email);
+
+        const response = await apiClient.get(`/accounts/admin_reg/?${params.toString()}`);
         return response;
-    }
-    catch (error) {
+    } catch (error) {
         console.error("Get Stores Error:", error);
-        // toast.error(getErrorMessage(error));
         throw error;
     }
 };
