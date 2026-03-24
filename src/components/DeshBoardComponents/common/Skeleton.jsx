@@ -2,7 +2,7 @@ import React from 'react'
 
 const Skeleton = () => {
     return (
-        <div className='p-10'>
+        <div className='p-0'>
             <div className='bg-white w-full border-2 border-bordrColor rounded-2xl p-9 relative overflow-hidden'>
                 <p className='text-dark font-inter text-2xl leading-7 mb-4'>Loading....</p>
                 {

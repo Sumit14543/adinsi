@@ -2,6 +2,7 @@
 import React from 'react';
 import { EditIcon, PhoneIcon, ViewIcon } from '../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
+import Skeleton from './common/Skeleton';
 
 const DataTable = ({
   data = [],
@@ -25,11 +26,12 @@ const DataTable = ({
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg border border-[#E9E9E9] overflow-hidden p-8">
-        <div className="flex justify-center items-center h-40">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-        </div>
-      </div>
+      // <div className="bg-white rounded-lg border border-[#E9E9E9] overflow-hidden p-8">
+      //   <div className="flex justify-center items-center h-40">
+      //     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+      //   </div>
+      // </div>
+      <Skeleton/>
     );
   }
 

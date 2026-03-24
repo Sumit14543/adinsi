@@ -65,3 +65,23 @@ export const CsUserReg = async (first_name,last_name,email,mobile,user_type) => 
         throw error;
     }
 };
+
+export const CSgetAllusers = async (page = 1, length = 10,  filters = {}) => {
+    try {
+        const params = new URLSearchParams();
+        params.append('page', page);
+        params.append('length', length);
+        
+
+        // Optional filters
+        if (filters.user_name) params.append('user_name', filters.user_name);
+        if (filters.mobile) params.append('mobile', filters.mobile);
+        if (filters.email) params.append('email', filters.email);
+        
+        const response = await apiClient.get(`/accounts/cs_user_reg/?${params.toString()}`);
+        return response;
+    } catch (error) {
+        console.error("Get Stores Error:", error);
+        throw error;
+    }
+};
