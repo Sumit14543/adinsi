@@ -1,71 +1,24 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { Trash2, Loader2, ChevronDown, X, Upload, Plus } from 'lucide-react';
+import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import { FiUploadCloud, FiX, FiPlus, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { S3_Uplaod_Photo } from '../../../lib/Im_Api'; // adjust path as needed
-
-// Sample brand data (includes the new fields)
-const sampleBrands = [
-  {
-    id: 1,
-    name: 'SoundMax',
-    brandValue: 'Premium Audio',
-    brandType: 'Electronics',
-    description: 'Premium audio products',
-    products: 2,
-    images: [],
-  },
-  {
-    id: 2,
-    name: 'KeyTech',
-    brandValue: 'Innovative Keyboards',
-    brandType: 'Peripherals',
-    description: 'Keyboards and input devices',
-    products: 1,
-    images: [],
-  },
-  {
-    id: 3,
-    name: 'BeanCraft',
-    brandValue: 'Artisan Roasters',
-    brandType: 'Food & Beverage',
-    description: 'Artisanal coffee roasters',
-    products: 1,
-    images: [],
-  },
-  {
-    id: 4,
-    name: 'HydroPlus',
-    brandValue: 'Hydration Experts',
-    brandType: 'Lifestyle',
-    description: 'Hydration solutions',
-    products: 1,
-    images: [],
-  },
-  {
-    id: 5,
-    name: 'VitaLife',
-    brandValue: 'Wellness',
-    brandType: 'Health',
-    description: 'Health supplements',
-    products: 1,
-    images: [],
-  },
-];
+import { getBrands, addBrand, updateBrand, deleteBrand, S3_Uplaod_Photo } from '../../../lib/Im_Api';
 
 const Brands = () => {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [productFilter, setProductFilter] = useState('All'); // 'All', 'Has Products', 'Empty'
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [productFilter, setProductFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
+  const rowsPerPage = 5;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -82,46 +35,66 @@ const Brands = () => {
     description: '',
   });
 
-  // Image upload state (same as in AddProduct)
-  const [images, setImages] = useState([]); // each: { file, uploaded, key, url, loading }
+  // Image upload state
+  const [images, setImages] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Simulate fetching brands
-  const fetchBrands = async () => {
-    setLoading(true);
-    setTimeout(() => {
-      setBrands(sampleBrands);
-      setTotalResults(sampleBrands.length);
-      setTotalPages(Math.ceil(sampleBrands.length / 5));
-      setLoading(false);
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
     }, 500);
-  };
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch brands with pagination and search
+  const fetchBrands = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {
+        page: currentPage,
+        length: rowsPerPage,
+        brand_name: debouncedSearchTerm || undefined,
+      };
+      const response = await getBrands(params);
+      if (response?.status === 200) {
+        const responseData = response.data;
+        const data = responseData.data || [];
+        const total = responseData.recordsTotal || 0;
+        setBrands(data);
+        setTotalResults(total);
+        setTotalPages(Math.ceil(total / rowsPerPage));
+      } else {
+        toast.error('Failed to fetch brands');
+      }
+    } catch (error) {
+      console.error('Error fetching brands:', error);
+      toast.error('An error occurred while fetching brands');
+      setBrands([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, rowsPerPage, debouncedSearchTerm]);
 
   useEffect(() => {
     fetchBrands();
-  }, []);
+  }, [fetchBrands]);
 
-  // Filter brands based on search and product filter
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm]);
+
+  // Client-side filter for product count
   const filteredBrands = brands.filter((brand) => {
-    const matchesSearch =
-      brand.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      brand.description.toLowerCase().includes(searchTerm.toLowerCase());
-
     const matchesProductFilter =
       productFilter === 'All' ||
-      (productFilter === 'Has Products' && brand.products > 0) ||
+      (productFilter === 'Has Products' && (brand.products > 0)) ||
       (productFilter === 'Empty' && brand.products === 0);
-
-    return matchesSearch && matchesProductFilter;
+    return matchesProductFilter;
   });
-
-  // Paginate results
-  const paginatedBrands = filteredBrands.slice(
-    (currentPage - 1) * 5,
-    currentPage * 5
-  );
 
   // Upload a single file to S3
   const uploadFile = async (file, index) => {
@@ -131,9 +104,7 @@ const Brands = () => {
 
     try {
       const response = await S3_Uplaod_Photo(file);
-      // Assume response.data contains { key, presigned_url }
       const { key, presigned_url } = response.data;
-
       setImages((prev) =>
         prev.map((img, i) =>
           i === index
@@ -141,17 +112,15 @@ const Brands = () => {
             : img
         )
       );
-
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
       toast.error(`Failed to upload ${file.name}`);
-      // Remove the failed image
       setImages((prev) => prev.filter((_, i) => i !== index));
     }
   };
 
-  // Handle file selection (add new images)
+  // Handle file selection
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files).filter((file) =>
       file.type.startsWith('image/')
@@ -173,7 +142,6 @@ const Brands = () => {
 
     setImages((prev) => [...prev, ...newImages]);
 
-    // Upload each new image after state update
     setTimeout(() => {
       newImages.forEach((_, idx) => {
         const actualIndex = images.length + idx;
@@ -222,7 +190,6 @@ const Brands = () => {
 
       setImages((prev) => [...prev, ...newImages]);
 
-      // Upload each new image
       newImages.forEach((img, idx) => {
         const actualIndex = images.length + idx;
         setTimeout(() => {
@@ -258,17 +225,18 @@ const Brands = () => {
   const handleEditClick = (brand) => {
     setEditingBrand(brand);
     setFormData({
-      name: brand.name,
-      brandValue: brand.brandValue || '',
-      brandType: brand.brandType || '',
-      description: brand.description,
+      name: brand.brand_name,
+      brandValue: brand.brand_value?.toString() || '',
+      brandType: brand.brand_type || '',
+      description: brand.description || '',
     });
-    // Load existing images from brand if any (assuming brand.images contains keys)
-    const existingImages = (brand.images || []).map((key) => ({
+
+    // Load existing images: API provides brand_images (keys) and brand_image_url (URLs)
+    const existingImages = (brand.brand_images || []).map((key, idx) => ({
       file: null,
       uploaded: true,
       key,
-      url: null, // could load from a CDN URL if needed
+      url: brand.brand_image_url?.[idx] || null,
       loading: false,
     }));
     setImages(existingImages);
@@ -280,16 +248,21 @@ const Brands = () => {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!brandToDelete) return;
     setIsDeleting(true);
-    setTimeout(() => {
-      setBrands((prev) => prev.filter((b) => b.id !== brandToDelete.id));
-      toast.success(`${brandToDelete.name} brand deleted.`);
+    try {
+      await deleteBrand(brandToDelete.id);
+      toast.success(`${brandToDelete.brand_name} brand deleted.`);
+      await fetchBrands();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error('Failed to delete brand');
+    } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setBrandToDelete(null);
-    }, 2000);
+    }
   };
 
   const cancelDelete = () => {
@@ -297,8 +270,7 @@ const Brands = () => {
     setBrandToDelete(null);
   };
 
-  const handleSaveBrand = () => {
-    // Validate all required fields
+  const handleSaveBrand = async () => {
     if (!formData.name.trim()) {
       toast.error('Brand name is required');
       return;
@@ -316,68 +288,103 @@ const Brands = () => {
       return;
     }
 
-    // Collect uploaded image keys
     const imageKeys = images
       .filter((img) => img.uploaded && img.key)
       .map((img) => img.key);
 
+    const payload = {
+      brand_name: formData.name,
+      brand_value: Number(formData.brandValue),
+      brand_type: formData.brandType,
+      description: formData.description,
+      brand_images: imageKeys,
+    };
+
     setIsSaving(true);
-    setTimeout(() => {
+    try {
       if (editingBrand) {
-        // Update existing
-        setBrands((prev) =>
-          prev.map((b) =>
-            b.id === editingBrand.id
-              ? {
-                  ...b,
-                  name: formData.name,
-                  brandValue: formData.brandValue,
-                  brandType: formData.brandType,
-                  description: formData.description,
-                  images: imageKeys,
-                }
-              : b
-          )
-        );
+        await updateBrand(editingBrand.id, payload);
         toast.success('Brand updated');
       } else {
-        // Add new
-        const newBrand = {
-          id: Date.now(),
-          name: formData.name,
-          brandValue: formData.brandValue,
-          brandType: formData.brandType,
-          description: formData.description,
-          products: 0,
-          images: imageKeys,
-        };
-        setBrands((prev) => [...prev, newBrand]);
+        await addBrand(payload);
         toast.success('Brand added');
       }
-      setIsSaving(false);
+      await fetchBrands();
       setIsBrandDialogOpen(false);
       setEditingBrand(null);
       setFormData({ name: '', brandValue: '', brandType: '', description: '' });
-      setImages([]); // cleanup
-    }, 1000);
+      setImages([]);
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error('Failed to save brand');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Table columns definition
+  // Table columns – added IMAGES column
   const columns = [
     {
       id: 'name',
       header: 'BRAND NAME',
-      accessor: 'name',
+      accessor: 'brand_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.name}</span>,
+      render: (row) => <span className="font-medium">{row.brand_name}</span>,
+    },
+    {
+      id: 'brand_code',
+      header: 'BRAND CODE',
+      accessor: 'brand_code',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.brand_code}</span>,
+    },
+    {
+      id: 'brandValue',
+      header: 'BRAND VALUE',
+      accessor: 'brand_value',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.brand_value}</span>,
+    },
+    {
+      id: 'brandType',
+      header: 'BRAND TYPE',
+      accessor: 'brand_type',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.brand_type}</span>,
     },
     {
       id: 'description',
       header: 'DESCRIPTION',
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      render: (row) => <span className="text-gray-600">{row.description}</span>,
+      cellClassName: 'flex justify-start',
+      render: (row) => (
+        <span className="text-gray-500 text-sm">{row.description || '—'}</span>
+      ),
+    },
+    {
+      id: 'images',
+      header: 'IMAGES',
+      accessor: 'brand_image_url',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => {
+        // Get the first non-null image URL
+        const firstImage = row.brand_image_url?.find(url => url && url !== null);
+        return firstImage ? (
+          <img
+            src={firstImage}
+            alt={row.brand_name}
+            className="w-10 h-10 rounded object-cover border border-gray-200"
+          />
+        ) : (
+          <span className="text-gray-400 text-xs">No image</span>
+        );
+      },
     },
     {
       id: 'products',
@@ -387,7 +394,7 @@ const Brands = () => {
       cellClassName: 'flex justify-center',
       render: (row) => (
         <span className="bg-[#E3E6F9] rounded-full w-8 h-8 flex justify-center items-center">
-          {row.products}
+          {row.products || 0}
         </span>
       ),
     },
@@ -418,7 +425,6 @@ const Brands = () => {
     },
   ];
 
-  // Filter options for product count
   const filterOptions = ['All', 'Has Products', 'Empty'];
 
   return (
@@ -441,7 +447,7 @@ const Brands = () => {
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder="Search brands..."
+            placeholder="Search brand name..."
             className="w-full outline-none bg-transparent"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -474,16 +480,16 @@ const Brands = () => {
       <div className="mt-4">
         <DataTable
           title="Brands"
-          data={paginatedBrands}
+          data={filteredBrands}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalResults={filteredBrands.length}
+          totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
           emptyMessage="No brands found"
-          rowsPerPage={5}
+          rowsPerPage={rowsPerPage}
         />
       </div>
 
@@ -515,7 +521,7 @@ const Brands = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{brandToDelete?.name}</span>? This action cannot be
+          <span className="font-semibold">{brandToDelete?.brand_name}</span>? This action cannot be
           undone.
         </p>
       </Dialog>
@@ -547,9 +553,7 @@ const Brands = () => {
         }
       >
         <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
-          {/* Row for Name, Value, Type */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Brand Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Brand Name <span className="text-red-500">*</span>
@@ -562,22 +566,19 @@ const Brands = () => {
                 placeholder="e.g. SoundMax"
               />
             </div>
-
-            {/* Brand Value */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Brand Value <span className="text-red-500">*</span>
               </label>
               <input
-                type="text"
+                type="number"
+                step="any"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
                 value={formData.brandValue}
                 onChange={(e) => setFormData({ ...formData, brandValue: e.target.value })}
-                placeholder="e.g. Premium Audio"
+                placeholder="e.g. 10"
               />
             </div>
-
-            {/* Brand Type */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Brand Type <span className="text-red-500">*</span>
@@ -592,7 +593,6 @@ const Brands = () => {
             </div>
           </div>
 
-          {/* Description */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Description <span className="text-red-500">*</span>
@@ -606,7 +606,7 @@ const Brands = () => {
             />
           </div>
 
-          {/* Advanced Image Upload Dropzone */}
+          {/* Image Upload Dropzone */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Brand Images (max 5)

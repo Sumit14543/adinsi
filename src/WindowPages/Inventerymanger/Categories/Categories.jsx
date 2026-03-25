@@ -1,27 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
+import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-
-const sampleCategories = [
-  { id: 1, name: 'Electronics', description: 'Electronic devices and accessories', products: 2 },
-  { id: 2, name: 'Food & Bev', description: 'Food and drink products', products: 1 },
-  { id: 3, name: 'Kitchen', description: 'Kitchen and cookware items', products: 1 },
-  { id: 4, name: 'Health', description: 'Health and wellness products', products: 1 },
-];
+import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/Im_Api';
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [productFilter, setProductFilter] = useState('All'); // 'All', 'Has Products', 'Empty'
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
+  const rowsPerPage = 5;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -32,53 +29,173 @@ const Categories = () => {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [formData, setFormData] = useState({ name: '', description: '' });
-  const [isSaving, setIsSaving] = useState(false);
 
-  // Simulate fetching categories
-  const fetchCategories = async () => {
-    setLoading(true);
-    setTimeout(() => {
-      setCategories(sampleCategories);
-      setTotalResults(sampleCategories.length);
-      setTotalPages(Math.ceil(sampleCategories.length / 5));
-      setLoading(false);
+  // Image upload state – single image
+  const [image, setImage] = useState({ file: null, uploaded: false, key: null, url: null, loading: false });
+  const [isSaving, setIsSaving] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
     }, 500);
-  };
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch categories with pagination and search
+  const fetchCategories = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {
+        page: currentPage,
+        length: rowsPerPage,
+        category_name: debouncedSearchTerm || undefined,
+      };
+      const response = await getCategories(params);
+      if (response?.status === 200) {
+        const responseData = response.data;
+        const data = responseData.data || [];
+        const total = responseData.recordsTotal || 0;
+        setCategories(data);
+        setTotalResults(total);
+        setTotalPages(Math.ceil(total / rowsPerPage));
+      } else {
+        toast.error('Failed to fetch categories');
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      toast.error('An error occurred while fetching categories');
+      setCategories([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, rowsPerPage, debouncedSearchTerm]);
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
-  // Filter categories based on search and product filter
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm]);
+
+  // Client-side filter for product count (on fetched page)
   const filteredCategories = categories.filter((cat) => {
-    const matchesSearch =
-      cat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      cat.description.toLowerCase().includes(searchTerm.toLowerCase());
-
     const matchesProductFilter =
       productFilter === 'All' ||
-      (productFilter === 'Has Products' && cat.products > 0) ||
+      (productFilter === 'Has Products' && (cat.products > 0)) ||
       (productFilter === 'Empty' && cat.products === 0);
-
-    return matchesSearch && matchesProductFilter;
+    return matchesProductFilter;
   });
 
-  // Paginate results
-  const paginatedCategories = filteredCategories.slice(
-    (currentPage - 1) * 5,
-    currentPage * 5
-  );
+  // Upload image to S3
+  const uploadImage = async (file) => {
+    setImage((prev) => ({ ...prev, loading: true }));
+
+    try {
+      const response = await S3_Uplaod_Photo(file);
+      const { key, presigned_url } = response.data;
+      setImage({
+        file,
+        uploaded: true,
+        key,
+        url: presigned_url,
+        loading: false,
+      });
+      toast.success(`Image uploaded: ${file.name}`);
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error(`Failed to upload ${file.name}`);
+      setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+    }
+  };
+
+  // Handle file selection (single image)
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    // Limit to one image (replace existing)
+    setImage({
+      file,
+      uploaded: false,
+      key: null,
+      url: URL.createObjectURL(file),
+      loading: false,
+    });
+    uploadImage(file);
+  };
+
+  // Drag & Drop handlers for single image
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please drop an image file');
+        return;
+      }
+      setImage({
+        file,
+        uploaded: false,
+        key: null,
+        url: URL.createObjectURL(file),
+        loading: false,
+      });
+      uploadImage(file);
+    }
+  }, []);
+
+  // Remove image
+  const removeImage = (e) => {
+    e.stopPropagation();
+    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+  };
+
+  // Open file dialog
+  const openFileDialog = () => {
+    fileInputRef.current?.click();
+  };
 
   // Handlers
   const handleAddClick = () => {
     setEditingCategory(null);
     setFormData({ name: '', description: '' });
+    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     setIsCategoryDialogOpen(true);
   };
 
   const handleEditClick = (category) => {
     setEditingCategory(category);
-    setFormData({ name: category.name, description: category.description });
+    setFormData({ name: category.category_name, description: category.description || '' });
+    // Load existing image if any
+    setImage({
+      file: null,
+      uploaded: !!category.image,
+      key: category.image || null,
+      url: category.image_url || null,
+      loading: false,
+    });
     setIsCategoryDialogOpen(true);
   };
 
@@ -87,16 +204,21 @@ const Categories = () => {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!categoryToDelete) return;
     setIsDeleting(true);
-    setTimeout(() => {
-      setCategories((prev) => prev.filter((c) => c.id !== categoryToDelete.id));
-      toast.success(`${categoryToDelete.name} category deleted.`);
+    try {
+      await deleteCategory(categoryToDelete.id);
+      toast.success(`${categoryToDelete.category_name} category deleted.`);
+      await fetchCategories();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error('Failed to delete category');
+    } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setCategoryToDelete(null);
-    }, 2000);
+    }
   };
 
   const cancelDelete = () => {
@@ -104,57 +226,79 @@ const Categories = () => {
     setCategoryToDelete(null);
   };
 
-  const handleSaveCategory = () => {
+  const handleSaveCategory = async () => {
     if (!formData.name.trim()) {
       toast.error('Category name is required');
       return;
     }
+
+    // Get image key if uploaded
+    const imageKey = image.uploaded && image.key ? image.key : null;
+
+    const payload = {
+      category_name: formData.name,
+      description: formData.description,
+      image: imageKey, // API expects 'image' field with key
+    };
+
     setIsSaving(true);
-    setTimeout(() => {
+    try {
       if (editingCategory) {
-        // Update existing
-        setCategories((prev) =>
-          prev.map((c) =>
-            c.id === editingCategory.id
-              ? { ...c, name: formData.name, description: formData.description }
-              : c
-          )
-        );
+        await updateCategory(editingCategory.id, payload);
         toast.success('Category updated');
       } else {
-        // Add new
-        const newCategory = {
-          id: Date.now(),
-          name: formData.name,
-          description: formData.description,
-          products: 0,
-        };
-        setCategories((prev) => [...prev, newCategory]);
+        await addCategory(payload);
         toast.success('Category added');
       }
-      setIsSaving(false);
+      await fetchCategories();
       setIsCategoryDialogOpen(false);
       setEditingCategory(null);
       setFormData({ name: '', description: '' });
-    }, 1000);
+      setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error('Failed to save category');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Table columns definition
+  // Table columns – add image column
   const columns = [
     {
       id: 'name',
       header: 'CATEGORY NAME',
-      accessor: 'name',
+      accessor: 'category_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.name}</span>,
+      render: (row) => <span className="font-medium">{row.category_name}</span>,
     },
     {
       id: 'description',
       header: 'DESCRIPTION',
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      render: (row) => <span className="text-gray-600">{row.description}</span>,
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.description || '—'}</span>,
+    },
+    {
+      id: 'image',
+      header: 'IMAGE',
+      accessor: 'image_url',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => {
+        const imageUrl = row.image_url;
+        return imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={row.category_name}
+            className="w-10 h-10 rounded object-cover border border-gray-200"
+          />
+        ) : (
+          <span className="text-gray-400 text-xs">No image</span>
+        );
+      },
     },
     {
       id: 'products',
@@ -164,7 +308,7 @@ const Categories = () => {
       cellClassName: 'flex justify-center',
       render: (row) => (
         <span className="bg-[#E3E6F9] rounded-full w-8 h-8 flex justify-center items-center">
-          {row.products}
+          {row.products || 0}
         </span>
       ),
     },
@@ -195,7 +339,6 @@ const Categories = () => {
     },
   ];
 
-  // Filter options for product count
   const filterOptions = ['All', 'Has Products', 'Empty'];
 
   return (
@@ -214,7 +357,6 @@ const Categories = () => {
 
       {/* Search + Filter */}
       <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
-        {/* Search Input */}
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
@@ -239,7 +381,7 @@ const Categories = () => {
                 className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
                 onClick={() => {
                   setProductFilter(option);
-                  setCurrentPage(1); // reset to first page on filter change
+                  setCurrentPage(1);
                 }}
               >
                 {option}
@@ -253,16 +395,16 @@ const Categories = () => {
       <div className="mt-4">
         <DataTable
           title="Categories"
-          data={paginatedCategories}
+          data={filteredCategories}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalResults={filteredCategories.length}
+          totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
           emptyMessage="No categories found"
-          rowsPerPage={5}
+          rowsPerPage={rowsPerPage}
         />
       </div>
 
@@ -294,7 +436,7 @@ const Categories = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{categoryToDelete?.name}</span>? This action cannot be
+          <span className="font-semibold">{categoryToDelete?.category_name}</span>? This action cannot be
           undone.
         </p>
       </Dialog>
@@ -304,7 +446,7 @@ const Categories = () => {
         isOpen={isCategoryDialogOpen}
         onClose={() => setIsCategoryDialogOpen(false)}
         title={editingCategory ? 'Edit Category' : 'Add Category'}
-        size="md"
+        size="full"
         footer={
           <div className="flex justify-end gap-3">
             <button
@@ -325,9 +467,13 @@ const Categories = () => {
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-4  max-h-[70vh] overflow-y-auto px-1">
+          {/* Category Name and Description */}
+          <div className='w-full'>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Category Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Category Name <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -337,14 +483,77 @@ const Categories = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-700 ">Description</label>
             <textarea
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="w-full px-3 h-full py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Enter description"
               rows="3"
             />
+          </div>
+          </div>
+
+          {/* Single Image Upload Dropzone */}
+          <div className='w-full '>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Category Image (optional)
+            </label>
+            <div
+              className={`relative  border-2 border-dashed rounded-xl p-6 transition-colors ${
+                dragActive
+                  ? 'border-[#00A63E] bg-[#00A63E]/5'
+                  : 'border-gray-300 hover:border-[#00A63E]/50'
+              } ${isSaving ? 'opacity-50 pointer-events-none' : ''}`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={isSaving}
+                className="hidden"
+              />
+
+              {!image.url && !image.loading && (
+                <div className="text-center cursor-pointer" onClick={openFileDialog}>
+                  <FiUploadCloud className="mx-auto h-12 w-12 text-gray-400" />
+                  <p className="mt-2 text-sm text-gray-600">
+                    <span className="font-semibold text-[#00A63E]">Click to upload</span> or drag and drop
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    PNG, JPG, GIF up to 10MB
+                  </p>
+                </div>
+              )}
+
+              {(image.url || image.loading) && (
+                <div className="relative aspect-square max-w-[200px] mx-auto rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+                  <img
+                    src={image.url}
+                    alt="category preview"
+                    className="w-full h-full object-cover"
+                  />
+                  {image.loading && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <FiLoader className="w-8 h-8 text-white animate-spin" />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    disabled={isSaving || image.loading}
+                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 disabled:opacity-30"
+                  >
+                    <FiX className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </Dialog>

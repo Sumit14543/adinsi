@@ -104,7 +104,7 @@ export const logoutApi = async (refresh_token) => {
     }
 };
 // lib/api.js
-export const getAllStores = async (page = 1, length = 10, is_active = null, filters = {}) => {
+export const getAllStores = async (page = 1, length = 10, is_active = 1, filters = {}) => {
     try {
         const params = new URLSearchParams();
         params.append('page', page);

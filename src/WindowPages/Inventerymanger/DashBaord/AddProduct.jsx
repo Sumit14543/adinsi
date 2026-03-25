@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import { FiUploadCloud, FiX, FiPlus, FiLoader } from 'react-icons/fi';
-import { S3_Uplaod_Photo } from '../../../lib/Im_Api'; // adjust import path
 import { 
   Info, 
   Package, 
@@ -13,6 +12,15 @@ import {
   Shield, 
   Image as ImageIcon,
 } from 'lucide-react';
+import { 
+  S3_Uplaod_Photo, 
+  getCategories, 
+  getUnits, 
+  getBrands, 
+  getSubcategories, 
+  addProduct, 
+  updateProduct 
+} from '../../../lib/Im_Api';
 
 const AddProduct = () => {
   const navigate = useNavigate();
@@ -48,37 +56,76 @@ const AddProduct = () => {
 
   const [images, setImages] = useState([]); // { file, uploaded, key, url, loading }
 
-  // UI state
+  // Dropdown options state
+  const [categories, setCategories] = useState([]);
+  const [subcategoriesList, setSubcategoriesList] = useState([]);
+  const [unitsList, setUnitsList] = useState([]);
+  const [brandsList, setBrandsList] = useState([]);
+  const [dietaryOptions] = useState(['Veg', 'Non-Veg', 'Vegan', 'Gluten-Free']);
+
+  // Loading states
   const [loading, setLoading] = useState(false);
+  const [loadingData, setLoadingData] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
   const mode = editingProduct ? 'edit' : 'add';
 
-  // Dummy options (replace with actual API calls)
-  const categories = [
-    { id: 1, name: 'Electronics' },
-    { id: 2, name: 'Clothing' },
-    { id: 3, name: 'Books' },
-    { id: 4, name: 'Home' },
-  ];
-  const subcategories = {
-    1: ['Headphones', 'Laptops', 'Mobiles'],
-    2: ['Men', 'Women', 'Kids'],
-    3: ['Fiction', 'Non-fiction', 'Educational'],
-    4: ['Furniture', 'Decor', 'Kitchen'],
-  };
-  const units = [
-    { id: 1, name: 'Piece' },
-    { id: 2, name: 'Kg' },
-    { id: 3, name: 'Liter' },
-    { id: 4, name: 'Box' },
-  ];
-  const brandsList = [
-    { id: 1, name: 'Brand A' },
-    { id: 2, name: 'Brand B' },
-    { id: 3, name: 'Brand C' },
-  ];
-  const dietaryOptions = ['Veg', 'Non-Veg', 'Vegan', 'Gluten-Free'];
+  // Fetch dropdown data on mount
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      setLoadingData(true);
+      try {
+        // Fetch categories, units, brands
+        const [categoriesRes, unitsRes, brandsRes] = await Promise.all([
+          getCategories({ length: 100 }),   // get all categories
+          getUnits({ length: 100 }),        // get all units
+          getBrands({ length: 100 })        // get all brands
+        ]);
+
+        if (categoriesRes?.status === 200) {
+          setCategories(categoriesRes.data.data || []);
+        }
+        if (unitsRes?.status === 200) {
+          setUnitsList(unitsRes.data.data || []);
+        }
+        if (brandsRes?.status === 200) {
+          setBrandsList(brandsRes.data.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load dropdown data', error);
+        toast.error('Failed to load categories, units, or brands');
+      } finally {
+        setLoadingData(false);
+      }
+    };
+
+    fetchDropdownData();
+  }, []);
+
+  // Fetch subcategories when category changes
+  useEffect(() => {
+    const fetchSubcategories = async () => {
+      if (!category) {
+        setSubcategoriesList([]);
+        return;
+      }
+
+      setLoadingData(true);
+      try {
+        const res = await getSubcategories({ length: 100, category }); // assuming API supports category filter
+        if (res?.status === 200) {
+          setSubcategoriesList(res.data.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load subcategories', error);
+        toast.error('Failed to load subcategories');
+      } finally {
+        setLoadingData(false);
+      }
+    };
+
+    fetchSubcategories();
+  }, [category]);
 
   // Populate form when editing
   useEffect(() => {
@@ -110,8 +157,8 @@ const AddProduct = () => {
         const existingImages = editingProduct.images.map((img) => ({
           file: null,
           uploaded: true,
-          key: img.key,
-          url: img.url,
+          key: img.key,       // if editingProduct.images is array of keys
+          url: img.url || null,
           loading: false,
         }));
         setImages(existingImages);
@@ -226,7 +273,7 @@ const AddProduct = () => {
   };
 
   // Form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
@@ -234,7 +281,7 @@ const AddProduct = () => {
       .filter((img) => img.uploaded && img.key)
       .map((img) => img.key);
 
-    const productData = {
+    const payload = {
       name,
       description,
       highlights: highlights.split(',').map((h) => h.trim()).filter(Boolean),
@@ -259,18 +306,21 @@ const AddProduct = () => {
       shelf_life_months: parseInt(shelfLifeMonths),
     };
 
-    if (mode === 'edit') {
-      productData.id = productId;
+    try {
+      if (mode === 'edit') {
+        await updateProduct(productId, payload);
+        toast.success('Product updated successfully!');
+      } else {
+        await addProduct(payload);
+        toast.success('Product added successfully!');
+      }
+      navigate(-1);
+    } catch (error) {
+      console.error('Save error:', error);
+      // Error already shown by API function
+    } finally {
+      setLoading(false);
     }
-
-    // Simulate API call (replace with actual API)
-    setTimeout(() => {
-      console.log('Submitting product:', productData);
-      toast.success(mode === 'add' ? 'Product added successfully!' : 'Product updated successfully!');
-      setTimeout(() => {
-        navigate(-1);
-      }, 2000);
-    }, 1000);
   };
 
   const handleCancel = () => {
@@ -378,16 +428,16 @@ const AddProduct = () => {
                   value={category}
                   onChange={(e) => {
                     setCategory(e.target.value);
-                    setSubcategory('');
+                    setSubcategory(''); // reset subcategory when category changes
                   }}
                   required
-                  disabled={loading}
+                  disabled={loadingData || loading}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select-</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.name}
+                      {cat.category_name}
                     </option>
                   ))}
                 </select>
@@ -400,16 +450,15 @@ const AddProduct = () => {
                   value={subcategory}
                   onChange={(e) => setSubcategory(e.target.value)}
                   required
-                  disabled={loading || !category}
+                  disabled={loadingData || loading || !category}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select-</option>
-                  {category &&
-                    subcategories[category]?.map((sub, idx) => (
-                      <option key={idx} value={idx + 1}>
-                        {sub}
-                      </option>
-                    ))}
+                  {subcategoriesList.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {sub.sub_category_name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -420,13 +469,13 @@ const AddProduct = () => {
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   required
-                  disabled={loading}
+                  disabled={loadingData || loading}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select-</option>
-                  {units.map((u) => (
+                  {unitsList.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {u.name}
+                      {u.unit_name}
                     </option>
                   ))}
                 </select>
@@ -439,13 +488,13 @@ const AddProduct = () => {
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
                   required
-                  disabled={loading}
+                  disabled={loadingData || loading}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select-</option>
                   {brandsList.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.name}
+                      {b.brand_name}
                     </option>
                   ))}
                 </select>

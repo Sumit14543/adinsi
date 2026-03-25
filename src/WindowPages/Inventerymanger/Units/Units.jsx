@@ -6,16 +6,14 @@ import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/Im_Api'; // import actual API functions
-
-// Helper to get API client (assuming you have it)
-// import apiClient from '../../../lib/apiClient'; // if needed
+import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/Im_Api';
 
 const Units = () => {
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [usageFilter, setUsageFilter] = useState('All Units'); // 'All Units', 'Used', 'Unused'
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [usageFilter, setUsageFilter] = useState('All Units');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
@@ -37,62 +35,61 @@ const Units = () => {
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  // Fetch units from API
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch units with pagination and search
   const fetchUnits = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await getUnits();
-      let data = [];
+      const params = {
+        page: currentPage,
+        length: rowsPerPage,
+        unit_name: debouncedSearchTerm || undefined,
+      };
+      const response = await getUnits(params);
       if (response?.status === 200) {
-        // Check if response.data is an array
-        if (Array.isArray(response.data)) {
-          data = response.data;
-        } else if (response.data?.results && Array.isArray(response.data.results)) {
-          data = response.data.results;
-        } else if (response.data?.data && Array.isArray(response.data.data)) {
-          data = response.data.data;
-        } else {
-          console.warn('Unexpected response structure:', response.data);
-        }
+        const responseData = response.data;
+        // API returns { page, recordsTotal, recordsFiltered, data: [...] }
+        const data = responseData.data || [];
+        const total = responseData.recordsTotal || 0;
         setUnits(data);
-        setTotalResults(data.length);
-        setTotalPages(Math.ceil(data.length / rowsPerPage));
+        setTotalResults(total);
+        setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
         toast.error('Failed to fetch units');
       }
     } catch (error) {
       console.error('Error fetching units:', error);
       toast.error('An error occurred while fetching units');
-      setUnits([]); // ensure it's an array on error
+      setUnits([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage, rowsPerPage, debouncedSearchTerm]);
 
   useEffect(() => {
     fetchUnits();
   }, [fetchUnits]);
 
-  // Filter units based on search and usage filter (assuming each unit has a 'used' flag or product count)
-  // For now, we'll use a placeholder – replace with actual data if available.
-  const filteredUnits = units.filter((unit) => {
-    const matchesSearch =
-      unit.unit_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      unit.unit_type?.toLowerCase().includes(searchTerm.toLowerCase());
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm]);
 
+  // Client‑side filter for usage (on fetched page)
+  const filteredUnits = units.filter((unit) => {
     const matchesUsage =
       usageFilter === 'All Units' ||
       (usageFilter === 'Used' && (unit.used || false)) ||
       (usageFilter === 'Unused' && !(unit.used || false));
-
-    return matchesSearch && matchesUsage;
+    return matchesUsage;
   });
-
-  // Paginate results
-  const paginatedUnits = filteredUnits.slice(
-    (currentPage - 1) * rowsPerPage,
-    currentPage * rowsPerPage
-  );
 
   // Handlers
   const handleAddClick = () => {
@@ -113,7 +110,6 @@ const Units = () => {
   };
 
   const handleDeleteClick = (unit) => {
-    console.log('unit dleete:',unit)
     setUnitToDelete(unit);
     setIsDeleteDialogOpen(true);
   };
@@ -124,8 +120,7 @@ const Units = () => {
     try {
       await deleteUnit(unitToDelete.id);
       toast.success(`${unitToDelete.unit_name} unit deleted.`);
-      // Refresh the list
-      await fetchUnits();
+      await fetchUnits(); // refresh current page
     } catch (error) {
       console.error('Delete error:', error);
       toast.error('Failed to delete unit');
@@ -142,7 +137,6 @@ const Units = () => {
   };
 
   const handleSaveUnit = async () => {
-    // Validate required fields
     if (!formData.unit_name.trim()) {
       toast.error('Unit name is required');
       return;
@@ -159,11 +153,9 @@ const Units = () => {
     setIsSaving(true);
     try {
       if (editingUnit) {
-        // Update existing unit
         await updateUnit(editingUnit.id, formData);
         toast.success('Unit updated');
       } else {
-        // Add new unit
         await addUnit(
           formData.unit_name,
           formData.unit_value,
@@ -172,7 +164,6 @@ const Units = () => {
         );
         toast.success('Unit added');
       }
-      // Refresh the list
       await fetchUnits();
       setIsUnitDialogOpen(false);
       setEditingUnit(null);
@@ -185,7 +176,6 @@ const Units = () => {
     }
   };
 
-  // Table columns – update to match the new fields
   const columns = [
     {
       id: 'name',
@@ -248,7 +238,6 @@ const Units = () => {
     },
   ];
 
-  // Filter options for usage – you can adjust if needed
   const filterOptions = ['All Units', 'Used', 'Unused'];
 
   return (
@@ -267,7 +256,6 @@ const Units = () => {
 
       {/* Search + Filter */}
       <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
-        {/* Search Input */}
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
@@ -279,7 +267,6 @@ const Units = () => {
           />
         </div>
 
-        {/* Usage Filter Dropdown */}
         <div className="relative group">
           <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
             <h1>{usageFilter}</h1>
@@ -306,12 +293,12 @@ const Units = () => {
       <div className="mt-4">
         <DataTable
           title="Units"
-          data={paginatedUnits}
+          data={filteredUnits}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalResults={filteredUnits.length}
+          totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
           emptyMessage="No units found"
@@ -394,7 +381,8 @@ const Units = () => {
             <input
               type="number"
               step="any"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={!!editingUnit}
+              className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${editingUnit ? 'bg-gray-100' : ''}`}
               value={formData.unit_value}
               onChange={(e) => setFormData({ ...formData, unit_value: e.target.value })}
               placeholder="e.g., 1000"
@@ -405,7 +393,8 @@ const Units = () => {
             <label className="block text-sm font-medium text-gray-700 mb-1">Unit Type</label>
             <input
               type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={!!editingUnit}
+              className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${editingUnit ? 'bg-gray-100' : ''}`}
               value={formData.unit_type}
               onChange={(e) => setFormData({ ...formData, unit_type: e.target.value })}
               placeholder="e.g., gm"

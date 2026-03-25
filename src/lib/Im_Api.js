@@ -56,6 +56,7 @@ export const S3_Uplaod_Photo = async (file) => {
                 'Content-Type': 'multipart/form-data',
             },
         });
+        console.log('response s3 :',response)
 
         toast.success('File uploaded successfully!');
         return response;
@@ -67,9 +68,9 @@ export const S3_Uplaod_Photo = async (file) => {
 };
 
 // Get all units
-export const getUnits = async () => {
+export const getUnits = async (params = {}) => {
   try {
-    const response = await apiClient.get('/prod/units/');
+    const response = await apiClient.get('/prod/units/', { params });
     return response;
   } catch (error) {
     console.error('Get Units Error:', error);
@@ -118,6 +119,201 @@ export const deleteUnit = async (id) => {
   } catch (error) {
     console.error('Delete Unit Error:', error);
     toast.error(getErrorMessage(error) || 'Failed to delete unit');
+    throw error;
+  }
+};
+
+
+// Get all brands with pagination and search
+export const getBrands = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/prod/brand/', { params });
+    return response;
+  } catch (error) {
+    console.error('Get Brands Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+export const addBrand = async (payload) => {
+  console.log('payload:',payload)
+  try {
+    const response = await apiClient.post('/prod/brand/', payload);
+    toast.success('Brand added successfully!');
+    return response;
+  } catch (error) {
+    console.error('Add Unit Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to add unit');
+    throw error;
+  }
+};
+
+export const updateBrand = async (id, data) => {
+  try {
+    const response = await apiClient.put(`/prod/brand/${id}/`, data);
+    toast.success('Brand updated successfully!');
+    return response;
+  } catch (error) {
+    console.error('Update Brand Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to update brand');
+    throw error;
+  }
+};
+
+export const deleteBrand = async (id) => {
+  try {
+    const response = await apiClient.delete(`/prod/brand/${id}/`);
+    toast.success('Brand deleted successfully!');
+    return response;
+  } catch (error) {
+    console.error('Delete Brand Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to delete brand');
+    throw error;
+  }
+};
+
+
+// Categories APIs
+export const getCategories = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/prod/categories/', { params });
+    return response;
+  } catch (error) {
+    console.error('Get Categories Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+export const addCategory = async (payload) => {
+  try {
+    const response = await apiClient.post('/prod/categories/', payload);
+    toast.success('Category added successfully!');
+    return response;
+  } catch (error) {
+    console.error('Add Category Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to add category');
+    throw error;
+  }
+};
+
+export const updateCategory = async (id, data) => {
+  try {
+    const response = await apiClient.put(`/prod/categories/${id}/`, data);
+    toast.success('Category updated successfully!');
+    return response;
+  } catch (error) {
+    console.error('Update Category Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to update category');
+    throw error;
+  }
+};
+
+export const deleteCategory = async (id) => {
+  try {
+    const response = await apiClient.delete(`/prod/categories/${id}/`);
+    toast.success('Category deleted successfully!');
+    return response;
+  } catch (error) {
+    console.error('Delete Category Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to delete category');
+    throw error;
+  }
+};
+
+// Sub-categories APIs
+export const getSubcategories = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/prod/sub-categories/', { params });
+    return response;
+  } catch (error) {
+    console.error('Get Subcategories Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+export const addSubcategory = async (payload) => {
+  try {
+    const response = await apiClient.post('/prod/sub-categories/', payload);
+    toast.success('Subcategory added successfully!');
+    return response;
+  } catch (error) {
+    console.error('Add Subcategory Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to add subcategory');
+    throw error;
+  }
+};
+
+export const updateSubcategory = async (id, data) => {
+  try {
+    const response = await apiClient.put(`/prod/sub-categories/${id}/`, data);
+    toast.success('Subcategory updated successfully!');
+    return response;
+  } catch (error) {
+    console.error('Update Subcategory Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to update subcategory');
+    throw error;
+  }
+};
+
+export const deleteSubcategory = async (id) => {
+  try {
+    const response = await apiClient.delete(`/prod/sub-categories/${id}/`);
+    toast.success('Subcategory deleted successfully!');
+    return response;
+  } catch (error) {
+    console.error('Delete Subcategory Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to delete subcategory');
+    throw error;
+  }
+};
+
+// Products APIs
+export const addProduct = async (payload) => {
+  try {
+    const response = await apiClient.post('/prod/product/', payload);
+    toast.success('Product added successfully!');
+    return response;
+  } catch (error) {
+    console.error('Add Product Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to add product');
+    throw error;
+  }
+};
+
+export const updateProduct = async (id, payload) => {
+  try {
+    const response = await apiClient.put(`/prod/product/${id}/`, payload);
+    toast.success('Product updated successfully!');
+    return response;
+  } catch (error) {
+    console.error('Update Product Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to update product');
+    throw error;
+  }
+};
+
+// Get all products with pagination and search
+export const getProducts = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/prod/product/', { params });
+    return response;
+  } catch (error) {
+    console.error('Get Products Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+export const deleteProduct = async (id) => {
+  try {
+    const response = await apiClient.delete(`/prod/product/${id}/`);
+    toast.success('Product deleted successfully!');
+    return response;
+  } catch (error) {
+    console.error('Delete Product Error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to delete product');
     throw error;
   }
 };

@@ -1,37 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { Trash2, Loader2, ChevronDown } from 'lucide-react';
+import { Trash2, Loader2, ChevronDown, Filter } from 'lucide-react';
+import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-
-// Mock parent categories (would come from API in real app)
-const parentCategories = [
-  { id: 1, name: 'Electronics' },
-  { id: 2, name: 'Food & Beverage' },
-  { id: 3, name: 'Kitchen' },
-  { id: 4, name: 'Health' },
-];
-
-// Mock subcategories data
-const sampleSubcategories = [
-  { id: 1, name: 'Audio', parentCategoryId: 1, description: 'Headphones, speakers...' },
-  { id: 2, name: 'Accessories', parentCategoryId: 1, description: 'PC peripherals' },
-  { id: 3, name: 'Beverages', parentCategoryId: 2, description: 'Drinks and beverages' },
-  { id: 4, name: 'Drinkware', parentCategoryId: 3, description: 'Cups, bottles...' },
-  { id: 5, name: 'Vitamins', parentCategoryId: 4, description: 'Vitamins & supplements' },
-];
+import {
+  getSubcategories,
+  addSubcategory,
+  updateSubcategory,
+  deleteSubcategory,
+  getCategories,
+  S3_Uplaod_Photo
+} from '../../../lib/Im_Api';
 
 const Subcategories = () => {
   const [subcategories, setSubcategories] = useState([]);
+  const [parentCategories, setParentCategories] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All Categories'); // 'All Categories' or category id as string
+
+  // Filters
+  const [filterCategory, setFilterCategory] = useState('');      // category ID as string
+  const [filterSubcategoryName, setFilterSubcategoryName] = useState('');
+  const [localSearchTerm, setLocalSearchTerm] = useState('');    // for debounced input
+
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
+  const rowsPerPage = 5;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -43,60 +42,222 @@ const Subcategories = () => {
   const [editingSubcategory, setEditingSubcategory] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
-    parentCategoryId: '',
+    category: '',
     description: '',
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  // Simulate fetching subcategories
-  const fetchSubcategories = async () => {
-    setLoading(true);
-    setTimeout(() => {
-      setSubcategories(sampleSubcategories);
-      setTotalResults(sampleSubcategories.length);
-      setTotalPages(Math.ceil(sampleSubcategories.length / 5));
-      setLoading(false);
+  // Filter dialog
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+  const [dialogCategory, setDialogCategory] = useState('');
+  const [dialogSubcategoryName, setDialogSubcategoryName] = useState('');
+
+  // Image upload state – single image
+  const [image, setImage] = useState({ file: null, uploaded: false, key: null, url: null, loading: false });
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // Debounce local search term to filterSubcategoryName
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilterSubcategoryName(localSearchTerm);
     }, 500);
+    return () => clearTimeout(timer);
+  }, [localSearchTerm]);
+
+  // Fetch parent categories
+  const fetchParentCategories = async () => {
+    try {
+      const response = await getCategories({ length: 100 });
+      if (response?.status === 200) {
+        const data = response.data.data || [];
+        setParentCategories(data);
+      }
+    } catch (error) {
+      console.error('Error fetching parent categories:', error);
+      toast.error('Failed to load categories');
+    }
   };
 
   useEffect(() => {
-    fetchSubcategories();
+    fetchParentCategories();
   }, []);
 
-  // Filter subcategories based on search and category filter
-  const filteredSubcategories = subcategories.filter((sub) => {
-    const parentName = parentCategories.find(p => p.id === sub.parentCategoryId)?.name || '';
-    const matchesSearch =
-      sub.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      sub.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      parentName.toLowerCase().includes(searchTerm.toLowerCase());
+  // Fetch subcategories with pagination and filters
+  const fetchSubcategories = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {
+        page: currentPage,
+        length: rowsPerPage,
+        sub_category_name: filterSubcategoryName || undefined,
+        category: filterCategory || undefined,
+      };
+      const response = await getSubcategories(params);
+      if (response?.status === 200) {
+        const responseData = response.data;
+        const data = responseData.data || [];
+        const total = responseData.recordsTotal || 0;
+        setSubcategories(data);
+        setTotalResults(total);
+        setTotalPages(Math.ceil(total / rowsPerPage));
+      } else {
+        toast.error('Failed to fetch subcategories');
+      }
+    } catch (error) {
+      console.error('Error fetching subcategories:', error);
+      toast.error('An error occurred while fetching subcategories');
+      setSubcategories([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, rowsPerPage, filterSubcategoryName, filterCategory]);
 
-    const matchesCategory =
-      categoryFilter === 'All Categories' ||
-      sub.parentCategoryId === Number(categoryFilter);
+  useEffect(() => {
+    fetchSubcategories();
+  }, [fetchSubcategories]);
 
-    return matchesSearch && matchesCategory;
-  });
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterSubcategoryName, filterCategory]);
 
-  // Paginate results
-  const paginatedSubcategories = filteredSubcategories.slice(
-    (currentPage - 1) * 5,
-    currentPage * 5
-  );
+  // Open filter dialog with current filter values
+  const openFilterDialog = () => {
+    setDialogCategory(filterCategory);
+    setDialogSubcategoryName(filterSubcategoryName);
+    setIsFilterDialogOpen(true);
+  };
 
-  // Handlers
+  // Apply filters from dialog
+  const applyFilters = () => {
+    setFilterCategory(dialogCategory);
+    setFilterSubcategoryName(dialogSubcategoryName);
+    setLocalSearchTerm(dialogSubcategoryName);   // sync search input
+    setIsFilterDialogOpen(false);
+  };
+
+  // Reset all filters
+  const resetFilters = () => {
+    setFilterCategory('');
+    setFilterSubcategoryName('');
+    setLocalSearchTerm('');
+    setDialogCategory('');
+    setDialogSubcategoryName('');
+    setIsFilterDialogOpen(false);
+  };
+
+  // Cancel filter dialog
+  const cancelFilter = () => {
+    setIsFilterDialogOpen(false);
+  };
+
+  // Upload image to S3
+  const uploadImage = async (file) => {
+    setImage((prev) => ({ ...prev, loading: true }));
+
+    try {
+      const response = await S3_Uplaod_Photo(file);
+      const { key, presigned_url } = response.data;
+      setImage({
+        file,
+        uploaded: true,
+        key,
+        url: presigned_url,
+        loading: false,
+      });
+      toast.success(`Image uploaded: ${file.name}`);
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error(`Failed to upload ${file.name}`);
+      setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+    }
+  };
+
+  // Handle file selection (single image)
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    setImage({
+      file,
+      uploaded: false,
+      key: null,
+      url: URL.createObjectURL(file),
+      loading: false,
+    });
+    uploadImage(file);
+  };
+
+  // Drag & Drop handlers
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please drop an image file');
+        return;
+      }
+      setImage({
+        file,
+        uploaded: false,
+        key: null,
+        url: URL.createObjectURL(file),
+        loading: false,
+      });
+      uploadImage(file);
+    }
+  }, []);
+
+  // Remove image
+  const removeImage = (e) => {
+    e.stopPropagation();
+    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+  };
+
+  // Open file dialog
+  const openFileDialog = () => {
+    fileInputRef.current?.click();
+  };
+
+  // Handlers for add/edit/delete
   const handleAddClick = () => {
     setEditingSubcategory(null);
-    setFormData({ name: '', parentCategoryId: '', description: '' });
+    setFormData({ name: '', category: '', description: '' });
+    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     setIsDialogOpen(true);
   };
 
   const handleEditClick = (subcategory) => {
     setEditingSubcategory(subcategory);
     setFormData({
-      name: subcategory.name,
-      parentCategoryId: subcategory.parentCategoryId,
-      description: subcategory.description,
+      name: subcategory.sub_category_name,
+      category: subcategory.category,
+      description: subcategory.description || '',
+    });
+    setImage({
+      file: null,
+      uploaded: !!subcategory.image,
+      key: subcategory.image || null,
+      url: subcategory.image_url || null,
+      loading: false,
     });
     setIsDialogOpen(true);
   };
@@ -106,16 +267,21 @@ const Subcategories = () => {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!subcategoryToDelete) return;
     setIsDeleting(true);
-    setTimeout(() => {
-      setSubcategories((prev) => prev.filter((s) => s.id !== subcategoryToDelete.id));
-      toast.success(`${subcategoryToDelete.name} subcategory deleted.`);
+    try {
+      await deleteSubcategory(subcategoryToDelete.id);
+      toast.success(`${subcategoryToDelete.sub_category_name} subcategory deleted.`);
+      await fetchSubcategories();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error('Failed to delete subcategory');
+    } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setSubcategoryToDelete(null);
-    }, 2000);
+    }
   };
 
   const cancelDelete = () => {
@@ -123,69 +289,66 @@ const Subcategories = () => {
     setSubcategoryToDelete(null);
   };
 
-  const handleSaveSubcategory = () => {
+  const handleSaveSubcategory = async () => {
     if (!formData.name.trim()) {
       toast.error('Subcategory name is required');
       return;
     }
-    if (!formData.parentCategoryId) {
+    if (!formData.category) {
       toast.error('Please select a parent category');
       return;
     }
+
+    const imageKey = image.uploaded && image.key ? image.key : null;
+
+    const payload = {
+      sub_category_name: formData.name,
+      category: Number(formData.category),
+      description: formData.description,
+      image: imageKey,
+    };
+
     setIsSaving(true);
-    setTimeout(() => {
+    try {
       if (editingSubcategory) {
-        // Update existing
-        setSubcategories((prev) =>
-          prev.map((s) =>
-            s.id === editingSubcategory.id
-              ? {
-                  ...s,
-                  name: formData.name,
-                  parentCategoryId: Number(formData.parentCategoryId),
-                  description: formData.description,
-                }
-              : s
-          )
-        );
+        await updateSubcategory(editingSubcategory.id, payload);
         toast.success('Subcategory updated');
       } else {
-        // Add new
-        const newSubcategory = {
-          id: Date.now(),
-          name: formData.name,
-          parentCategoryId: Number(formData.parentCategoryId),
-          description: formData.description,
-        };
-        setSubcategories((prev) => [...prev, newSubcategory]);
+        await addSubcategory(payload);
         toast.success('Subcategory added');
       }
-      setIsSaving(false);
+      await fetchSubcategories();
       setIsDialogOpen(false);
       setEditingSubcategory(null);
-      setFormData({ name: '', parentCategoryId: '', description: '' });
-    }, 1000);
+      setFormData({ name: '', category: '', description: '' });
+      setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error('Failed to save subcategory');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Table columns definition
+  // Table columns
   const columns = [
     {
       id: 'name',
       header: 'SUB-CATEGORY',
-      accessor: 'name',
+      accessor: 'sub_category_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.name}</span>,
+      render: (row) => <span className="font-medium">{row.sub_category_name}</span>,
     },
     {
       id: 'category',
       header: 'CATEGORY',
-      accessor: 'parentCategoryId',
+      accessor: 'category',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
       render: (row) => {
-        const parent = parentCategories.find(p => p.id === row.parentCategoryId);
-        return <span className="text-gray-600">{parent?.name || '-'}</span>;
+        const parent = parentCategories.find(p => p.id === row.category);
+        return <span className="text-gray-600">{parent?.category_name || '-'}</span>;
       },
     },
     {
@@ -193,7 +356,27 @@ const Subcategories = () => {
       header: 'DESCRIPTION',
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      render: (row) => <span className="text-gray-600">{row.description}</span>,
+      cellClassName: 'flex justify-start',
+      render: (row) => <span className="text-gray-600">{row.description || '—'}</span>,
+    },
+    {
+      id: 'image',
+      header: 'IMAGE',
+      accessor: 'image_url',
+      headerClassName: 'flex justify-start bg-[#EFF6FF]',
+      cellClassName: 'flex justify-start',
+      render: (row) => {
+        const imageUrl = row.image_url;
+        return imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={row.sub_category_name}
+            className="w-10 h-10 rounded object-cover border border-gray-200"
+          />
+        ) : (
+          <span className="text-gray-400 text-xs">No image</span>
+        );
+      },
     },
     {
       id: 'action',
@@ -222,12 +405,6 @@ const Subcategories = () => {
     },
   ];
 
-  // Dropdown options for category filter - first option label is "All Subcategories"
-  const filterOptions = [
-    { value: 'All Categories', label: 'All Subcategories' },
-    ...parentCategories.map(cat => ({ value: cat.id.toString(), label: cat.name })),
-  ];
-
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
@@ -251,50 +428,35 @@ const Subcategories = () => {
             type="text"
             placeholder="Search subcategories..."
             className="w-full outline-none bg-transparent"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={localSearchTerm}
+            onChange={(e) => setLocalSearchTerm(e.target.value)}
           />
         </div>
 
-        {/* Category Filter Dropdown */}
-        <div className="relative group">
-          <div className="flex items-center border min-w-48 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
-            <h1>
-              {filterOptions.find(opt => opt.value === categoryFilter)?.label || categoryFilter}
-            </h1>
-            <ChevronDown width={16} height={16} stroke="#000" />
-          </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-            {filterOptions.map((option, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setCategoryFilter(option.value);
-                  setCurrentPage(1); // reset to first page on filter change
-                }}
-              >
-                {option.label}
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Filter Button */}
+        <button
+          className="border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor hover:bg-gray-50"
+          onClick={openFilterDialog}
+        >
+          <Filter className="text-gray-800 w-4 h-4" />
+          <h1>Filter</h1>
+        </button>
       </div>
 
       {/* Data Table */}
       <div className="mt-4">
         <DataTable
           title="Sub-categories"
-          data={paginatedSubcategories}
+          data={subcategories}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalResults={filteredSubcategories.length}
+          totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
           emptyMessage="No subcategories found"
-          rowsPerPage={5}
+          rowsPerPage={rowsPerPage}
         />
       </div>
 
@@ -326,7 +488,7 @@ const Subcategories = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{subcategoryToDelete?.name}</span>? This action cannot be
+          <span className="font-semibold">{subcategoryToDelete?.sub_category_name}</span>? This action cannot be
           undone.
         </p>
       </Dialog>
@@ -336,7 +498,7 @@ const Subcategories = () => {
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
         title={editingSubcategory ? 'Edit Subcategory' : 'Add Subcategory'}
-        size="md"
+        size="full"
         footer={
           <div className="flex justify-end gap-3">
             <button
@@ -357,7 +519,7 @@ const Subcategories = () => {
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Name <span className="text-red-500">*</span>
@@ -376,13 +538,13 @@ const Subcategories = () => {
             </label>
             <select
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.parentCategoryId}
-              onChange={(e) => setFormData({ ...formData, parentCategoryId: e.target.value })}
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
             >
               <option value="">Select a category</option>
               {parentCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name}
+                  {cat.category_name}
                 </option>
               ))}
             </select>
@@ -395,6 +557,132 @@ const Subcategories = () => {
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Brief description..."
               rows="3"
+            />
+          </div>
+
+          {/* Single Image Upload Dropzone */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Subcategory Image (optional)
+            </label>
+            <div
+              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
+                dragActive
+                  ? 'border-[#00A63E] bg-[#00A63E]/5'
+                  : 'border-gray-300 hover:border-[#00A63E]/50'
+              } ${isSaving ? 'opacity-50 pointer-events-none' : ''}`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={isSaving}
+                className="hidden"
+              />
+
+              {!image.url && !image.loading && (
+                <div className="text-center cursor-pointer" onClick={openFileDialog}>
+                  <FiUploadCloud className="mx-auto h-12 w-12 text-gray-400" />
+                  <p className="mt-2 text-sm text-gray-600">
+                    <span className="font-semibold text-[#00A63E]">Click to upload</span> or drag and drop
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    PNG, JPG, GIF up to 10MB
+                  </p>
+                </div>
+              )}
+
+              {(image.url || image.loading) && (
+                <div className="relative aspect-square max-w-[200px] mx-auto rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+                  <img
+                    src={image.url}
+                    alt="subcategory preview"
+                    className="w-full h-full object-cover"
+                  />
+                  {image.loading && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <FiLoader className="w-8 h-8 text-white animate-spin" />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    disabled={isSaving || image.loading}
+                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 disabled:opacity-30"
+                  >
+                    <FiX className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Filter Dialog */}
+      <Dialog
+        isOpen={isFilterDialogOpen}
+        onClose={cancelFilter}
+        title="Filter Subcategories"
+        size="sm"
+        footer={
+          <div className="flex justify-between gap-3">
+            <button
+              onClick={resetFilters}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              Reset
+            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={cancelFilter}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={applyFilters}
+                className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700"
+              >
+                Search
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Category
+            </label>
+            <select
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              value={dialogCategory}
+              onChange={(e) => setDialogCategory(e.target.value)}
+            >
+              <option value="">All Categories</option>
+              {parentCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.category_name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Subcategory Name
+            </label>
+            <input
+              type="text"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              value={dialogSubcategoryName}
+              onChange={(e) => setDialogSubcategoryName(e.target.value)}
+              placeholder="Enter subcategory name..."
             />
           </div>
         </div>
