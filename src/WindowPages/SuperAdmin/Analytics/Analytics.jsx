@@ -6,6 +6,9 @@ import { ExportIcon, PlusIcon, ChevronDownIcon, CalenderIcon, StoreIcon } from '
 import StatusBadge from './components/StatusBadge'
 import RevenueTrendCard from './components/RevenueTrendCard'
 import DailyOrders from './components/DailyOrders'
+import RevenueByStore from './components/RevenueByStore'
+import CustomerGrowth from './components/CustomerGrowth'
+import StorePerformanceComparison from './components/StorePerformanceComparison'
 
 const Analytics = () => {
   const [selectedTimeRange, setSelectedTimeRange] = useState('Last 7 days')
@@ -17,12 +20,12 @@ const Analytics = () => {
 
 
   return (
-    <div className='w-full h-screen p-5 overflow-y-auto hide-scrollbar bg-gray-100'>
+    <div className='w-full h-screen p-5 overflow-y-auto hide-scrollbar bg-gray-100 pb-30'>
 
       {/* header  */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3 '>
-          <BackButton />
+         
           <Title title={'Platform Analytics'} des={'Comprehensive insights across all stores'} />
         </div>
         <div className='flex items-center gap-3'>
@@ -81,10 +84,16 @@ const Analytics = () => {
       {/* body  */}
       <div>
         <div className='grid grid-cols-2 gap-4'>
-          <RevenueTrendCard/>
-          <DailyOrders/>
+          <RevenueTrendCard />
+          <DailyOrders />
 
         </div>
+        <div className='grid grid-cols-[1fr_2fr]  mt-4 gap-4'>
+          <RevenueByStore />
+          <CustomerGrowth />
+
+        </div>
+        <StorePerformanceComparison/>
 
       </div>
     </div>

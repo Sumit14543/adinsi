@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
@@ -16,6 +16,28 @@ import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSectio
 const SideBar = () => {
   const navigate = useNavigate();
   const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
+
+  // Effect to handle sidebar state persistence on reload
+  useEffect(() => {
+    // Check if we're on the dashboard page
+    const currentPath = window.location.pathname;
+    const isDashboardPage = currentPath.includes('/dashboard');
+    
+    // Get stored sidebar state
+    const storedSidebarState = localStorage.getItem('sidebarExpanded');
+    
+    if (storedSidebarState !== null && isDashboardPage) {
+      const shouldBeExpanded = storedSidebarState === 'true';
+      // If stored state doesn't match current state, update it
+      if (shouldBeExpanded !== sidebarExpanded && toggleSidebar) {
+        // Only trigger if we have a toggle function
+        if (typeof toggleSidebar === 'function') {
+          // You might need to set this through your context
+          // This depends on your DashboardContext implementation
+        }
+      }
+    }
+  }, []); // Run only on mount
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
@@ -42,6 +64,12 @@ const SideBar = () => {
   };
 
   const isItemActive = (itemId) => itemId === selectedTab;
+
+  // Don't render sidebar if not on dashboard pages
+  const currentPath = window.location.pathname;
+  if (!currentPath.includes('/dashboard')) {
+    return null;
+  }
 
   return (
     <div className={`

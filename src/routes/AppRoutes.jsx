@@ -53,6 +53,7 @@ import Settings from '../WindowPages/StoreAdmin/Settings/Settings';
 
 // Import Super Admin pages
 import SuperradminDeshBoard from '../WindowPages/SuperAdmin/SuperradminDeshBoard';
+import Deshboard from '../WindowPages/SuperAdmin/Dashboard/Deshboard';
 import Store from '../WindowPages/SuperAdmin/store/Store';
 import StoreDetails from '../WindowPages/SuperAdmin/store/StoreDetails';
 import StoreEdit from '../WindowPages/SuperAdmin/store/Storeedit';
@@ -153,7 +154,7 @@ const AppRoutes = () => {
                             </ProtectedRoute>
                         }
                     >
-                        <Route index element={<SuperradminDeshBoard />} />
+                        <Route index element={<Deshboard />} />
                         <Route path="store" element={<Store />} />
                         <Route path="store-details" element={<StoreDetails />} />
                         <Route path="store-edit" element={<StoreEdit />} />
