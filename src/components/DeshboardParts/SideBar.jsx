@@ -12,6 +12,7 @@ import {
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
+import { toast } from 'sonner';
 
 const SideBar = () => {
   const navigate = useNavigate();
@@ -62,6 +63,12 @@ const SideBar = () => {
     navigate(path);
     setSelectedTab(id);
   };
+
+    const handleProfile = ()=>{
+      toast.info('Profile page is under construction');
+        navigate('/dashboard/profile');
+    }
+
 
   const isItemActive = (itemId) => itemId === selectedTab;
 
@@ -139,7 +146,7 @@ const SideBar = () => {
       </div>
 
       {/* User Profile (Bottom Section) */}
-      <SideBarBottomSection sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
+      <SideBarBottomSection onClick={handleProfile} sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
     </div>
   );
 };

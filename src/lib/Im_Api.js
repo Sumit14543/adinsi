@@ -7,64 +7,64 @@ const dev_url = 'https://api.adinsi.com';
 
 // const dev_url= '/api';
 const apiClient = axios.create({
-    baseURL: dev_url,
+  baseURL: dev_url,
 });
 
 // Request interceptor
 apiClient.interceptors.request.use(
-    (config) => {
-        const token = Cookies.get("access-token") || localStorage.getItem("access-token");
-        if (token) {
-            config.headers["Authorization"] = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
+  (config) => {
+    const token = Cookies.get("access-token") || localStorage.getItem("access-token");
+    if (token) {
+      config.headers["Authorization"] = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
 );
 
 // Response interceptor
 apiClient.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response && error.response.status === 401) {
-            console.error("Authentication error: Token may be expired or invalid");
-            Cookies.remove("access-token");
-            sessionStorage.clear();
-            if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {
-                window.location.href = "/login";
-            }
-        }
-        return Promise.reject(error);
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      console.error("Authentication error: Token may be expired or invalid");
+      Cookies.remove("access-token");
+      sessionStorage.clear();
+      if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {
+        window.location.href = "/login";
+      }
     }
+    return Promise.reject(error);
+  }
 );
 
 // Helper function to extract error message
 const getErrorMessage = (error) => {
-    return error.response?.data?.non_field_errors ||
-           error.response?.non_field_errors || 
-           error.non_field_errors || 
-        "An unexpected error occurred";
+  return error.response?.data?.non_field_errors ||
+    error.response?.non_field_errors ||
+    error.non_field_errors ||
+    "An unexpected error occurred";
 };
 
 export const S3_Uplaod_Photo = async (file) => {
-    try {
-        const formData = new FormData();
-        formData.append('file', file); // 'file' is the key expected by the API
+  try {
+    const formData = new FormData();
+    formData.append('file', file); // 'file' is the key expected by the API
 
-        const response = await apiClient.post('/helper/s3file_api/', formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data',
-            },
-        });
-        console.log('response s3 :',response)
+    const response = await apiClient.post('/helper/s3file_api/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    console.log('response s3 :', response)
 
-        toast.success('File uploaded successfully!');
-        return response;
-    } catch (error) {
-        console.error('File upload error:', error);
-        toast.error(getErrorMessage(error) || 'Failed to upload file');
-        throw error;
-    }
+    toast.success('File uploaded successfully!');
+    return response;
+  } catch (error) {
+    console.error('File upload error:', error);
+    toast.error(getErrorMessage(error) || 'Failed to upload file');
+    throw error;
+  }
 };
 
 // Get all units
@@ -136,7 +136,7 @@ export const getBrands = async (params = {}) => {
   }
 };
 export const addBrand = async (payload) => {
-  console.log('payload:',payload)
+  console.log('payload:', payload)
   try {
     const response = await apiClient.post('/prod/brand/', payload);
     toast.success('Brand added successfully!');
@@ -314,6 +314,29 @@ export const deleteProduct = async (id) => {
   } catch (error) {
     console.error('Delete Product Error:', error);
     toast.error(getErrorMessage(error) || 'Failed to delete product');
+    throw error;
+  }
+};
+
+export const getUserProfile = async () => {
+  try {
+    const response = await apiClient.get('/accounts/profile/');
+    return response;
+  } catch (error) {
+    console.error('Get User Profile Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+// In your Im_Api.js file
+export const updateUserProfile = async (payload) => {
+  try {
+    const response = await apiClient.put('/accounts/profile/', payload);
+    return response;
+  } catch (error) {
+    console.error('Update User Profile Error:', error);
+    toast.error(getErrorMessage(error));
     throw error;
   }
 };

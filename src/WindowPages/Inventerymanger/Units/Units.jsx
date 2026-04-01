@@ -19,6 +19,13 @@ const Units = () => {
   const [totalResults, setTotalResults] = useState(0);
   const rowsPerPage = 5;
 
+  // Unit type choices
+  const UNIT_CHOICES = [
+    { value: 'gm', label: 'Gram' },
+    { value: 'ml', label: 'Milliliter' },
+    { value: 'nos', label: 'Number/Count' },
+  ];
+
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [unitToDelete, setUnitToDelete] = useState(null);
@@ -90,6 +97,12 @@ const Units = () => {
       (usageFilter === 'Unused' && !(unit.used || false));
     return matchesUsage;
   });
+
+  // Helper function to get unit type display label
+  const getUnitTypeLabel = (typeValue) => {
+    const choice = UNIT_CHOICES.find(choice => choice.value === typeValue);
+    return choice ? choice.label : typeValue;
+  };
 
   // Handlers
   const handleAddClick = () => {
@@ -199,7 +212,7 @@ const Units = () => {
       accessor: 'unit_type',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{row.unit_type}</span>,
+      render: (row) => <span className="text-gray-600">{getUnitTypeLabel(row.unit_type)}</span>,
     },
     {
       id: 'description',
@@ -367,7 +380,9 @@ const Units = () => {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Unit Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Unit Name <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -376,8 +391,11 @@ const Units = () => {
               placeholder="e.g., Gram"
             />
           </div>
+          
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Unit Value</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Unit Value <span className="text-red-500">*</span>
+            </label>
             <input
               type="number"
               step="any"
@@ -389,17 +407,29 @@ const Units = () => {
             />
             <p className="text-xs text-gray-500 mt-1">Numeric value representing the unit in base unit</p>
           </div>
+          
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Unit Type</label>
-            <input
-              type="text"
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Unit Type <span className="text-red-500">*</span>
+            </label>
+            <select
               disabled={!!editingUnit}
               className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${editingUnit ? 'bg-gray-100' : ''}`}
               value={formData.unit_type}
               onChange={(e) => setFormData({ ...formData, unit_type: e.target.value })}
-              placeholder="e.g., gm"
-            />
+            >
+              <option value="">Select Unit Type</option>
+              {UNIT_CHOICES.map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label} ({choice.value})
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-500 mt-1">
+              Select the type of unit measurement
+            </p>
           </div>
+          
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea

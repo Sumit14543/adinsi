@@ -1,17 +1,20 @@
 import React from 'react'
 import Card from './Card'
 
-const Status = ({ 
-  accountStatus = 'active', 
+const Status = ({
+  partnerData,
+  accountStatus = 'active',
   availability = 'online',
   lastActive = '2 minutes ago',
   showLastActive = true,
   size = 'md' // sm, md, lg
 }) => {
-  
+  console.log("Status component data:", { partnerData }); // Debug log to check the data being passed
+  const status = partnerData?.is_active ? 'active' : 'inactive'
+
   // Status color mapping for background
   const getStatusColor = (status) => {
-    switch(status.toLowerCase()) {
+    switch (status.toLowerCase()) {
       case 'active':
       case 'online':
         return 'bg-green-500';
@@ -31,7 +34,7 @@ const Status = ({
 
   // Status background color for badges
   const getStatusBgColor = (status) => {
-    switch(status.toLowerCase()) {
+    switch (status.toLowerCase()) {
       case 'active':
       case 'online':
         return 'bg-green-100';
@@ -51,7 +54,7 @@ const Status = ({
 
   // Status text color
   const getStatusTextColor = (status) => {
-    switch(status.toLowerCase()) {
+    switch (status.toLowerCase()) {
       case 'active':
       case 'online':
         return 'text-green-700';
@@ -72,7 +75,7 @@ const Status = ({
   // Size classes for badges
   const getSizeClasses = (type) => {
     if (type === 'badge') {
-      switch(size) {
+      switch (size) {
         case 'sm':
           return 'px-2 py-1 text-xs';
         case 'lg':
@@ -81,7 +84,7 @@ const Status = ({
           return 'px-4 py-2 text-sm';
       }
     } else if (type === 'dot') {
-      switch(size) {
+      switch (size) {
         case 'sm':
           return 'w-2 h-2';
         case 'lg':
@@ -102,9 +105,9 @@ const Status = ({
       {/* Account Status */}
       <div className="space-y-2">
         <h1 className="text-sm font-medium text-gray-600">Account Status</h1>
-        <div className={`inline-block ${getStatusBgColor(accountStatus)} rounded-full ${getSizeClasses('badge')} border border-white/10`}>
-          <p className={`text-sm font-medium ${getStatusTextColor(accountStatus)}`}>
-            {formatStatusText(accountStatus)}
+        <div className={`inline-block ${getStatusBgColor(status)} rounded-full ${getSizeClasses('badge')} border border-white/10`}>
+          <p className={`text-sm font-medium ${getStatusTextColor(status)}`}>
+            {formatStatusText(status)}
           </p>
         </div>
       </div>
@@ -125,11 +128,11 @@ const Status = ({
         </div>
       </div>
 
-      
 
-      
 
-     
+
+
+
     </Card>
   )
 }

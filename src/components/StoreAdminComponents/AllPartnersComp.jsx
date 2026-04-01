@@ -16,6 +16,22 @@ const AllPartnersComp = () => {
     const navigate = useNavigate();
     const rowsPerPage = 10;
 
+
+    const fatchAllDeliverypartners = async () => {
+        try {
+            const response = await getAllDeliveryPartners();
+        }
+        catch (error) { 
+            console.error("Error fetching delivery partners:", error);
+            console.log("Error details:", error.response?.data || error.message);
+        }
+        finally { }
+    }
+
+    useEffect(() => {
+        fatchAllDeliverypartners();
+
+    }, []);
     useEffect(() => {
         const handleClickOutside = () => {
             setShowStatusDropdown(false);
@@ -45,7 +61,7 @@ const AllPartnersComp = () => {
             .slice(0, 2);
     };
 
-  
+
 
     const getAmountColor = (cash) => {
         const numericValue = parseInt(cash.replace(/[^0-9]/g, '')) || 0;

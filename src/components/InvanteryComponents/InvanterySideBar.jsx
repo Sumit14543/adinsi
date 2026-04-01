@@ -37,6 +37,7 @@ import {
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
+import { toast } from 'sonner';
 
 const InvanterySideBar = () => {
     const navigate = useNavigate();
@@ -77,6 +78,10 @@ const InvanterySideBar = () => {
             setSelectedTab(activeItem.id);
         }
     }, [location.pathname, setSelectedTab]);
+
+    const handleProfile = ()=>{
+        navigate('/dashboard/profile');
+    }
 
     return (
         <div
@@ -145,7 +150,7 @@ const InvanterySideBar = () => {
             </div>
 
             {/* User Profile (Bottom Section) */}
-            <SideBarBottomSection sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
+            <SideBarBottomSection onClick={handleProfile} sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
         </div>
     );
 };

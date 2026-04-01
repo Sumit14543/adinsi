@@ -57,7 +57,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: user.last_name || user.lastName || '',
         email: user.email || '',
         phone: user.mobile || user.phone || '',
-        role: getRoleText(user.role )
+        role: getRoleText(user.role)
       });
     } else {
       // Reset for add mode
@@ -76,6 +76,11 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Function to reload the page
+  const reloadPage = () => {
+    window.location.reload();
   };
 
   const handleSubmit = async (e) => {
@@ -115,6 +120,10 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
           toast.success('User created successfully');
           if (onUserCreated) onUserCreated();
           onClose();
+          // Reload the page after a short delay to ensure toast is visible
+          setTimeout(() => {
+            reloadPage();
+          }, 1500);
         } else {
           throw new Error(response?.data?.message || 'Failed to create user');
         }
@@ -139,7 +148,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
 
       setIsLoading(true);
       try {
-        console.log("formdata :",formData)
+        console.log("formdata :", formData);
         const response = await CSupdateUser({
           id: formData.id,
           first_name: formData.firstName,
@@ -147,8 +156,13 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
           user_type: userType
         });
         if (response?.status === 200) {
+          toast.success('User updated successfully');
           if (onUserCreated) onUserCreated();
           onClose();
+          // Reload the page after a short delay to ensure toast is visible
+          setTimeout(() => {
+            reloadPage();
+          }, 1500);
         } else {
           throw new Error(response?.data?.message || 'Failed to update user');
         }
@@ -274,7 +288,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               disabled={isLoading}
             >
               <option value="">Select Role</option>
-              <option value="sub admin">Sub Admin</option>
+              <option value="sub admin">Admin</option>
               <option value="inventory manager">Inventory Manager</option>
             </select>
           </div>

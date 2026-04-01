@@ -48,7 +48,7 @@ const getErrorMessage = (error) => {
 
 export const CsUserReg = async (first_name,last_name,email,mobile,user_type) => {
     try {
-        const response = await apiClient.post(`/accounts/cs_user_reg/`,{
+        const response = await apiClient.post(`/accounts/cs_user/${user_type}/`,{
             first_name:first_name,
             last_name:last_name,
             mobile:mobile,
@@ -78,7 +78,7 @@ export const CSgetAllusers = async (page = 1, length = 10,  filters = {}) => {
         if (filters.mobile) params.append('mobile', filters.mobile);
         if (filters.email) params.append('email', filters.email);
         
-        const response = await apiClient.get(`/accounts/cs_user_reg/?${params.toString()}`);
+        const response = await apiClient.get(`/accounts/cs_user/IM/?${params.toString()}`);
         return response;
     } catch (error) {
         console.error("Get Stores Error:", error);
@@ -97,7 +97,7 @@ export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_ac
 
     console.log("payload:",payload)
 
-    const response = await apiClient.put(`/accounts/cs_user/${id}/`, payload);
+    const response = await apiClient.put(`/accounts/user_cs/${user_type}/${id}/`, payload);
     toast.success("User updated successfully!");
     return response;
   } catch (error) {
@@ -106,4 +106,38 @@ export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_ac
     throw error;
   }
 };
+
+export const CsUserById = async (payload) => {
+  try {
+    
+
+    console.log("payload:",payload)
+
+    const response = await apiClient.get(`/accounts/user_cs/${payload.user_type}/${payload.id}/`);
+    toast.success("User searched by id successfully!");
+    return response;
+  } catch (error) {
+    console.error('User searched by id  Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+export const CsGetAllDeliveryBoys = async (payload) => {
+  try {
+    console.log("payload:", payload);
+    
+    // The payload should contain params for the GET request
+    const response = await apiClient.get(`/accounts/cs_user/DM/`, {
+      params: payload.params // This will add query parameters to the URL
+    });
+    
+    return response;
+  } catch (error) {
+    console.error('Fetch Delivery Partners Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
 

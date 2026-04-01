@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
@@ -20,24 +20,53 @@ import Card from '../DeliveryPartners/components/Card';
 import AddUser from './AddUser';
 import DeleteUser from './DeleteUser';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CSupdateUser } from '../../../lib/CS_Api';
+import { CSupdateUser, CsUserById } from '../../../lib/CS_Api';
 
 const UserDetails = () => {
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isDeleteUserOpen, setIsDeleteUserOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
   const passedUser = location.state?.user;
   console.log("pass user :", passedUser);
-
-  // Store user in state so we can update it after status change
   const [userData, setUserData] = useState(passedUser);
 
-  // If no user data, redirect or show message
-  if (!userData) {
+  const fetchUserDetails = async (id, user_type) => {
+    try {
+      setIsFetching(true);
+      const response = await CsUserById({ id, user_type });
+      if (response?.status === 200) {
+        console.log("User details fetched successfully:", response.data);
+        // Extract the data object from the response
+        const userDataFromApi = response.data.data;
+        console.log("User data:", userDataFromApi);
+        
+        // Update userData with the fetched data
+        setUserData(userDataFromApi);
+        toast.success("User details fetched successfully!");
+      } else {
+        throw new Error(response?.data?.message || 'Failed to fetch user details');
+      }
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      toast.error('Failed to fetch user details. Please try again.');
+    } finally {
+      setIsFetching(false);
+    }
+  }
+
+  useEffect(() => {
+    if (passedUser) {
+      fetchUserDetails(passedUser.id, passedUser.user_type);
+    }
+  }, [passedUser]);
+
+  // If no user data and not fetching, redirect or show message
+  if (!userData && !isFetching) {
     return (
       <div className="p-5 text-center">
         <p className="text-red-600">No user data available. Please go back and select a user.</p>
@@ -47,6 +76,21 @@ const UserDetails = () => {
         >
           Go Back
         </button>
+      </div>
+    );
+  }
+
+  // Show loading state while fetching
+  if (isFetching) {
+    return (
+      <div className="p-5 flex justify-center items-center min-h-[400px]">
+        <div className="text-center">
+          <svg className="animate-spin h-10 w-10 text-[#00A63E] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <p className="mt-2 text-gray-600">Loading user details...</p>
+        </div>
       </div>
     );
   }
@@ -94,18 +138,19 @@ const UserDetails = () => {
     }
   };
 
-  // Contact information
+  // Contact information with verification status
   const contactInfo = [
     {
       title: 'Email',
       value: userData.email || 'N/A',
       icon: <EmailIcon width={20} height={20} stroke={'#99A1AF'} />,
-      is_varified:userData.is_mobile_verified || false,
+      is_verified: userData.is_email_verified || false,
     },
     {
       title: 'Phone',
       value: userData.mobile ? `+91 ${userData.mobile}` : 'N/A',
       icon: <PhoneIcon width={20} height={20} stroke={'#99A1AF'} />,
+      is_verified: userData.is_mobile_verified || false,
     },
     {
       title: 'Location',
@@ -181,6 +226,10 @@ const UserDetails = () => {
   const handleCloseDialog = () => {
     setIsAddUserOpen(false);
     setSelectedUser(null);
+    // Refresh user details after edit
+    if (passedUser) {
+      fetchUserDetails(passedUser.id, passedUser.user_type);
+    }
   };
 
   const handleStatusChange = async () => {
@@ -201,7 +250,7 @@ const UserDetails = () => {
       if (response?.status === 200) {
         // Toggle local state
         setUserData({ ...userData, is_active: !userData.is_active });
-        // toast.success(`User ${newStatusString.toLowerCase()}d successfully`);
+        toast.success(`User ${newStatusString.toLowerCase()}d successfully`);
       } else {
         throw new Error(response?.data?.message || 'Failed to update status');
       }
@@ -310,17 +359,23 @@ const UserDetails = () => {
                     {item.icon}
                     <div>
                       <p className="font-normal text-sm text-[#4A5565] leading-5">{item.title}</p>
-                      <div>
+                      <div className="flex items-center gap-2">
                         <p className="font-normal text-sm text-dark leading-6">{item.value}</p>
-                       {item.is_varified &&  <div className={`w-2 h-2 rounded-full ${item.value ? 'bg-green-500' : 'bg-red-500'}`} /> }
-
-                      </div>
+                        {item.is_verified !== undefined && (
+                          <div className="flex items-center gap-1">
+                            <div className={`w-2 h-2 rounded-full ${item.is_verified ? 'bg-green-500' : 'bg-red-500'}`} />
+                            <span className="text-xs text-gray-500">
+                              {item.is_verified ? 'Verified' : 'Not verified'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                    {index < contactInfo.length - 1 && <div className="border-t-2 border-bordrColor py-1" />}
                   </div>
-              ))}
+                  {index < contactInfo.length - 1 && <div className="border-t-2 border-bordrColor py-1" />}
                 </div>
+              ))}
+            </div>
           </Card>
 
           <Card title={'Role & Department'} className={''}>
@@ -424,6 +479,12 @@ const UserDetails = () => {
         onClose={handleCloseDialog}
         user={selectedUser}
         mode="edit"
+        onUserCreated={() => {
+          // Refresh user details after successful update
+          if (passedUser) {
+            fetchUserDetails(passedUser.id, passedUser.user_type);
+          }
+        }}
       />
       <DeleteUser
         isOpen={isDeleteUserOpen}

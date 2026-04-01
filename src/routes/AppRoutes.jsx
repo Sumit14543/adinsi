@@ -50,6 +50,7 @@ import StockAlerts from '../WindowPages/StoreAdmin/StockAlerts/StockAlerts';
 import UserManagement from '../WindowPages/StoreAdmin/UserManagement/UserManagement';
 import UserDetails from '../WindowPages/StoreAdmin/UserManagement/UserDetails';
 import Settings from '../WindowPages/StoreAdmin/Settings/Settings';
+import Profile from '../WindowPages/StoreAdmin/Profile/Profile';
 
 // Import Super Admin pages
 import SuperradminDeshBoard from '../WindowPages/SuperAdmin/SuperradminDeshBoard';
@@ -96,6 +97,7 @@ import Super_Compliance_StoreComplianceDetails from '../WindowPages/SuperAdmin/C
 
 
 import Super_Settings from '../WindowPages/SuperAdmin/Settings/Settings';
+import Super_Profile from '../WindowPages/SuperAdmin/Profile/Profile';
 
 
 
@@ -116,6 +118,7 @@ import Inventory_Brands from '../WindowPages/Inventerymanger/Brands/Brands';
 import Inventory_Units from '../WindowPages/Inventerymanger/Units/Units';
 import Inventory_StockAlerts from '../WindowPages/Inventerymanger/StockAlerts/StockAlerts';
 import Inventory_ViewDetails from '../WindowPages/Inventerymanger/StockAlerts/ViewDetails';
+import Inventory_Profile from '../WindowPages/Inventerymanger/Profile/Profile';
 
 const AppRoutes = () => {
     const { user, getUserRole, loading } = useAuth();
@@ -214,6 +217,7 @@ const AppRoutes = () => {
 
 
                         <Route path="settings" element={<Super_Settings />} />
+                        <Route path="profile" element={<Super_Profile />} />
 
 
 
@@ -265,6 +269,7 @@ const AppRoutes = () => {
                         <Route path="user-management" element={<UserManagement />} />
                         <Route path="user-details" element={<UserDetails />} />
                         <Route path="settings" element={<Settings />} />
+                        <Route path="profile" element={<Profile />} />
                     </Route>
                 )}
 
@@ -304,6 +309,7 @@ const AppRoutes = () => {
                         <Route path="units" element={<Inventory_Units />} />
                         <Route path="stock-alerts" element={<Inventory_StockAlerts />} />
                         <Route path="stock-view-details" element={<Inventory_ViewDetails />} />
+                        <Route path="profile" element={<Inventory_Profile />} />
 
 
 

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner';
 import { logoutApi } from '../../lib/api';
 import Cookies from 'js-cookie';
-export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
+export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
     console.log('user on side bar ', user)
@@ -44,7 +44,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, }) => {
     return (
         <>
             {sidebarExpanded && (
-                <div className="p-4 border-t border-gray-200 space-y-4">
+                <div onClick={onClick} className="p-4 border-t border-gray-200 space-y-4">
                     {/* User Profile Section */}
                     <div className="flex items-center">
                         {

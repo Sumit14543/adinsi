@@ -1,24 +1,37 @@
+// DeliveryPartners/index.jsx
 import React, { useState, useEffect } from 'react'
-// import Title from '../../components/DeshBoardComponents/common/Title';
-import { PlusIcon, RightErrowIcon, EditIcon, PhoneIcon, ViewIcon, CheckIcon, CloseIcon, ClockIcon, IIcon, DropDownIcon } from '../../../assets/SvgIcons/SvgIcons';
-import Table from '../../../components/DeshBoardComponents/DataTable'
-import { ChevronDown } from 'lucide-react';
-import { PandingForVerify, partnersData } from '../../../constants/orderConstants';
+import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import AllPartnersComp from '../../../components/StoreAdminComponents/AllPartnersComp';
-import PendingAprrolvalComp from '../../../components/StoreAdminComponents/PendingAprrolvalComp';
+import AllPartnersComp from './components/AllPartnersComp';
+import PendingAprrolvalComp from './components/PendingAprrolvalComp';
+import AddDeliveryPartner from './components/AddDeliveryPartner';
 
 const DeliveryPartners = () => {
   const [selectedTab, setSelectedTab] = useState('All Partners');
+  const [isAddPartnerOpen, setIsAddPartnerOpen] = useState(false);
+  
   // Tab configuration
   const tabs = [
     { id: 'All Partners', label: 'All Partners', count: 0 },
     { id: 'Pending Approvals', label: 'Pending Approvals', count: 10 }
   ];
 
+  const handleAddPartner = () => {
+    setIsAddPartnerOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsAddPartnerOpen(false);
+  };
+
+  const handlePartnerAdded = () => {
+    // This will be called after successful addition
+    console.log('Partner added successfully');
+    // You can refresh the partner list here if needed
+  };
 
   return (
-    <div className='w-full h-screen p-5 overflow-y-auto hide-scrollbar'>
+    <div className='w-full h-screen bg-gray-100 p-5 overflow-y-auto hide-scrollbar'>
       <style>{`
         .hide-scrollbar {
           scrollbar-width: none;
@@ -32,7 +45,10 @@ const DeliveryPartners = () => {
       {/* Title */}
       <div className='flex justify-between items-center'>
         <Title title={'Delivery Partners'} des={'Manage delivery partner operations'} />
-        <button className='bg-[#00A63E] flex flex-row gap-2 items-center justify-center rounded-lg px-5 py-2.5 text-white font-inter font-medium text-sm leading-5 hover:bg-[#008C35] transition-colors'>
+        <button 
+          onClick={handleAddPartner}
+          className='bg-[#00A63E] flex flex-row gap-2 items-center justify-center rounded-lg px-5 py-2.5 text-white font-inter font-medium text-sm leading-5 hover:bg-[#008C35] transition-colors'
+        >
           <PlusIcon width={18} height={18} stroke="white" />
           <p>Add Partners</p>
         </button>
@@ -45,8 +61,6 @@ const DeliveryPartners = () => {
             key={tab.id}
             onClick={() => {
               setSelectedTab(tab.id);
-
-
             }}
             className={`
               font-inter font-normal text-[16px] leading-6 pb-4 relative
@@ -72,11 +86,14 @@ const DeliveryPartners = () => {
         selectedTab === 'All Partners' ? <AllPartnersComp /> : <PendingAprrolvalComp />
       }
 
-
-
-
+      {/* Add Delivery Partner Dialog */}
+      <AddDeliveryPartner
+        isOpen={isAddPartnerOpen}
+        onClose={handleCloseDialog}
+        onSuccess={handlePartnerAdded}
+      />
     </div>
   )
 }
 
-export default DeliveryPartners
+export default DeliveryPartners;

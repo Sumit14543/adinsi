@@ -125,6 +125,10 @@ const SuperAdminSideBar = () => {
 
     const isItemActive = (itemId) => itemId === selectedTab;
 
+       const handleProfile = ()=>{
+        navigate('/dashboard/profile');
+    }
+
     return (
         <div
             className={`
@@ -192,7 +196,7 @@ const SuperAdminSideBar = () => {
             </div>
 
             {/* User Profile (Bottom Section) */}
-            <SideBarBottomSection sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
+            <SideBarBottomSection onClick={handleProfile} sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
         </div>
     );
 };

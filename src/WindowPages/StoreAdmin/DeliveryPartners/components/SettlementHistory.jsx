@@ -7,7 +7,7 @@ const SettlementHistory = () => {
             <div className=' flex gap-3 flex-col mt-6 max-h-118 overflow-y-scroll'>
                 {
                     [1, 2, 3, 4, 5, 6, 7].map((item, index) => (
-                        <div className='flex justify-between border px-4 py-3 items-center border-bordrColor rounded-xl'>
+                        <div key={index} className='flex justify-between border px-4 py-3 items-center border-bordrColor rounded-xl'>
                             <div>
                                 <h1 className='font-normal text-[16px] text-dark leading-6'>SET-003</h1>
                                 <h1 className='font-normal text-[14px] text-[#6A7282] leading-5'>Ramesh Kumar5</h1>
