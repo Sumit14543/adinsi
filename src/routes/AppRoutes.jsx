@@ -94,7 +94,7 @@ import Super_Wallet_Rules from '../WindowPages/SuperAdmin/WalletRules/WalletRule
 import Super_Compliance from '../WindowPages/SuperAdmin/Compliance/Compliance';
 import Super_Compliance_ViewDetails from '../WindowPages/SuperAdmin/Compliance/ViewDetails';
 import Super_Compliance_StoreComplianceDetails from '../WindowPages/SuperAdmin/Compliance/StoreComplianceDetails';
-
+import Super_DeshBoard from '../WindowPages/SuperAdmin/Dashboard/Deshboard';
 
 import Super_Settings from '../WindowPages/SuperAdmin/Settings/Settings';
 import Super_Profile from '../WindowPages/SuperAdmin/Profile/Profile';
@@ -157,7 +157,7 @@ const AppRoutes = () => {
                             </ProtectedRoute>
                         }
                     >
-                        <Route index element={<Deshboard />} />
+                        <Route index element={<Super_DeshBoard />} />
                         <Route path="store" element={<Store />} />
                         <Route path="store-details" element={<StoreDetails />} />
                         <Route path="store-edit" element={<StoreEdit />} />

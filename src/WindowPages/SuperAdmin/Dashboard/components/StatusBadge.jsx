@@ -1,92 +1,128 @@
 import React from 'react'
-import { CrocryIcon, DownIcon, GrowIcon, RupeeIcon, UserIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import { CrocryIcon, DownIcon, GrowIcon, RupeeIcon, UserIcon, StoreIcon, ClockIcon, CycleIcon } from '../../../../assets/SvgIcons/SvgIcons'
 
 const StatusBadge = () => {
     const kpiData = [
         {
             id: 1,
-            title: 'Total Revenue',
-            value: '₹45.7L',
-            trend: '+12.5%',
+            title: 'Total Stores',
+            value: '5',
+            subtitle: '3 active',
+            trend: null,
             trendUp: true
         },
         {
             id: 2,
             title: 'Total Orders',
             value: '15,789',
-            trend: '+8.3%',
+            trend: '+12%',
             trendUp: true
         },
         {
             id: 3,
-            title: 'Avg Order Value',
-            value: '₹289',
-            trend: '-2.1%',
-            trendUp: false
+            title: 'Total Revenue',
+            value: '₹45.7L',
+            trend: '+8%',
+            trendUp: true
         },
         {
             id: 4,
-            title: 'New Customers',
-            value: '417',
-            trend: '+15.7%',
+            title: 'Total Customers',
+            value: '8,945',
+            trend: '+156 this week',
             trendUp: true
+        },
+        {
+            id: 5,
+            title: 'Delivery Partners',
+            value: '53',
+            subtitle: '45 online now',
+            trend: null,
+            trendUp: true
+        },
+        {
+            id: 6,
+            title: 'Avg Delivery Time',
+            value: '28 min',
+            trend: '-3 min',
+            trendUp: false
         }
     ]
 
     const getIcon = (title) => {
         switch (title.toLowerCase()) {
             case 'total revenue':
-                return <RupeeIcon width={24} height={24} stroke={'#16A34A'} />;
+                return <RupeeIcon width={20} height={20} stroke={'#9333EA'} />;
             case 'total orders':
-                return <CrocryIcon width={24} height={24} stroke={'#2563EB'} />;
-            case 'avg order value':
-                return <RupeeIcon width={24} height={24} stroke={'#9333EA'} />;
+                return <CrocryIcon width={20} height={20} stroke={'#16A34A'} />;
+            case 'total stores':
+                return <StoreIcon width={20} height={20} stroke={'#2563EB'} />;
+            case 'total customers':
+                return <UserIcon width={20} height={20} stroke={'#EA580C'} />;
+            case 'delivery partners':
+                return <CycleIcon width={20} height={20} stroke={'#0891B2'} />;
+            case 'avg delivery time':
+                return <ClockIcon width={20} height={20} stroke={'#DB2777'} />;
             default:
-
-                return <UserIcon width={24} height={24} stroke={'#6E6F72'} />;
+                return <UserIcon width={20} height={20} stroke={'#6E6F72'} />;
         }
-
     }
 
     const getBgColor = (title) => {
         switch (title.toLowerCase()) {
             case 'total revenue':
-                return 'bg-[#DCFCE7]';
-            case 'total orders':
-                return 'bg-[#DBEAFE]';
-            case 'avg order value':
                 return 'bg-[#F3E8FF]';
+            case 'total orders':
+                return 'bg-[#DCFCE7]';
+            case 'total stores':
+                return 'bg-[#DBEAFE]';
+            case 'total customers':
+                return 'bg-[#FFEDD5]';
+            case 'delivery partners':
+                return 'bg-[#CFFAFE]';
+            case 'avg delivery time':
+                return 'bg-[#FCE7F3]';
             default:
-
                 return 'bg-[#F3F3F3]';
         }
-
     }
-    return (
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 mt-4'>
-            {kpiData.map((kpi) => (
-                <div key={kpi.id} className='bg-white flex items-center justify-between rounded-xl p-3  border border-gray-200'>
-                    <div >
-                        <h3 className='text-sm font-medium font-inter text-gray-500 mb-1'>{kpi.title}</h3>
-                        <div className='flex flex-col'>
-                            <span className='text-2xl font-bold text-dark'>{kpi.value}</span>
-                            <div className='flex items-center gap-1'>
-                                {
 
-                                    kpi.trendUp ? <GrowIcon width={16} height={16} stroke={'#16A34A'} /> : <DownIcon width={16} height={16} stroke={'#DC2626'} />
-                                }
-                                <span className={`text-sm font-semibold py-1 rounded ${kpi.trendUp
-                                    ? 'text-green-600 '
-                                    : 'text-red-600 '
-                                    }`}>
-                                    {kpi.trend}
-                                </span>
-                            </div>
+    return (
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4 mt-4'>
+            {kpiData.map((kpi) => (
+                <div key={kpi.id} className='bg-white flex items-center justify-between rounded-xl p-3 border border-gray-200'>
+                    <div>
+                        <div className={`w-9 h-9 rounded-xl flex justify-center items-center ${getBgColor(kpi.title)}`}>
+                            {getIcon(kpi.title)}
                         </div>
+                        <div className='flex flex-col'>
+                            <span className='text-2xl font-bold font-inter text-dark mt-2'>{kpi.value}</span>
+                            {kpi.subtitle && (
+                                <span className='text-xs text-gray-400'>{kpi.subtitle}</span>
+                            )}
+                            {kpi.trend && (
+                                <div className='flex items-center gap-1'>
+                                    {kpi.trendUp ? (
+                                        <GrowIcon width={16} height={16} stroke={kpi.title === 'Avg Delivery Time' ? '#DC2626' : '#16A34A'} />
+                                    ) : (
+                                        <DownIcon width={16} height={16} stroke={'#DC2626'} />
+                                    )}
+                                    <span className={`text-sm font-semibold py-1 rounded ${kpi.trendUp
+                                            ? kpi.title === 'Avg Delivery Time'
+                                                ? 'text-red-600'
+                                                : 'text-green-600'
+                                            : 'text-red-600'
+                                        }`}>
+                                        {kpi.trend}
+                                    </span>
+                                </div>
+                            )}
+
+                        </div>
+                        <h3 className='text-sm font-normal font-inter text-gray-500 mb-1'>{kpi.title}</h3>
+
                     </div>
-                    <div className={`w-12 h-12 rounded-full flex justify-center items-center ${getBgColor(kpi.title)}`}>
-                        {getIcon(kpi.title)}
-                    </div>
+
                 </div>
             ))}
         </div>

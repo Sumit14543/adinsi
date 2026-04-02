@@ -37,15 +37,11 @@ const Deshboard = () => {
       {/* body  */}
       <div>
         <div className='grid grid-cols-2 gap-4'>
-          <RevenueTrendCard />
+         <CustomerGrowth />
           <DailyOrders />
 
         </div>
-        <div className='grid grid-cols-[1fr_2fr]  mt-4 gap-4'>
-          <RevenueByStore />
-          <CustomerGrowth />
-
-        </div>
+       
         <StorePerformanceComparison />
 
       </div>

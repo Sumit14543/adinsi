@@ -16,15 +16,15 @@ const CustomerGrowth = () => {
     // Line colors
     linePrimary: '#16A34A',      // Primary line color (purple)
     lineGradient: '#16A34A',      // Gradient/hover color
-    dotFill:"#B84F0A",
-    
+    dotFill: "#B84F0A",
+
     // Text colors
     title: '#1F2937',             // Main title color
     subtitle: '#6B7280',          // Subtitle text color
     axisLabel: '#4B5563',         // X and Y axis label color
     axisLine: '#9CA3AF',          // Axis line and tick color
     legendText: '#6B7280',        // Legend text color
-    
+
     // Chart elements
     gridStroke: '#E5E7EB',        // Grid line color
     tooltipBg: '#FFFFFF',         // Tooltip background
@@ -33,20 +33,20 @@ const CustomerGrowth = () => {
     tooltipValue: '#16A34A',      // Tooltip value color
     cursorFill: '#F3F4F6',        // Cursor fill color on hover
     dotStroke: '#FFFFFF',         // Dot stroke color
-    
+
     // Card background
     cardBg: '#FFFFFF',            // Card background color
   };
 
   // Dummy data for customer growth
   const data = [
-    { date: '8 Jan', customers: 5600},
-    { date: '9 Jan', customers: 5600 },
-    { date: '10 Jan', customers: 5600 },
-    { date: '11 Jan', customers: 5600 },
-    { date: '12 Jan', customers: 5600 },
-    { date: '13 Jan', customers: 5600 },
-    { date: '14 Jan', customers: 5600 },
+    { date: '8 Jan', customers: 110000 },
+    { date: '9 Jan', customers: 140000 },
+    { date: '10 Jan', customers: 120000 },
+    { date: '11 Jan', customers: 160000 },
+    { date: '12 Jan', customers: 130000 },
+    { date: '13 Jan', customers: 180000 },
+    { date: '14 Jan', customers: 150000 },
   ];
 
   // Format numbers for display
@@ -84,7 +84,7 @@ const CustomerGrowth = () => {
             <h2 className="text-2xl font-bold" style={{ color: colors.title }}>Customer Growth</h2>
             <p className="text-sm mt-1" style={{ color: colors.subtitle }}>New customers acquired (Last 7 days)</p>
           </div>
-         
+
         </div>
       </div>
 
@@ -106,13 +106,13 @@ const CustomerGrowth = () => {
                 <stop offset="95%" stopColor={colors.linePrimary} stopOpacity={0} />
               </linearGradient>
             </defs>
-            
-            <CartesianGrid 
-              strokeDasharray="3 3" 
+
+            <CartesianGrid
+              strokeDasharray="3 3"
               stroke={colors.gridStroke}
               vertical={true}
             />
-            
+
             <XAxis
               dataKey="date"
               axisLine={{ stroke: colors.axisLine, strokeWidth: 1 }}
@@ -120,13 +120,13 @@ const CustomerGrowth = () => {
               tick={{ fill: colors.axisLabel, fontSize: 12, fontWeight: 500 }}
               padding={{ left: 10, right: 10 }}
             />
-            
+
             <YAxis
               axisLine={{ stroke: colors.axisLine, strokeWidth: 1 }}
               tickLine={{ stroke: colors.axisLine, strokeWidth: 1 }}
               tick={{ fill: colors.axisLabel, fontSize: 12, fontWeight: 500 }}
-              domain={[0, 10000]}
-              ticks={[0, 2500, 5000, 7500, 10000]}
+              domain={[0, 220000]}  // Changed to match max tick
+              ticks={[0, 55000, 110000, 165000, 220000]}
               tickFormatter={formatNumber}
               label={{
                 // value: 'Number of Customers',
@@ -136,16 +136,16 @@ const CustomerGrowth = () => {
                 offset: -10,
               }}
             />
-            
+
             <Tooltip content={<CustomTooltip />} cursor={{ fill: colors.cursorFill }} />
-            
-            <Legend 
-              verticalAlign="top" 
+
+            <Legend
+              verticalAlign="top"
               height={36}
               iconType="circle"
               wrapperStyle={{ fontSize: 12, color: colors.legendText, paddingBottom: '10px' }}
             />
-            
+
             <Line
               type="monotone"
               dataKey="customers"
@@ -171,9 +171,9 @@ const CustomerGrowth = () => {
         </ResponsiveContainer>
       </div>
 
-      
 
-     
+
+
     </div>
   );
 };
