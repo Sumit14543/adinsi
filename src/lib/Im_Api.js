@@ -340,3 +340,18 @@ export const updateUserProfile = async (payload) => {
     throw error;
   }
 };
+
+// Im_Api.js
+export const getStockAlert = async (payload) => {
+  try {
+    // payload should contain params object with query parameters
+    const response = await apiClient.get('/prod/product_stock/', {
+      params: payload.params || payload
+    });
+    return response;
+  } catch (error) {
+    console.error('Get Stock Alert Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};

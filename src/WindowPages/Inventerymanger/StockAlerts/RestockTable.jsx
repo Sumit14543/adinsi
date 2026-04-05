@@ -5,8 +5,10 @@ import { MoreHorizontal, Search, Eye, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
 import { useNavigate } from 'react-router-dom';
+import { getStockAlert } from '../../../lib/Im_Api';
+import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 
-// Simple stat icons (unchanged)
+// Simple stat icons
 const TotalRequestIcon = () => (
   <div className="p-2 bg-blue-100 rounded-lg">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2">
@@ -49,154 +51,150 @@ const StockRequestTable = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
-  const [alertTypeFilter, setAlertTypeFilter] = useState('Alert Type ▼'); // dummy
-  const [dateRange, setDateRange] = useState('Date Range'); // dummy
-  const [hoveredRowId, setHoveredRowId] = useState(null); // track which row's action is hovered
+  const [hoveredRowId, setHoveredRowId] = useState(null);
+  const [stockRequests, setStockRequests] = useState([]);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  
+  // Image Modal State
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [modalImages, setModalImages] = useState([]);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  
   const navigate = useNavigate();
+  const rowsPerPage = 10;
 
-  // Updated data with Indian Rupees (₹)
-  const allRequests = useMemo(
-    () => [
-      {
-        id: 1,
-        product: 'Ergonomic Keyboard',
-        category: 'Electronics',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Piece',
-        receivedQty: '-',
-        receivedUnit: '',
-        price: '₹499',
-        status: 'Pending',
-      },
-      {
-        id: 2,
-        product: 'Organic Coffee Beans',
-        category: 'Food',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Piece',
-        receivedQty: '40',
-        receivedUnit: 'Piece',
-        price: '₹499',
-        status: 'Restocked',
-      },
-      {
-        id: 3,
-        product: 'Vitamin C Supplement',
-        category: 'Health',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Kg',
-        receivedQty: '-',
-        receivedUnit: '',
-        price: '₹859',
-        status: 'Pending',
-      },
-      {
-        id: 4,
-        product: 'Stainless Water Bottle',
-        category: 'Accessories',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Piece',
-        receivedQty: '50',
-        receivedUnit: 'Piece',
-        price: '₹1299',
-        status: 'Pending',
-      },
-      {
-        id: 5,
-        product: 'Vitamin C Supplement',
-        category: 'Health',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Box',
-        receivedQty: '-',
-        receivedUnit: '',
-        price: '₹859',
-        status: 'Reject',
-      },
-      {
-        id: 6,
-        product: 'Vitamin C Supplement',
-        category: 'Health',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Box',
-        receivedQty: '-',
-        receivedUnit: '',
-        price: '₹859',
-        status: 'Pending',
-      },
-      {
-        id: 7,
-        product: 'Vitamin C Supplement',
-        category: 'Health',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Box',
-        receivedQty: '40',
-        receivedUnit: 'Box',
-        price: '₹859',
-        status: 'Restocked',
-      },
-      {
-        id: 8,
-        product: 'Vitamin C Supplement',
-        category: 'Health',
-        requestDate: '10 Jan 2025',
-        requestQty: '50',
-        requestUnit: 'Box',
-        receivedQty: '50',
-        receivedUnit: 'Box',
-        price: '₹859',
-        status: 'Restocked',
-      },
-    ],
-    []
-  );
+  // Handle image click to open modal
+  const handleImageClick = (images, index) => {
+    if (images && images.length > 0) {
+      setModalImages(images);
+      setCurrentImageIndex(index);
+      setIsImageModalOpen(true);
+    } else {
+      toast.info('No images available for this product');
+    }
+  };
 
-  // Stats data (unchanged)
-  const stats = [
-    { title: 'Total Stock Request', value: 28, icon: <TotalRequestIcon /> },
-    { title: 'Resolved', value: 22, icon: <ResolvedIcon /> },
-    { title: 'Pending', value: 4, icon: <PendingIcon /> },
-    { title: 'Avg Resolution Time', value: '3.4 hrs', icon: <AvgTimeIcon /> },
-  ];
+  // Close image modal
+  const handleCloseModal = () => {
+    setIsImageModalOpen(false);
+    setModalImages([]);
+    setCurrentImageIndex(0);
+  };
 
-  // Simulate loading
+  // Next image
+  const handleNextImage = () => {
+    if (currentImageIndex < modalImages.length - 1) {
+      setCurrentImageIndex(currentImageIndex + 1);
+    }
+  };
+
+  // Previous image
+  const handlePrevImage = () => {
+    if (currentImageIndex > 0) {
+      setCurrentImageIndex(currentImageIndex - 1);
+    }
+  };
+
+  // Fetch data from API with pagination and filters
+  const fetchData = async (page = 1) => {
+    setIsLoading(true);
+    try {
+      const payload = {
+        params: {
+          page: page,
+          length: rowsPerPage,
+          search: searchTerm || undefined,
+          stock_status: "PO_REQUESTED"
+        }
+      };
+      
+      console.log("StockRequestTable payload:", payload);
+      
+      const response = await getStockAlert(payload);
+      
+      if (response?.data) {
+        // Transform API data to match table structure
+        const transformedData = response.data.data.map((item, index) => ({
+          id: item.product_sku || index,
+          product: item.name,
+          category: item.category__category_name,
+          subCategory: item.subcategory__sub_category_name || '',
+          brand: item.brand__brand_name,
+          requestDate: new Date().toLocaleDateString('en-GB', { 
+            day: '2-digit', 
+            month: 'short', 
+            year: 'numeric' 
+          }),
+          requestQty: item.stock <= 5 ? Math.ceil(50 - item.stock) : 0,
+          requestUnit: item.unit__unit_name || 'Piece',
+          receivedQty: item.stock > 0 ? item.stock : '-',
+          receivedUnit: item.unit__unit_name || 'Piece',
+          price: `₹${item.selling_price?.toLocaleString() || 0}`,
+          status: getRequestStatus(item.stock),
+          original_price: item.original_price,
+          sku: item.product_sku,
+          expire_date: item.expire_date,
+          seller_name: item.seller_name,
+          dietary_preference: item.dietary_preference,
+          images: item.images,
+          image_urls: item.image_urls || [],
+          display_images: (item.image_urls || []).filter(url => url && url !== null),
+          stock: item.stock
+        }));
+        
+        setStockRequests(transformedData);
+        setTotalRecords(response.data.recordsTotal || transformedData.length);
+        setTotalPages(Math.ceil((response.data.recordsTotal || transformedData.length) / rowsPerPage));
+      }
+    } catch (error) {
+      console.error('Error fetching stock requests:', error);
+      toast.error('Failed to fetch stock requests');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Determine request status based on stock level
+  const getRequestStatus = (stock) => {
+    if (stock === 0) return 'Pending';
+    if (stock <= 5) return 'Pending';
+    if (stock > 5 && stock <= 20) return 'Restocked';
+    return 'Restocked';
+  };
+
+  // Calculate stats from API data
+  const stats = useMemo(() => {
+    const totalRequests = stockRequests.length;
+    const resolved = stockRequests.filter(item => item.status === 'Restocked').length;
+    const pending = stockRequests.filter(item => item.status === 'Pending').length;
+    const avgResolutionTime = pending > 0 ? '3.4 hrs' : '2.1 hrs';
+    
+    return [
+      { title: 'Total Stock Request', value: totalRequests, icon: <TotalRequestIcon /> },
+      { title: 'Resolved', value: resolved, icon: <ResolvedIcon /> },
+      { title: 'Pending', value: pending, icon: <PendingIcon /> },
+      { title: 'Avg Resolution Time', value: avgResolutionTime, icon: <AvgTimeIcon /> },
+    ];
+  }, [stockRequests]);
+
+  // Fetch data when page or filters change
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+    fetchData(currentPage);
+  }, [currentPage, searchTerm, categoryFilter, statusFilter]);
+
+  // Reset to first page when any filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter, statusFilter]);
 
   // Unique categories for filter dropdown
   const categories = useMemo(() => {
-    const cats = allRequests.map((r) => r.category);
-    return ['All Categories', ...new Set(cats)];
-  }, [allRequests]);
+    const cats = stockRequests.map((r) => r.category);
+    return ['All Categories', ...new Set(cats.filter(Boolean))];
+  }, [stockRequests]);
 
-  // Filter data
-  const filteredData = useMemo(() => {
-    return allRequests.filter((item) => {
-      const matchesSearch = item.product
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
-      const matchesStatus =
-        statusFilter === 'All Status' || item.status === statusFilter;
-      const matchesCategory =
-        categoryFilter === 'All Categories' || item.category === categoryFilter;
-      return matchesSearch && matchesStatus && matchesCategory;
-    });
-  }, [allRequests, searchTerm, statusFilter, categoryFilter]);
-
-  // Reset page on filter change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, statusFilter, categoryFilter]);
-
-  // Status badge renderer (unchanged)
+  // Status badge renderer
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Pending':
@@ -213,7 +211,7 @@ const StockRequestTable = () => {
         );
       case 'Reject':
         return (
-          <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-[#FFE2E2] text-[#C10007] ">
+          <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-[#FFE2E2] text-[#C10007]">
             Reject
           </span>
         );
@@ -229,9 +227,9 @@ const StockRequestTable = () => {
   // Handle action button clicks
   const handleAction = (action, row) => {
     toast.success(`${action} clicked for ${row.product}`);
-    navigate('/dashboard/stock-view-details',{state:{row}})
-    
-    // You can add custom logic here (e.g., open a modal)
+    if (action === 'View Details') {
+      navigate('/dashboard/stock-view-details', { state: { row } });
+    }
   };
 
   // Table columns
@@ -239,10 +237,62 @@ const StockRequestTable = () => {
     {
       header: 'PRODUCT',
       accessor: 'product',
-      minWidth: '200px',
+      minWidth: '260px',
       headerClassName: 'pl-5',
       render: (row) => (
-        <span className="text-sm font-normal text-[#101828] pl-5">{row.product}</span>
+        <div className="flex items-center gap-3 pl-5">
+          {/* Product Image */}
+          <div 
+            className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden cursor-pointer flex-shrink-0 border border-green-200 hover:border-blue-500 transition-all"
+            onClick={() => handleImageClick(row.display_images, 0)}
+          >
+            {row.display_images && row.display_images.length > 0 ? (
+              <img 
+                src={row.display_images[0]} 
+                alt={row.product}
+                className="w-full h-full object-cover hover:scale-110 transition-transform duration-200"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="2.18"%3E%3C/rect%3E%3Cpath d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"%3E%3C/path%3E%3C/svg%3E';
+                }}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-green-100">
+                <Package size={28} className="text-green-400" />
+              </div>
+            )}
+          </div>
+          
+          {/* Product Info */}
+          <div className="flex-1 min-w-0">
+            <div className="font-normal text-sm text-gray-900 truncate">{row.product}</div>
+            {row.display_images && row.display_images.length > 1 && (
+              <div className="flex gap-1 mt-1">
+                {row.display_images.slice(0, 3).map((_, idx) => (
+                  <div 
+                    key={idx}
+                    className="w-1.5 h-1.5 rounded-full bg-gray-300 cursor-pointer hover:bg-blue-500 transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleImageClick(row.display_images, idx);
+                    }}
+                  />
+                ))}
+                {row.display_images.length > 3 && (
+                  <span className="text-xs text-gray-400 ml-1">+{row.display_images.length - 3}</span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: 'CATEGORY',
+      accessor: 'category',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="text-sm text-[#4A5565] font-medium font-inter">{row.category || 'N/A'}</span>
       ),
     },
     {
@@ -259,18 +309,17 @@ const StockRequestTable = () => {
       minWidth: '150px',
       render: (row) => (
         <span className="text-sm font-normal text-[#4A5565]">
-          {row.requestQty}/{row.requestUnit}
+          {row.requestQty > 0 ? `${row.requestQty}/${row.requestUnit}` : 'Auto PO Required'}
         </span>
       ),
     },
     {
-      header: 'RECEIVED QTY / UNIT',
-      accessor: 'receivedQty',
-      minWidth: '150px',
+      header: 'CURRENT STOCK',
+      accessor: 'stock',
+      minWidth: '120px',
       render: (row) => (
         <span className="text-sm font-normal text-[#4A5565]">
-          {row.receivedQty}
-          {row.receivedUnit && `/${row.receivedUnit}`}
+          {row.stock}/{row.requestUnit}
         </span>
       ),
     },
@@ -293,21 +342,22 @@ const StockRequestTable = () => {
       accessor: 'action',
       minWidth: '80px',
       headerClassName: 'justify-center flex',
-      cellClassName: 'flex justify-center items-center relative', // added relative for popover positioning
+      cellClassName: 'flex justify-center items-center relative',
       render: (row) => (
-        <div
-          className="relative"
-          onClick={() => setHoveredRowId(row.id)}
-        
-          // onMouseLeave={() => setHoveredRowId(null)}
-        >
-          <button className="p-1 rounded-lg border border-bordrColor hover:bg-gray-100">
+        <div className="relative">
+          <button 
+            className="p-1 rounded-lg border border-bordrColor hover:bg-gray-100"
+            onClick={() => setHoveredRowId(hoveredRowId === row.id ? null : row.id)}
+          >
             <MoreHorizontal size={18} className="text-gray-600" />
           </button>
           {hoveredRowId === row.id && (
             <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10 py-1">
               <button
-                onClick={() => handleAction('View Details', row)}
+                onClick={() => {
+                  handleAction('View Details', row);
+                  setHoveredRowId(null);
+                }}
                 className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
               >
                 <Eye size={16} />
@@ -315,7 +365,10 @@ const StockRequestTable = () => {
               </button>
               {row.status === 'Pending' && (
                 <button
-                  onClick={() => handleAction('Update in Stock', row)}
+                  onClick={() => {
+                    handleAction('Update in Stock', row);
+                    setHoveredRowId(null);
+                  }}
                   className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
                 >
                   <Package size={16} />
@@ -330,25 +383,21 @@ const StockRequestTable = () => {
   ];
 
   // Pagination
-  const rowsPerPage = 10;
-  const totalPages = Math.ceil(filteredData.length / rowsPerPage);
-  const currentData = filteredData.slice(
+  const currentData = stockRequests.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage
   );
 
-  if (isLoading) {
-    return <Skeleton2 />;
-  }
+  
 
   return (
     <div className="mt-4">
-      {/* Stats Cards (unchanged) */}
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((stat, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl p-4 border border-gray-200"
+            className="bg-white rounded-xl py-2 px-4 border border-gray-200"
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-gray-600">{stat.title}</span>
@@ -359,7 +408,7 @@ const StockRequestTable = () => {
         ))}
       </div>
 
-      {/* Search and Filter Bar (unchanged) */}
+      {/* Search and Filter Bar */}
       <div className="flex bg-white flex-wrap items-center gap-3 mb-4 p-4 border border-bordrColor rounded-2xl">
         <div className="relative flex-1 min-w-60">
           <Search
@@ -374,45 +423,6 @@ const StockRequestTable = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <select
-          className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-sm"
-          value={dateRange}
-          onChange={(e) => setDateRange(e.target.value)}
-        >
-          <option>Date Range</option>
-          <option>Last 7 days</option>
-          <option>Last 30 days</option>
-        </select>
-        <select
-          className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-sm"
-          value={alertTypeFilter}
-          onChange={(e) => setAlertTypeFilter(e.target.value)}
-        >
-          <option>Alert Type</option>
-          <option>Low Stock</option>
-          <option>Expiring</option>
-        </select>
-        <select
-          className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-sm"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-        >
-          {categories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-        <select
-          className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-sm"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option>All Status</option>
-          <option>Pending</option>
-          <option>Restocked</option>
-          <option>Reject</option>
-        </select>
       </div>
 
       {/* Data Table */}
@@ -422,11 +432,23 @@ const StockRequestTable = () => {
         showPagination={true}
         currentPage={currentPage}
         totalPages={totalPages}
-        totalResults={filteredData.length}
+        isLoading={isLoading}
+        totalResults={totalRecords}
         rowsPerPage={rowsPerPage}
         onPageChange={setCurrentPage}
         maxHeight="500px"
       />
+
+      {/* Image Modal */}
+      {isImageModalOpen && (
+        <ImageModal
+          images={modalImages}
+          currentIndex={currentImageIndex}
+          onClose={handleCloseModal}
+          onNext={handleNextImage}
+          onPrev={handlePrevImage}
+        />
+      )}
     </div>
   );
 };

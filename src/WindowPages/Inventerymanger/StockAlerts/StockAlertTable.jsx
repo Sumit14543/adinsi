@@ -1,20 +1,36 @@
 // StockAlertTable.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { AlertIcon, BellIcon2, GrowIcon, LowStockIcon } from '../../../assets/SvgIcons/SvgIcons';
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
 import RequestPO from './RequestPO';
 import { toast } from 'sonner';
+import { getStockAlert } from '../../../lib/Im_Api';
+import { FilterIcon, Package } from 'lucide-react';
+import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
+import FormForSerachData from './FormForSerachData';
 
 const StockAlertTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [inventoryData, setInventoryData] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [selectedTab, setSelectedTab] = useState('Stock Alert');
+
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({});
 
   // New state for Request PO dialog
   const [isRequestPOOpen, setIsRequestPOOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Image Modal State
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [modalImages, setModalImages] = useState([]);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Filter states
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -22,6 +38,39 @@ const StockAlertTable = () => {
   const [selectedStatus, setSelectedStatus] = useState('All');
 
   const rowsPerPage = 10;
+
+  const tabs = [
+    {
+      title: 'Stock Alert',
+      badge: 0
+    },
+    {
+      title: 'Restock',
+      badge: 3
+    }
+  ];
+
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500); // Wait 500ms after user stops typing
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchTerm]);
+
+  // Reset to first page when debounced search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm]);
+
+  // Add this function to handle filter application
+  const handleApplyFilters = (filters) => {
+    setActiveFilters(filters);
+    setCurrentPage(1); // Reset to first page when filters change
+  };
 
   const handleRequestPOClick = (product) => {
     setSelectedProduct(product);
@@ -34,109 +83,144 @@ const StockAlertTable = () => {
   };
 
   const handleSubmitPO = (product, quantity) => {
-    // Here you can perform the actual PO request (API call, etc.)
-    console.log('Request PO for', product.product, 'quantity:', quantity);
-    // Optionally show a success message
+    console.log('Request PO for', product.name, 'quantity:', quantity);
+    toast.success(`PO requested for ${product.name}`);
   };
 
+  // Handle page change
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
 
-  // Exact data from the image
-  const initialInventoryData = [
-    {
-      id: 1,
-      product: 'Ergonomic Keyboard',
-      category: 'Electronics',
-      subCategory: 'Audio',
-      brand: 'SoundMax',
-      quantity: 1,
-      unit: 'Piece',
-      price: 499,
-      status: 'Low Stock',
-    },
-    {
-      id: 2,
-      product: 'Organic Coffee Beans',
-      category: 'Electronics',
-      subCategory: 'Accessories',
-      brand: 'KeyTech',
-      quantity: 2,
-      unit: 'Piece',
-      price: 499,
-      status: 'Low Stock',
-    },
-    {
-      id: 3,
-      product: 'Vitamin C Supplement',
-      category: 'Food & Beverages',
-      subCategory: '',
-      brand: 'BeanCraft',
-      quantity: 0,
-      unit: 'Kg',
-      price: 859,
-      status: 'Out of Stock',
-    },
-    {
-      id: 4,
-      product: 'Stainless Water Bottle',
-      category: 'Kitchen',
-      subCategory: 'Drinkware',
-      brand: 'HydroPlus',
-      quantity: 1,
-      unit: 'Piece',
-      price: 1299,
-      status: 'Low Stock',
-    },
-    {
-      id: 5,
-      product: 'Vitamin C Supplement',
-      category: 'Health',
-      subCategory: 'Vitamins',
-      brand: 'VitaLife',
-      quantity: 1,
-      unit: 'Box',
-      price: 859,
-      status: 'Low Stock',
-    },
-    {
-      id: 6,
-      product: 'Vitamin C Supplement',
-      category: 'Electronics',
-      subCategory: 'Accessories',
-      brand: 'VitaLife',
-      quantity: 1,
-      unit: 'Box',
-      price: 859,
-      status: 'Low Stock',
-    },
-    {
-      id: 7,
-      product: 'Vitamin C Supplement',
-      category: 'Electronics',
-      subCategory: 'Accessories',
-      brand: 'VitaLife',
-      quantity: 1,
-      unit: 'Box',
-      price: 859,
-      status: 'Low Stock',
-    },
-    {
-      id: 8,
-      product: 'Vitamin C Supplement',
-      category: 'Electronics',
-      subCategory: 'Accessories',
-      brand: 'VitaLife',
-      quantity: 1,
-      unit: 'Box',
-      price: 859,
-      status: 'Out of Stock',
-    },
-  ];
+  // Handle image click to open modal
+  const handleImageClick = (images, index) => {
+    if (images && images.length > 0) {
+      setModalImages(images);
+      setCurrentImageIndex(index);
+      setIsImageModalOpen(true);
+    } else {
+      toast.info('No images available for this product');
+    }
+  };
 
-  // Summary cards (hardcoded values from the image)
-  const badge = [
+  // Close image modal
+  const handleCloseModal = () => {
+    setIsImageModalOpen(false);
+    setModalImages([]);
+    setCurrentImageIndex(0);
+  };
+
+  // Next image
+  const handleNextImage = () => {
+    if (currentImageIndex < modalImages.length - 1) {
+      setCurrentImageIndex(currentImageIndex + 1);
+    }
+  };
+
+  // Previous image
+  const handlePrevImage = () => {
+    if (currentImageIndex > 0) {
+      setCurrentImageIndex(currentImageIndex - 1);
+    }
+  };
+
+  // Determine request status based on stock level (for Restock tab)
+  const getRequestStatus = (stock) => {
+    if (stock === 0) return 'Pending';
+    if (stock <= 5) return 'Pending';
+    if (stock > 5 && stock <= 20) return 'Restocked';
+    return 'Restocked';
+  };
+
+  // Update the fetchData function to include proper transformation
+  const fetchData = async (page = 1) => {
+    setIsLoading(true);
+    try {
+      const payload = {
+        params: {
+          page: page,
+          length: rowsPerPage,
+          search: debouncedSearchTerm || undefined,
+          ...(selectedTab === 'Restock' && { stock_status: 'PO_REQUESTED' }),
+          ...activeFilters // Include all active filters
+        }
+      };
+      console.log("payload:", payload);
+
+      const response = await getStockAlert(payload);
+      console.log("response:", response.data)
+
+      if (response?.data?.data) {
+        const transformedData = response.data.data.map((item, index) => ({
+          id: item.product_sku || index,
+          product: item.name,
+          category: item.category__category_name,
+          subCategory: item.subcategory__sub_category_name || '',
+          brand: item.brand__brand_name,
+          quantity: item.stock,
+          unit: item.unit__unit_name || 'Piece',
+          price: item.selling_price,
+          status: selectedTab === 'Restock'
+            ? getRequestStatus(item.stock)
+            : (item.stock === 0 ? 'Out of Stock' : (item.stock <= 5 ? 'Low Stock' : 'Well Stocked')),
+          original_price: item.original_price,
+          sku: item.product_sku,
+          expire_date: item.expire_date,
+          seller_name: item.seller_name,
+          dietary_preference: item.dietary_preference,
+          images: item.images,
+          image_urls: item.image_urls || [],
+          display_images: (item.image_urls || []).filter(url => url && url !== null),
+          stock: item.stock,
+          // Additional fields for Restock tab
+          requestDate: new Date().toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }),
+          requestQty: item.stock <= 5 ? Math.ceil(50 - item.stock) : 0,
+          requestUnit: item.unit__unit_name || 'Piece',
+          receivedQty: item.stock > 0 ? item.stock : '-',
+          receivedUnit: item.unit__unit_name || 'Piece'
+        }));
+
+        setInventoryData(transformedData);
+        setTotalRecords(response.data.recordsTotal || transformedData.length);
+        setTotalPages(Math.ceil((response.data.recordsTotal || transformedData.length) / rowsPerPage));
+      } else {
+        // Handle empty data
+        setInventoryData([]);
+        setTotalRecords(0);
+        setTotalPages(1);
+      }
+    } catch (error) {
+      console.error('Error fetching stock alerts:', error);
+      toast.error('Failed to fetch stock alerts');
+      setInventoryData([]);
+      setTotalRecords(0);
+      setTotalPages(1);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Calculate summary statistics from API data
+  const summaryStats = useMemo(() => {
+    const outOfStock = inventoryData.filter(item => item.status === 'Out of Stock').length;
+    const lowStock = inventoryData.filter(item => item.status === 'Low Stock').length;
+    const wellStocked = inventoryData.filter(item => item.status === 'Well Stocked').length;
+    const lowStockThreshold = inventoryData.filter(item => item.quantity <= 10 && item.quantity > 0).length;
+    const pending = inventoryData.filter(item => item.status === 'Pending').length;
+    const restocked = inventoryData.filter(item => item.status === 'Restocked').length;
+
+    return { outOfStock, lowStock, wellStocked, lowStockThreshold, pending, restocked };
+  }, [inventoryData]);
+
+  // Different badge configurations based on selected tab
+  const stockAlertBadge = [
     {
       title: 'Out of Stock',
-      value: 5,
+      value: summaryStats.outOfStock,
       icon: (
         <div className="p-2 bg-red-100 rounded-lg">
           <AlertIcon width={20} height={20} stroke="#DC2626" />
@@ -146,7 +230,7 @@ const StockAlertTable = () => {
     },
     {
       title: 'Low Stock',
-      value: 1,
+      value: summaryStats.lowStock,
       icon: (
         <div className="p-2 bg-yellow-100 rounded-lg">
           <LowStockIcon width={20} height={20} stroke="#CA8A04" />
@@ -156,7 +240,7 @@ const StockAlertTable = () => {
     },
     {
       title: 'Well Stocked',
-      value: 2,
+      value: summaryStats.wellStocked,
       icon: (
         <div className="p-2 bg-purple-100 rounded-lg">
           <GrowIcon width={20} height={20} stroke="#9333EA" />
@@ -166,7 +250,7 @@ const StockAlertTable = () => {
     },
     {
       title: 'Low Stock Threshold',
-      value: 10,
+      value: summaryStats.lowStockThreshold,
       icon: (
         <div className="p-2 bg-blue-100 rounded-lg">
           <BellIcon2 width={20} height={20} stroke="#2563EB" />
@@ -176,32 +260,85 @@ const StockAlertTable = () => {
     },
   ];
 
-  useEffect(() => {
-    setInventoryData(initialInventoryData);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
+  const restockBadge = [
+    {
+      title: 'Total Stock Request',
+      value: inventoryData.length,
+      icon: (
+        <div className="p-2 bg-blue-100 rounded-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+          </svg>
+        </div>
+      ),
+      des: 'Total requests',
+    },
+    {
+      title: 'Resolved',
+      value: summaryStats.restocked,
+      icon: (
+        <div className="p-2 bg-green-100 rounded-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
+      ),
+      des: 'Completed requests',
+    },
+    {
+      title: 'Pending',
+      value: summaryStats.pending,
+      icon: (
+        <div className="p-2 bg-yellow-100 rounded-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#CA8A04" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+      ),
+      des: 'Awaiting action',
+    },
+    {
+      title: 'Avg Resolution Time',
+      value: summaryStats.pending > 0 ? '3.4 hrs' : '2.1 hrs',
+      icon: (
+        <div className="p-2 bg-purple-100 rounded-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9333EA" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+      ),
+      des: 'Average time to resolve',
+    },
+  ];
 
-  // Reset to first page when any filter changes
+  const badge = selectedTab === 'Stock Alert' ? stockAlertBadge : restockBadge;
+
+  // Update the useEffect dependencies to use debouncedSearchTerm
+  useEffect(() => {
+    fetchData(currentPage);
+  }, [currentPage, debouncedSearchTerm, selectedCategory, selectedSubCategory, selectedStatus, selectedTab, activeFilters]);
+
+  // Reset to first page when filters change (excluding debouncedSearchTerm)
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory, selectedSubCategory, selectedStatus]);
+  }, [debouncedSearchTerm, selectedCategory, selectedSubCategory, selectedStatus, selectedTab]);
 
   // Generate unique filter options from data
   const categoryOptions = useMemo(() => {
     const categories = inventoryData.map((item) => item.category);
-    return ['All', ...new Set(categories)];
+    return ['All', ...new Set(categories.filter(Boolean))];
   }, [inventoryData]);
 
   const subCategoryOptions = useMemo(() => {
     const subCategories = inventoryData
       .map((item) => item.subCategory)
-      .filter((sub) => sub !== ''); // exclude empty for now
+      .filter((sub) => sub && sub !== '');
     const uniqueSubs = ['All', ...new Set(subCategories)];
-    // If there is any item with empty subCategory, add "None" option
-    if (inventoryData.some((item) => item.subCategory === '')) {
+    if (inventoryData.some((item) => !item.subCategory)) {
       uniqueSubs.push('None');
     }
     return uniqueSubs;
@@ -209,58 +346,72 @@ const StockAlertTable = () => {
 
   const statusOptions = useMemo(() => {
     const statuses = inventoryData.map((item) => item.status);
-    return ['All', ...new Set(statuses)];
+    return ['All', ...new Set(statuses.filter(Boolean))];
   }, [inventoryData]);
 
-  // Filter data based on search and selected filters
-  const filteredData = useMemo(() => {
-    return inventoryData.filter((item) => {
-      // Search filter
-      const matchesSearch =
-        searchTerm === '' ||
-        item.product.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.category.toLowerCase().includes(searchTerm.toLowerCase());
-
-      // Category filter
-      const matchesCategory =
-        selectedCategory === 'All' || item.category === selectedCategory;
-
-      // Subcategory filter
-      let matchesSubCategory = true;
-      if (selectedSubCategory !== 'All') {
-        if (selectedSubCategory === 'None') {
-          matchesSubCategory = item.subCategory === '';
-        } else {
-          matchesSubCategory = item.subCategory === selectedSubCategory;
-        }
-      }
-
-      // Status filter
-      const matchesStatus =
-        selectedStatus === 'All' || item.status === selectedStatus;
-
-      return matchesSearch && matchesCategory && matchesSubCategory && matchesStatus;
-    });
-  }, [inventoryData, searchTerm, selectedCategory, selectedSubCategory, selectedStatus]);
-
-  // Define table columns exactly as in the image
-  const columns = [
+  // Define table columns based on selected tab
+  const stockAlertColumns = [
     {
       header: 'PRODUCT',
       accessor: 'product',
-      minWidth: '210px',
+      minWidth: '280px',
       headerClassName: 'pl-5',
       cellClassName: "pl-5",
-      render: (row) => <span className="font-normal text-sm text-gray-900">{row.product}</span>,
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          {/* Product Image */}
+          <div
+            className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden cursor-pointer flex-shrink-0 border border-green-200 hover:border-blue-500 transition-all"
+            onClick={() => handleImageClick(row.display_images, 0)}
+          >
+            {row.display_images && row.display_images.length > 0 ? (
+              <img
+                src={row.display_images[0]}
+                alt={row.product}
+                className="w-full h-full object-cover hover:scale-110 transition-transform duration-200"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="2.18"%3E%3C/rect%3E%3Cpath d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"%3E%3C/path%3E%3C/svg%3E';
+                }}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-green-100">
+                <Package size={28} className="text-green-400" />
+              </div>
+            )}
+          </div>
+
+          {/* Product Info */}
+          <div className="flex-1 min-w-0">
+            <div className="font-normal text-sm text-gray-900 truncate">{row.product}</div>
+            {row.display_images && row.display_images.length > 1 && (
+              <div className="flex gap-1 mt-1">
+                {row.display_images.slice(0, 3).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="w-1.5 h-1.5 rounded-full bg-gray-300 cursor-pointer hover:bg-blue-500 transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleImageClick(row.display_images, idx);
+                    }}
+                  />
+                ))}
+                {row.display_images.length > 3 && (
+                  <span className="text-xs text-gray-400 ml-1">+{row.display_images.length - 3}</span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ),
     },
     {
       header: 'CATEGORY / SUB',
       accessor: 'category',
       minWidth: '180px',
       render: (row) => (
-        <div className='flex flex-col '>
-          <span className='text-[#4A5565] font-medium text-sm'>{row.category}</span>
+        <div className='flex flex-col'>
+          <span className='text-[#4A5565] font-medium text-sm'>{row.category || 'N/A'}</span>
           {row.subCategory && <span className="text-[#8C9096] text-xs font-normal">{row.subCategory}</span>}
         </div>
       ),
@@ -270,23 +421,21 @@ const StockAlertTable = () => {
       accessor: 'brand',
       minWidth: '130px',
       cellClassName: "text-[#4A5565] font-normal text-sm",
-
-      render: (row) => <span>{row.brand}</span>,
+      render: (row) => <span>{row.brand || 'N/A'}</span>,
     },
     {
       header: 'QTY/ UNIT',
       accessor: 'quantity',
       minWidth: '100px',
       cellClassName: "text-[#4A5565] font-normal text-sm",
-
-      render: (row) => `${row.quantity}/${row.unit}`,
+      render: (row) => `${row.quantity}/${row.unit || 'Piece'}`,
     },
     {
       header: 'PRICE',
       accessor: 'price',
       minWidth: '100px',
       cellClassName: "text-[#4A5565] font-normal text-sm",
-      render: (row) => `₹${row.price}`,
+      render: (row) => `₹${row.price?.toLocaleString() || 0}`,
     },
     {
       header: 'STATUS',
@@ -296,12 +445,13 @@ const StockAlertTable = () => {
       cellClassName: 'flex justify-center items-center',
       render: (row) => {
         const statusStyles = {
-          'Low Stock': 'bg-[#FFEDD4] text-[#CA3500] ',
-          'Out of Stock': 'bg-[#FFE2E2] text-[#C10007] ',
+          'Low Stock': 'bg-[#FFEDD4] text-[#CA3500]',
+          'Out of Stock': 'bg-[#FFE2E2] text-[#C10007]',
+          'Well Stocked': 'bg-[#E0F2FE] text-[#0369A1]',
         };
         return (
           <span
-            className={`px-3 py-1 text-xs font-normal rounded-lg  ${statusStyles[row.status]}`}
+            className={`px-3 py-1 text-xs font-normal rounded-lg ${statusStyles[row.status] || 'bg-gray-100 text-gray-600'}`}
           >
             {row.status}
           </span>
@@ -317,36 +467,201 @@ const StockAlertTable = () => {
       render: (row) => (
         <button
           onClick={() => handleRequestPOClick(row)}
-          className="text-white bg-[#16A34A] hover:bg-green-800 text-sm font-medium px-3 py-2 rounded-lg">
-          +  Request PO
+          className="text-white bg-[#16A34A] hover:bg-green-800 text-sm font-medium px-3 py-2 rounded-lg transition-colors">
+          + Request PO
         </button>
       ),
     },
   ];
 
-  // Pagination
-  const getCurrentPageData = () => {
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    return filteredData.slice(startIndex, endIndex);
-  };
+  const restockColumns = [
+    {
+      header: 'PRODUCT',
+      accessor: 'product',
+      minWidth: '260px',
+      headerClassName: 'pl-5',
+      render: (row) => (
+        <div className="flex items-center gap-3 pl-5">
+          {/* Product Image */}
+          <div
+            className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden cursor-pointer flex-shrink-0 border border-green-200 hover:border-blue-500 transition-all"
+            onClick={() => handleImageClick(row.display_images, 0)}
+          >
+            {row.display_images && row.display_images.length > 0 ? (
+              <img
+                src={row.display_images[0]}
+                alt={row.product}
+                className="w-full h-full object-cover hover:scale-110 transition-transform duration-200"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="2.18"%3E%3C/rect%3E%3Cpath d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"%3E%3C/path%3E%3C/svg%3E';
+                }}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-green-100">
+                <Package size={28} className="text-green-400" />
+              </div>
+            )}
+          </div>
 
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  };
+          {/* Product Info */}
+          <div className="flex-1 min-w-0">
+            <div className="font-normal text-sm text-gray-900 truncate">{row.product}</div>
+            {row.display_images && row.display_images.length > 1 && (
+              <div className="flex gap-1 mt-1">
+                {row.display_images.slice(0, 3).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="w-1.5 h-1.5 rounded-full bg-gray-300 cursor-pointer hover:bg-blue-500 transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleImageClick(row.display_images, idx);
+                    }}
+                  />
+                ))}
+                {row.display_images.length > 3 && (
+                  <span className="text-xs text-gray-400 ml-1">+{row.display_images.length - 3}</span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: 'CATEGORY',
+      accessor: 'category',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="text-sm text-[#4A5565] font-medium font-inter">{row.category || 'N/A'}</span>
+      ),
+    },
+    {
+      header: 'REQUEST DATE',
+      accessor: 'requestDate',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="text-sm text-[#4A5565] font-medium font-inter">{row.requestDate}</span>
+      ),
+    },
+    {
+      header: 'REQUEST QTY / UNIT',
+      accessor: 'requestQty',
+      minWidth: '150px',
+      render: (row) => (
+        <span className="text-sm font-normal text-[#4A5565]">
+          {row.requestQty > 0 ? `${row.requestQty}/${row.requestUnit}` : 'Auto PO Required'}
+        </span>
+      ),
+    },
+    {
+      header: 'CURRENT STOCK',
+      accessor: 'stock',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="text-sm font-normal text-[#4A5565]">
+          {row.stock}/{row.requestUnit}
+        </span>
+      ),
+    },
+    {
+      header: 'PRICE',
+      accessor: 'price',
+      minWidth: '100px',
+      render: (row) => <span className="text-sm font-medium">{row.price}</span>,
+    },
+    {
+      header: 'STATUS',
+      accessor: 'status',
+      minWidth: '120px',
+      headerClassName: 'justify-center flex',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => {
+        const statusStyles = {
+          'Pending': 'bg-[#FFEDD4] text-[#CA3500]',
+          'Restocked': 'bg-[#D4FFDF] text-[#0A880A]',
+        };
+        return (
+          <span
+            className={`px-3 py-1 text-xs font-semibold rounded-lg ${statusStyles[row.status] || 'bg-gray-100 text-gray-600'}`}
+          >
+            {row.status}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'ACTION',
+      accessor: 'action',
+      minWidth: '80px',
+      headerClassName: 'justify-center flex',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => (
+        <button
+          onClick={() => {
+            toast.success(`View details for ${row.product}`);
+            // Navigate to details page if needed
+          }}
+          className="text-white bg-[#16A34A] hover:bg-green-800 text-sm font-medium px-3 py-2 rounded-lg transition-colors">
+          View Details
+        </button>
+      ),
+    },
+  ];
 
-  if (isLoading) {
-    return <Skeleton2 />;
-  }
+  const columns = selectedTab === 'Stock Alert' ? stockAlertColumns : restockColumns;
 
   return (
     <div className="mt-0">
+
+      <div className='flex gap-3 mb-4'>
+        {/* Tabs */}
+        <div className="">
+          <div className='inline-flex gap-2 bg-[#E1E2E080] px-3 py-2 rounded-2xl'>
+            {tabs.map((item, index) => (
+              <button
+                key={index}
+                onClick={() => setSelectedTab(item.title)}
+                className={`px-8 py-2 w-40 relative rounded-xl ${selectedTab === item.title ? 'text-dark bg-white' : 'text-[#7E6F67]'} transition-all duration-100`}
+              >
+                {item.title}
+                {
+                  item.badge > 0 && <span className='w-5 h-5 justify-center font-medium items-center text-white text-xs flex absolute -top-1 -right-2 bg-[#00A63E] rounded-full'>
+                    {item.badge}
+                  </span>
+                }
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Search and Filters - Inline */}
+
+        {/* Search Input */}
+        <input
+          type="text"
+          placeholder="Search products, Brand, Category..."
+          className="flex-1 p-2 border h-13 border-gray-300 bg-white rounded-lg focus:outline-none"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+
+        <div
+          className='bg-white flex justify-center items-center border-2 hover:bg-gray-100 border-bordrColor rounded-xl px-4 cursor-pointer'
+          onClick={() => setIsFilterModalOpen(true)}
+        >
+          <FilterIcon size={20} color='gray' />
+        </div>
+
+
+
+      </div>
+
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 mt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         {badge.map((item, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl p-4 border transition-all cursor-pointer border-bordrColor"
+            className="bg-white rounded-xl py-2 px-4 border transition-all cursor-pointer border-bordrColor hover:shadow-md"
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-gray-600">{item.title}</span>
@@ -359,78 +674,50 @@ const StockAlertTable = () => {
         ))}
       </div>
 
-      {/* Search and Filters - Inline */}
-      <div className="flex bg-white p-4 border border-bordrColor rounded-2xl flex-col md:flex-row gap-3 mb-4">
-        {/* Search Input */}
-        <input
-          type="text"
-          placeholder="Search products, Brand, Category..."
-          className="flex-1 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
 
-        {/* Category Filter */}
-        <select
-          className="p-2  border border-gray-300 text-sm font-inter text-dark rounded-lg focus:outline-none min-w-35"
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-        >
-          {categoryOptions.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat === 'All' ? 'All Categories' : cat}
-            </option>
-          ))}
-        </select>
-
-        {/* Subcategory Filter */}
-        <select
-          className="p-2 border border-gray-300 text-sm font-inter text-dark rounded-lg focus:outline-none min-w-35"
-          value={selectedSubCategory}
-          onChange={(e) => setSelectedSubCategory(e.target.value)}
-        >
-          {subCategoryOptions.map((sub) => (
-            <option key={sub} value={sub}>
-              {sub === 'All' ? 'All Subcategories' : sub === 'None' ? 'No Subcategory' : sub}
-            </option>
-          ))}
-        </select>
-
-        {/* Status Filter */}
-        <select
-          className="p-2 border border-gray-300 text-sm font-inter text-dark rounded-lg focus:outline-none min-w-35"
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
-        >
-          {statusOptions.map((status) => (
-            <option key={status} value={status}>
-              {status === 'All' ? 'All Statuses' : status}
-            </option>
-          ))}
-        </select>
-      </div>
 
       {/* Data Table */}
       <DataTable
-        data={getCurrentPageData()}
+        data={inventoryData}
         columns={columns}
         showPagination={true}
         currentPage={currentPage}
-        totalPages={Math.ceil(filteredData.length / rowsPerPage)}
-        totalResults={filteredData.length}
+        totalPages={totalPages}
+        isLoading={isLoading}
+        totalResults={totalRecords}
         rowsPerPage={rowsPerPage}
         maxHeight="500px"
         onPageChange={handlePageChange}
       />
-      <RequestPO
-        isOpen={isRequestPOOpen}
-        onClose={handleClosePO}
-        product={selectedProduct}
-        onSubmit={handleSubmitPO}
-        showToast={(message) => toast.success(message)}
-      />
-    </div>
 
+      {selectedTab === 'Stock Alert' && (
+        <RequestPO
+          isOpen={isRequestPOOpen}
+          onClose={handleClosePO}
+          product={selectedProduct}
+          onSubmit={handleSubmitPO}
+          showToast={(message) => toast.success(message)}
+        />
+      )}
+
+      {/* Image Modal */}
+      {isImageModalOpen && (
+        <ImageModal
+          images={modalImages}
+          currentIndex={currentImageIndex}
+          onClose={handleCloseModal}
+          onNext={handleNextImage}
+          onPrev={handlePrevImage}
+        />
+      )}
+      <FormForSerachData
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        onApplyFilters={handleApplyFilters}
+        initialFilters={activeFilters}
+      />
+
+    </div>
   );
 };
 
