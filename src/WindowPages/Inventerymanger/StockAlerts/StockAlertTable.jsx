@@ -1,12 +1,11 @@
-// StockAlertTable.jsx
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { AlertIcon, BellIcon2, GrowIcon, LowStockIcon } from '../../../assets/SvgIcons/SvgIcons';
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
 import RequestPO from './RequestPO';
 import { toast } from 'sonner';
 import { getStockAlert } from '../../../lib/Im_Api';
-import { FilterIcon, Package } from 'lucide-react';
+import { FilterIcon, Package, X } from 'lucide-react';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import FormForSerachData from './FormForSerachData';
 
@@ -50,11 +49,12 @@ const StockAlertTable = () => {
     }
   ];
 
-  // Debounce search term
+  // Debounce search term with 1 second delay
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 500); // Wait 500ms after user stops typing
+      console.log("Search triggered after 1 second:", searchTerm);
+    }, 1000);
 
     return () => {
       clearTimeout(timer);
@@ -63,11 +63,14 @@ const StockAlertTable = () => {
 
   // Reset to first page when debounced search term changes
   useEffect(() => {
-    setCurrentPage(1);
+    if (debouncedSearchTerm !== undefined) {
+      setCurrentPage(1);
+    }
   }, [debouncedSearchTerm]);
 
   // Add this function to handle filter application
   const handleApplyFilters = (filters) => {
+    console.log("Filters applied in parent:", filters);
     setActiveFilters(filters);
     setCurrentPage(1); // Reset to first page when filters change
   };
@@ -90,6 +93,13 @@ const StockAlertTable = () => {
   // Handle page change
   const handlePageChange = (page) => {
     setCurrentPage(page);
+  };
+
+  // Handle clear search
+  const handleClearSearch = () => {
+    setSearchTerm('');
+    setDebouncedSearchTerm('');
+    setCurrentPage(1);
   };
 
   // Handle image click to open modal
@@ -136,19 +146,38 @@ const StockAlertTable = () => {
   const fetchData = async (page = 1) => {
     setIsLoading(true);
     try {
-      const payload = {
-        params: {
-          page: page,
-          length: rowsPerPage,
-          search: debouncedSearchTerm || undefined,
-          ...(selectedTab === 'Restock' && { stock_status: 'PO_REQUESTED' }),
-          ...activeFilters // Include all active filters
-        }
+      const params = {
+        page: page,
+        length: rowsPerPage,
+        search: debouncedSearchTerm || undefined,
+        ...(selectedTab === 'Restock' && { stock_status: 'PO_REQUESTED' })
       };
-      console.log("payload:", payload);
+      
+      // Add active filters to params - ensure we're sending IDs
+      if (activeFilters.category_id) {
+        params.category_id = activeFilters.category_id;
+      }
+      if (activeFilters.subcategory_id) {
+        params.subcategory_id = activeFilters.subcategory_id;
+      }
+      if (activeFilters.brand_id) {
+        params.brand_id = activeFilters.brand_id;
+      }
+      if (activeFilters.name) {
+        params.name = activeFilters.name;
+      }
+      if (activeFilters.dietary_preference) {
+        params.dietary_preference = activeFilters.dietary_preference;
+      }
+      if (activeFilters.is_expire) {
+        params.is_expire = activeFilters.is_expire;
+      }
+      
+      const payload = { params };
+      console.log("Final API payload:", payload);
 
       const response = await getStockAlert(payload);
-      console.log("response:", response.data)
+      console.log("API response:", response.data);
 
       if (response?.data?.data) {
         const transformedData = response.data.data.map((item, index) => ({
@@ -317,37 +346,15 @@ const StockAlertTable = () => {
 
   const badge = selectedTab === 'Stock Alert' ? stockAlertBadge : restockBadge;
 
-  // Update the useEffect dependencies to use debouncedSearchTerm
+  // Update the useEffect dependencies
   useEffect(() => {
     fetchData(currentPage);
-  }, [currentPage, debouncedSearchTerm, selectedCategory, selectedSubCategory, selectedStatus, selectedTab, activeFilters]);
+  }, [currentPage, debouncedSearchTerm, selectedTab, activeFilters]);
 
-  // Reset to first page when filters change (excluding debouncedSearchTerm)
+  // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearchTerm, selectedCategory, selectedSubCategory, selectedStatus, selectedTab]);
-
-  // Generate unique filter options from data
-  const categoryOptions = useMemo(() => {
-    const categories = inventoryData.map((item) => item.category);
-    return ['All', ...new Set(categories.filter(Boolean))];
-  }, [inventoryData]);
-
-  const subCategoryOptions = useMemo(() => {
-    const subCategories = inventoryData
-      .map((item) => item.subCategory)
-      .filter((sub) => sub && sub !== '');
-    const uniqueSubs = ['All', ...new Set(subCategories)];
-    if (inventoryData.some((item) => !item.subCategory)) {
-      uniqueSubs.push('None');
-    }
-    return uniqueSubs;
-  }, [inventoryData]);
-
-  const statusOptions = useMemo(() => {
-    const statuses = inventoryData.map((item) => item.status);
-    return ['All', ...new Set(statuses.filter(Boolean))];
-  }, [inventoryData]);
+  }, [debouncedSearchTerm, selectedTab, activeFilters]);
 
   // Define table columns based on selected tab
   const stockAlertColumns = [
@@ -568,7 +575,7 @@ const StockAlertTable = () => {
       header: 'PRICE',
       accessor: 'price',
       minWidth: '100px',
-      render: (row) => <span className="text-sm font-medium">{row.price}</span>,
+      render: (row) => <span className="text-sm font-medium">₹{row.price}</span>,
     },
     {
       header: 'STATUS',
@@ -600,7 +607,6 @@ const StockAlertTable = () => {
         <button
           onClick={() => {
             toast.success(`View details for ${row.product}`);
-            // Navigate to details page if needed
           }}
           className="text-white bg-[#16A34A] hover:bg-green-800 text-sm font-medium px-3 py-2 rounded-lg transition-colors">
           View Details
@@ -611,9 +617,23 @@ const StockAlertTable = () => {
 
   const columns = selectedTab === 'Stock Alert' ? stockAlertColumns : restockColumns;
 
+  // Optional: Add loading indicator for search
+  const [isSearching, setIsSearching] = useState(false);
+  
+  useEffect(() => {
+    if (searchTerm) {
+      setIsSearching(true);
+      const timer = setTimeout(() => {
+        setIsSearching(false);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else {
+      setIsSearching(false);
+    }
+  }, [searchTerm]);
+
   return (
     <div className="mt-0">
-
       <div className='flex gap-3 mb-4'>
         {/* Tabs */}
         <div className="">
@@ -622,7 +642,7 @@ const StockAlertTable = () => {
               <button
                 key={index}
                 onClick={() => setSelectedTab(item.title)}
-                className={`px-8 py-2 w-40 relative rounded-xl ${selectedTab === item.title ? 'text-dark bg-white' : 'text-[#7E6F67]'} transition-all duration-100`}
+                className={`px-8 py-2 w-40 relative rounded-xl ${selectedTab === item.title ? 'text-dark bg-white' : 'text-[#7E6F67]'} transition-all duration-100 focus:outline-none`}
               >
                 {item.title}
                 {
@@ -634,26 +654,42 @@ const StockAlertTable = () => {
             ))}
           </div>
         </div>
-        {/* Search and Filters - Inline */}
-
-        {/* Search Input */}
-        <input
-          type="text"
-          placeholder="Search products, Brand, Category..."
-          className="flex-1 p-2 border h-13 border-gray-300 bg-white rounded-lg focus:outline-none"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
+        
+        {/* Search Input with clear icon and loading indicator */}
+        <div className="flex-1 relative">
+          <input
+            type="text"
+            placeholder="Search products, Brand, Category..."
+            className="w-full p-2 border h-13 border-gray-300 bg-white rounded-lg focus:outline-none pr-20"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          
+          {/* Clear button (X icon) - shows only when there's text */}
+          {searchTerm && (
+            <button
+              onClick={handleClearSearch}
+              className="absolute right-10 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+              aria-label="Clear search"
+            >
+              <X size={18} />
+            </button>
+          )}
+          
+          {/* Loading spinner */}
+          {isSearching && (
+            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-600"></div>
+            </div>
+          )}
+        </div>
 
         <div
-          className='bg-white flex justify-center items-center border-2 hover:bg-gray-100 border-bordrColor rounded-xl px-4 cursor-pointer'
+          className='bg-white flex justify-center items-center border-2 hover:bg-gray-100 border-bordrColor rounded-xl px-4 cursor-pointer focus:outline-none'
           onClick={() => setIsFilterModalOpen(true)}
         >
           <FilterIcon size={20} color='gray' />
         </div>
-
-
-
       </div>
 
       {/* Summary Cards */}
@@ -673,8 +709,6 @@ const StockAlertTable = () => {
           </div>
         ))}
       </div>
-
-
 
       {/* Data Table */}
       <DataTable
@@ -710,13 +744,13 @@ const StockAlertTable = () => {
           onPrev={handlePrevImage}
         />
       )}
+      
       <FormForSerachData
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         onApplyFilters={handleApplyFilters}
         initialFilters={activeFilters}
       />
-
     </div>
   );
 };

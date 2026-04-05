@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
-import { getStockAlert } from '../../../lib/Im_Api';
+import { getSuggestion } from '../../../lib/Im_Api';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 
 const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {} }) => {
@@ -20,7 +20,7 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
   const [brands, setBrands] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch categories, subcategories, and brands for dropdowns
+  // Fetch categories, subcategories, and brands from suggestion API
   useEffect(() => {
     if (isOpen) {
       fetchFilterOptions();
@@ -34,40 +34,33 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
         is_expire: initialFilters.is_expire || false
       });
     }
-  }, [isOpen]);
+  }, [isOpen, initialFilters]);
 
   const fetchFilterOptions = async () => {
     setIsLoading(true);
     try {
-      const response = await getStockAlert({ params: { length: 100 } });
+      const response = await getSuggestion({ params: { length: 100 } });
       
-      if (response?.data?.data) {
-        // Extract unique categories
-        const uniqueCategories = [...new Map(
-          response.data.data.map(item => [
-            item.category__category_name, 
-            { id: item.category_id, name: item.category__category_name }
-          ]).filter(item => item[0] && item[0] !== '')
-        ).values()];
-        setCategories(uniqueCategories);
+      console.log("Suggestion API Response:", response?.data);
+      
+      if (response?.data) {
+        // Set categories from response
+        if (response.data.categories && Array.isArray(response.data.categories)) {
+          setCategories(response.data.categories);
+          console.log("Categories loaded:", response.data.categories);
+        }
 
-        // Extract unique subcategories
-        const uniqueSubCategories = [...new Map(
-          response.data.data.map(item => [
-            item.subcategory__sub_category_name,
-            { id: item.subcategory_id, name: item.subcategory__sub_category_name }
-          ]).filter(item => item[0] && item[0] !== '')
-        ).values()];
-        setSubCategories(uniqueSubCategories);
+        // Set subcategories from response
+        if (response.data.subcategories && Array.isArray(response.data.subcategories)) {
+          setSubCategories(response.data.subcategories);
+          console.log("SubCategories loaded:", response.data.subcategories);
+        }
 
-        // Extract unique brands
-        const uniqueBrands = [...new Map(
-          response.data.data.map(item => [
-            item.brand__brand_name,
-            { id: item.brand_id, name: item.brand__brand_name }
-          ]).filter(item => item[0] && item[0] !== '')
-        ).values()];
-        setBrands(uniqueBrands);
+        // Set brands from response
+        if (response.data.brands && Array.isArray(response.data.brands)) {
+          setBrands(response.data.brands);
+          console.log("Brands loaded:", response.data.brands);
+        }
       }
     } catch (error) {
       console.error('Error fetching filter options:', error);
@@ -92,11 +85,13 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
     const filters = {};
     
     if (formData.name) filters.name = formData.name;
-    if (formData.category_id) filters.category_id = formData.category_id;
-    if (formData.subcategory_id) filters.subcategory_id = formData.subcategory_id;
-    if (formData.brand_id) filters.brand_id = formData.brand_id;
+    if (formData.category_id) filters.category_id = parseInt(formData.category_id);
+    if (formData.subcategory_id) filters.subcategory_id = parseInt(formData.subcategory_id);
+    if (formData.brand_id) filters.brand_id = parseInt(formData.brand_id);
     if (formData.dietary_preference) filters.dietary_preference = formData.dietary_preference;
     if (formData.is_expire) filters.is_expire = formData.is_expire;
+    
+    console.log("Applying filters with IDs:", filters);
     
     onApplyFilters(filters);
     onClose();
@@ -161,7 +156,7 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
             value={formData.name}
             onChange={handleChange}
             placeholder="Enter product name..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg   focus:outline-none"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
           />
         </div>
 
@@ -176,13 +171,13 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg  focus:outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               disabled={isLoading}
             >
               <option value="">All Categories</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}
+                  {category.category_name}
                 </option>
               ))}
             </select>
@@ -197,13 +192,13 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
               name="subcategory_id"
               value={formData.subcategory_id}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg  focus:outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               disabled={isLoading}
             >
               <option value="">All Subcategories</option>
               {subCategories.map((subCategory) => (
                 <option key={subCategory.id} value={subCategory.id}>
-                  {subCategory.name}
+                  {subCategory.sub_category_name}
                 </option>
               ))}
             </select>
@@ -218,13 +213,13 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
               name="brand_id"
               value={formData.brand_id}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg  focus:outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               disabled={isLoading}
             >
               <option value="">All Brands</option>
               {brands.map((brand) => (
                 <option key={brand.id} value={brand.id}>
-                  {brand.name}
+                  {brand.brand_name}
                 </option>
               ))}
             </select>
@@ -242,7 +237,7 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
               name="dietary_preference"
               value={formData.dietary_preference}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg  focus:outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
             >
               <option value="">All</option>
               <option value="Veg">Veg</option>
@@ -260,7 +255,7 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
                 id="is_expire"
                 checked={formData.is_expire}
                 onChange={handleChange}
-                className="w-4 h-4 text-green-600 border-gray-300 rounded"
+                className="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-green-500"
               />
               <label htmlFor="is_expire" className="text-sm font-medium text-gray-700">
                 Show Expiring Products Only

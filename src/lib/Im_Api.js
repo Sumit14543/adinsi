@@ -355,3 +355,17 @@ export const getStockAlert = async (payload) => {
     throw error;
   }
 };
+
+export const getSuggestion = async (payload) => {
+  try {
+    // payload should contain params object with query parameters
+    const response = await apiClient.get('/prod/suggestion/', {
+      params: payload.params || payload
+    });
+    return response;
+  } catch (error) {
+    console.error('Get Stock Alert Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
