@@ -1,43 +1,40 @@
-import React from 'react'
-import Card from '../../DeliveryPartners/components/Card'
-import { EmailIcon, LocationIcon, PhoneIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import React from 'react';
 
-const ContectInfirmation = () => {
-    return (
-        <Card
-            title={'Contact Information'}
-            className={'0 border-2'}>
-            <div className='flex gap-4 flex-col mt-4'>
-                <div className='flex gap-3'>
-                    <PhoneIcon width={20} height={20} stroke={'#99A1AF'} className={''} />
-                    <div className='flex flex-col'>
-                        <span className='font-normal text-sm leading-5 text-[#4A5565]'>Phone</span>
-                        <span className='font-normal text-dark text-[16px] leading-6'>+91 8088111111</span>
+const ContactInformation = ({ supplierData }) => {
+  return (
+    <div className='bg-white rounded-xl p-4 border border-bordrColor'>
+      <h3 className='text-lg font-semibold mb-4'>Contact Information</h3>
+      
+      <div className='space-y-3'>
+        <div>
+          <label className='text-sm text-gray-500'>Email</label>
+          <p className='text-gray-900 break-words'>{supplierData?.supp_email || 'N/A'}</p>
+        </div>
+        
+        <div>
+          <label className='text-sm text-gray-500'>Phone Number</label>
+          <p className='text-gray-900'>+91 {supplierData?.supp_mobile || 'N/A'}</p>
+        </div>
+        
+        <div>
+          <label className='text-sm text-gray-500'>Address</label>
+          <p className='text-gray-900'>
+            {supplierData?.supp_address ? (
+              <>
+                {supplierData.supp_address}<br />
+                {supplierData.supp_city && `${supplierData.supp_city}, `}
+                {supplierData.supp_state && `${supplierData.supp_state} - `}
+                {supplierData.supp_pin}<br />
+                {supplierData.supp_country}
+              </>
+            ) : (
+              'N/A'
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
 
-                    </div>
-                </div>
-
-                <div className='flex gap-3'>
-                    <EmailIcon width={20} height={20} stroke={'#99A1AF'} className={''} />
-                    <div className='flex flex-col'>
-                        <span className='font-normal text-sm leading-5 text-[#4A5565]'>Email</span>
-                        <span className='font-normal text-dark text-[16px] leading-6'>ramesh@freshfarms.com</span>
-
-                    </div>
-                </div>
-                <div className='flex gap-3'>
-                    <LocationIcon width={20} height={20} stroke={'#99A1AF'} className={''} />
-                    <div className='flex flex-col'>
-                        <span className='font-normal text-sm leading-5 text-[#4A5565]'>Address</span>
-                        <span className='font-normal text-dark text-[16px] leading-6'>Agricultural Zone, Koppa, Karnataka - 577126</span>
-
-
-                    </div>
-                </div>
-            </div>
-
-        </Card>
-    )
-}
-
-export default ContectInfirmation
+export default ContactInformation;

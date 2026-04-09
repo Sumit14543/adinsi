@@ -152,7 +152,7 @@ const StockAlertTable = () => {
         search: debouncedSearchTerm || undefined,
         ...(selectedTab === 'Restock' && { stock_status: 'PO_REQUESTED' })
       };
-      
+
       // Add active filters to params - ensure we're sending IDs
       if (activeFilters.category_id) {
         params.category_id = activeFilters.category_id;
@@ -172,7 +172,7 @@ const StockAlertTable = () => {
       if (activeFilters.is_expire) {
         params.is_expire = activeFilters.is_expire;
       }
-      
+
       const payload = { params };
       console.log("Final API payload:", payload);
 
@@ -619,7 +619,7 @@ const StockAlertTable = () => {
 
   // Optional: Add loading indicator for search
   const [isSearching, setIsSearching] = useState(false);
-  
+
   useEffect(() => {
     if (searchTerm) {
       setIsSearching(true);
@@ -654,7 +654,7 @@ const StockAlertTable = () => {
             ))}
           </div>
         </div>
-        
+
         {/* Search Input with clear icon and loading indicator */}
         <div className="flex-1 relative">
           <input
@@ -664,7 +664,7 @@ const StockAlertTable = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          
+
           {/* Clear button (X icon) - shows only when there's text */}
           {searchTerm && (
             <button
@@ -675,7 +675,7 @@ const StockAlertTable = () => {
               <X size={18} />
             </button>
           )}
-          
+
           {/* Loading spinner */}
           {isSearching && (
             <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -744,7 +744,7 @@ const StockAlertTable = () => {
           onPrev={handlePrevImage}
         />
       )}
-      
+
       <FormForSerachData
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}

@@ -7,114 +7,133 @@ import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
+import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/CS_Api'
+import { getSuggestion } from '../../../lib/Im_Api'
 
 const Add_Edit = () => {
   const navigate = useNavigate();
-  const { id } = useParams();
   const location = useLocation();
-  
+
   // Check if we're in edit mode from navigation state or URL param
-  const isEditMode = location.state?.isEditMode || !!id;
-  const supplierData = location.state?.supplierData || {};
+  const isEditMode = location.state?.isEditMode;
+  const supplierData = location.state?.supplier || location.state?.supplierData || {};
+  console.log('Navigation state:', supplierData?.supp_slug);
+  const supp_slug = supplierData?.supp_slug || location.state?.supplier?.supp_slug;
 
   // Loading state for submit button only
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   // Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Form state
+  // Categories state
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+
+  // Form state - removed contact_person and payment_terms
   const [formData, setFormData] = useState({
-    // Basic Information
-    supplierName: '',
-    contactPerson: '',
-    phoneNumber: '', // Store only the 10-digit number without +91
-    email: '',
-    address: '',
+    supp_name: '',
+    supp_mobile: '',
+    supp_email: '',
+    supp_address: '',
+    supp_city: '',
+    supp_state: '',
+    supp_pin: '',
+    supp_country: 'India',
     category: '',
-    initialRating: '4.0',
-    
-    // Business Details
-    gstNumber: '',
-    panNumber: '',
-    
-    // Banking Details
-    bankName: '',
-    accountNumber: '',
-    ifscCode: '',
-    paymentTerms: '',
+    initial_rating: '4.0',
+    supp_gst: '',
+    supp_pan: '',
+    supp_bank_name_branch: '',
+    supp_bank_account_no: '',
+    supp_bank_ifsc: '',
   });
 
-  // Load data if in edit mode
+  const [errors, setErrors] = useState({});
+
+  // Load categories on component mount
   useEffect(() => {
-    if (isEditMode && supplierData) {
+    fetchCategoriesAndData();
+  }, []); // Empty dependency array - runs only once
+
+  // Load data if in edit mode - removed contact_person and payment_terms
+  useEffect(() => {
+    if (isEditMode && supplierData && Object.keys(supplierData).length > 0) {
       // Remove +91 prefix if it exists in the phone number
-      const phoneNumber = supplierData.phoneNumber?.replace('+91', '').trim() || '';
-      
+      const phoneNumber = supplierData.supp_mobile?.replace('+91', '').trim() ||
+        supplierData.supp_mobile?.replace('+91', '').trim() || '';
+
       setFormData({
-        supplierName: supplierData.supplierName || '',
-        contactPerson: supplierData.contactPerson || '',
-        phoneNumber: phoneNumber,
-        email: supplierData.email || '',
-        address: supplierData.address || '',
-        category: supplierData.category || '',
-        initialRating: supplierData.initialRating || '4.0',
-        gstNumber: supplierData.gstNumber || '',
-        panNumber: supplierData.panNumber || '',
-        bankName: supplierData.bankName || '',
-        accountNumber: supplierData.accountNumber || '',
-        ifscCode: supplierData.ifscCode || '',
-        paymentTerms: supplierData.paymentTerms || '',
+        supp_name: supplierData.supp_name || '',
+        supp_mobile: phoneNumber,
+        supp_email: supplierData.supp_email || '',
+        supp_address: supplierData.supp_address || '',
+        supp_city: supplierData.supp_city || '',
+        supp_state: supplierData.supp_state || '',
+        supp_pin: supplierData.supp_pin || '',
+        supp_country: supplierData.supp_country || 'India',
+        category: supplierData.category?.[0]?.category_name ||
+          (typeof supplierData.category === 'string' ? supplierData.category : ''),
+        initial_rating: supplierData.initial_rating || supplierData.rating || '4.0',
+        supp_gst: supplierData.supp_gst || '',
+        supp_pan: supplierData.supp_pan || '',
+        supp_bank_name_branch: supplierData.supp_bank_name_branch || '',
+        supp_bank_account_no: supplierData.supp_bank_account_no || '',
+        supp_bank_ifsc: supplierData.supp_bank_ifsc || '',
       });
     }
   }, [isEditMode, supplierData]);
 
-  const [errors, setErrors] = useState({});
+  // Fetch categories using getSuggestion API
+  const fetchCategoriesAndData = async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await getSuggestion({});
 
-  // Categories options
-  const categories = [
-    'Fruits & Vegetables',
-    'Dairy Products',
-    'Grains & Cereals',
-    'Spices & Condiments',
-    'Beverages',
-    'Organic Products',
-    'Meat & Poultry',
-    'Seafood',
-    'Bakery Items',
-    'Frozen Foods',
-    'Snacks & Packaged Foods',
-    'Oils & Ghee',
-    'Confectionery',
-    'Health Supplements',
-    'Baby Products',
-    'Household Items',
-    'Pet Products',
-    'Personal Care',
-    'Cleaning Products',
-    'Disposables'
-  ];
+      // Extract categories from the response
+      if (response?.data?.categories) {
+        setCategoriesList(response.data.categories);
+      } else if (response?.categories) {
+        setCategoriesList(response.categories);
+      } else {
+        setCategoriesList([]);
+      }
 
-  // Payment terms options
-  const paymentTermsOptions = [
-    'Net 7',
-    'Net 15', 
-    'Net 30',
-    'Net 45',
-    'Net 60',
-    'Due on Receipt',
-    '2/10 Net 30'
-  ];
+      console.log('Fetched categories:', response?.data?.categories || response?.categories);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      toast.error('Failed to load categories');
+      setCategoriesList([]);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  // Generate slug from supplier name
+  const generateSlug = (name) => {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  };
 
   // Handle input change
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
+
     // For phone number, only allow digits and limit to 10 characters
-    if (name === 'phoneNumber') {
+    if (name === 'supp_mobile') {
       const digitsOnly = value.replace(/\D/g, '');
       if (digitsOnly.length <= 10) {
+        setFormData(prev => ({
+          ...prev,
+          [name]: digitsOnly
+        }));
+      }
+    } else if (name === 'supp_pin') {
+      const digitsOnly = value.replace(/\D/g, '');
+      if (digitsOnly.length <= 6) {
         setFormData(prev => ({
           ...prev,
           [name]: digitsOnly
@@ -126,7 +145,7 @@ const Add_Edit = () => {
         [name]: value
       }));
     }
-    
+
     // Clear error for this field
     if (errors[name]) {
       setErrors(prev => ({
@@ -136,124 +155,164 @@ const Add_Edit = () => {
     }
   };
 
-  // Validate form
+  // Validate form - removed contact_person and payment_terms validation
   const validateForm = () => {
     const newErrors = {};
 
     // Required fields validation
-    if (!formData.supplierName.trim()) newErrors.supplierName = 'Supplier name is required';
-    if (!formData.contactPerson.trim()) newErrors.contactPerson = 'Contact person is required';
-    if (!formData.phoneNumber.trim()) {
-      newErrors.phoneNumber = 'Phone number is required';
-    } else if (formData.phoneNumber.length !== 10) {
-      newErrors.phoneNumber = 'Phone number must be 10 digits';
+    if (!formData.supp_name?.trim()) newErrors.supp_name = 'Supplier name is required';
+    if (!formData.supp_mobile?.trim()) {
+      newErrors.supp_mobile = 'Phone number is required';
+    } else if (formData.supp_mobile.length !== 10) {
+      newErrors.supp_mobile = 'Phone number must be 10 digits';
     }
-    if (!formData.email.trim()) newErrors.email = 'Email is required';
-    if (!formData.address.trim()) newErrors.address = 'Address is required';
+    if (!formData.supp_email?.trim()) newErrors.supp_email = 'Email is required';
+    if (!formData.supp_address?.trim()) newErrors.supp_address = 'Address is required';
+    if (!formData.supp_city?.trim()) newErrors.supp_city = 'City is required';
+    if (!formData.supp_state?.trim()) newErrors.supp_state = 'State is required';
+    if (!formData.supp_pin?.trim()) {
+      newErrors.supp_pin = 'PIN code is required';
+    } else if (formData.supp_pin.length !== 6) {
+      newErrors.supp_pin = 'PIN code must be 6 digits';
+    }
+    if (!formData.supp_country?.trim()) newErrors.supp_country = 'Country is required';
     if (!formData.category) newErrors.category = 'Category is required';
-    if (!formData.gstNumber.trim()) newErrors.gstNumber = 'GST number is required';
-    if (!formData.panNumber.trim()) newErrors.panNumber = 'PAN number is required';
-    if (!formData.bankName.trim()) newErrors.bankName = 'Bank name is required';
-    if (!formData.accountNumber.trim()) newErrors.accountNumber = 'Account number is required';
-    if (!formData.ifscCode.trim()) newErrors.ifscCode = 'IFSC code is required';
-    if (!formData.paymentTerms) newErrors.paymentTerms = 'Payment terms are required';
+    if (!formData.supp_gst?.trim()) newErrors.supp_gst = 'GST number is required';
+    if (!formData.supp_pan?.trim()) newErrors.supp_pan = 'PAN number is required';
+    if (!formData.supp_bank_name_branch?.trim()) newErrors.supp_bank_name_branch = 'Bank name is required';
+    if (!formData.supp_bank_account_no?.trim()) newErrors.supp_bank_account_no = 'Account number is required';
+    if (!formData.supp_bank_ifsc?.trim()) newErrors.supp_bank_ifsc = 'IFSC code is required';
 
-    // Rating validation (if provided)
-    if (formData.initialRating) {
-      const rating = parseFloat(formData.initialRating);
+    // Rating validation
+    if (formData.initial_rating) {
+      const rating = parseFloat(formData.initial_rating);
       if (isNaN(rating) || rating < 0 || rating > 5) {
-        newErrors.initialRating = 'Rating must be between 0 and 5';
+        newErrors.initial_rating = 'Rating must be between 0 and 5';
       }
     }
 
     // Email validation
-    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Invalid email format';
+    if (formData.supp_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.supp_email)) {
+      newErrors.supp_email = 'Invalid email format';
     }
 
     // GST validation
-    if (formData.gstNumber && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}[Z]{1}[0-9A-Z]{1}$/.test(formData.gstNumber)) {
-      newErrors.gstNumber = 'Invalid GST format';
+    if (formData.supp_gst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}[Z]{1}[0-9A-Z]{1}$/.test(formData.supp_gst)) {
+      newErrors.supp_gst = 'Invalid GST format';
     }
 
     // PAN validation
-    if (formData.panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.panNumber)) {
-      newErrors.panNumber = 'Invalid PAN format';
+    if (formData.supp_pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.supp_pan)) {
+      newErrors.supp_pan = 'Invalid PAN format';
     }
 
     // IFSC validation
-    if (formData.ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifscCode)) {
-      newErrors.ifscCode = 'Invalid IFSC code';
+    if (formData.supp_bank_ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.supp_bank_ifsc)) {
+      newErrors.supp_bank_ifsc = 'Invalid IFSC code';
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
+  // Prepare payload for API - removed contact_person and payment_terms
+  const preparePayload = () => {
+    // Find category object with ID
+    const selectedCategory = categoriesList.find(
+      cat => cat.category_name === formData.category || cat.name === formData.category
+    );
+
+    return {
+      supp_name: formData.supp_name,
+      supp_slug: generateSlug(formData.supp_name),
+      supp_email: formData.supp_email,
+      supp_mobile: formData.supp_mobile,
+      category: [{
+        id: selectedCategory?.id || 1,
+        category_name: formData.category
+      }],
+      supp_address: formData.supp_address,
+      supp_city: formData.supp_city,
+      supp_state: formData.supp_state,
+      supp_pin: formData.supp_pin,
+      supp_country: formData.supp_country,
+      supp_gst: formData.supp_gst,
+      supp_pan: formData.supp_pan,
+      supp_bank_name_branch: formData.supp_bank_name_branch,
+      supp_bank_ifsc: formData.supp_bank_ifsc,
+      supp_bank_account_no: formData.supp_bank_account_no,
+      initial_rating: parseFloat(formData.initial_rating),
+    };
+  };
+
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       toast.error('Please fill all required fields correctly');
       return;
     }
 
-    // Set loading state only on button
     setIsSubmitting(true);
 
     try {
-      // Combine +91 with phone number for API submission
-      const fullPhoneNumber = `+91 ${formData.phoneNumber}`;
-      const submissionData = {
-        ...formData,
-        phoneNumber: fullPhoneNumber
-      };
-      
-      console.log('Submitting data:', submissionData); // For debugging
-      
-      // Simulate API call with delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Show success toast
-      toast.success(isEditMode ? 'Supplier updated successfully' : 'Supplier added successfully');
-      
-      // Navigate back to suppliers list
+      const payload = preparePayload();
+      console.log('Submitting payload:', payload);
+
+      if (isEditMode) {
+        const response = await updateSupplier(supp_slug, payload);
+        if (response.status === 200) {
+          toast.success(response.data?.message || 'Supplier updated successfully',{duration: 4000,dismissible:true});
+        } else {
+          toast.error(response.data?.message || 'Failed to update supplier. Please try again.');
+        }
+      } else {
+        const response = await addSupplier(payload);
+        if (response.status === 200) {
+          toast.success(response.data?.message || 'Supplier added successfully');
+        } else {
+          toast.error(response.data?.message || 'Failed to add supplier. Please try again.');
+        }
+      }
+
       setTimeout(() => {
         navigate('/dashboard/suppliers');
       }, 1000);
-      
+
     } catch (error) {
-      toast.error('Something went wrong. Please try again.');
+      console.error('Submission error:', error);
+      // Show detailed error from API response
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        const errorMessages = Object.values(errorData).flat().join(', ');
+        toast.error(errorMessages || 'Something went wrong. Please try again.');
+      } else {
+        toast.error('Something went wrong. Please try again.');
+      }
       setIsSubmitting(false);
     }
-  };
-
-  // Handle delete - open modal
-  const handleDeleteClick = () => {
-    setIsDeleteModalOpen(true);
   };
 
   // Handle delete confirmation
   const handleDeleteConfirm = async () => {
     setIsDeleting(true);
-    
+
     try {
-      // Simulate delete API call with 2 second delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Show success toast
-      toast.success('Supplier deleted successfully');
-      
-      // Close modal
+      const response = await deleteSupplier(supp_slug);
+      if (response.status === 200) {
+        toast.success(response.data?.message || 'Supplier deleted successfully');
+      } else {
+        toast.error(response.data?.message || 'Failed to delete supplier. Please try again.');
+      }
       setIsDeleteModalOpen(false);
-      
-      // Navigate back to suppliers list after a short delay
+
       setTimeout(() => {
         navigate('/dashboard/suppliers');
       }, 1000);
-      
+
     } catch (error) {
+      console.error('Delete error:', error);
       toast.error('Failed to delete supplier. Please try again.');
       setIsDeleting(false);
     }
@@ -264,6 +323,11 @@ const Add_Edit = () => {
     if (!isDeleting) {
       setIsDeleteModalOpen(false);
     }
+  };
+
+  // Handle delete click
+  const handleDeleteClick = () => {
+    setIsDeleteModalOpen(true);
   };
 
   // Handle cancel
@@ -279,13 +343,12 @@ const Add_Edit = () => {
       <div className='flex items-center justify-between px-4'>
         <div className='flex items-center gap-3'>
           <BackButton fallbackPath="/dashboard/suppliers" />
-          <Title 
-            title={isEditMode ? 'Edit Supplier' : 'Add New Supplier'} 
-            des={isEditMode ? 'Update supplier information' : 'Create a new supplier profile'} 
+          <Title
+            title={isEditMode ? 'Edit Supplier' : 'Add New Supplier'}
+            des={isEditMode ? 'Update supplier information' : 'Create a new supplier profile'}
           />
         </div>
-        
-        {/* Show delete button only in edit mode */}
+
         {isEditMode && (
           <HeaderButton
             onClick={handleDeleteClick}
@@ -305,8 +368,8 @@ const Add_Edit = () => {
         <Card>
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Basic Information</h2>
-            
-            {/* Row 1: Supplier Name and Contact Person */}
+
+            {/* Row 1: Supplier Name and Phone Number */}
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -314,35 +377,16 @@ const Add_Edit = () => {
                 </label>
                 <input
                   type='text'
-                  name='supplierName'
-                  value={formData.supplierName}
+                  name='supp_name'
+                  value={formData.supp_name}
                   onChange={handleChange}
                   placeholder='Enter supplier name'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.supplierName ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_name ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.supplierName && <p className='mt-1 text-xs text-red-500'>{errors.supplierName}</p>}
+                {errors.supp_name && <p className='mt-1 text-xs text-red-500'>{errors.supp_name}</p>}
               </div>
-              
-              <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
-                  Contact Person <span className='text-red-500'>*</span>
-                </label>
-                <input
-                  type='text'
-                  name='contactPerson'
-                  value={formData.contactPerson}
-                  onChange={handleChange}
-                  placeholder='Enter contact person name'
-                  disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.contactPerson ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                />
-                {errors.contactPerson && <p className='mt-1 text-xs text-red-500'>{errors.contactPerson}</p>}
-              </div>
-            </div>
 
-            {/* Row 2: Phone Number with +91 prefix and Email */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Phone Number <span className='text-red-500'>*</span>
@@ -353,32 +397,35 @@ const Add_Edit = () => {
                   </span>
                   <input
                     type='tel'
-                    name='phoneNumber'
-                    value={formData.phoneNumber}
+                    name='supp_mobile'
+                    value={formData.supp_mobile}
                     onChange={handleChange}
                     placeholder='XXXXXXXXXX'
                     maxLength='10'
                     disabled={isSubmitting}
-                    className={`w-full px-3 py-2 border ${errors.phoneNumber ? 'border-red-500' : 'border-gray-300'} rounded-r-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                    className={`w-full px-3 py-2 border ${errors.supp_mobile ? 'border-red-500' : 'border-gray-300'} rounded-r-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''}`}
                   />
                 </div>
-                {errors.phoneNumber && <p className='mt-1 text-xs text-red-500'>{errors.phoneNumber}</p>}
+                {errors.supp_mobile && <p className='mt-1 text-xs text-red-500'>{errors.supp_mobile}</p>}
               </div>
-              
+            </div>
+
+            {/* Row 2: Email Address */}
+            <div className='grid grid-cols-1 md:grid-cols-1 gap-4 mb-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Email Address <span className='text-red-500'>*</span>
                 </label>
                 <input
                   type='email'
-                  name='email'
-                  value={formData.email}
+                  name='supp_email'
+                  value={formData.supp_email}
                   onChange={handleChange}
                   placeholder='email@example.com'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.email ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_email ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.email && <p className='mt-1 text-xs text-red-500'>{errors.email}</p>}
+                {errors.supp_email && <p className='mt-1 text-xs text-red-500'>{errors.supp_email}</p>}
               </div>
             </div>
 
@@ -388,19 +435,87 @@ const Add_Edit = () => {
                 Address <span className='text-red-500'>*</span>
               </label>
               <textarea
-                name='address'
-                value={formData.address}
+                name='supp_address'
+                value={formData.supp_address}
                 onChange={handleChange}
                 placeholder='Enter complete address'
                 rows='2'
                 disabled={isSubmitting}
-                className={`w-full px-3 py-2 border ${errors.address ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                className={`w-full px-3 py-2 border ${errors.supp_address ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
               />
-              {errors.address && <p className='mt-1 text-xs text-red-500'>{errors.address}</p>}
+              {errors.supp_address && <p className='mt-1 text-xs text-red-500'>{errors.supp_address}</p>}
             </div>
 
-            {/* Row 4: Category and Initial Rating */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            {/* Row 4: City, State, PIN Code */}
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4 mb-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  City <span className='text-red-500'>*</span>
+                </label>
+                <input
+                  type='text'
+                  name='supp_city'
+                  value={formData.supp_city}
+                  onChange={handleChange}
+                  placeholder='Enter city'
+                  disabled={isSubmitting}
+                  className={`w-full px-3 py-2 border ${errors.supp_city ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                />
+                {errors.supp_city && <p className='mt-1 text-xs text-red-500'>{errors.supp_city}</p>}
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  State <span className='text-red-500'>*</span>
+                </label>
+                <input
+                  type='text'
+                  name='supp_state'
+                  value={formData.supp_state}
+                  onChange={handleChange}
+                  placeholder='Enter state'
+                  disabled={isSubmitting}
+                  className={`w-full px-3 py-2 border ${errors.supp_state ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                />
+                {errors.supp_state && <p className='mt-1 text-xs text-red-500'>{errors.supp_state}</p>}
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  PIN Code <span className='text-red-500'>*</span>
+                </label>
+                <input
+                  type='text'
+                  name='supp_pin'
+                  value={formData.supp_pin}
+                  onChange={handleChange}
+                  placeholder='Enter PIN code'
+                  maxLength='6'
+                  disabled={isSubmitting}
+                  className={`w-full px-3 py-2 border ${errors.supp_pin ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                />
+                {errors.supp_pin && <p className='mt-1 text-xs text-red-500'>{errors.supp_pin}</p>}
+              </div>
+            </div>
+
+            {/* Row 5: Country and Category */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  Country <span className='text-red-500'>*</span>
+                </label>
+                <input
+                  type='text'
+                  name='supp_country'
+                  value={formData.supp_country}
+                  onChange={handleChange}
+                  placeholder='Country'
+                  disabled={isSubmitting}
+                  className={`w-full px-3 py-2 border ${errors.supp_country ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                />
+                {errors.supp_country && <p className='mt-1 text-xs text-red-500'>{errors.supp_country}</p>}
+              </div>
+
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Category <span className='text-red-500'>*</span>
@@ -409,34 +524,39 @@ const Add_Edit = () => {
                   name='category'
                   value={formData.category}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || loadingCategories}
                   className={`w-full px-3 py-2 border ${errors.category ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 >
                   <option value=''>Select Category</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
+                  {categoriesList.map((cat) => (
+                    <option key={cat.id} value={cat.category_name || cat.name}>
+                      {cat.category_name || cat.name}
+                    </option>
                   ))}
                 </select>
                 {errors.category && <p className='mt-1 text-xs text-red-500'>{errors.category}</p>}
               </div>
-              
+            </div>
+
+            {/* Row 6: Initial Rating */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Initial Rating
                 </label>
                 <input
                   type='number'
-                  name='initialRating'
-                  value={formData.initialRating}
+                  name='initial_rating'
+                  value={formData.initial_rating}
                   onChange={handleChange}
                   placeholder='4.0'
                   min='0'
                   max='5'
                   step='0.1'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.initialRating ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.initial_rating ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.initialRating && <p className='mt-1 text-xs text-red-500'>{errors.initialRating}</p>}
+                {errors.initial_rating && <p className='mt-1 text-xs text-red-500'>{errors.initial_rating}</p>}
               </div>
             </div>
           </div>
@@ -446,8 +566,7 @@ const Add_Edit = () => {
         <Card>
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Business Details</h2>
-            
-            {/* Row 1: GST Number and PAN Number */}
+
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -455,30 +574,30 @@ const Add_Edit = () => {
                 </label>
                 <input
                   type='text'
-                  name='gstNumber'
-                  value={formData.gstNumber}
+                  name='supp_gst'
+                  value={formData.supp_gst}
                   onChange={handleChange}
                   placeholder='29ABCDE1234F1Z5'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.gstNumber ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_gst ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.gstNumber && <p className='mt-1 text-xs text-red-500'>{errors.gstNumber}</p>}
+                {errors.supp_gst && <p className='mt-1 text-xs text-red-500'>{errors.supp_gst}</p>}
               </div>
-              
+
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   PAN Number <span className='text-red-500'>*</span>
                 </label>
                 <input
                   type='text'
-                  name='panNumber'
-                  value={formData.panNumber}
+                  name='supp_pan'
+                  value={formData.supp_pan}
                   onChange={handleChange}
                   placeholder='ABCDE1234F'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.panNumber ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_pan ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.panNumber && <p className='mt-1 text-xs text-red-500'>{errors.panNumber}</p>}
+                {errors.supp_pan && <p className='mt-1 text-xs text-red-500'>{errors.supp_pan}</p>}
               </div>
             </div>
           </div>
@@ -488,8 +607,7 @@ const Add_Edit = () => {
         <Card>
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Banking Details</h2>
-            
-            {/* Row 1: Bank Name and Account Number */}
+
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -497,68 +615,48 @@ const Add_Edit = () => {
                 </label>
                 <input
                   type='text'
-                  name='bankName'
-                  value={formData.bankName}
+                  name='supp_bank_name_branch'
+                  value={formData.supp_bank_name_branch}
                   onChange={handleChange}
                   placeholder='Enter bank name'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.bankName ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_bank_name_branch ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.bankName && <p className='mt-1 text-xs text-red-500'>{errors.bankName}</p>}
+                {errors.supp_bank_name_branch && <p className='mt-1 text-xs text-red-500'>{errors.supp_bank_name_branch}</p>}
               </div>
-              
+
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Account Number <span className='text-red-500'>*</span>
                 </label>
                 <input
                   type='text'
-                  name='accountNumber'
-                  value={formData.accountNumber}
+                  name='supp_bank_account_no'
+                  value={formData.supp_bank_account_no}
                   onChange={handleChange}
                   placeholder='Enter account number'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.accountNumber ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_bank_account_no ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.accountNumber && <p className='mt-1 text-xs text-red-500'>{errors.accountNumber}</p>}
+                {errors.supp_bank_account_no && <p className='mt-1 text-xs text-red-500'>{errors.supp_bank_account_no}</p>}
               </div>
             </div>
 
-            {/* Row 2: IFSC Code and Payment Terms */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 md:grid-cols-1 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   IFSC Code <span className='text-red-500'>*</span>
                 </label>
                 <input
                   type='text'
-                  name='ifscCode'
-                  value={formData.ifscCode}
+                  name='supp_bank_ifsc'
+                  value={formData.supp_bank_ifsc}
                   onChange={handleChange}
-                  placeholder='Enter IFSC code'
+                  placeholder='HDFC0001234'
                   disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.ifscCode ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
+                  className={`w-full px-3 py-2 border ${errors.supp_bank_ifsc ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
                 />
-                {errors.ifscCode && <p className='mt-1 text-xs text-red-500'>{errors.ifscCode}</p>}
-              </div>
-              
-              <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
-                  Payment Terms <span className='text-red-500'>*</span>
-                </label>
-                <select
-                  name='paymentTerms'
-                  value={formData.paymentTerms}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.paymentTerms ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                >
-                  <option value=''>Select Payment Terms</option>
-                  {paymentTermsOptions.map(term => (
-                    <option key={term} value={term}>{term}</option>
-                  ))}
-                </select>
-                {errors.paymentTerms && <p className='mt-1 text-xs text-red-500'>{errors.paymentTerms}</p>}
+                {errors.supp_bank_ifsc && <p className='mt-1 text-xs text-red-500'>{errors.supp_bank_ifsc}</p>}
               </div>
             </div>
           </div>
@@ -603,7 +701,7 @@ const Add_Edit = () => {
         isOpen={isDeleteModalOpen}
         onClose={handleDeleteModalClose}
         onConfirm={handleDeleteConfirm}
-        supplierName={formData.supplierName || 'this supplier'}
+        supplierName={formData.supp_name || 'this supplier'}
         isDeleting={isDeleting}
       />
     </div>

@@ -20,6 +20,8 @@ const getTabFromPath = (pathname) => {
     '/dashboard/inventory': 'inventory',
     '/dashboard/purchase-orders': 'purchase-orders',
     '/dashboard/suppliers': 'suppliers',
+    '/dashboard/suppliers-details': 'suppliers',
+    '/dashboard/suppliers-add-edit': 'suppliers',
     '/dashboard/grn': 'grn',
     '/dashboard/stock-writeoff': 'stock-writeoff',
     '/dashboard/picklist': 'picklist',
