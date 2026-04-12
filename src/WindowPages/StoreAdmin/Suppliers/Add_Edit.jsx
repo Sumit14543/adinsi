@@ -263,7 +263,7 @@ const Add_Edit = () => {
       if (isEditMode) {
         const response = await updateSupplier(supp_slug, payload);
         if (response.status === 200) {
-          toast.success(response.data?.message || 'Supplier updated successfully',{duration: 4000,dismissible:true});
+          toast.success(response.data?.message || 'Supplier updated successfully', { duration: 4000, dismissible: true });
         } else {
           toast.error(response.data?.message || 'Failed to update supplier. Please try again.');
         }

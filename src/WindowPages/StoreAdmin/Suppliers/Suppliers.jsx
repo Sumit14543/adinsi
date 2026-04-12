@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, PlusIcon, HorizontalMoreIcon, StarIcon, EmailIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown, Eye } from 'lucide-react';
+import { PhoneIcon, PlusIcon, HorizontalMoreIcon, StarIcon, EmailIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
@@ -22,8 +22,11 @@ const Suppliers = () => {
   const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
   const [totalRecords, setTotalRecords] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  
+  // Use ref to track if this is the initial mount
+  const isInitialMount = useRef(true);
 
-  const rowsPerPage = 4; // Changed from 5 to 10 to match your API default
+  const rowsPerPage = 5; // Match API default
 
   // Define tabs array with dynamic counts
   const [tabs, setTabs] = useState([
@@ -57,7 +60,7 @@ const Suppliers = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 500); // Reduced to 500ms for better UX
+    }, 500);
 
     return () => {
       clearTimeout(timer);
@@ -88,7 +91,9 @@ const Suppliers = () => {
         params.is_active = true;
       } else if (filterState.tab === 'inactive') {
         params.is_active = false;
-      } else if (filterState.tab === 'blocked') {
+      }
+      // Note: Add is_blocked filter when API supports it
+      if (filterState.tab === 'blocked') {
         params.is_blocked = true;
       }
 
@@ -100,37 +105,53 @@ const Suppliers = () => {
 
       if (response?.data) {
         const data = response.data.data || [];
-        const totalCount = response.data.count || 0;
+        
+        // IMPORTANT: Use recordsTotal for ALL tab, recordsFiltered for filtered tabs
+        let totalCount;
+        if (filterState.tab === 'all' && !debouncedSearchTerm) {
+          // On "All" tab without search, use recordsTotal
+          totalCount = response.data.recordsTotal || 0;
+        } else {
+          // On filtered tabs or with search, use recordsFiltered
+          totalCount = response.data.recordsFiltered || 0;
+        }
+        
+        const totalRecordsCount = response.data.recordsTotal || 0;
+        const totalFilteredCount = response.data.recordsFiltered || 0;
         
         setSuppliersData(data);
         setTotalRecords(totalCount);
         
-        // Calculate total pages correctly
+        // Calculate total pages
         const pages = Math.ceil(totalCount / rowsPerPage);
         setTotalPages(pages > 0 ? pages : 1);
 
-        // Update tab counts based on all data (you might need a separate API for accurate counts)
-        // For now, we'll calculate from current page data
-        const activeCount = data.filter(supplier => supplier.is_active === true && !supplier.is_blocked).length;
-        const inactiveCount = data.filter(supplier => supplier.is_active === false && !supplier.is_blocked).length;
-        const blockedCount = data.filter(supplier => supplier.is_blocked === true).length;
+        console.log("Pagination Debug:", {
+          tab: filterState.tab,
+          hasSearch: !!debouncedSearchTerm,
+          totalCount,
+          recordsTotal: totalRecordsCount,
+          recordsFiltered: totalFilteredCount,
+          rowsPerPage,
+          calculatedPages: pages,
+          currentPage: page
+        });
 
-        setTabs([
-          { id: 'all', label: 'All', count: totalCount },
-          { id: 'active', label: 'Active', count: activeCount },
-          { id: 'inactive', label: 'Inactive', count: inactiveCount },
-          { id: 'blocked', label: 'Blocked', count: blockedCount }
-        ]);
+        // For accurate tab counts, you might want to make separate API calls
+        // But for now, we'll update only the 'all' tab count accurately
+        setTabs(prevTabs => {
+          const newTabs = [...prevTabs];
+          newTabs[0] = { ...newTabs[0], count: totalRecordsCount };
+          return newTabs;
+        });
 
-        // Update stats (for accurate stats, consider a separate API endpoint)
-        setStats({
-          totalSuppliers: totalCount,
-          activeSuppliers: activeCount,
-          inactiveSuppliers: inactiveCount,
-          blockedSuppliers: blockedCount,
+        // Update stats with accurate total
+        setStats(prevStats => ({
+          ...prevStats,
+          totalSuppliers: totalRecordsCount,
           totalOrders: data.reduce((sum, supplier) => sum + (supplier.supp_orders || 0), 0),
           totalPurchases: data.reduce((sum, supplier) => sum + (supplier.total_purchase || 0), 0)
-        });
+        }));
       } else {
         setSuppliersData([]);
         setTotalRecords(0);
@@ -145,14 +166,13 @@ const Suppliers = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, debouncedSearchTerm, filterState.tab, rowsPerPage]);
+  }, [debouncedSearchTerm, filterState.tab, rowsPerPage]);
 
   // Handle page change with validation
   const handlePageChange = (newPage) => {
-    // Validate page number
+    console.log("Page change requested:", { newPage, currentPage, totalPages });
     if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
       setCurrentPage(newPage);
-      // Close any open dropdowns
       setActiveActionDropdown(null);
       // Scroll to top of table
       const tableElement = document.querySelector('.data-table-container');
@@ -161,6 +181,11 @@ const Suppliers = () => {
       }
     }
   };
+
+  // Fetch data when page, search, or tab changes
+  useEffect(() => {
+    fetchSuppliers(currentPage);
+  }, [currentPage, debouncedSearchTerm, filterState.tab]); // Added proper dependencies
 
   // Handle filter change
   const handleFilterChange = (filters) => {
@@ -227,13 +252,20 @@ const Suppliers = () => {
     }
   };
 
-  // Get category names as string
+  // Get category names as string - Fixed to handle both object and string arrays
   const getCategoryNames = (categories) => {
     if (!categories || categories.length === 0) return 'N/A';
-    if (typeof categories[0] === 'object') {
-      return categories.map(cat => cat.category_name).join(', ');
+    try {
+      if (typeof categories[0] === 'object') {
+        return categories.map(cat => cat.category_name || cat.name || 'Unknown').join(', ');
+      } else if (typeof categories[0] === 'string') {
+        return categories.join(', ');
+      }
+      return 'N/A';
+    } catch (error) {
+      console.error('Error parsing categories:', error);
+      return 'N/A';
     }
-    return categories.join(', ');
   };
 
   // Table columns configuration
@@ -380,17 +412,13 @@ const Suppliers = () => {
     navigate('/dashboard/suppliers-add-edit');
   };
 
-  // Fetch data when dependencies change
-  useEffect(() => {
-    fetchSuppliers(currentPage);
-  }, [currentPage, debouncedSearchTerm, filterState.tab, fetchSuppliers]);
-
   // Debug logging
   console.log("Current Page:", currentPage);
   console.log("Total Pages:", totalPages);
   console.log("Total Records:", totalRecords);
   console.log("Rows Per Page:", rowsPerPage);
   console.log("Suppliers Data Length:", suppliersData.length);
+  console.log("Can go to next page:", currentPage < totalPages);
 
   if (loading && suppliersData.length === 0) {
     return <div className='p-5'>
