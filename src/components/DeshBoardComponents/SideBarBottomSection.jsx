@@ -8,7 +8,6 @@ import Cookies from 'js-cookie';
 export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
-    console.log('user on side bar ', user)
     const navigate = useNavigate();
 
     const handleLogout = async () => {

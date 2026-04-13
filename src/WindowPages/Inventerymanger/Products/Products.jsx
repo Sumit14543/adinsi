@@ -3,11 +3,11 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { ChevronDown, Trash2, Loader2, ImageIcon, Filter, X } from 'lucide-react';
+import { ChevronDown, Trash2, Loader2, ImageIcon, Filter } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getProducts, deleteProduct, getCategories, getSubcategories, getBrands } from '../../../lib/Im_Api';
+import { getProducts, deleteProduct, getSuggestion } from '../../../lib/Im_Api';
 
 const Products = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -37,7 +37,10 @@ const Products = () => {
     is_expire: false,
   });
   const [advancedFilters, setAdvancedFilters] = useState({});
-  const [filterSubcategories, setFilterSubcategories] = useState([]); // subcategories for selected category in filter dialog
+  const [filterSubcategories, setFilterSubcategories] = useState([]);
+
+  // Image error states - track which images failed to load
+  const [failedImages, setFailedImages] = useState({});
 
   // Delete confirmation
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -55,61 +58,40 @@ const Products = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch categories for dropdown
-  const fetchCategories = async () => {
+  // Fetch all dropdown data from suggestion API
+  const fetchDropdownData = async () => {
     try {
-      const res = await getCategories({ length: 100 });
-      if (res?.status === 200) {
-        const data = res.data.data || [];
-        setCategories(data);
-      }
-    } catch (error) {
-      console.error('Failed to load categories', error);
-    }
-  };
+      const response = await getSuggestion({
+        params: {
+          length: 100,
+          page: 1
+        }
+      });
 
-  // Fetch brands
-  const fetchBrands = async () => {
-    try {
-      const res = await getBrands({ length: 100 });
-      if (res?.status === 200) {
-        setBrands(res.data.data || []);
-      }
-    } catch (error) {
-      console.error('Failed to load brands', error);
-    }
-  };
+      if (response?.status === 200) {
+        const data = response.data;
 
-  // Fetch subcategories (optionally filtered by category)
-  const fetchSubcategories = async (categoryId = null) => {
-    try {
-      const params = {};
-      if (categoryId) {
-        params.category = categoryId;
-      } else if (categoryFilter !== 'All Categories') {
-        const selectedCategory = categories.find(c => c.category_name === categoryFilter);
-        if (selectedCategory) {
-          params.category = selectedCategory.id;
+        if (data.categories && Array.isArray(data.categories)) {
+          setCategories(data.categories);
+        }
+
+        if (data.subcategories && Array.isArray(data.subcategories)) {
+          setSubcategories(data.subcategories);
+        }
+
+        if (data.brands && Array.isArray(data.brands)) {
+          setBrands(data.brands);
         }
       }
-      const res = await getSubcategories({ ...params, length: 100 });
-      if (res?.status === 200) {
-        const data = res.data.data || [];
-        setSubcategories(data);
-      }
     } catch (error) {
-      console.error('Failed to load subcategories', error);
+      console.error('Failed to load dropdown data', error);
+      toast.error('Failed to load filter options');
     }
   };
 
   useEffect(() => {
-    fetchCategories();
-    fetchBrands();
+    fetchDropdownData();
   }, []);
-
-  useEffect(() => {
-    fetchSubcategories();
-  }, [categoryFilter]);
 
   // Fetch products with pagination and filters
   const fetchProducts = useCallback(async () => {
@@ -118,21 +100,18 @@ const Products = () => {
       const params = {
         page: currentPage,
         length: rowsPerPage,
-        search: debouncedSearchTerm || undefined, // main search uses 'search'
+        search: debouncedSearchTerm || undefined,
       };
 
-      // Existing category filter by name
       if (categoryFilter !== 'All Categories') {
         params.category_name = categoryFilter;
       }
-      // Existing subcategory filter by name
       if (subcategoryFilter !== 'All Subcategories') {
         params.subcategory_name = subcategoryFilter;
       }
 
-      // Advanced filters (IDs)
       if (advancedFilters.name) {
-        params.name = advancedFilters.name; // specific name filter from advanced dialog
+        params.name = advancedFilters.name;
       }
       if (advancedFilters.category_id) {
         params.category_id = advancedFilters.category_id;
@@ -155,6 +134,8 @@ const Products = () => {
         setProducts(data);
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
+        // Reset failed images when new products load
+        setFailedImages({});
       } else {
         toast.error('Failed to fetch products');
       }
@@ -171,12 +152,10 @@ const Products = () => {
     fetchProducts();
   }, [fetchProducts]);
 
-  // Reset to page 1 when search or filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearchTerm, categoryFilter, subcategoryFilter, statusFilter, advancedFilters]);
 
-  // Client-side status filter
   const getStatus = (product) => {
     if (product.stock === 0) return 'Out of Stock';
     if (product.stock <= 5) return 'Low Stock';
@@ -188,7 +167,6 @@ const Products = () => {
     return statusFilter === 'All Status' || productStatus === statusFilter;
   });
 
-  // Helper to format price
   const formatIndianPrice = (price) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -198,7 +176,28 @@ const Products = () => {
     }).format(price);
   };
 
-  // Stats (based on current page data)
+ 
+
+
+
+  // Get image URL helper
+  const getImageUrl = (row, index = 0) => {
+    if (row.image_urls && row.image_urls.length > index && row.image_urls[index]) {
+      return row.image_urls[index];
+
+    }
+   
+    return null;
+  };
+  // Handle image error - don't manipulate DOM directly, just update state
+  const handleImageError = (productId, imageIndex) => {
+    setFailedImages(prev => ({
+      ...prev,
+      [`${productId}-${imageIndex}`]: true
+    }));
+  };
+
+  // Stats
   const stats = [
     { title: 'Total Products', value: totalResults },
     { title: 'In-Stock Products', value: products.filter(p => getStatus(p) === 'In Stock').length },
@@ -208,6 +207,34 @@ const Products = () => {
     { title: 'Total Brands', value: new Set(products.map(p => p.brand__brand_name)).size },
   ];
 
+  // Product Image Component
+  const ProductImage = ({ product }) => {
+    const imageUrl = getImageUrl(product);
+    const hasFailed = failedImages[`${product.id}-0`];
+
+    if (!imageUrl || hasFailed) {
+      return (
+        <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center">
+          <ImageIcon className="w-5 h-5 text-gray-400" />
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center overflow-hidden">
+        <img
+          src={imageUrl}
+          alt={product.name}
+          className="w-full h-full object-cover"
+          onError={() => {
+            console.log("Image failed:", imageUrl);
+            handleImageError(product.id, 0);
+          }}
+        />
+      </div>
+    );
+  };
+
   // Table columns
   const columns = [
     {
@@ -216,25 +243,15 @@ const Products = () => {
       accessor: 'name',
       minWidth: '250px',
       headerClassName: 'pl-5',
-      render: (row) => {
-        const firstImageKey = row.images?.[0];
-        const imageUrl = firstImageKey ? `https://api.adinsi.com/media/${firstImageKey}` : null;
-        return (
-          <div className="flex items-center gap-3 ml-3">
-            <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center overflow-hidden">
-              {imageUrl ? (
-                <img src={imageUrl} alt={row.name} className="w-full h-full object-cover" />
-              ) : (
-                <ImageIcon className="w-5 h-5 text-gray-400" />
-              )}
-            </div>
-            <div>
-              <h1 className="font-normal text-[16px] text-dark leading-6">{row.name}</h1>
-              <h1 className="font-normal text-sm text-[#6A7282] leading-5">{row.product_sku}</h1>
-            </div>
+      render: (row) => (
+        <div className="flex items-center gap-3 ml-3">
+          <ProductImage product={row} />
+          <div>
+            <h1 className="font-normal text-[16px] text-dark leading-6">{row.name}</h1>
+            <h1 className="font-normal text-sm text-[#6A7282] leading-5">{row.product_sku}</h1>
           </div>
-        );
-      },
+        </div>
+      ),
     },
     {
       id: 'category_sub',
@@ -287,7 +304,22 @@ const Products = () => {
       header: 'TAGS',
       accessor: 'tags',
       render: (row) => {
-        // tags are not present in current API response; placeholder
+        if (row.tags && row.tags.length > 0) {
+          return (
+            <div className="flex flex-wrap gap-1">
+              {row.tags.slice(0, 2).map((tag, idx) => (
+                <span key={idx} className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-600">
+                  {tag}
+                </span>
+              ))}
+              {row.tags.length > 2 && (
+                <span className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-600">
+                  +{row.tags.length - 2}
+                </span>
+              )}
+            </div>
+          );
+        }
         return <span className="text-gray-400 text-xs">No tags</span>;
       },
     },
@@ -336,7 +368,6 @@ const Products = () => {
     },
   ];
 
-  // Handlers
   const handleAddClick = () => {
     navigate('/dashboard/add-product');
   };
@@ -372,9 +403,7 @@ const Products = () => {
     setProductToDelete(null);
   };
 
-  // Advanced filter handlers
   const handleOpenFilterDialog = () => {
-    // Reset form to current advanced filters
     setFilterForm({
       name: advancedFilters.name || '',
       category_id: advancedFilters.category_id || '',
@@ -382,7 +411,6 @@ const Products = () => {
       brand_id: advancedFilters.brand_id || '',
       is_expire: advancedFilters.is_expire || false,
     });
-    // If a category is selected, load its subcategories
     if (advancedFilters.category_id) {
       loadSubcategoriesForCategory(advancedFilters.category_id);
     } else {
@@ -393,12 +421,8 @@ const Products = () => {
 
   const loadSubcategoriesForCategory = async (categoryId) => {
     try {
-      const res = await getSubcategories({ category: categoryId, length: 100 });
-      if (res?.status === 200) {
-        setFilterSubcategories(res.data.data || []);
-      } else {
-        setFilterSubcategories([]);
-      }
+      const filtered = subcategories.filter(sub => sub.category__id === parseInt(categoryId));
+      setFilterSubcategories(filtered);
     } catch (error) {
       console.error('Failed to load subcategories', error);
       setFilterSubcategories([]);
@@ -415,7 +439,6 @@ const Products = () => {
   };
 
   const handleApplyFilters = () => {
-    // Build advanced filters object, removing empty values
     const newFilters = {};
     if (filterForm.name.trim()) newFilters.name = filterForm.name.trim();
     if (filterForm.category_id) newFilters.category_id = filterForm.category_id;
@@ -442,13 +465,24 @@ const Products = () => {
     setCurrentPage(1);
   };
 
-  // Prepare filter options
   const categoryOptions = ['All Categories', ...categories.map(cat => cat.category_name)];
-  const subcategoryOptions = ['All Subcategories', ...subcategories.map(sub => sub.sub_category_name)];
+
+  const getFilteredSubcategories = () => {
+    if (categoryFilter === 'All Categories') {
+      return ['All Subcategories', ...subcategories.map(sub => sub.sub_category_name)];
+    }
+    const selectedCategory = categories.find(c => c.category_name === categoryFilter);
+    if (selectedCategory) {
+      const filtered = subcategories.filter(sub => sub.category__id === selectedCategory.id);
+      return ['All Subcategories', ...filtered.map(sub => sub.sub_category_name)];
+    }
+    return ['All Subcategories'];
+  };
+
+  const subcategoryOptions = getFilteredSubcategories();
 
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <Title title="Dashboard" des="Real-time inventory overview" />
         <div className="flex items-center gap-4">
@@ -462,7 +496,6 @@ const Products = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-6 gap-3 mt-4">
         {stats.map((item, index) => (
           <div
@@ -477,7 +510,6 @@ const Products = () => {
         ))}
       </div>
 
-      {/* Search + Filters */}
       <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
@@ -490,19 +522,19 @@ const Products = () => {
           />
         </div>
 
-        {/* Category Filter */}
         <div className="relative group">
           <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
             <h1>{categoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
             {categoryOptions.map((cat, idx) => (
               <div
                 key={idx}
                 className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
                 onClick={() => {
                   setCategoryFilter(cat);
+                  setSubcategoryFilter('All Subcategories');
                   setCurrentPage(1);
                 }}
               >
@@ -512,13 +544,12 @@ const Products = () => {
           </div>
         </div>
 
-        {/* Subcategory Filter */}
         <div className="relative group">
           <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
             <h1>{subcategoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
             {subcategoryOptions.map((sub, idx) => (
               <div
                 key={idx}
@@ -534,7 +565,6 @@ const Products = () => {
           </div>
         </div>
 
-        {/* Status Filter */}
         <div className="relative group">
           <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
             <h1>{statusFilter}</h1>
@@ -556,7 +586,6 @@ const Products = () => {
           </div>
         </div>
 
-        {/* Advanced Filter Button */}
         <div
           onClick={handleOpenFilterDialog}
           className="border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor cursor-pointer hover:bg-gray-50"
@@ -566,7 +595,6 @@ const Products = () => {
         </div>
       </div>
 
-      {/* Data Table */}
       <div className="mt-4">
         <DataTable
           title="Products Inventory"
@@ -583,7 +611,6 @@ const Products = () => {
         />
       </div>
 
-      {/* Delete Confirmation Dialog */}
       <Dialog
         isOpen={isDeleteDialogOpen}
         onClose={cancelDelete}
@@ -616,7 +643,6 @@ const Products = () => {
         </p>
       </Dialog>
 
-      {/* Advanced Filter Dialog */}
       <Dialog
         isOpen={isFilterDialogOpen}
         onClose={() => setIsFilterDialogOpen(false)}

@@ -14,7 +14,6 @@ const getTabFromPath = (pathname) => {
   // Exact matches
   const pathToId = {
     '/dashboard': 'dashboard',
-    '/dashboard/orders': 'orders',
     '/dashboard/delivery-partners': 'delivery-partners',
     '/dashboard/customers-stock': 'customers-stock',
     '/dashboard/inventory': 'inventory',

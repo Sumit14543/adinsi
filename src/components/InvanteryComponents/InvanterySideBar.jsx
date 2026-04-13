@@ -57,10 +57,11 @@ const InvanterySideBar = () => {
 
     // Function to determine if a menu item is active based on current location
     const isItemActive = (item) => {
+
         // Exact match
         if (location.pathname === item.path) return true;
         // Handle nested routes if needed (uncomment and modify for any items with nested paths)
-        // if (item.id === 'store' && location.pathname.startsWith('/dashboard/store')) return true;
+        if (item.id === "products" && location.pathname.startsWith('/dashboard/add-product')) return true;
         // if (item.id === 'delivery-partners' && location.pathname.startsWith('/dashboard/delivery-partners')) return true;
         return false;
     };

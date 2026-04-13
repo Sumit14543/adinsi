@@ -136,7 +136,6 @@ const AppRoutes = () => {
     }
 
     const userRole = user ? getUserRole() : null;
-    console.log('Current user role:', userRole);
 
     return (
         <main className="grow">

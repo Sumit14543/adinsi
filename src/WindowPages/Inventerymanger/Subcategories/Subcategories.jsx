@@ -12,7 +12,7 @@ import {
   addSubcategory,
   updateSubcategory,
   deleteSubcategory,
-  getCategories,
+  getSuggestion,
   S3_Uplaod_Photo
 } from '../../../lib/Im_Api';
 
@@ -65,17 +65,27 @@ const Subcategories = () => {
     return () => clearTimeout(timer);
   }, [localSearchTerm]);
 
-  // Fetch parent categories
+  // Fetch parent categories using suggestion API
   const fetchParentCategories = async () => {
     try {
-      const response = await getCategories({ length: 100 });
-      if (response?.status === 200) {
-        const data = response.data.data || [];
-        setParentCategories(data);
+      const response = await getSuggestion({});
+      if (response?.status === 200 && response.data?.categories) {
+        // Transform categories from suggestion API to match expected format
+        const categoriesData = response.data.categories.map(cat => ({
+          id: cat.id,
+          category_name: cat.category_name,
+          description: cat.description || '',
+          image: cat.image || null,
+          image_url: cat.image_url || null
+        }));
+        setParentCategories(categoriesData);
+      } else {
+        setParentCategories([]);
       }
     } catch (error) {
       console.error('Error fetching parent categories:', error);
       toast.error('Failed to load categories');
+      setParentCategories([]);
     }
   };
 
@@ -330,6 +340,12 @@ const Subcategories = () => {
     }
   };
 
+  // Get category name by ID
+  const getCategoryName = (categoryId) => {
+    const category = parentCategories.find(cat => cat.id === categoryId);
+    return category?.category_name || '-';
+  };
+
   // Table columns
   const columns = [
     {
@@ -347,8 +363,7 @@ const Subcategories = () => {
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
       render: (row) => {
-        const parent = parentCategories.find(p => p.id === row.category);
-        return <span className="text-gray-600">{parent?.category_name || '-'}</span>;
+        return <span className="text-gray-600">{getCategoryName(row.category)}</span>;
       },
     },
     {
