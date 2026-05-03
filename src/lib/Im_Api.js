@@ -369,3 +369,83 @@ export const getSuggestion = async (payload) => {
     throw error;
   }
 };
+// Add this new function for banner product suggestions
+export const getBannerProducts = async (payload) => {
+  try {
+    const response = await apiClient.get('/prod/banner_sugg/', {
+      params: payload.params || payload
+    });
+    return response;
+  } catch (error) {
+    console.error('Get Banner Products Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+// Add this to your Im_Api.js file
+
+export const getAllBanner = async (payload) => {
+  try {
+    const response = await apiClient.get('/prod/banner/', {
+      params: payload.params || payload
+    });
+    return response;
+  } catch (error) {
+    console.error('Get Banner Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+// Update the deleteBanner function in Im_Api.js
+export const deleteBanner = async (payload) => {
+  try {
+    const response = await apiClient.delete('/prod/banner/', {
+      data: payload // Send banner_ids in the request body
+    });
+    return response;
+  } catch (error) {
+    console.error('Delete Banner Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+export const createBanner = async (payload) => {
+  try {
+    const response = await apiClient.post('/prod/banner/', payload);
+    return response;
+  } catch (error) {
+    console.error('Create Banner Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+// Get single product by slug for editing
+// Add this to your Im_Api.js file
+
+// Get product by both ID and slug (for editing)
+export const getProductByIdAndSlug = async (id, slug) => {
+  try {
+    const response = await apiClient.get(`/prod/product/${id}/${slug}/`);
+    return response;
+  } catch (error) {
+    console.error('Get Product By ID and Slug Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};
+
+// Keep the existing getProductBySlug for backward compatibility
+export const getProductBySlug = async (slug) => {
+  try {
+    const response = await apiClient.get(`/prod/product/${slug}/`);
+    return response;
+  } catch (error) {
+    console.error('Get Product By Slug Error:', error);
+    toast.error(getErrorMessage(error));
+    throw error;
+  }
+};

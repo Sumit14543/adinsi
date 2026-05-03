@@ -176,7 +176,7 @@ const Products = () => {
     }).format(price);
   };
 
- 
+
 
 
 
@@ -186,7 +186,7 @@ const Products = () => {
       return row.image_urls[index];
 
     }
-   
+
     return null;
   };
   // Handle image error - don't manipulate DOM directly, just update state
@@ -372,9 +372,19 @@ const Products = () => {
     navigate('/dashboard/add-product');
   };
 
-  const handleEditProduct = (row) => {
-    navigate('/dashboard/add-product', { state: { product: row } });
-  };
+
+
+  // When navigating to edit product, pass the slug
+  // In your Products table component (where the edit button is)
+const handleEditProduct = (row) => {
+  console.log("id and slug:",row)
+  navigate('/dashboard/add-product', { 
+    state: { 
+      productId: row.id,
+      productSlug: row.slug
+    } 
+  });
+};
 
   const handleDeleteProduct = (row) => {
     setProductToDelete(row);

@@ -4,6 +4,7 @@ import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
 import {
     AnalyticsIcon,
+    BannerIcon,
     BatchExpiryIcon,
     BrandIcon,
     ComplianceIcon,
@@ -47,6 +48,8 @@ const InvanterySideBar = () => {
     // Define menu items with their path and id
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
+        { id: 'banner', label: 'Banner', icon: <BannerIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/banner' },
+
         { id: 'products', label: 'Products', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/products' },
         { id: 'categories', label: 'Categories', icon: <FolderIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/categories' },
         { id: 'sub-categories', label: 'Sub Categories', icon: <FolderIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/sub-categories' },
@@ -62,6 +65,7 @@ const InvanterySideBar = () => {
         if (location.pathname === item.path) return true;
         // Handle nested routes if needed (uncomment and modify for any items with nested paths)
         if (item.id === "products" && location.pathname.startsWith('/dashboard/add-product')) return true;
+        if (item.id === "banner" && location.pathname.startsWith('/dashboard/add-banner')) return true;
         // if (item.id === 'delivery-partners' && location.pathname.startsWith('/dashboard/delivery-partners')) return true;
         return false;
     };

@@ -20,7 +20,9 @@ import {
   S3_Uplaod_Photo, 
   addProduct, 
   updateProduct,
-  getSuggestion
+  getSuggestion,
+  getProductByIdAndSlug,
+  getProductBySlug
 } from '../../../lib/Im_Api';
 
 const AddProduct = () => {
@@ -29,11 +31,15 @@ const AddProduct = () => {
   const fileInputRef = useRef(null);
 
   // Get product data from location state (if editing)
-  const editingProduct = location.state?.product;
-  console.log('edit product :', editingProduct);
+  const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
+  const editingProductId = location.state?.productId || location.state?.product?.id;
+  const editingProductData = location.state?.product;
+  
+  const [isLoadingProduct, setIsLoadingProduct] = useState(false);
 
   // Form state
   const [productId, setProductId] = useState('');
+  const [productSlug, setProductSlug] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [highlights, setHighlights] = useState('');
@@ -74,7 +80,52 @@ const AddProduct = () => {
   const [loadingData, setLoadingData] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
-  const mode = editingProduct ? 'edit' : 'add';
+  const mode = editingProductSlug || editingProductId || editingProductData ? 'edit' : 'add';
+
+  // Fetch product data if editing
+  useEffect(() => {
+    const fetchProductData = async () => {
+      if (mode === 'edit') {
+        setIsLoadingProduct(true);
+        try {
+          let response;
+          
+          // Try to fetch using both ID and slug first
+          if (editingProductId && editingProductSlug) {
+            console.log(`Fetching product with ID: ${editingProductId} and slug: ${editingProductSlug}`);
+            response = await getProductByIdAndSlug(editingProductId, editingProductSlug);
+          } 
+          // If only slug is available, try that
+          else if (editingProductSlug) {
+            console.log(`Fetching product with slug: ${editingProductSlug}`);
+            response = await getProductBySlug(editingProductSlug);
+          }
+          // If we have product data directly
+          else if (editingProductData) {
+            populateFormWithProductData(editingProductData);
+            setIsLoadingProduct(false);
+            return;
+          }
+          
+          // Check if response is successful
+          if (response?.status === 200) {
+            // Handle both response structures
+            const product = response.data?.data || response.data;
+            populateFormWithProductData(product);
+          } else {
+            toast.error('Failed to load product data');
+          }
+        } catch (error) {
+          console.error('Error fetching product:', error);
+          toast.error(error.response?.data?.message || 'Failed to load product data');
+        } finally {
+          setIsLoadingProduct(false);
+        }
+      }
+    };
+
+    fetchProductData();
+  }, [editingProductId, editingProductSlug, editingProductData, mode]);
 
   // Fetch all dropdown data on mount
   useEffect(() => {
@@ -122,166 +173,126 @@ const AddProduct = () => {
     fetchDropdownData();
   }, []);
 
+  // Populate form with product data
+  const populateFormWithProductData = (product) => {
+    console.log('Populating form with product:', product);
+    
+    setProductId(product.id || '');
+    setProductSlug(product.slug || '');
+    setName(product.name || '');
+    setDescription(product.description || '');
+    
+    // Handle highlights
+    if (product.highlights) {
+      if (Array.isArray(product.highlights)) {
+        setHighlights(product.highlights.join(', '));
+      } else {
+        setHighlights(product.highlights);
+      }
+    }
+    
+    // Handle tags
+    if (product.tags) {
+      if (Array.isArray(product.tags)) {
+        setTags(product.tags.join(', '));
+      } else {
+        setTags(product.tags);
+      }
+    }
+    
+    // Set IDs directly from API response
+    setCategory(product.category?.toString() || '');
+    setSubcategory(product.subcategory?.toString() || '');
+    setUnit(product.unit?.toString() || '');
+    setBrand(product.brand?.toString() || '');
+    
+    setExpireDate(product.expire_date || '');
+    setOriginalPrice(product.original_price || 0);
+    setSellingPrice(product.selling_price || 0);
+    setStock(product.stock || 0);
+    setSellerName(product.seller_name || '');
+    setSellerEmail(product.seller_email || '');
+    setDietaryPreference(product.dietary_preference || '');
+    
+    // Handle ingredients
+    if (product.ingredients) {
+      if (Array.isArray(product.ingredients)) {
+        setIngredients(product.ingredients.join(', '));
+      } else {
+        setIngredients(product.ingredients);
+      }
+    }
+    
+    // Handle allergens
+    if (product.allergens) {
+      if (Array.isArray(product.allergens)) {
+        setAllergens(product.allergens.join(', '));
+      } else {
+        setAllergens(product.allergens);
+      }
+    }
+    
+    // Handle nutrition info
+    if (product.nutrition_info) {
+      if (Array.isArray(product.nutrition_info)) {
+        setNutritionInfo(product.nutrition_info.join(', '));
+      } else {
+        setNutritionInfo(product.nutrition_info);
+      }
+    }
+    
+    setManufacturerName(product.manufacturer_name || '');
+    setCountryOfOrigin(product.country_of_origin || '');
+    setShelfLifeMonths(product.shelf_life_months || 0);
+
+    // Handle supplier selection - Match by supplier name
+    if (product.seller_name && suppliersList.length > 0) {
+      // Try to find supplier by name matching seller_name
+      const matchedSupplier = suppliersList.find(
+        supplier => supplier.supp_name.toLowerCase() === product.seller_name.toLowerCase()
+      );
+      
+      if (matchedSupplier) {
+        setSelectedSupplier(matchedSupplier);
+        console.log('Supplier matched by name:', matchedSupplier.supp_name);
+      } else {
+        setSelectedSupplier(null);
+        console.log('No supplier match found for:', product.seller_name);
+      }
+    }
+
+    // Handle images - Use image_urls for display and store S3 keys
+    if (product.image_urls && product.image_urls.length > 0) {
+      const existingImages = product.image_urls
+        .filter(url => url)
+        .map((url, index) => ({
+          file: null,
+          uploaded: true,
+          key: product.images && product.images[index] ? product.images[index] : null,
+          url: url,
+          loading: false,
+        }));
+      setImages(existingImages);
+    } else if (product.images && product.images.length > 0 && !product.image_urls) {
+      // Fallback if only images array is provided (S3 keys)
+      const existingImages = product.images
+        .filter(key => key)
+        .map((key) => ({
+          file: null,
+          uploaded: true,
+          key: key,
+          url: null,
+          loading: false,
+        }));
+      setImages(existingImages);
+    }
+  };
+
   // Filter subcategories based on selected category
   const getFilteredSubcategories = () => {
     if (!category) return [];
     return subcategoriesList.filter(sub => sub.category__id === parseInt(category));
   };
-
-  // Helper function to find category ID by name
-  const findCategoryIdByName = (categoryName) => {
-    const found = categories.find(cat => cat.category_name === categoryName);
-    return found ? found.id.toString() : '';
-  };
-
-  // Helper function to find subcategory ID by name
-  const findSubcategoryIdByName = (subcategoryName) => {
-    const found = subcategoriesList.find(sub => sub.sub_category_name === subcategoryName);
-    return found ? found.id.toString() : '';
-  };
-
-  // Helper function to find unit ID by name
-  const findUnitIdByName = (unitName) => {
-    const found = unitsList.find(u => u.unit_name === unitName);
-    return found ? found.id.toString() : '';
-  };
-
-  // Helper function to find brand ID by name
-  const findBrandIdByName = (brandName) => {
-    const found = brandsList.find(b => b.brand_name === brandName);
-    return found ? found.id.toString() : '';
-  };
-
-  // Populate form when editing
-  useEffect(() => {
-    if (editingProduct && categories.length > 0 && subcategoriesList.length > 0 && 
-        unitsList.length > 0 && brandsList.length > 0) {
-      
-      setProductId(editingProduct.id || editingProduct.product_sku || '');
-      setName(editingProduct.name || '');
-      setDescription(editingProduct.description || '');
-      
-      // Handle highlights (could be array or comma-separated string)
-      if (editingProduct.highlights) {
-        if (Array.isArray(editingProduct.highlights)) {
-          setHighlights(editingProduct.highlights.join(', '));
-        } else {
-          setHighlights(editingProduct.highlights);
-        }
-      }
-      
-      // Handle tags
-      if (editingProduct.tags) {
-        if (Array.isArray(editingProduct.tags)) {
-          setTags(editingProduct.tags.join(', '));
-        } else {
-          setTags(editingProduct.tags);
-        }
-      }
-      
-      // Map category name to ID
-      if (editingProduct.category__category_name) {
-        const categoryId = findCategoryIdByName(editingProduct.category__category_name);
-        setCategory(categoryId);
-      } else if (editingProduct.category) {
-        setCategory(editingProduct.category.toString());
-      }
-      
-      // Map subcategory name to ID
-      if (editingProduct.subcategory__sub_category_name) {
-        const subcategoryId = findSubcategoryIdByName(editingProduct.subcategory__sub_category_name);
-        setSubcategory(subcategoryId);
-      } else if (editingProduct.subcategory) {
-        setSubcategory(editingProduct.subcategory.toString());
-      }
-      
-      // Map unit name to ID
-      if (editingProduct.unit__unit_name) {
-        const unitId = findUnitIdByName(editingProduct.unit__unit_name);
-        setUnit(unitId);
-      } else if (editingProduct.unit) {
-        setUnit(editingProduct.unit.toString());
-      }
-      
-      // Map brand name to ID
-      if (editingProduct.brand__brand_name) {
-        const brandId = findBrandIdByName(editingProduct.brand__brand_name);
-        setBrand(brandId);
-      } else if (editingProduct.brand) {
-        setBrand(editingProduct.brand.toString());
-      }
-      
-      setExpireDate(editingProduct.expire_date || '');
-      setOriginalPrice(editingProduct.original_price || 0);
-      setSellingPrice(editingProduct.selling_price || 0);
-      setStock(editingProduct.stock || 0);
-      setSellerName(editingProduct.seller_name || '');
-      setSellerEmail(editingProduct.seller_email || '');
-      setDietaryPreference(editingProduct.dietary_preference || '');
-      
-      // Handle ingredients
-      if (editingProduct.ingredients) {
-        if (Array.isArray(editingProduct.ingredients)) {
-          setIngredients(editingProduct.ingredients.join(', '));
-        } else {
-          setIngredients(editingProduct.ingredients);
-        }
-      }
-      
-      // Handle allergens
-      if (editingProduct.allergens) {
-        if (Array.isArray(editingProduct.allergens)) {
-          setAllergens(editingProduct.allergens.join(', '));
-        } else {
-          setAllergens(editingProduct.allergens);
-        }
-      }
-      
-      // Handle nutrition info
-      if (editingProduct.nutrition_info) {
-        if (Array.isArray(editingProduct.nutrition_info)) {
-          setNutritionInfo(editingProduct.nutrition_info.join(', '));
-        } else {
-          setNutritionInfo(editingProduct.nutrition_info);
-        }
-      }
-      
-      setManufacturerName(editingProduct.manufacturer_name || '');
-      setCountryOfOrigin(editingProduct.country_of_origin || '');
-      setShelfLifeMonths(editingProduct.shelf_life_months || 0);
-
-      // Set selected supplier if product has supplier info
-      if (editingProduct.supplier_id && suppliersList.length > 0) {
-        const supplier = suppliersList.find(s => s.id === editingProduct.supplier_id);
-        if (supplier) {
-          setSelectedSupplier(supplier);
-        }
-      }
-
-      // Handle images - check for image_urls first, then fallback to images
-      if (editingProduct.image_urls && editingProduct.image_urls.length > 0) {
-        const existingImages = editingProduct.image_urls
-          .filter(url => url) // Filter out null/undefined URLs
-          .map((url, index) => ({
-            file: null,
-            uploaded: true,
-            key: editingProduct.images?.[index] || `image-${index}`,
-            url: url,
-            loading: false,
-          }));
-        setImages(existingImages);
-      } else if (editingProduct.images && editingProduct.images.length > 0) {
-        const existingImages = editingProduct.images.map((img, index) => ({
-          file: null,
-          uploaded: true,
-          key: typeof img === 'string' ? img : img.key,
-          url: typeof img === 'string' ? null : img.url,
-          loading: false,
-        }));
-        setImages(existingImages);
-      }
-    }
-  }, [editingProduct, categories, subcategoriesList, unitsList, brandsList, suppliersList]);
 
   // Upload a single file to S3
   const uploadFile = async (file, index) => {
@@ -389,15 +400,18 @@ const AddProduct = () => {
     fileInputRef.current?.click();
   };
 
-  // Handle supplier selection
+  // Handle supplier selection - Match by supplier name
   const handleSupplierChange = (e) => {
     const supplierId = e.target.value;
     if (supplierId) {
       const supplier = suppliersList.find(s => s.id === parseInt(supplierId));
-      setSelectedSupplier(supplier);
-      setSellerName(supplier.supp_name);
-      setSellerEmail(supplier.supp_email);
-      toast.success(`Supplier "${supplier.supp_name}" selected`);
+      if (supplier) {
+        setSelectedSupplier(supplier);
+        // Auto-fill seller name and email from selected supplier
+        setSellerName(supplier.supp_name);
+        setSellerEmail(supplier.supp_email);
+        toast.success(`Supplier "${supplier.supp_name}" selected as seller`);
+      }
     } else {
       setSelectedSupplier(null);
       setSellerName('');
@@ -405,12 +419,20 @@ const AddProduct = () => {
     }
   };
 
-  // Handle manual seller info change
-  const handleManualSellerChange = () => {
+  // Handle manual seller info change - Clear supplier selection when manually editing
+  const handleManualSellerChange = (field, value) => {
+    if (field === 'name') {
+      setSellerName(value);
+    } else if (field === 'email') {
+      setSellerEmail(value);
+    }
+    
+    // Clear supplier selection if user manually changes seller info
     if (selectedSupplier) {
       setSelectedSupplier(null);
       const supplierSelect = document.getElementById('supplier-select');
       if (supplierSelect) supplierSelect.value = '';
+      toast.info('Supplier selection cleared. Using manual seller information.');
     }
   };
 
@@ -460,6 +482,7 @@ const AddProduct = () => {
       navigate(-1);
     } catch (error) {
       console.error('Save error:', error);
+      toast.error(error.response?.data?.message || 'Failed to save product');
     } finally {
       setLoading(false);
     }
@@ -480,6 +503,17 @@ const AddProduct = () => {
       </div>
     </div>
   );
+
+  if (isLoadingProduct) {
+    return (
+      <div className="px-4 md:px-6 py-3 w-full h-full flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <FiLoader className="w-8 h-8 animate-spin mx-auto text-green-600" />
+          <p className="mt-2 text-gray-600">Loading product data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 md:px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-50">
@@ -749,6 +783,11 @@ const AddProduct = () => {
               {suppliersList.length === 0 && !loadingData && (
                 <p className="mt-1 text-xs text-gray-500">No suppliers available</p>
               )}
+              {selectedSupplier && (
+                <p className="mt-2 text-xs text-green-600 flex items-center gap-1">
+                  <span className="font-semibold">✓ Selected:</span> {selectedSupplier.supp_name} will be used as seller
+                </p>
+              )}
             </div>
 
             <div className="border-t border-gray-200 pt-4">
@@ -766,15 +805,17 @@ const AddProduct = () => {
                   <input
                     type="text"
                     value={sellerName}
-                    onChange={(e) => {
-                      setSellerName(e.target.value);
-                      handleManualSellerChange();
-                    }}
+                    onChange={(e) => handleManualSellerChange('name', e.target.value)}
                     required
                     disabled={loading}
                     className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                     placeholder="Dairy Best Suppliers"
                   />
+                  {selectedSupplier && (
+                    <p className="mt-1 text-xs text-amber-600">
+                      Currently using supplier name. Edit manually to override.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -783,10 +824,7 @@ const AddProduct = () => {
                   <input
                     type="email"
                     value={sellerEmail}
-                    onChange={(e) => {
-                      setSellerEmail(e.target.value);
-                      handleManualSellerChange();
-                    }}
+                    onChange={(e) => handleManualSellerChange('email', e.target.value)}
                     required
                     disabled={loading}
                     className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
@@ -926,16 +964,17 @@ const AddProduct = () => {
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mt-4">
                   {images.map((img, index) => (
                     <div key={index} className="relative group aspect-square rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
-                      <img
-                        src={img.file ? URL.createObjectURL(img.file) : img.url}
-                        alt={`preview-${index}`}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          // If image fails to load, show placeholder
-                          e.target.style.display = 'none';
-                          e.target.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center"><svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>';
-                        }}
-                      />
+                      {img.url && (
+                        <img
+                          src={img.url}
+                          alt={`preview-${index}`}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.target.style.display = 'none';
+                            e.target.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center"><svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>';
+                          }}
+                        />
+                      )}
                       {img.loading && (
                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                           <FiLoader className="w-6 h-6 text-white animate-spin" />
