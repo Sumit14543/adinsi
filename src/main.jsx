@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <ThemeProvider>
           <App />
-          <Toaster richColors position="bottom-right" />
+          <Toaster richColors position="top-right" />
 
 
 

@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { Trash2, Loader2, ImageIcon, X, ZoomIn } from 'lucide-react';
+import { Trash2, Loader2, ImageIcon, X, ZoomIn, Edit } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
@@ -195,7 +195,7 @@ const Banner = () => {
 
   // Handle edit
   const handleEditBanner = (banner) => {
-    navigate('/dashboard/edit-banner', { state: { banner } });
+    navigate('/dashboard/add-banner', { state: { banner } });
   };
 
   // Handle delete
@@ -325,6 +325,14 @@ const Banner = () => {
       headerClassName: 'flex justify-center',
       render: (row) => (
         <div className="flex justify-center items-center h-full gap-2">
+
+           <button
+            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50 transition-colors"
+            onClick={() => handleEditBanner(row)}
+            title="Edit"
+          >
+            <Edit size={16} />
+          </button>
           
           <button
             className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50 transition-colors"
