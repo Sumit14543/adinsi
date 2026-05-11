@@ -112,6 +112,7 @@ const Inventory_ViewDetails = lazy(() => import('../WindowPages/Inventerymanger/
 const Inventory_Profile = lazy(() => import('../WindowPages/Inventerymanger/Profile/Profile'));
 const Inventery_Banner = lazy(() => import('../WindowPages/Inventerymanger/Banner/Banner'));
 const Inventery_Add_Banner = lazy(() => import('../WindowPages/Inventerymanger/Banner/AddBanner'));
+const Inventery_Edit_Banner = lazy(() => import('../WindowPages/Inventerymanger/Banner/EditBanner'));
 
 // Loading component
 const PageLoader = () => (
@@ -283,6 +284,7 @@ const AppRoutes = () => {
                             <Route index element={<Inventory_Deshboard />} />
                             <Route path="add-product" element={<Inventory_AddProduct />} />
                             <Route path="add-banner" element={<Inventery_Add_Banner />} />
+                            <Route path="edit-banner" element={<Inventery_Edit_Banner />} />
                             <Route path="banner" element={<Inventery_Banner />} />
                             <Route path="products" element={<Inventory_Products />} />
                             <Route path="categories" element={<Inventory_Categories />} />

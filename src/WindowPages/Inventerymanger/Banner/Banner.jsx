@@ -7,7 +7,7 @@ import { Trash2, Loader2, ImageIcon, X, ZoomIn, Edit } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getAllBanner, deleteBanner } from '../../../lib/Im_Api';
+import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/Im_Api';
 
 const Banner = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -30,11 +30,17 @@ const Banner = () => {
   
   // Image error states
   const [failedImages, setFailedImages] = useState({});
+  
+  // Toggle loading states (per banner)
+  const [togglingBannerId, setTogglingBannerId] = useState(null);
 
   const rowsPerPage = 10;
 
   // Helper functions for banner status
   const isBannerActive = (banner) => {
+    if (banner.is_active !== undefined) {
+      return banner.is_active;
+    }
     if (!banner.start_time && !banner.expiry_time) return true;
     const now = new Date();
     const start = banner.start_time ? new Date(banner.start_time) : null;
@@ -193,9 +199,45 @@ const Banner = () => {
     );
   };
 
+  // Toggle active status
+  const handleToggleActive = async (banner) => {
+    if (togglingBannerId === banner.id) return;
+    
+    setTogglingBannerId(banner.id);
+    const newActiveStatus = !banner.is_active;
+    
+    // Optimistic update
+    const originalBanners = [...banners];
+    setBanners(prevBanners =>
+      prevBanners.map(b =>
+        b.id === banner.id ? { ...b, is_active: newActiveStatus } : b
+      )
+    );
+    
+    try {
+      const payload = {
+        is_active: newActiveStatus
+      };
+      const response = await updateBanner(banner.banner_slug, payload);
+      if (response?.status === 200 || response?.status === 201) {
+        toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
+        await fetchBanners();
+      } else {
+        setBanners(originalBanners);
+        toast.error('Failed to update status');
+      }
+    } catch (error) {
+      setBanners(originalBanners);
+      console.error(error);
+      toast.error(error.response?.data?.message || 'Failed to update status');
+    } finally {
+      setTogglingBannerId(null);
+    }
+  };
+
   // Handle edit
   const handleEditBanner = (banner) => {
-    navigate('/dashboard/add-banner', { state: { banner } });
+    navigate('/dashboard/edit-banner', { state: { bannerSlug: banner.banner_slug } });
   };
 
   // Handle delete
@@ -319,14 +361,42 @@ const Banner = () => {
       },
     },
     {
+      id: 'activeToggle',
+      header: 'ACTIVE STATUS',
+      accessor: 'is_active',
+      minWidth: '120px',
+      headerClassName: 'text-center',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => (
+        <div className="flex justify-center items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleToggleActive(row)}
+            disabled={togglingBannerId === row.id}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              row.is_active ? 'bg-green-600' : 'bg-gray-300'
+            } ${togglingBannerId === row.id ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                row.is_active ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+          {togglingBannerId === row.id && (
+            <Loader2 className="w-3 h-3 animate-spin text-gray-500" />
+          )}
+        </div>
+      ),
+    },
+    {
       id: 'action',
       header: 'ACTION',
       accessor: 'action',
       headerClassName: 'flex justify-center',
       render: (row) => (
         <div className="flex justify-center items-center h-full gap-2">
-
-           <button
+          <button
             className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50 transition-colors"
             onClick={() => handleEditBanner(row)}
             title="Edit"
@@ -465,7 +535,7 @@ const Banner = () => {
               </button>
             </div>
             
-            {/* Image Container - 1:3 Aspect Ratio (height:width = 1:3) */}
+            {/* Image Container - 1:3 Aspect Ratio */}
             <div className="p-6">
               <div className="relative w-full" style={{ paddingBottom: '33.33%' }}>
                 <img

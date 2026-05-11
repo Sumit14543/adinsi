@@ -66,6 +66,8 @@ const InvanterySideBar = () => {
         // Handle nested routes if needed (uncomment and modify for any items with nested paths)
         if (item.id === "products" && location.pathname.startsWith('/dashboard/add-product')) return true;
         if (item.id === "banner" && location.pathname.startsWith('/dashboard/add-banner')) return true;
+        if (item.id === "banner" && location.pathname.startsWith('/dashboard/edit-banner')) return true;
+
         // if (item.id === 'delivery-partners' && location.pathname.startsWith('/dashboard/delivery-partners')) return true;
         return false;
     };

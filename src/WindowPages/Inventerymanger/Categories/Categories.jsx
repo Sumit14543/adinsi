@@ -8,6 +8,7 @@ import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/Im_Api';
+import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
@@ -35,6 +36,11 @@ const Categories = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Image modal state
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [modalImageUrl, setModalImageUrl] = useState('');
+  const [modalCategoryName, setModalCategoryName] = useState('');
 
   // Debounce search term
   useEffect(() => {
@@ -263,7 +269,15 @@ const Categories = () => {
     }
   };
 
-  // Table columns – add image column
+  // Handle image click to open modal
+  const handleImageClick = (imageUrl, categoryName) => {
+    if (!imageUrl) return;
+    setModalImageUrl(imageUrl);
+    setModalCategoryName(categoryName);
+    setImageModalOpen(true);
+  };
+
+  // Table columns – image column now clickable
   const columns = [
     {
       id: 'name',
@@ -293,7 +307,8 @@ const Categories = () => {
           <img
             src={imageUrl}
             alt={row.category_name}
-            className="w-10 h-10 rounded object-cover border border-gray-200"
+            className="w-10 h-10 rounded object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => handleImageClick(imageUrl, row.category_name)}
           />
         ) : (
           <span className="text-gray-400 text-xs">No image</span>
@@ -467,40 +482,39 @@ const Categories = () => {
           </div>
         }
       >
-        <div className="space-y-4  max-h-[70vh] overflow-y-auto px-1">
-          {/* Category Name and Description */}
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
           <div className='w-full'>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Enter category name"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 ">Description</label>
-            <textarea
-              className="w-full px-3 h-full py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Enter description"
-              rows="3"
-            />
-          </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Category Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Enter category name"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Description</label>
+              <textarea
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Enter description"
+                rows="3"
+              />
+            </div>
           </div>
 
           {/* Single Image Upload Dropzone */}
-          <div className='w-full '>
+          <div className='w-full'>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Category Image (optional)
             </label>
             <div
-              className={`relative  border-2 border-dashed rounded-xl p-6 transition-colors ${
+              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
                 dragActive
                   ? 'border-[#00A63E] bg-[#00A63E]/5'
                   : 'border-gray-300 hover:border-[#00A63E]/50'
@@ -557,6 +571,15 @@ const Categories = () => {
           </div>
         </div>
       </Dialog>
+
+      {/* Image Modal for category image preview */}
+      <ImageModal
+        isOpen={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        images={[modalImageUrl]} // array with a single image
+        initialIndex={0}
+        productName={modalCategoryName}
+      />
     </div>
   );
 };

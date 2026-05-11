@@ -15,6 +15,7 @@ import {
   getSuggestion,
   S3_Uplaod_Photo
 } from '../../../lib/Im_Api';
+import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 
 const Subcategories = () => {
   const [subcategories, setSubcategories] = useState([]);
@@ -56,6 +57,11 @@ const Subcategories = () => {
   const [image, setImage] = useState({ file: null, uploaded: false, key: null, url: null, loading: false });
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Image modal state
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [modalImageUrl, setModalImageUrl] = useState('');
+  const [modalSubcategoryName, setModalSubcategoryName] = useState('');
 
   // Debounce local search term to filterSubcategoryName
   useEffect(() => {
@@ -346,7 +352,15 @@ const Subcategories = () => {
     return category?.category_name || '-';
   };
 
-  // Table columns
+  // Handle image click to open modal
+  const handleImageClick = (imageUrl, subcategoryName) => {
+    if (!imageUrl) return;
+    setModalImageUrl(imageUrl);
+    setModalSubcategoryName(subcategoryName);
+    setImageModalOpen(true);
+  };
+
+  // Table columns – image column clickable
   const columns = [
     {
       id: 'name',
@@ -386,7 +400,8 @@ const Subcategories = () => {
           <img
             src={imageUrl}
             alt={row.sub_category_name}
-            className="w-10 h-10 rounded object-cover border border-gray-200"
+            className="w-10 h-10 rounded object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => handleImageClick(imageUrl, row.sub_category_name)}
           />
         ) : (
           <span className="text-gray-400 text-xs">No image</span>
@@ -702,6 +717,15 @@ const Subcategories = () => {
           </div>
         </div>
       </Dialog>
+
+      {/* Image Modal for subcategory image preview */}
+      <ImageModal
+        isOpen={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        images={[modalImageUrl]} // array with a single image
+        initialIndex={0}
+        productName={modalSubcategoryName}
+      />
     </div>
   );
 };

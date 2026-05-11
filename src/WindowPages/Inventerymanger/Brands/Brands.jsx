@@ -8,6 +8,7 @@ import { FiUploadCloud, FiX, FiPlus, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getBrands, addBrand, updateBrand, deleteBrand, S3_Uplaod_Photo } from '../../../lib/Im_Api';
+import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 
 const Brands = () => {
   const [brands, setBrands] = useState([]);
@@ -40,6 +41,12 @@ const Brands = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Image modal state
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [modalImages, setModalImages] = useState([]);
+  const [modalCurrentIndex, setModalCurrentIndex] = useState(0);
+  const [modalBrandName, setModalBrandName] = useState('');
 
   // Debounce search term
   useEffect(() => {
@@ -322,7 +329,17 @@ const Brands = () => {
     }
   };
 
-  // Table columns – added IMAGES column
+  // Handle image click to open modal with all brand images
+  const handleImageClick = (brand) => {
+    const imageUrls = (brand.brand_image_url || []).filter(url => url && url !== null);
+    if (!imageUrls.length) return;
+    setModalImages(imageUrls);
+    setModalCurrentIndex(0);
+    setModalBrandName(brand.brand_name);
+    setImageModalOpen(true);
+  };
+
+  // Table columns – IMAGES column now clickable
   const columns = [
     {
       id: 'name',
@@ -373,13 +390,13 @@ const Brands = () => {
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
       render: (row) => {
-        // Get the first non-null image URL
         const firstImage = row.brand_image_url?.find(url => url && url !== null);
         return firstImage ? (
           <img
             src={firstImage}
             alt={row.brand_name}
-            className="w-10 h-10 rounded object-cover border border-gray-200"
+            className="w-10 h-10 rounded object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => handleImageClick(row)}
           />
         ) : (
           <span className="text-gray-400 text-xs">No image</span>
@@ -688,6 +705,15 @@ const Brands = () => {
           </div>
         </div>
       </Dialog>
+
+      {/* Image Modal for brand images preview */}
+      <ImageModal
+        isOpen={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        images={modalImages}
+        initialIndex={modalCurrentIndex}
+        productName={modalBrandName}
+      />
     </div>
   );
 };

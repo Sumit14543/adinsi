@@ -449,3 +449,14 @@ export const getProductBySlug = async (slug) => {
     throw error;
   }
 };
+
+// Update existing banner by ID
+// Update banner using its slug (e.g., "1-banner1-623y3")
+export const updateBanner = async (slug, payload) => {
+  return await apiClient.put(`/prod/banner/${slug}/`, payload);
+};
+
+// Get banner details by slug
+export const getBannerDetail = async (slug, config = {}) => {
+  return await apiClient.get(`/prod/banner/${slug}/`, config);
+};

@@ -8,6 +8,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getProducts, deleteProduct, getSuggestion } from '../../../lib/Im_Api';
+import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 
 const Products = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,6 +42,12 @@ const Products = () => {
 
   // Image error states - track which images failed to load
   const [failedImages, setFailedImages] = useState({});
+
+  // Image modal state
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [modalImages, setModalImages] = useState([]);
+  const [modalCurrentIndex, setModalCurrentIndex] = useState(0);
+  const [modalProductName, setModalProductName] = useState('');
 
   // Delete confirmation
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -176,25 +183,39 @@ const Products = () => {
     }).format(price);
   };
 
-
-
-
-
-  // Get image URL helper
+  // Get image URL helper (single thumbnail)
   const getImageUrl = (row, index = 0) => {
     if (row.image_urls && row.image_urls.length > index && row.image_urls[index]) {
       return row.image_urls[index];
-
     }
-
     return null;
   };
+
+  // Get all image URLs for a product (for modal)
+  const getAllProductImages = (product) => {
+    if (product.image_urls && Array.isArray(product.image_urls) && product.image_urls.length > 0) {
+      return product.image_urls;
+    }
+    if (product.image_url) return [product.image_url];
+    return [];
+  };
+
   // Handle image error - don't manipulate DOM directly, just update state
   const handleImageError = (productId, imageIndex) => {
     setFailedImages(prev => ({
       ...prev,
       [`${productId}-${imageIndex}`]: true
     }));
+  };
+
+  // Handle image click to open modal
+  const handleImageClick = (product) => {
+    const allImages = getAllProductImages(product);
+    if (!allImages.length) return;
+    setModalImages(allImages);
+    setModalCurrentIndex(0);
+    setModalProductName(product.name);
+    setImageModalOpen(true);
   };
 
   // Stats
@@ -207,29 +228,29 @@ const Products = () => {
     { title: 'Total Brands', value: new Set(products.map(p => p.brand__brand_name)).size },
   ];
 
-  // Product Image Component
+  // Product Image Component (clickable)
   const ProductImage = ({ product }) => {
     const imageUrl = getImageUrl(product);
     const hasFailed = failedImages[`${product.id}-0`];
 
     if (!imageUrl || hasFailed) {
       return (
-        <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center">
+        <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity">
           <ImageIcon className="w-5 h-5 text-gray-400" />
         </div>
       );
     }
 
     return (
-      <div className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center overflow-hidden">
+      <div
+        className="w-10 h-10 flex-shrink-0 rounded bg-gray-100 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+        onClick={() => handleImageClick(product)}
+      >
         <img
           src={imageUrl}
           alt={product.name}
           className="w-full h-full object-cover"
-          onError={() => {
-            console.log("Image failed:", imageUrl);
-            handleImageError(product.id, 0);
-          }}
+          onError={() => handleImageError(product.id, 0)}
         />
       </div>
     );
@@ -372,19 +393,15 @@ const Products = () => {
     navigate('/dashboard/add-product');
   };
 
-
-
-  // When navigating to edit product, pass the slug
-  // In your Products table component (where the edit button is)
-const handleEditProduct = (row) => {
-  console.log("id and slug:",row)
-  navigate('/dashboard/add-product', { 
-    state: { 
-      productId: row.id,
-      productSlug: row.slug
-    } 
-  });
-};
+  const handleEditProduct = (row) => {
+    console.log("id and slug:", row);
+    navigate('/dashboard/add-product', {
+      state: {
+        productId: row.id,
+        productSlug: row.slug
+      }
+    });
+  };
 
   const handleDeleteProduct = (row) => {
     setProductToDelete(row);
@@ -621,6 +638,7 @@ const handleEditProduct = (row) => {
         />
       </div>
 
+      {/* Delete Confirmation Dialog */}
       <Dialog
         isOpen={isDeleteDialogOpen}
         onClose={cancelDelete}
@@ -653,6 +671,7 @@ const handleEditProduct = (row) => {
         </p>
       </Dialog>
 
+      {/* Advanced Filter Dialog */}
       <Dialog
         isOpen={isFilterDialogOpen}
         onClose={() => setIsFilterDialogOpen(false)}
@@ -746,6 +765,15 @@ const handleEditProduct = (row) => {
           </div>
         </div>
       </Dialog>
+
+      {/* Image Modal for product preview */}
+      <ImageModal
+        isOpen={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        images={modalImages}
+        initialIndex={modalCurrentIndex}
+        productName={modalProductName}
+      />
     </div>
   );
 };
