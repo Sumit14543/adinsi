@@ -61,7 +61,7 @@ const Banner = () => {
   const getBannerStatus = (banner) => {
     if (isBannerExpired(banner)) return 'Expired';
     if (isBannerActive(banner)) return 'Active';
-    return 'Scheduled';
+    return 'Inactive';
   };
 
   const getStatusColor = (status) => {
@@ -201,39 +201,45 @@ const Banner = () => {
 
   // Toggle active status
   const handleToggleActive = async (banner) => {
-    if (togglingBannerId === banner.id) return;
-    
-    setTogglingBannerId(banner.id);
-    const newActiveStatus = !banner.is_active;
-    
-    // Optimistic update
-    const originalBanners = [...banners];
-    setBanners(prevBanners =>
-      prevBanners.map(b =>
-        b.id === banner.id ? { ...b, is_active: newActiveStatus } : b
-      )
-    );
-    
-    try {
-      const payload = {
-        is_active: newActiveStatus
-      };
-      const response = await updateBanner(banner.banner_slug, payload);
-      if (response?.status === 200 || response?.status === 201) {
-        toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
-        await fetchBanners();
-      } else {
-        setBanners(originalBanners);
-        toast.error('Failed to update status');
+  if (togglingBannerId === banner.id) return;
+
+  setTogglingBannerId(banner.id);
+  const newActiveStatus = !banner.is_active;
+
+  // Optimistic update
+  const originalBanners = [...banners];
+  setBanners(prevBanners =>
+    prevBanners.map(b =>
+      b.id === banner.id ? { ...b, is_active: newActiveStatus } : b
+    )
+  );
+
+  try {
+    const payload = { is_active: newActiveStatus };
+    const response = await updateBanner(banner.banner_slug, payload);
+    if (response?.status === 200 || response?.status === 201) {
+      // Optionally update with actual response data (if response contains updated banner)
+      const updatedBanner = response.data?.data || response.data;
+      if (updatedBanner && updatedBanner.id === banner.id) {
+        setBanners(prevBanners =>
+          prevBanners.map(b => (b.id === banner.id ? updatedBanner : b))
+        );
       }
-    } catch (error) {
+      toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
+      // No fetchBanners() call – prevents full data reload
+    } else {
+      // Revert on failure
       setBanners(originalBanners);
-      console.error(error);
-      toast.error(error.response?.data?.message || 'Failed to update status');
-    } finally {
-      setTogglingBannerId(null);
+      toast.error('Failed to update status');
     }
-  };
+  } catch (error) {
+    setBanners(originalBanners);
+    console.error(error);
+    toast.error(error.response?.data?.message || 'Failed to update status');
+  } finally {
+    setTogglingBannerId(null);
+  }
+};
 
   // Handle edit
   const handleEditBanner = (banner) => {
@@ -383,9 +389,7 @@ const Banner = () => {
               }`}
             />
           </button>
-          {togglingBannerId === row.id && (
-            <Loader2 className="w-3 h-3 animate-spin text-gray-500" />
-          )}
+          
         </div>
       ),
     },
