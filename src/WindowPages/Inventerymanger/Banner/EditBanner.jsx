@@ -8,7 +8,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { FiUploadCloud, FiX, FiLoader, FiTrash2 } from 'react-icons/fi';
 import { Image as ImageIcon, Calendar, Package } from 'lucide-react';
 import { getBannerDetail, updateBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
-import ImageModal from '../../../WindowPages/StoreAdmin/Inventery/ImageModal'; // adjust path as needed
+import ImageModal from '../../../WindowPages/StoreAdmin/Inventery/ImageModal';
 
 // Helper to extract image URL from various possible fields
 const getProductImageUrl = (product) => {
@@ -27,6 +27,30 @@ const getAllProductImages = (product) => {
   if (product.thumbnail) return [product.thumbnail];
   return [];
 };
+
+// --- DATETIME CONVERSION HELPERS (UTC <-> Local/IST) ---
+// Convert UTC ISO string to local datetime-local format (YYYY-MM-DDThh:mm)
+// Assumes server sends UTC times and user's system timezone is IST (but works for any local tz)
+const utcToLocalDatetimeLocal = (utcIsoString) => {
+  if (!utcIsoString) return '';
+  const date = new Date(utcIsoString);
+  if (isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
+// Convert local datetime-local string (YYYY-MM-DDThh:mm) to UTC ISO string
+const localDatetimeToUtc = (localDatetimeString) => {
+  if (!localDatetimeString) return null;
+  const date = new Date(localDatetimeString);
+  if (isNaN(date.getTime())) return null;
+  return date.toISOString(); // returns UTC
+};
+// ---------------------------------------------------------
 
 const EditBanner = () => {
   const navigate = useNavigate();
@@ -78,14 +102,7 @@ const EditBanner = () => {
 
   const rowsPerPage = 10;
 
-  // Helper: format datetime-local
-  const formatDateTimeLocal = (isoString) => {
-    if (!isoString) return '';
-    const date = new Date(isoString);
-    return date.toISOString().slice(0, 16);
-  };
-
-  // Fetch banner detail (unchanged)
+  // Fetch banner detail (with UTC -> local conversion)
   useEffect(() => {
     if (!bannerSlug) {
       toast.error('No banner specified');
@@ -100,8 +117,9 @@ const EditBanner = () => {
           const data = response.data;
           setBannerName(data.banner_name);
           setPriority(data.priority ?? 0);
-          if (data.start_time) setStartTime(formatDateTimeLocal(data.start_time));
-          if (data.expiry_time) setExpiryTime(formatDateTimeLocal(data.expiry_time));
+          // Convert UTC times to local for datetime-local inputs
+          if (data.start_time) setStartTime(utcToLocalDatetimeLocal(data.start_time));
+          if (data.expiry_time) setExpiryTime(utcToLocalDatetimeLocal(data.expiry_time));
           setIsActive(data.is_active ?? false);
           if (data.image_url || data.banner_image) {
             setBannerImage({
@@ -124,7 +142,7 @@ const EditBanner = () => {
               product_image: item.product_image,
               thumbnail: item.thumbnail,
               images: item.images,
-              image_urls: item.image_urls || []  // ensure image_urls is passed
+              image_urls: item.image_urls || []
             }));
             setProductList(mapped);
           }
@@ -143,7 +161,7 @@ const EditBanner = () => {
     fetchBannerDetail();
   }, [bannerSlug, navigate]);
 
-  // Fetch categories & subcategories (unchanged)
+  // Fetch categories & subcategories
   useEffect(() => {
     const fetchFilters = async () => {
       setLoadingFilters(true);
@@ -163,13 +181,13 @@ const EditBanner = () => {
     fetchFilters();
   }, []);
 
-  // Debounce search (unchanged)
+  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(productSearch), 500);
     return () => clearTimeout(timer);
   }, [productSearch]);
 
-  // Fetch available products (unchanged)
+  // Fetch available products
   const fetchAvailableProducts = useCallback(async () => {
     setAvailableLoading(true);
     try {
@@ -184,7 +202,6 @@ const EditBanner = () => {
       const response = await getBannerProducts({ params });
       if (response?.status === 200) {
         const data = response.data;
-        // Ensure each product has an image_urls array for modal
         const products = (data.products || data.data || []).map(p => ({
           ...p,
           image_urls: p.image_urls || []
@@ -219,7 +236,7 @@ const EditBanner = () => {
     return subcategories.filter(sub => sub.category__id === parseInt(selectedCategory));
   };
 
-  // Product selection handlers (unchanged)
+  // Product selection handlers
   const handleProductSelect = (product) => {
     const isSelected = productList.some(p => p.id === product.id);
     if (isSelected) {
@@ -241,7 +258,7 @@ const EditBanner = () => {
     toast.info('All products cleared');
   };
 
-  // Image upload handlers (unchanged)
+  // Image upload handlers
   const uploadImage = async (file) => {
     setImageUploading(true);
     try {
@@ -323,8 +340,9 @@ const EditBanner = () => {
     try {
       const payload = {
         product_list: productList.map(p => p.id),
-        start_time: startTime || null,
-        expiry_time: expiryTime || null,
+        // Convert local datetime to UTC before sending
+        start_time: startTime ? localDatetimeToUtc(startTime) : null,
+        expiry_time: expiryTime ? localDatetimeToUtc(expiryTime) : null,
         banner_image: bannerImageKey,
         is_active: isActive
       };
@@ -347,7 +365,7 @@ const EditBanner = () => {
 
   const handleCancel = () => navigate('/dashboard/banner');
 
-  // --- Image click handler using ImageModal ---
+  // Image click handler using ImageModal
   const handleImageClick = (product, clickedImageUrl) => {
     const allImages = getAllProductImages(product);
     if (!allImages.length) return;

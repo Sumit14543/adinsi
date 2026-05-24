@@ -25,6 +25,32 @@ import {
   getProductBySlug
 } from '../../../lib/Im_Api';
 
+// ---------- IST DATE CONVERSION HELPERS ----------
+const utcDateToLocalDate = (utcDateStr) => {
+  if (!utcDateStr) return '';
+  const [year, month, day] = utcDateStr.split('-');
+  const date = new Date(Date.UTC(year, month-1, day));
+  date.setHours(date.getHours() + 5);
+  date.setMinutes(date.getMinutes() + 30);
+  const localYear = date.getUTCFullYear();
+  const localMonth = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const localDay = String(date.getUTCDate()).padStart(2, '0');
+  return `${localYear}-${localMonth}-${localDay}`;
+};
+
+const localDateToUtcDate = (localDateStr) => {
+  if (!localDateStr) return null;
+  const [year, month, day] = localDateStr.split('-');
+  const istDate = new Date(Date.UTC(year, month-1, day, 5, 30, 0));
+  istDate.setUTCHours(istDate.getUTCHours() - 5);
+  istDate.setUTCMinutes(istDate.getUTCMinutes() - 30);
+  const utcYear = istDate.getUTCFullYear();
+  const utcMonth = String(istDate.getUTCMonth() + 1).padStart(2, '0');
+  const utcDay = String(istDate.getUTCDate()).padStart(2, '0');
+  return `${utcYear}-${utcMonth}-${utcDay}`;
+};
+// ------------------------------------------------
+
 const AddProduct = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -47,7 +73,6 @@ const AddProduct = () => {
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [unit, setUnit] = useState('');
-  const [brand, setBrand] = useState('');
   const [expireDate, setExpireDate] = useState('');
   const [originalPrice, setOriginalPrice] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
@@ -68,9 +93,8 @@ const AddProduct = () => {
   const [categories, setCategories] = useState([]);
   const [subcategoriesList, setSubcategoriesList] = useState([]);
   const [unitsList, setUnitsList] = useState([]);
-  const [brandsList, setBrandsList] = useState([]);
   const [suppliersList, setSuppliersList] = useState([]);
-  const [dietaryOptions] = useState(['Veg', 'Non-Veg', 'Vegan', 'Gluten-Free']);
+  const [dietaryOptions, setDietaryOptions] = useState([]); // ✅ Will be populated from API
   
   // Supplier selection state
   const [selectedSupplier, setSelectedSupplier] = useState(null);
@@ -90,26 +114,19 @@ const AddProduct = () => {
         try {
           let response;
           
-          // Try to fetch using both ID and slug first
           if (editingProductId && editingProductSlug) {
-            console.log(`Fetching product with ID: ${editingProductId} and slug: ${editingProductSlug}`);
             response = await getProductByIdAndSlug(editingProductId, editingProductSlug);
           } 
-          // If only slug is available, try that
           else if (editingProductSlug) {
-            console.log(`Fetching product with slug: ${editingProductSlug}`);
             response = await getProductBySlug(editingProductSlug);
           }
-          // If we have product data directly
           else if (editingProductData) {
             populateFormWithProductData(editingProductData);
             setIsLoadingProduct(false);
             return;
           }
           
-          // Check if response is successful
           if (response?.status === 200) {
-            // Handle both response structures
             const product = response.data?.data || response.data;
             populateFormWithProductData(product);
           } else {
@@ -133,33 +150,21 @@ const AddProduct = () => {
       setLoadingData(true);
       try {
         const response = await getSuggestion({ 
-          params: { 
-            length: 100, 
-            page: 1
-          } 
+          params: { length: 100, page: 1 } 
         });
         
         if (response?.status === 200) {
           const data = response.data;
+          if (data.categories) setCategories(data.categories);
+          if (data.subcategories) setSubcategoriesList(data.subcategories);
+          if (data.units) setUnitsList(data.units);
+          if (data.suppliers) setSuppliersList(data.suppliers);
           
-          if (data.categories && Array.isArray(data.categories)) {
-            setCategories(data.categories);
-          }
-          
-          if (data.subcategories && Array.isArray(data.subcategories)) {
-            setSubcategoriesList(data.subcategories);
-          }
-          
-          if (data.units && Array.isArray(data.units)) {
-            setUnitsList(data.units);
-          }
-          
-          if (data.brands && Array.isArray(data.brands)) {
-            setBrandsList(data.brands);
-          }
-          
-          if (data.suppliers && Array.isArray(data.suppliers)) {
-            setSuppliersList(data.suppliers);
+          // ✅ Extract dietary options from API response
+          if (data.dietary && Array.isArray(data.dietary)) {
+            // data.dietary is an array of arrays, e.g., [["Veg","Veg"], ["Non-Veg","Non-Veg"]]
+            const options = data.dietary.map(item => item[0]).filter(Boolean);
+            setDietaryOptions(options);
           }
         }
       } catch (error) {
@@ -173,7 +178,7 @@ const AddProduct = () => {
     fetchDropdownData();
   }, []);
 
-  // Populate form with product data
+  // Populate form with product data (with UTC → IST date conversion)
   const populateFormWithProductData = (product) => {
     console.log('Populating form with product:', product);
     
@@ -182,31 +187,19 @@ const AddProduct = () => {
     setName(product.name || '');
     setDescription(product.description || '');
     
-    // Handle highlights
     if (product.highlights) {
-      if (Array.isArray(product.highlights)) {
-        setHighlights(product.highlights.join(', '));
-      } else {
-        setHighlights(product.highlights);
-      }
+      setHighlights(Array.isArray(product.highlights) ? product.highlights.join(', ') : product.highlights);
     }
-    
-    // Handle tags
     if (product.tags) {
-      if (Array.isArray(product.tags)) {
-        setTags(product.tags.join(', '));
-      } else {
-        setTags(product.tags);
-      }
+      setTags(Array.isArray(product.tags) ? product.tags.join(', ') : product.tags);
     }
     
-    // Set IDs directly from API response
     setCategory(product.category?.toString() || '');
     setSubcategory(product.subcategory?.toString() || '');
     setUnit(product.unit?.toString() || '');
-    setBrand(product.brand?.toString() || '');
     
-    setExpireDate(product.expire_date || '');
+    setExpireDate(utcDateToLocalDate(product.expire_date) || '');
+    
     setOriginalPrice(product.original_price || 0);
     setSellingPrice(product.selling_price || 0);
     setStock(product.stock || 0);
@@ -214,54 +207,33 @@ const AddProduct = () => {
     setSellerEmail(product.seller_email || '');
     setDietaryPreference(product.dietary_preference || '');
     
-    // Handle ingredients
     if (product.ingredients) {
-      if (Array.isArray(product.ingredients)) {
-        setIngredients(product.ingredients.join(', '));
-      } else {
-        setIngredients(product.ingredients);
-      }
+      setIngredients(Array.isArray(product.ingredients) ? product.ingredients.join(', ') : product.ingredients);
     }
-    
-    // Handle allergens
     if (product.allergens) {
-      if (Array.isArray(product.allergens)) {
-        setAllergens(product.allergens.join(', '));
-      } else {
-        setAllergens(product.allergens);
-      }
+      setAllergens(Array.isArray(product.allergens) ? product.allergens.join(', ') : product.allergens);
     }
-    
-    // Handle nutrition info
     if (product.nutrition_info) {
-      if (Array.isArray(product.nutrition_info)) {
-        setNutritionInfo(product.nutrition_info.join(', '));
-      } else {
-        setNutritionInfo(product.nutrition_info);
-      }
+      setNutritionInfo(Array.isArray(product.nutrition_info) ? product.nutrition_info.join(', ') : product.nutrition_info);
     }
     
     setManufacturerName(product.manufacturer_name || '');
     setCountryOfOrigin(product.country_of_origin || '');
     setShelfLifeMonths(product.shelf_life_months || 0);
 
-    // Handle supplier selection - Match by supplier name
+    // Supplier matching
     if (product.seller_name && suppliersList.length > 0) {
-      // Try to find supplier by name matching seller_name
       const matchedSupplier = suppliersList.find(
         supplier => supplier.supp_name.toLowerCase() === product.seller_name.toLowerCase()
       );
-      
       if (matchedSupplier) {
         setSelectedSupplier(matchedSupplier);
-        console.log('Supplier matched by name:', matchedSupplier.supp_name);
       } else {
         setSelectedSupplier(null);
-        console.log('No supplier match found for:', product.seller_name);
       }
     }
 
-    // Handle images - Use image_urls for display and store S3 keys
+    // Images
     if (product.image_urls && product.image_urls.length > 0) {
       const existingImages = product.image_urls
         .filter(url => url)
@@ -274,7 +246,6 @@ const AddProduct = () => {
         }));
       setImages(existingImages);
     } else if (product.images && product.images.length > 0 && !product.image_urls) {
-      // Fallback if only images array is provided (S3 keys)
       const existingImages = product.images
         .filter(key => key)
         .map((key) => ({
@@ -288,13 +259,11 @@ const AddProduct = () => {
     }
   };
 
-  // Filter subcategories based on selected category
   const getFilteredSubcategories = () => {
     if (!category) return [];
     return subcategoriesList.filter(sub => sub.category__id === parseInt(category));
   };
 
-  // Upload a single file to S3
   const uploadFile = async (file, index) => {
     setImages((prev) =>
       prev.map((img, i) => (i === index ? { ...img, loading: true } : img))
@@ -320,7 +289,6 @@ const AddProduct = () => {
     }
   };
 
-  // Handle file selection (add new images)
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files).filter((file) =>
       file.type.startsWith('image/')
@@ -336,7 +304,6 @@ const AddProduct = () => {
 
     setImages((prev) => [...prev, ...newImages]);
 
-    // Upload each new image
     newImages.forEach((img, idx) => {
       const actualIndex = images.length + idx;
       setTimeout(() => {
@@ -349,7 +316,6 @@ const AddProduct = () => {
     });
   };
 
-  // Drag & Drop handlers
   const handleDrag = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -389,25 +355,21 @@ const AddProduct = () => {
     }
   }, []);
 
-  // Remove image
   const removeImage = (index, e) => {
     e.stopPropagation();
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Open file dialog
   const openFileDialog = () => {
     fileInputRef.current?.click();
   };
 
-  // Handle supplier selection - Match by supplier name
   const handleSupplierChange = (e) => {
     const supplierId = e.target.value;
     if (supplierId) {
       const supplier = suppliersList.find(s => s.id === parseInt(supplierId));
       if (supplier) {
         setSelectedSupplier(supplier);
-        // Auto-fill seller name and email from selected supplier
         setSellerName(supplier.supp_name);
         setSellerEmail(supplier.supp_email);
         toast.success(`Supplier "${supplier.supp_name}" selected as seller`);
@@ -419,7 +381,6 @@ const AddProduct = () => {
     }
   };
 
-  // Handle manual seller info change - Clear supplier selection when manually editing
   const handleManualSellerChange = (field, value) => {
     if (field === 'name') {
       setSellerName(value);
@@ -427,7 +388,6 @@ const AddProduct = () => {
       setSellerEmail(value);
     }
     
-    // Clear supplier selection if user manually changes seller info
     if (selectedSupplier) {
       setSelectedSupplier(null);
       const supplierSelect = document.getElementById('supplier-select');
@@ -436,7 +396,6 @@ const AddProduct = () => {
     }
   };
 
-  // Form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -453,8 +412,7 @@ const AddProduct = () => {
       category: parseInt(category),
       subcategory: parseInt(subcategory),
       unit: parseInt(unit),
-      brand: parseInt(brand),
-      expire_date: expireDate,
+      expire_date: localDateToUtcDate(expireDate),
       original_price: parseFloat(originalPrice),
       selling_price: parseFloat(sellingPrice),
       stock: parseInt(stock),
@@ -589,27 +547,22 @@ const AddProduct = () => {
 
           {/* Categorization */}
           <div>
-            <SectionHeader icon={Package} title="Categorization" description="Select category, subcategory, brand, and unit" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <SectionHeader icon={Package} title="Categorization" description="Select category, subcategory, and unit" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Category <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setSubcategory('');
-                  }}
+                  onChange={(e) => { setCategory(e.target.value); setSubcategory(''); }}
                   required
                   disabled={loadingData || loading || categories.length === 0}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select Category-</option>
                   {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.category_name}
-                    </option>
+                    <option key={cat.id} value={cat.id}>{cat.category_name}</option>
                   ))}
                 </select>
               </div>
@@ -626,9 +579,7 @@ const AddProduct = () => {
                 >
                   <option value="">-Select Subcategory-</option>
                   {getFilteredSubcategories().map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.sub_category_name}
-                    </option>
+                    <option key={sub.id} value={sub.id}>{sub.sub_category_name}</option>
                   ))}
                 </select>
               </div>
@@ -645,28 +596,7 @@ const AddProduct = () => {
                 >
                   <option value="">-Select Unit-</option>
                   {unitsList.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.unit_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Brand <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  required
-                  disabled={loadingData || loading || brandsList.length === 0}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                >
-                  <option value="">-Select Brand-</option>
-                  {brandsList.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.brand_name}
-                    </option>
+                    <option key={u.id} value={u.id}>{u.unit_name}</option>
                   ))}
                 </select>
               </div>
@@ -873,16 +803,17 @@ const AddProduct = () => {
                   value={dietaryPreference}
                   onChange={(e) => setDietaryPreference(e.target.value)}
                   required
-                  disabled={loading}
+                  disabled={loading || dietaryOptions.length === 0}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 >
                   <option value="">-Select-</option>
                   {dietaryOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
+                    <option key={opt} value={opt}>{opt}</option>
                   ))}
                 </select>
+                {dietaryOptions.length === 0 && !loadingData && (
+                  <p className="mt-1 text-xs text-amber-600">No dietary options loaded from API</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -931,9 +862,7 @@ const AddProduct = () => {
             <SectionHeader icon={ImageIcon} title="Product Images" description="Upload product photos (drag & drop supported)" />
             <div
               className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
-                dragActive
-                  ? 'border-green-500 bg-green-50'
-                  : 'border-gray-300 hover:border-green-400'
+                dragActive ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-green-400'
               } ${loading ? 'opacity-50 pointer-events-none' : ''}`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
