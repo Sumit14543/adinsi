@@ -24,39 +24,13 @@ import {
   getProductByIdAndSlug,
   getProductBySlug
 } from '../../../lib/Im_Api';
-
-// ---------- IST DATE CONVERSION HELPERS ----------
-const utcDateToLocalDate = (utcDateStr) => {
-  if (!utcDateStr) return '';
-  const [year, month, day] = utcDateStr.split('-');
-  const date = new Date(Date.UTC(year, month-1, day));
-  date.setHours(date.getHours() + 5);
-  date.setMinutes(date.getMinutes() + 30);
-  const localYear = date.getUTCFullYear();
-  const localMonth = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const localDay = String(date.getUTCDate()).padStart(2, '0');
-  return `${localYear}-${localMonth}-${localDay}`;
-};
-
-const localDateToUtcDate = (localDateStr) => {
-  if (!localDateStr) return null;
-  const [year, month, day] = localDateStr.split('-');
-  const istDate = new Date(Date.UTC(year, month-1, day, 5, 30, 0));
-  istDate.setUTCHours(istDate.getUTCHours() - 5);
-  istDate.setUTCMinutes(istDate.getUTCMinutes() - 30);
-  const utcYear = istDate.getUTCFullYear();
-  const utcMonth = String(istDate.getUTCMonth() + 1).padStart(2, '0');
-  const utcDay = String(istDate.getUTCDate()).padStart(2, '0');
-  return `${utcYear}-${utcMonth}-${utcDay}`;
-};
-// ------------------------------------------------
+import { gmtToIst, istToGmt } from '../../../utils/dateTimeUtils';
 
 const AddProduct = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const fileInputRef = useRef(null);
 
-  // Get product data from location state (if editing)
   const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
   const editingProductId = location.state?.productId || location.state?.product?.id;
   const editingProductData = location.state?.product;
@@ -94,17 +68,31 @@ const AddProduct = () => {
   const [subcategoriesList, setSubcategoriesList] = useState([]);
   const [unitsList, setUnitsList] = useState([]);
   const [suppliersList, setSuppliersList] = useState([]);
-  const [dietaryOptions, setDietaryOptions] = useState([]); // ✅ Will be populated from API
+  const [dietaryOptions, setDietaryOptions] = useState([]);
   
-  // Supplier selection state
   const [selectedSupplier, setSelectedSupplier] = useState(null);
 
-  // Loading states
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
   const mode = editingProductSlug || editingProductId || editingProductData ? 'edit' : 'add';
+
+  // Helper to convert UTC date string to local IST date string (YYYY-MM-DD)
+  const utcDateToLocalDate = (utcDateStr) => {
+    if (!utcDateStr) return '';
+    const istDatetime = gmtToIst(utcDateStr);
+    return istDatetime.split('T')[0];
+  };
+
+  // Helper to convert local date string (YYYY-MM-DD) to UTC date string (YYYY-MM-DD)
+  const localDateToUtcDate = (localDateStr) => {
+    if (!localDateStr) return null;
+    // Use noon to avoid timezone edge cases
+    const istDatetime = `${localDateStr}T12:00`;
+    const utcIso = istToGmt(istDatetime);
+    return utcIso.split('T')[0];
+  };
 
   // Fetch product data if editing
   useEffect(() => {
@@ -113,14 +101,11 @@ const AddProduct = () => {
         setIsLoadingProduct(true);
         try {
           let response;
-          
           if (editingProductId && editingProductSlug) {
             response = await getProductByIdAndSlug(editingProductId, editingProductSlug);
-          } 
-          else if (editingProductSlug) {
+          } else if (editingProductSlug) {
             response = await getProductBySlug(editingProductSlug);
-          }
-          else if (editingProductData) {
+          } else if (editingProductData) {
             populateFormWithProductData(editingProductData);
             setIsLoadingProduct(false);
             return;
@@ -140,29 +125,22 @@ const AddProduct = () => {
         }
       }
     };
-
     fetchProductData();
   }, [editingProductId, editingProductSlug, editingProductData, mode]);
 
-  // Fetch all dropdown data on mount
+  // Fetch dropdown data
   useEffect(() => {
     const fetchDropdownData = async () => {
       setLoadingData(true);
       try {
-        const response = await getSuggestion({ 
-          params: { length: 100, page: 1 } 
-        });
-        
+        const response = await getSuggestion({ params: { length: 100, page: 1 } });
         if (response?.status === 200) {
           const data = response.data;
           if (data.categories) setCategories(data.categories);
           if (data.subcategories) setSubcategoriesList(data.subcategories);
           if (data.units) setUnitsList(data.units);
           if (data.suppliers) setSuppliersList(data.suppliers);
-          
-          // ✅ Extract dietary options from API response
           if (data.dietary && Array.isArray(data.dietary)) {
-            // data.dietary is an array of arrays, e.g., [["Veg","Veg"], ["Non-Veg","Non-Veg"]]
             const options = data.dietary.map(item => item[0]).filter(Boolean);
             setDietaryOptions(options);
           }
@@ -174,39 +152,31 @@ const AddProduct = () => {
         setLoadingData(false);
       }
     };
-
     fetchDropdownData();
   }, []);
 
-  // Populate form with product data (with UTC → IST date conversion)
   const populateFormWithProductData = (product) => {
     console.log('Populating form with product:', product);
-    
     setProductId(product.id || '');
     setProductSlug(product.slug || '');
     setName(product.name || '');
     setDescription(product.description || '');
-    
     if (product.highlights) {
       setHighlights(Array.isArray(product.highlights) ? product.highlights.join(', ') : product.highlights);
     }
     if (product.tags) {
       setTags(Array.isArray(product.tags) ? product.tags.join(', ') : product.tags);
     }
-    
     setCategory(product.category?.toString() || '');
     setSubcategory(product.subcategory?.toString() || '');
     setUnit(product.unit?.toString() || '');
-    
     setExpireDate(utcDateToLocalDate(product.expire_date) || '');
-    
     setOriginalPrice(product.original_price || 0);
     setSellingPrice(product.selling_price || 0);
     setStock(product.stock || 0);
     setSellerName(product.seller_name || '');
     setSellerEmail(product.seller_email || '');
     setDietaryPreference(product.dietary_preference || '');
-    
     if (product.ingredients) {
       setIngredients(Array.isArray(product.ingredients) ? product.ingredients.join(', ') : product.ingredients);
     }
@@ -216,7 +186,6 @@ const AddProduct = () => {
     if (product.nutrition_info) {
       setNutritionInfo(Array.isArray(product.nutrition_info) ? product.nutrition_info.join(', ') : product.nutrition_info);
     }
-    
     setManufacturerName(product.manufacturer_name || '');
     setCountryOfOrigin(product.country_of_origin || '');
     setShelfLifeMonths(product.shelf_life_months || 0);
@@ -226,11 +195,7 @@ const AddProduct = () => {
       const matchedSupplier = suppliersList.find(
         supplier => supplier.supp_name.toLowerCase() === product.seller_name.toLowerCase()
       );
-      if (matchedSupplier) {
-        setSelectedSupplier(matchedSupplier);
-      } else {
-        setSelectedSupplier(null);
-      }
+      setSelectedSupplier(matchedSupplier || null);
     }
 
     // Images
@@ -248,7 +213,7 @@ const AddProduct = () => {
     } else if (product.images && product.images.length > 0 && !product.image_urls) {
       const existingImages = product.images
         .filter(key => key)
-        .map((key) => ({
+        .map(key => ({
           file: null,
           uploaded: true,
           key: key,
@@ -268,11 +233,9 @@ const AddProduct = () => {
     setImages((prev) =>
       prev.map((img, i) => (i === index ? { ...img, loading: true } : img))
     );
-
     try {
       const response = await S3_Uplaod_Photo(file);
       const { key, presigned_url } = response.data;
-
       setImages((prev) =>
         prev.map((img, i) =>
           i === index
@@ -280,7 +243,6 @@ const AddProduct = () => {
             : img
         )
       );
-
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
@@ -290,25 +252,19 @@ const AddProduct = () => {
   };
 
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files).filter((file) =>
-      file.type.startsWith('image/')
-    );
-
-    const newImages = files.map((file) => ({
+    const files = Array.from(e.target.files).filter(file => file.type.startsWith('image/'));
+    const newImages = files.map(file => ({
       file,
       uploaded: false,
       key: null,
       url: null,
       loading: false,
     }));
-
-    setImages((prev) => [...prev, ...newImages]);
-
+    setImages(prev => [...prev, ...newImages]);
     newImages.forEach((img, idx) => {
-      const actualIndex = images.length + idx;
       setTimeout(() => {
-        setImages((prev) => {
-          const imgIndex = prev.findIndex((i) => i.file === img.file);
+        setImages(prev => {
+          const imgIndex = prev.findIndex(i => i.file === img.file);
           if (imgIndex !== -1) uploadFile(img.file, imgIndex);
           return prev;
         });
@@ -319,11 +275,8 @@ const AddProduct = () => {
   const handleDrag = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') {
-      setDragActive(true);
-    } else if (e.type === 'dragleave') {
-      setDragActive(false);
-    }
+    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true);
+    else if (e.type === 'dragleave') setDragActive(false);
   }, []);
 
   const handleDrop = useCallback((e) => {
@@ -331,22 +284,19 @@ const AddProduct = () => {
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const files = Array.from(e.dataTransfer.files).filter((file) =>
-        file.type.startsWith('image/')
-      );
-      const newImages = files.map((file) => ({
+      const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith('image/'));
+      const newImages = files.map(file => ({
         file,
         uploaded: false,
         key: null,
         url: null,
         loading: false,
       }));
-      setImages((prev) => [...prev, ...newImages]);
-
+      setImages(prev => [...prev, ...newImages]);
       newImages.forEach((img, idx) => {
         setTimeout(() => {
-          setImages((prev) => {
-            const actualIndex = prev.findIndex((i) => i.file === img.file);
+          setImages(prev => {
+            const actualIndex = prev.findIndex(i => i.file === img.file);
             if (actualIndex !== -1) uploadFile(img.file, actualIndex);
             return prev;
           });
@@ -357,12 +307,10 @@ const AddProduct = () => {
 
   const removeImage = (index, e) => {
     e.stopPropagation();
-    setImages((prev) => prev.filter((_, i) => i !== index));
+    setImages(prev => prev.filter((_, i) => i !== index));
   };
 
-  const openFileDialog = () => {
-    fileInputRef.current?.click();
-  };
+  const openFileDialog = () => fileInputRef.current?.click();
 
   const handleSupplierChange = (e) => {
     const supplierId = e.target.value;
@@ -382,12 +330,8 @@ const AddProduct = () => {
   };
 
   const handleManualSellerChange = (field, value) => {
-    if (field === 'name') {
-      setSellerName(value);
-    } else if (field === 'email') {
-      setSellerEmail(value);
-    }
-    
+    if (field === 'name') setSellerName(value);
+    else if (field === 'email') setSellerEmail(value);
     if (selectedSupplier) {
       setSelectedSupplier(null);
       const supplierSelect = document.getElementById('supplier-select');
@@ -399,16 +343,12 @@ const AddProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-
-    const imageKeys = images
-      .filter((img) => img.uploaded && img.key)
-      .map((img) => img.key);
-
+    const imageKeys = images.filter(img => img.uploaded && img.key).map(img => img.key);
     const payload = {
       name,
       description,
-      highlights: highlights.split(',').map((h) => h.trim()).filter(Boolean),
-      tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      highlights: highlights.split(',').map(h => h.trim()).filter(Boolean),
+      tags: tags.split(',').map(t => t.trim()).filter(Boolean),
       category: parseInt(category),
       subcategory: parseInt(subcategory),
       unit: parseInt(unit),
@@ -420,15 +360,14 @@ const AddProduct = () => {
       seller_name: sellerName,
       seller_email: sellerEmail,
       dietary_preference: dietaryPreference,
-      ingredients: ingredients.split(',').map((i) => i.trim()).filter(Boolean),
-      allergens: allergens.split(',').map((a) => a.trim()).filter(Boolean),
-      nutrition_info: nutritionInfo.split(',').map((n) => n.trim()).filter(Boolean),
+      ingredients: ingredients.split(',').map(i => i.trim()).filter(Boolean),
+      allergens: allergens.split(',').map(a => a.trim()).filter(Boolean),
+      nutrition_info: nutritionInfo.split(',').map(n => n.trim()).filter(Boolean),
       manufacturer_name: manufacturerName,
       country_of_origin: countryOfOrigin,
       shelf_life_months: parseInt(shelfLifeMonths),
       ...(selectedSupplier && { supplier_id: selectedSupplier.id })
     };
-
     try {
       if (mode === 'edit') {
         await updateProduct(productId, payload);
@@ -446,9 +385,7 @@ const AddProduct = () => {
     }
   };
 
-  const handleCancel = () => {
-    navigate(-1);
-  };
+  const handleCancel = () => navigate(-1);
 
   const SectionHeader = ({ icon: Icon, title, description }) => (
     <div className="flex items-start gap-3 mb-6 pb-3 border-b border-gray-200">
@@ -487,60 +424,22 @@ const AddProduct = () => {
             <SectionHeader icon={Info} title="Basic Information" description="Provide the essential details about your product" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Product Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="e.g. Cheese Cubes"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Product Name <span className="text-red-500">*</span></label>
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="e.g. Cheese Cubes" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Description <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                  disabled={loading}
-                  rows={2}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="Soft and creamy processed cheese cubes..."
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Description <span className="text-red-500">*</span></label>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} required disabled={loading} rows={2} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="Soft and creamy processed cheese cubes..." />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Highlights (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={highlights}
-                  onChange={(e) => setHighlights(e.target.value)}
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="Creamy Taste, Ready to Eat, High Calcium"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Highlights (comma-separated)</label>
+                <input type="text" value={highlights} onChange={(e) => setHighlights(e.target.value)} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="Creamy Taste, Ready to Eat, High Calcium" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Tags (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="cheese, snack, dairy"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Tags (comma-separated)</label>
+                <input type="text" value={tags} onChange={(e) => setTags(e.target.value)} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="cheese, snack, dairy" />
               </div>
             </div>
           </div>
@@ -550,243 +449,63 @@ const AddProduct = () => {
             <SectionHeader icon={Package} title="Categorization" description="Select category, subcategory, and unit" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Category <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => { setCategory(e.target.value); setSubcategory(''); }}
-                  required
-                  disabled={loadingData || loading || categories.length === 0}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                >
+                <label className="block text-sm font-medium text-gray-700 mb-1">Category <span className="text-red-500">*</span></label>
+                <select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(''); }} required disabled={loadingData || loading || categories.length === 0} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition">
                   <option value="">-Select Category-</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.category_name}</option>
-                  ))}
+                  {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.category_name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Subcategory <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={subcategory}
-                  onChange={(e) => setSubcategory(e.target.value)}
-                  required
-                  disabled={loadingData || loading || !category || getFilteredSubcategories().length === 0}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                >
+                <label className="block text-sm font-medium text-gray-700 mb-1">Subcategory <span className="text-red-500">*</span></label>
+                <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} required disabled={loadingData || loading || !category || getFilteredSubcategories().length === 0} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition">
                   <option value="">-Select Subcategory-</option>
-                  {getFilteredSubcategories().map((sub) => (
-                    <option key={sub.id} value={sub.id}>{sub.sub_category_name}</option>
-                  ))}
+                  {getFilteredSubcategories().map(sub => <option key={sub.id} value={sub.id}>{sub.sub_category_name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Unit <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  required
-                  disabled={loadingData || loading || unitsList.length === 0}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                >
+                <label className="block text-sm font-medium text-gray-700 mb-1">Unit <span className="text-red-500">*</span></label>
+                <select value={unit} onChange={(e) => setUnit(e.target.value)} required disabled={loadingData || loading || unitsList.length === 0} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition">
                   <option value="">-Select Unit-</option>
-                  {unitsList.map((u) => (
-                    <option key={u.id} value={u.id}>{u.unit_name}</option>
-                  ))}
+                  {unitsList.map(u => <option key={u.id} value={u.id}>{u.unit_name}</option>)}
                 </select>
               </div>
             </div>
-            {loadingData && (
-              <div className="mt-2 text-sm text-gray-500 flex items-center gap-2">
-                <FiLoader className="animate-spin" />
-                Loading dropdown data...
-              </div>
-            )}
+            {loadingData && <div className="mt-2 text-sm text-gray-500 flex items-center gap-2"><FiLoader className="animate-spin" /> Loading dropdown data...</div>}
           </div>
 
           {/* Pricing & Inventory */}
           <div>
             <SectionHeader icon={DollarSign} title="Pricing & Inventory" description="Set price, stock, and expiry details" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Original Price <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={originalPrice}
-                  onChange={(e) => setOriginalPrice(parseFloat(e.target.value))}
-                  required
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="0.00"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Selling Price <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={sellingPrice}
-                  onChange={(e) => setSellingPrice(parseFloat(e.target.value))}
-                  required
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="0.00"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Stock <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  value={stock}
-                  onChange={(e) => setStock(parseInt(e.target.value))}
-                  required
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="0"
-                />
-              </div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Original Price <span className="text-red-500">*</span></label><input type="number" step="0.01" value={originalPrice} onChange={(e) => setOriginalPrice(parseFloat(e.target.value))} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="0.00" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Selling Price <span className="text-red-500">*</span></label><input type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(parseFloat(e.target.value))} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="0.00" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Stock <span className="text-red-500">*</span></label><input type="number" value={stock} onChange={(e) => setStock(parseInt(e.target.value))} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="0" /></div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Expiry Date <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={expireDate}
-                  onChange={(e) => setExpireDate(e.target.value)}
-                  required
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Shelf Life (months)
-                </label>
-                <input
-                  type="number"
-                  value={shelfLifeMonths}
-                  onChange={(e) => setShelfLifeMonths(parseInt(e.target.value))}
-                  disabled={loading}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="9"
-                />
-              </div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Expiry Date <span className="text-red-500">*</span></label><input type="date" value={expireDate} onChange={(e) => setExpireDate(e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Shelf Life (months)</label><input type="number" value={shelfLifeMonths} onChange={(e) => setShelfLifeMonths(parseInt(e.target.value))} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="9" /></div>
             </div>
           </div>
 
           {/* Supplier Information */}
           <div>
             <SectionHeader icon={Building2} title="Supplier Information" description="Select a supplier or enter seller information manually" />
-            
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Select Supplier
-              </label>
-              <select
-                id="supplier-select"
-                value={selectedSupplier?.id || ''}
-                onChange={handleSupplierChange}
-                disabled={loading || loadingData || suppliersList.length === 0}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-              >
+              <label className="block text-sm font-medium text-gray-700 mb-1">Select Supplier</label>
+              <select id="supplier-select" value={selectedSupplier?.id || ''} onChange={handleSupplierChange} disabled={loading || loadingData || suppliersList.length === 0} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition">
                 <option value="">-Select Supplier-</option>
-                {suppliersList.map((supplier) => (
-                  <option key={supplier.id} value={supplier.id}>
-                    {supplier.supp_name} - {supplier.supp_email}
-                  </option>
-                ))}
+                {suppliersList.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.supp_name} - {supplier.supp_email}</option>)}
               </select>
-              {suppliersList.length === 0 && !loadingData && (
-                <p className="mt-1 text-xs text-gray-500">No suppliers available</p>
-              )}
-              {selectedSupplier && (
-                <p className="mt-2 text-xs text-green-600 flex items-center gap-1">
-                  <span className="font-semibold">✓ Selected:</span> {selectedSupplier.supp_name} will be used as seller
-                </p>
-              )}
+              {suppliersList.length === 0 && !loadingData && <p className="mt-1 text-xs text-gray-500">No suppliers available</p>}
+              {selectedSupplier && <p className="mt-2 text-xs text-green-600 flex items-center gap-1"><span className="font-semibold">✓ Selected:</span> {selectedSupplier.supp_name} will be used as seller</p>}
             </div>
-
             <div className="border-t border-gray-200 pt-4">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="h-px flex-1 bg-gray-200"></div>
-                <span className="text-xs text-gray-500">OR Enter Manually</span>
-                <div className="h-px flex-1 bg-gray-200"></div>
-              </div>
-              
+              <div className="flex items-center gap-2 mb-3"><div className="h-px flex-1 bg-gray-200"></div><span className="text-xs text-gray-500">OR Enter Manually</span><div className="h-px flex-1 bg-gray-200"></div></div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Seller Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={sellerName}
-                    onChange={(e) => handleManualSellerChange('name', e.target.value)}
-                    required
-                    disabled={loading}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                    placeholder="Dairy Best Suppliers"
-                  />
-                  {selectedSupplier && (
-                    <p className="mt-1 text-xs text-amber-600">
-                      Currently using supplier name. Edit manually to override.
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Seller Email <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={sellerEmail}
-                    onChange={(e) => handleManualSellerChange('email', e.target.value)}
-                    required
-                    disabled={loading}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                    placeholder="contact@dairybest.com"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Manufacturer Name
-                  </label>
-                  <input
-                    type="text"
-                    value={manufacturerName}
-                    onChange={(e) => setManufacturerName(e.target.value)}
-                    disabled={loading}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                    placeholder="Dairy Best Industries"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Country of Origin
-                  </label>
-                  <input
-                    type="text"
-                    value={countryOfOrigin}
-                    onChange={(e) => setCountryOfOrigin(e.target.value)}
-                    disabled={loading}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                    placeholder="India"
-                  />
-                </div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Seller Name <span className="text-red-500">*</span></label><input type="text" value={sellerName} onChange={(e) => handleManualSellerChange('name', e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="Dairy Best Suppliers" />{selectedSupplier && <p className="mt-1 text-xs text-amber-600">Currently using supplier name. Edit manually to override.</p>}</div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Seller Email <span className="text-red-500">*</span></label><input type="email" value={sellerEmail} onChange={(e) => handleManualSellerChange('email', e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="contact@dairybest.com" /></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Manufacturer Name</label><input type="text" value={manufacturerName} onChange={(e) => setManufacturerName(e.target.value)} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="Dairy Best Industries" /></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Country of Origin</label><input type="text" value={countryOfOrigin} onChange={(e) => setCountryOfOrigin(e.target.value)} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="India" /></div>
               </div>
             </div>
           </div>
@@ -795,166 +514,45 @@ const AddProduct = () => {
           <div>
             <SectionHeader icon={Shield} title="Dietary & Allergen Information" description="Specify dietary preferences and allergen details" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Dietary Preference <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={dietaryPreference}
-                  onChange={(e) => setDietaryPreference(e.target.value)}
-                  required
-                  disabled={loading || dietaryOptions.length === 0}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                >
-                  <option value="">-Select-</option>
-                  {dietaryOptions.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-                {dietaryOptions.length === 0 && !loadingData && (
-                  <p className="mt-1 text-xs text-amber-600">No dietary options loaded from API</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Ingredients (comma-separated)
-                </label>
-                <textarea
-                  value={ingredients}
-                  onChange={(e) => setIngredients(e.target.value)}
-                  disabled={loading}
-                  rows={3}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="milk solids, salt, emulsifiers, stabilizers"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Allergens (comma-separated)
-                </label>
-                <textarea
-                  value={allergens}
-                  onChange={(e) => setAllergens(e.target.value)}
-                  disabled={loading}
-                  rows={3}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="milk"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nutrition Info (comma-separated)
-                </label>
-                <textarea
-                  value={nutritionInfo}
-                  onChange={(e) => setNutritionInfo(e.target.value)}
-                  disabled={loading}
-                  rows={3}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
-                  placeholder="Protein: 15g, Fat: 22g, Calories: 280"
-                />
-              </div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Dietary Preference <span className="text-red-500">*</span></label><select value={dietaryPreference} onChange={(e) => setDietaryPreference(e.target.value)} required disabled={loading || dietaryOptions.length === 0} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"><option value="">-Select-</option>{dietaryOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}</select>{dietaryOptions.length === 0 && !loadingData && <p className="mt-1 text-xs text-amber-600">No dietary options loaded from API</p>}</div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Ingredients (comma-separated)</label><textarea value={ingredients} onChange={(e) => setIngredients(e.target.value)} disabled={loading} rows={3} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="milk solids, salt, emulsifiers, stabilizers" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Allergens (comma-separated)</label><textarea value={allergens} onChange={(e) => setAllergens(e.target.value)} disabled={loading} rows={3} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="milk" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Nutrition Info (comma-separated)</label><textarea value={nutritionInfo} onChange={(e) => setNutritionInfo(e.target.value)} disabled={loading} rows={3} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="Protein: 15g, Fat: 22g, Calories: 280" /></div>
             </div>
           </div>
 
           {/* Media */}
           <div>
             <SectionHeader icon={ImageIcon} title="Product Images" description="Upload product photos (drag & drop supported)" />
-            <div
-              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
-                dragActive ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-green-400'
-              } ${loading ? 'opacity-50 pointer-events-none' : ''}`}
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleImageChange}
-                disabled={loading}
-                className="hidden"
-              />
-
+            <div className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${dragActive ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-green-400'} ${loading ? 'opacity-50 pointer-events-none' : ''}`} onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}>
+              <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageChange} disabled={loading} className="hidden" />
               {images.length === 0 && (
                 <div className="text-center cursor-pointer" onClick={openFileDialog}>
                   <FiUploadCloud className="mx-auto h-12 w-12 text-gray-400" />
-                  <p className="mt-2 text-sm text-gray-600">
-                    <span className="font-semibold text-green-600">Click to upload</span> or drag and drop
-                  </p>
+                  <p className="mt-2 text-sm text-gray-600"><span className="font-semibold text-green-600">Click to upload</span> or drag and drop</p>
                   <p className="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 10MB each</p>
                 </div>
               )}
-
               {images.length > 0 && (
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mt-4">
                   {images.map((img, index) => (
                     <div key={index} className="relative group aspect-square rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
-                      {img.url && (
-                        <img
-                          src={img.url}
-                          alt={`preview-${index}`}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.target.style.display = 'none';
-                            e.target.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center"><svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>';
-                          }}
-                        />
-                      )}
-                      {img.loading && (
-                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                          <FiLoader className="w-6 h-6 text-white animate-spin" />
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => removeImage(index, e)}
-                        disabled={loading || img.loading}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 disabled:opacity-30"
-                      >
-                        <FiX className="w-3 h-3" />
-                      </button>
+                      {img.url && <img src={img.url} alt={`preview-${index}`} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center"><svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>'; }} />}
+                      {img.loading && <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><FiLoader className="w-6 h-6 text-white animate-spin" /></div>}
+                      <button type="button" onClick={(e) => removeImage(index, e)} disabled={loading || img.loading} className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 disabled:opacity-30"><FiX className="w-3 h-3" /></button>
                     </div>
                   ))}
-                  <button
-                    type="button"
-                    onClick={openFileDialog}
-                    disabled={loading}
-                    className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-green-400 transition-colors flex flex-col items-center justify-center text-gray-400 hover:text-green-500"
-                  >
-                    <FiPlus className="w-6 h-6" />
-                    <span className="text-xs mt-1">Add more</span>
-                  </button>
+                  <button type="button" onClick={openFileDialog} disabled={loading} className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-green-400 transition-colors flex flex-col items-center justify-center text-gray-400 hover:text-green-500"><FiPlus className="w-6 h-6" /><span className="text-xs mt-1">Add more</span></button>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Form Actions */}
         <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={loading}
-            className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-100 transition"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-6 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center gap-2"
-          >
-            {loading && (
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-            )}
+          <button type="button" onClick={handleCancel} disabled={loading} className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-100 transition">Cancel</button>
+          <button type="submit" disabled={loading} className="px-6 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+            {loading && <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>}
             {mode === 'add' ? 'Save Product' : 'Update Product'}
           </button>
         </div>

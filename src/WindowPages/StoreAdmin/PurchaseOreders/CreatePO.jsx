@@ -1,8 +1,19 @@
-// CreatePOModal.jsx
 import React, { useState } from 'react';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { DusterbeenIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
+
+// Helper to get current date in IST (YYYY-MM-DD)
+const getCurrentISTDate = () => {
+  const now = new Date();
+  // Convert to IST by adding 5h30m to UTC
+  const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in ms
+  const istDate = new Date(now.getTime() + istOffset);
+  const year = istDate.getUTCFullYear();
+  const month = String(istDate.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(istDate.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
   const [formData, setFormData] = useState({
@@ -28,7 +39,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
   const handleItemChange = (index, field, value) => {
     const updatedItems = [...formData.items];
     
-    // Handle empty values
     if (value === '' && (field === 'quantity' || field === 'price')) {
       updatedItems[index][field] = '';
     } else {
@@ -65,7 +75,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
   };
 
   const handleSubmit = () => {
-    // Validation
     if (!formData.supplier) {
       toast.error('Please select a supplier');
       return;
@@ -75,7 +84,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
       return;
     }
     
-    // Validate items
     const invalidItems = formData.items.filter(
       item => !item.name || !item.quantity || parseFloat(item.quantity) <= 0 || !item.price || parseFloat(item.price) <= 0
     );
@@ -85,12 +93,9 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
       return;
     }
 
-    // Set loading state
     setIsLoading(true);
 
-    // Simulate API call with 2 second delay
     setTimeout(() => {
-      // Create PO object with parsed numbers
       const processedItems = formData.items.map(item => ({
         ...item,
         quantity: parseFloat(item.quantity),
@@ -102,18 +107,14 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
         items: processedItems,
         id: Date.now(),
         poNumber: `PO-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
-        createdDate: new Date().toISOString().split('T')[0],
+        createdDate: new Date().toISOString().split('T')[0], // store creation date in UTC (or IST, adjust as needed)
         status: 'pending',
         totalAmount: calculateGrandTotal()
       };
 
       onCreatePO?.(newPO);
       toast.success('Purchase Order created successfully');
-      
-      // Reset loading state
       setIsLoading(false);
-      
-      // Reset form and close
       setFormData({
         supplier: '',
         expectedDelivery: '',
@@ -162,9 +163,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
       footer={footer}
     >
       <div className="space-y-6">
-        {/* Supplier and Expected Delivery in same line */}
         <div className="grid grid-cols-2 gap-4">
-          {/* Supplier Field */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Supplier <span className="text-red-500">*</span>
@@ -186,7 +185,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
             </select>
           </div>
 
-          {/* Expected Delivery */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Expected Delivery <span className="text-red-500">*</span>
@@ -197,13 +195,12 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
               onChange={handleDateChange}
               disabled={isLoading}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#00C900] focus:border-transparent outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
-              min={new Date().toISOString().split('T')[0]}
+              min={getCurrentISTDate()} // ✅ Uses IST date for minimum
             />
             <p className="text-xs text-gray-500 mt-1">dd-mm-yyyy</p>
           </div>
         </div>
 
-        {/* Order Items */}
         <div>
           <div className="flex justify-between items-center mb-3">
             <label className="block text-sm font-medium text-gray-700">
@@ -219,7 +216,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
             </button>
           </div>
 
-          {/* Items Table */}
           <div className="border border-gray-200 rounded-lg overflow-hidden">
             <table className="w-full">
               <thead className="bg-[#EFF6FF]">
@@ -311,7 +307,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
             </table>
           </div>
           
-          {/* Total outside the table - aligned to the right */}
           <div className="flex justify-end mt-4">
             <div className="bg-gray-50 px-6 py-3 rounded-lg border border-gray-200">
               <div className="flex items-center gap-8">
@@ -324,7 +319,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
           </div>
         </div>
 
-        {/* Notes */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Notes

@@ -8,6 +8,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/Im_Api';
+import { gmtToIst, formatIst12Hour } from '../../../utils/dateTimeUtils'; // ✅ Import UTC to IST converter
 
 const Banner = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -17,26 +18,26 @@ const Banner = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
-  
+
   // Delete confirmation
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [bannerToDelete, setBannerToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   // Image preview modal
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [selectedBannerName, setSelectedBannerName] = useState('');
-  
+
   // Image error states
   const [failedImages, setFailedImages] = useState({});
-  
+
   // Toggle loading states (per banner)
   const [togglingBannerId, setTogglingBannerId] = useState(null);
 
   const rowsPerPage = 10;
 
-  // Helper functions for banner status
+  // Helper functions for banner status (using UTC as absolute time, correct)
   const isBannerActive = (banner) => {
     if (banner.is_active !== undefined) {
       return banner.is_active;
@@ -45,7 +46,7 @@ const Banner = () => {
     const now = new Date();
     const start = banner.start_time ? new Date(banner.start_time) : null;
     const expiry = banner.expiry_time ? new Date(banner.expiry_time) : null;
-    
+
     if (start && now < start) return false;
     if (expiry && now > expiry) return false;
     return true;
@@ -65,7 +66,7 @@ const Banner = () => {
   };
 
   const getStatusColor = (status) => {
-    switch(status) {
+    switch (status) {
       case 'Active':
         return 'text-[#008236] bg-[#DCFCE7]';
       case 'Expired':
@@ -77,14 +78,15 @@ const Banner = () => {
     }
   };
 
-  // Format date
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
+  // ✅ Format UTC datetime to IST date and time (DD/MM/YYYY HH:mm)
+  const formatDateTimeIST = (utcDateString) => {
+    if (!utcDateString) return 'N/A';
+    const istDatetimeLocal = gmtToIst(utcDateString); // returns "YYYY-MM-DDThh:mm"
+    if (!istDatetimeLocal) return 'Invalid date';
+    const [datePart, timePart] = istDatetimeLocal.split('T');
+    const [year, month, day] = datePart.split('-');
+    const [hours, minutes] = timePart.split(':');
+    return `${day}/${month}/${year} ${hours}:${minutes}`;
   };
 
   // Stats
@@ -111,13 +113,13 @@ const Banner = () => {
         page: currentPage,
         length: rowsPerPage,
       };
-      
+
       if (debouncedSearchTerm) {
         params.search = debouncedSearchTerm;
       }
-      
+
       const response = await getAllBanner({ params });
-      
+
       if (response?.status === 200) {
         const responseData = response.data;
         const data = responseData.data || [];
@@ -182,7 +184,7 @@ const Banner = () => {
     }
 
     return (
-      <div 
+      <div
         className="w-12 h-12 flex-shrink-0 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-80 transition-opacity relative group"
         onClick={() => handleImageClick(imageUrl, banner.banner_name)}
       >
@@ -201,45 +203,42 @@ const Banner = () => {
 
   // Toggle active status
   const handleToggleActive = async (banner) => {
-  if (togglingBannerId === banner.id) return;
+    if (togglingBannerId === banner.id) return;
 
-  setTogglingBannerId(banner.id);
-  const newActiveStatus = !banner.is_active;
+    setTogglingBannerId(banner.id);
+    const newActiveStatus = !banner.is_active;
 
-  // Optimistic update
-  const originalBanners = [...banners];
-  setBanners(prevBanners =>
-    prevBanners.map(b =>
-      b.id === banner.id ? { ...b, is_active: newActiveStatus } : b
-    )
-  );
+    // Optimistic update
+    const originalBanners = [...banners];
+    setBanners(prevBanners =>
+      prevBanners.map(b =>
+        b.id === banner.id ? { ...b, is_active: newActiveStatus } : b
+      )
+    );
 
-  try {
-    const payload = { is_active: newActiveStatus };
-    const response = await updateBanner(banner.banner_slug, payload);
-    if (response?.status === 200 || response?.status === 201) {
-      // Optionally update with actual response data (if response contains updated banner)
-      const updatedBanner = response.data?.data || response.data;
-      if (updatedBanner && updatedBanner.id === banner.id) {
-        setBanners(prevBanners =>
-          prevBanners.map(b => (b.id === banner.id ? updatedBanner : b))
-        );
+    try {
+      const payload = { is_active: newActiveStatus };
+      const response = await updateBanner(banner.banner_slug, payload);
+      if (response?.status === 200 || response?.status === 201) {
+        const updatedBanner = response.data?.data || response.data;
+        if (updatedBanner && updatedBanner.id === banner.id) {
+          setBanners(prevBanners =>
+            prevBanners.map(b => (b.id === banner.id ? updatedBanner : b))
+          );
+        }
+        toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
+      } else {
+        setBanners(originalBanners);
+        toast.error('Failed to update status');
       }
-      toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
-      // No fetchBanners() call – prevents full data reload
-    } else {
-      // Revert on failure
+    } catch (error) {
       setBanners(originalBanners);
-      toast.error('Failed to update status');
+      console.error(error);
+      toast.error(error.response?.data?.message || 'Failed to update status');
+    } finally {
+      setTogglingBannerId(null);
     }
-  } catch (error) {
-    setBanners(originalBanners);
-    console.error(error);
-    toast.error(error.response?.data?.message || 'Failed to update status');
-  } finally {
-    setTogglingBannerId(null);
-  }
-};
+  };
 
   // Handle edit
   const handleEditBanner = (banner) => {
@@ -259,7 +258,7 @@ const Banner = () => {
       await deleteBanner({ banner_ids: [bannerToDelete.id] });
       toast.success(`${bannerToDelete.banner_name} has been deleted.`);
       await fetchBanners();
-      
+
       if (banners.length === 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
       }
@@ -288,7 +287,7 @@ const Banner = () => {
     toast.success(`Viewing ${productList.length} products in ${bannerName}`);
   };
 
-  // Table columns
+  // Table columns (updated TIMING column to use IST)
   const columns = [
     {
       id: 'banner',
@@ -341,10 +340,10 @@ const Banner = () => {
       render: (row) => (
         <div className="flex flex-col">
           <span className="text-sm text-gray-600">
-            Start: {formatDate(row.start_time)}
+            Start: {formatIst12Hour(row.start_time)}
           </span>
           <span className="text-sm text-gray-600">
-            Expiry: {formatDate(row.expiry_time)}
+            Expiry: {formatIst12Hour(row.expiry_time)}
           </span>
         </div>
       ),
@@ -379,17 +378,14 @@ const Banner = () => {
             type="button"
             onClick={() => handleToggleActive(row)}
             disabled={togglingBannerId === row.id}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              row.is_active ? 'bg-green-600' : 'bg-gray-300'
-            } ${togglingBannerId === row.id ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${row.is_active ? 'bg-green-600' : 'bg-gray-300'
+              } ${togglingBannerId === row.id ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                row.is_active ? 'translate-x-6' : 'translate-x-1'
-              }`}
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${row.is_active ? 'translate-x-6' : 'translate-x-1'
+                }`}
             />
           </button>
-          
         </div>
       ),
     },
@@ -407,7 +403,7 @@ const Banner = () => {
           >
             <Edit size={16} />
           </button>
-          
+
           <button
             className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50 transition-colors"
             onClick={() => handleDeleteBanner(row)}
@@ -443,7 +439,7 @@ const Banner = () => {
         ))}
       </div>
 
-      {/* Search Bar and Add Button - Inline */}
+      {/* Search Bar and Add Button */}
       <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3">
         <div className="flex items-center gap-3">
           <div className="flex-1 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
@@ -516,30 +512,22 @@ const Banner = () => {
         </p>
       </Dialog>
 
-      {/* Image Preview Modal - Horizontal 1:3 Aspect Ratio */}
+      {/* Image Preview Modal */}
       {isImageModalOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
           onClick={closeImageModal}
         >
-          <div 
+          <div
             className="relative bg-white rounded-xl shadow-2xl max-w-5xl w-full mx-4"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {selectedBannerName}
-              </h3>
-              <button
-                onClick={closeImageModal}
-                className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-              >
+              <h3 className="text-lg font-semibold text-gray-900">{selectedBannerName}</h3>
+              <button onClick={closeImageModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
-            
-            {/* Image Container - 1:3 Aspect Ratio */}
             <div className="p-6">
               <div className="relative w-full" style={{ paddingBottom: '33.33%' }}>
                 <img
@@ -549,8 +537,6 @@ const Banner = () => {
                 />
               </div>
             </div>
-            
-            {/* Footer with info */}
             <div className="p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
               <p className="text-sm text-gray-600 text-center">
                 Banner Image - {selectedBannerName}

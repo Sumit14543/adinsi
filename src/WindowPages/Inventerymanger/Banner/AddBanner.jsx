@@ -6,6 +6,7 @@ import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import { FiUploadCloud, FiX, FiLoader, FiSearch, FiCheck } from 'react-icons/fi';
 import { Image as ImageIcon, Calendar } from 'lucide-react';
 import { createBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
+import { istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import conversion function
 
 const AddBanner = () => {
   const navigate = useNavigate();
@@ -80,21 +81,14 @@ const AddBanner = () => {
         length: rowsPerPage,
       };
       
-      // Add filters if they exist
       if (productSearch) params.search = productSearch;
       if (selectedCategory) params.category_id = selectedCategory;
       if (selectedSubcategory) params.subcategory_id = selectedSubcategory;
       
-      console.log('Fetching products with params:', params);
-      
-      // Using getBannerProducts for banner_sugg endpoint
       const response = await getBannerProducts({ params });
-      
-      console.log('Products response:', response);
       
       if (response?.status === 200) {
         const data = response.data;
-        // The API returns products in the 'products' array
         setProducts(data.products || data.data || []);
         setTotalProducts(data.recordsTotal || data.total || 0);
         setTotalPages(Math.ceil((data.recordsTotal || data.total || 0) / rowsPerPage));
@@ -116,70 +110,54 @@ const AddBanner = () => {
     fetchProducts();
   }, [fetchProducts]);
 
-  // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [productSearch, selectedCategory, selectedSubcategory]);
 
-  // Get filtered subcategories based on selected category
   const getFilteredSubcategories = () => {
     if (!selectedCategory) return [];
     return subcategories.filter(sub => sub.category__id === parseInt(selectedCategory));
   };
 
-  // Handle product selection (multi-select) using slug
   const handleProductSelect = (product) => {
-    // Check if product already selected using slug
     const isSelected = productList.some(p => p.slug === product.slug);
-    
     if (isSelected) {
-      // Remove if already selected
       setProductList(productList.filter(p => p.slug !== product.slug));
       toast.info(`Removed ${product.name}`);
     } else {
-      // Add if not selected
       setProductList([...productList, product]);
       toast.success(`Added ${product.name}`);
     }
   };
 
-  // Remove product from selection using slug
   const handleRemoveProduct = (productSlug, productName) => {
     setProductList(productList.filter(p => p.slug !== productSlug));
     toast.info(`Removed ${productName}`);
   };
 
-  // Select all products on current page
   const handleSelectAllCurrentPage = () => {
     const newProducts = [...productList];
     let addedCount = 0;
-    
     products.forEach(product => {
       if (!newProducts.some(p => p.slug === product.slug)) {
         newProducts.push(product);
         addedCount++;
       }
     });
-    
     setProductList(newProducts);
-    if (addedCount > 0) {
-      toast.success(`Added ${addedCount} products from current page`);
-    }
+    if (addedCount > 0) toast.success(`Added ${addedCount} products from current page`);
   };
 
-  // Clear all selected products
   const handleClearAll = () => {
     setProductList([]);
     toast.info('All products cleared');
   };
 
-  // Upload image to S3
   const uploadImage = async (file) => {
     setImageUploading(true);
     try {
       const response = await S3_Uplaod_Photo(file);
       const { key, presigned_url } = response.data;
-      
       setBannerImage({
         file,
         uploaded: true,
@@ -187,7 +165,6 @@ const AddBanner = () => {
         url: presigned_url,
         loading: false
       });
-      
       toast.success('Image uploaded successfully');
       return key;
     } catch (error) {
@@ -200,7 +177,6 @@ const AddBanner = () => {
     }
   };
 
-  // Handle image selection
   const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (file && file.type.startsWith('image/')) {
@@ -208,7 +184,6 @@ const AddBanner = () => {
         toast.error('Image size should be less than 10MB');
         return;
       }
-      
       setBannerImage({
         file,
         uploaded: false,
@@ -216,12 +191,10 @@ const AddBanner = () => {
         url: URL.createObjectURL(file),
         loading: true
       });
-      
       await uploadImage(file);
     }
   };
 
-  // Drag & Drop handlers
   const handleDrag = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -236,7 +209,6 @@ const AddBanner = () => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith('image/')) {
@@ -244,7 +216,6 @@ const AddBanner = () => {
           toast.error('Image size should be less than 10MB');
           return;
         }
-        
         setBannerImage({
           file,
           uploaded: false,
@@ -252,7 +223,6 @@ const AddBanner = () => {
           url: URL.createObjectURL(file),
           loading: true
         });
-        
         await uploadImage(file);
       } else {
         toast.error('Please upload an image file');
@@ -260,18 +230,15 @@ const AddBanner = () => {
     }
   }, []);
 
-  // Remove image
   const removeImage = (e) => {
     e.stopPropagation();
     setBannerImage(null);
   };
 
-  // Open file dialog
   const openFileDialog = () => {
     fileInputRef.current?.click();
   };
 
-  // Form validation
   const validateForm = () => {
     if (!bannerName.trim()) {
       toast.error('Banner name is required');
@@ -288,10 +255,8 @@ const AddBanner = () => {
     return true;
   };
 
-  // Handle form submission - sends product IDs in array (using id for API)
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
     if (!validateForm()) return;
     
     setLoading(true);
@@ -299,19 +264,17 @@ const AddBanner = () => {
       const payload = {
         banner_name: bannerName,
         banner_image: bannerImage.key,
-        product_list: productList.map(p => p.id), // Send array of product IDs (using id, not slug)
+        product_list: productList.map(p => p.id),
         priority: priority
       };
       
-      // Add optional fields if they have values
+      // ✅ Convert local IST datetime to UTC before sending
       if (startTime) {
-        payload.start_time = startTime;
+        payload.start_time = istToGmt(startTime);
       }
       if (expiryTime) {
-        payload.expiry_time = expiryTime;
+        payload.expiry_time = istToGmt(expiryTime);
       }
-      
-      console.log('Submitting payload:', payload); // Debug log
       
       const response = await createBanner(payload);
       
@@ -342,8 +305,7 @@ const AddBanner = () => {
 
       <form onSubmit={handleSubmit} className="w-full mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-6 md:p-8 space-y-8">
-          
-          {/* Banner Name and Priority - In one row */}
+          {/* Banner Name and Priority */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -359,7 +321,6 @@ const AddBanner = () => {
                 placeholder="Enter banner name"
               />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Priority
@@ -469,7 +430,6 @@ const AddBanner = () => {
               </div>
             </div>
             
-            {/* Products Grid */}
             <div className="border border-gray-200 rounded-lg overflow-hidden">
               {productsLoading ? (
                 <div className="p-8 text-center">
@@ -508,7 +468,6 @@ const AddBanner = () => {
                     })}
                   </div>
                   
-                  {/* Pagination */}
                   {totalPages > 1 && (
                     <div className="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between">
                       <button

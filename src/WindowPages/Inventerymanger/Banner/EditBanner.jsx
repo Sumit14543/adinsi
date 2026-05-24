@@ -9,6 +9,7 @@ import { FiUploadCloud, FiX, FiLoader, FiTrash2 } from 'react-icons/fi';
 import { Image as ImageIcon, Calendar, Package } from 'lucide-react';
 import { getBannerDetail, updateBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
 import ImageModal from '../../../WindowPages/StoreAdmin/Inventery/ImageModal';
+import { gmtToIst, istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import centralized helpers
 
 // Helper to extract image URL from various possible fields
 const getProductImageUrl = (product) => {
@@ -27,30 +28,6 @@ const getAllProductImages = (product) => {
   if (product.thumbnail) return [product.thumbnail];
   return [];
 };
-
-// --- DATETIME CONVERSION HELPERS (UTC <-> Local/IST) ---
-// Convert UTC ISO string to local datetime-local format (YYYY-MM-DDThh:mm)
-// Assumes server sends UTC times and user's system timezone is IST (but works for any local tz)
-const utcToLocalDatetimeLocal = (utcIsoString) => {
-  if (!utcIsoString) return '';
-  const date = new Date(utcIsoString);
-  if (isNaN(date.getTime())) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-};
-
-// Convert local datetime-local string (YYYY-MM-DDThh:mm) to UTC ISO string
-const localDatetimeToUtc = (localDatetimeString) => {
-  if (!localDatetimeString) return null;
-  const date = new Date(localDatetimeString);
-  if (isNaN(date.getTime())) return null;
-  return date.toISOString(); // returns UTC
-};
-// ---------------------------------------------------------
 
 const EditBanner = () => {
   const navigate = useNavigate();
@@ -102,7 +79,7 @@ const EditBanner = () => {
 
   const rowsPerPage = 10;
 
-  // Fetch banner detail (with UTC -> local conversion)
+  // Fetch banner detail (with GMT -> IST conversion)
   useEffect(() => {
     if (!bannerSlug) {
       toast.error('No banner specified');
@@ -117,9 +94,9 @@ const EditBanner = () => {
           const data = response.data;
           setBannerName(data.banner_name);
           setPriority(data.priority ?? 0);
-          // Convert UTC times to local for datetime-local inputs
-          if (data.start_time) setStartTime(utcToLocalDatetimeLocal(data.start_time));
-          if (data.expiry_time) setExpiryTime(utcToLocalDatetimeLocal(data.expiry_time));
+          // ✅ Convert GMT/UTC times to IST for datetime-local inputs
+          if (data.start_time) setStartTime(gmtToIst(data.start_time));
+          if (data.expiry_time) setExpiryTime(gmtToIst(data.expiry_time));
           setIsActive(data.is_active ?? false);
           if (data.image_url || data.banner_image) {
             setBannerImage({
@@ -340,9 +317,9 @@ const EditBanner = () => {
     try {
       const payload = {
         product_list: productList.map(p => p.id),
-        // Convert local datetime to UTC before sending
-        start_time: startTime ? localDatetimeToUtc(startTime) : null,
-        expiry_time: expiryTime ? localDatetimeToUtc(expiryTime) : null,
+        // ✅ Convert local IST datetime to GMT/UTC before sending
+        start_time: startTime ? istToGmt(startTime) : null,
+        expiry_time: expiryTime ? istToGmt(expiryTime) : null,
         banner_image: bannerImageKey,
         is_active: isActive
       };
