@@ -55,7 +55,7 @@ const Products = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const navigate = useNavigate();
-  const rowsPerPage = 5;
+  const rowsPerPage = 10;
 
   // Debounce search
   useEffect(() => {
