@@ -163,12 +163,12 @@ const WebNav = () => {
               </button>
             ) : (
               <>
-                <button
+                {/* <button
                   onClick={handleLogin}
                   className="px-4 py-1.5 text-sm font-500 font-inter text-secondary hover:text-light hover:bg-primary rounded-md transition-colors border border-secondary hover:border-primary"
                 >
                   Login
-                </button>
+                </button> */}
                 <button
                   onClick={handleGetStarted}
                   className="px-4 py-2.5 text-sm font-medium font-inter text-light bg-primary hover:bg-secondary rounded-xl transition-colors shadow-sm hover:shadow"
