@@ -57,7 +57,7 @@ const SuperradminDeshBoard = lazy(() => import('../WindowPages/SuperAdmin/Superr
 const Deshboard = lazy(() => import('../WindowPages/SuperAdmin/Dashboard/Deshboard'));
 const Store = lazy(() => import('../WindowPages/SuperAdmin/store/Store'));
 const StoreDetails = lazy(() => import('../WindowPages/SuperAdmin/store/StoreDetails'));
-const StoreEdit = lazy(() => import('../WindowPages/SuperAdmin/store/Storeedit'));
+const StoreEdit = lazy(() => import('../WindowPages/SuperAdmin/store/StoreEdit'));
 const SuperAdmin_DeliveryPartners = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartners'));
 const Super_DeliveryPartnerDetails = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartnerDetails'));
 const Super_Pendingapproval = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/Pendingapproval'));
