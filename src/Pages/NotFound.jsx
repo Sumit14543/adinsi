@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import WebNav from '../components/WebNav';
-import Footer from '../components/footer';
+import Footer from '../components/Footer';
 
 const NotFound = () => {
   const navigate = useNavigate();
