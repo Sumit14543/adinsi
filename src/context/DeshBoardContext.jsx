@@ -6,6 +6,7 @@ const getTabFromPath = (pathname) => {
   // Handle nested routes (prefix matching)
   if (pathname.startsWith('/dashboard/all-orders')) return 'orders';
   if (pathname.startsWith('/dashboard/customer-lookup')) return 'customer-lookup';
+  if (pathname.startsWith('/dashboard/assign-order')) return 'customer-lookup';
   if (pathname.startsWith('/dashboard/register-new-user')) return 'register-new-user';
   if (pathname.startsWith('/dashboard/order')) return 'orders';
   if (pathname.startsWith('/dashboard/delivery')) return 'delivery-partners';
