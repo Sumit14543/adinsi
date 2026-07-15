@@ -61,7 +61,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => 
 
                         <div className="ml-3">
                             <p className="text-sm font-medium font-inter  text-gray-900">{user?.firstName || user?.username || 'Mohd Faizan Khan'}</p>
-                            <p className="text-xs font-inter font-normal text-[#7E6F67]">{user?.role || 'Admin'}</p>
+                            <p className="text-xs font-inter font-normal text-[#7E6F67]">{user?.role || 'Support Executive'}</p>
                         </div>
                     </div>
 

@@ -6793,3 +6793,32 @@ export const BannerIcon = (props) => (
     <path d="M720-160v-120H600v-80h120v-120h80v120h120v80H800v120h-80Zm-600 40q-33 0-56.5-23.5T40-200v-560q0-33 23.5-56.5T120-840h560q33 0 56.5 23.5T760-760v200h-80v-80H120v440h520v80H120Zm0-600h560v-40H120v40Zm0 0v-40 40Z" />
   </svg>
 );
+
+export const SerachIcon = (props) => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    {...props}
+  >
+    <path
+      d="M9.16667 15.8333C12.8486 15.8333 15.8333 12.8486 15.8333 9.16667C15.8333 5.48477 12.8486 2.5 9.16667 2.5C5.48477 2.5 2.5 5.48477 2.5 9.16667C2.5 12.8486 5.48477 15.8333 9.16667 15.8333Z"
+      stroke="#251D18"
+      strokeWidth={1.66667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+    <path
+      d="M17.5 17.5001L13.9167 13.9167"
+      stroke="#251D18"
+      strokeWidth={1.66667}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    {...props}
+
+    />
+  </svg>
+);

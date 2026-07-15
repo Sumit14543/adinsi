@@ -14,7 +14,12 @@ const Header = () => {
   return (
     <div className='flex w-full justify-between items-center bg-white h-14 px-6 pl-20 border-b border-gray-200'>
       <div>
-        <h1 className='text-xl font-semibold text-gray-800'>{currentTab.title}</h1>
+        <h1
+          key={currentTab.title}
+          className='text-xl font-semibold text-gray-800 animate-fade-in'
+        >
+          {currentTab.title}
+        </h1>
       </div>
       
      

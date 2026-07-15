@@ -61,69 +61,42 @@ const SuperAdminSideBar = () => {
         { id: 'settings', label: 'Settings', icon: <SettingsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/settings' },
     ];
 
-    // Sync selected tab with current location (including nested routes)
+    // Sync selected tab with current location
     useEffect(() => {
         const path = location.pathname;
 
-        // Handle nested routes for Store
-        if (path.startsWith('/dashboard/store-details') || path.startsWith('/dashboard/store-edit')) {
-            setSelectedTab('store');
-        }
-        // Handle nested routes for Delivery Partners
-        else if (path.startsWith('/dashboard/delivery-partners-details')) {
-            setSelectedTab('delivery-partners');
-        }
-        // Handle other nested routes based on common prefixes
-        else if (path.startsWith('/dashboard/order')) {
-            setSelectedTab('orders');
-        }
-        else if (path.startsWith('/dashboard/user')) {
-            setSelectedTab('users-roles');
-        }
-        else if (path.startsWith('/dashboard/promotion')) {
-            setSelectedTab('promotions');
-        }
-        else if (path.startsWith('/dashboard/cycle')) {
-            setSelectedTab('cycle-count');
-        }
-        else if (path.startsWith('/dashboard/batch')) {
-            setSelectedTab('batch-expiry');
-        }
-        else {
-            // Exact matches
-            const pathToId = {
-                '/dashboard': 'dashboard',
-                '/dashboard/store': 'store',
-                '/dashboard/delivery-partners': 'delivery-partners',
-                '/dashboard/inventory': 'inventory',
-                '/dashboard/purchase-orders': 'purchase-orders',
-                '/dashboard/suppliers': 'suppliers',
-                '/dashboard/grn': 'grn',
-                '/dashboard/stock-write-off': 'stock-write-off',
-                '/dashboard/picklist-packing': 'picklist-packing',
-                '/dashboard/cycle-count': 'cycle-count',
-                '/dashboard/stock-ledger': 'stock-ledger',
-                '/dashboard/batch-expiry': 'batch-expiry',
-                '/dashboard/stock-alerts': 'stock-alerts',
-                '/dashboard/analytics': 'analytics',
-                '/dashboard/users-roles': 'users-roles',
-                '/dashboard/promotions': 'promotions',
-                '/dashboard/wallet-rules': 'wallet-rules',
-                '/dashboard/compliance': 'compliance',
-                '/dashboard/settings': 'settings',
-            };
-            if (pathToId[path]) {
-                setSelectedTab(pathToId[path]);
-            }
+        // Find the menu item whose path best matches the current location
+        const match = [...menuItems]
+            .sort((a, b) => b.path.length - a.path.length)
+            .find((item) =>
+                item.path === '/dashboard'
+                    ? path === '/dashboard'
+                    : path === item.path || path.startsWith(item.path + '/')
+            );
+
+        if (match) {
+            setSelectedTab(match.id);
         }
     }, [location.pathname, setSelectedTab]);
 
     const handleNavigation = (path, id) => {
-        navigate(path);
         setSelectedTab(id);
+        navigate(path);
     };
 
-    const isItemActive = (itemId) => itemId === selectedTab;
+    const getActiveId = () => {
+        const path = location.pathname;
+        const match = [...menuItems]
+            .sort((a, b) => b.path.length - a.path.length)
+            .find((item) =>
+                item.path === '/dashboard'
+                    ? path === '/dashboard'
+                    : path === item.path || path.startsWith(item.path + '/')
+            );
+        return match ? match.id : selectedTab;
+    };
+
+    const isItemActive = (itemId) => itemId === getActiveId();
 
        const handleProfile = ()=>{
         navigate('/dashboard/profile');

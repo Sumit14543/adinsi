@@ -17,7 +17,8 @@ const DataTable = ({
   isLoading = false,
   emptyMessage = "No data found",
   maxHeight = "500px",
-  hideScrollBar=true
+  hideScrollBar=true,
+  footer = null
 }) => {
 
   // Default pagination info
@@ -89,6 +90,9 @@ const DataTable = ({
           </div>
         </div>
       </div>
+
+      {/* Custom Footer (rendered as last row) */}
+      {footer}
 
       {/* Pagination Footer */}
       {showPagination && totalResults > 0 && (

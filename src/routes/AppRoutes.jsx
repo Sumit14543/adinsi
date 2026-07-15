@@ -97,6 +97,10 @@ const Super_Profile = lazy(() => import('../WindowPages/SuperAdmin/Profile/Profi
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
+const Executive_AllOrders = lazy(() => import('../WindowPages/Executive/OrdersTab/AllOrders'));
+const Executive_OrderDetails = lazy(() => import('../WindowPages/Executive/OrdersTab/OrderDetails'));
+const Executive_CustomerLookup = lazy(() => import('../WindowPages/Executive/CustomerLookup/CustomerLookup'));
+const Executive_RegisterNewUser = lazy(() => import('../WindowPages/Executive/RegisterNewUser/RegisterNewUser'));
 
 // Lazy load Inventory Manager pages
 const InventerymangerDesgboard = lazy(() => import('../WindowPages/Inventerymanger/InventerymangerDesgboard'));
@@ -258,7 +262,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Executive Routes */}
-                    {userRole === 'executive' && (
+                    {userRole === 'inventory-manager' && (
                         <Route
                             path="/dashboard"
                             element={
@@ -268,11 +272,15 @@ const AppRoutes = () => {
                             }
                         >
                             <Route index element={<ExecutiveDeshboard />} />
+                            <Route path="all-orders" element={<Executive_AllOrders />} />
+                            <Route path="order-details" element={<Executive_OrderDetails />} />
+                            <Route path="customer-lookup" element={<Executive_CustomerLookup />} />
+                            <Route path="register-new-user" element={<Executive_RegisterNewUser />} />
                         </Route>
                     )}
 
                     {/* Inventory Manager Routes */}
-                    {userRole === 'inventory-manager' && (
+                    {userRole === 'inventory-manage' && (
                         <Route
                             path="/dashboard"
                             element={

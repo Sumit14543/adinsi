@@ -4,6 +4,9 @@ import { useLocation } from 'react-router-dom';
 // Helper: map pathname to tab ID
 const getTabFromPath = (pathname) => {
   // Handle nested routes (prefix matching)
+  if (pathname.startsWith('/dashboard/all-orders')) return 'orders';
+  if (pathname.startsWith('/dashboard/customer-lookup')) return 'customer-lookup';
+  if (pathname.startsWith('/dashboard/register-new-user')) return 'register-new-user';
   if (pathname.startsWith('/dashboard/order')) return 'orders';
   if (pathname.startsWith('/dashboard/delivery')) return 'delivery-partners';
   if (pathname.startsWith('/dashboard/user')) return 'user-management';
@@ -114,6 +117,16 @@ export const DashboardProvider = ({ children }) => {
       title: 'Orders',
       icon: '📦',
       description: 'Manage customer orders and tracking'
+    },
+    'customer-lookup': {
+      title: 'Customer Lookup',
+      icon: '🔍',
+      description: 'Search and view customer details'
+    },
+    'register-new-user': {
+      title: 'Register New User',
+      icon: '👤',
+      description: 'Register a new user'
     },
     'delivery-partners': {
       title: 'Delivery Partners',
