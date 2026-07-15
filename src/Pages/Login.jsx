@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Eye, EyeOff, AlertCircle, ShoppingBagIcon } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, ShoppingBagIcon, TruckIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 // Images (keeping your exact imports)
@@ -30,17 +30,22 @@ const Login = () => {
     {
       role: 'store-admin',
       icon: <UserIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'admin@adinsi.com', password: 'burger123', label: 'Store Admin',
+      username: 'admincs1@adinsi.com', password: 'burger123', label: 'Store Admin',
     },
     {
       role: 'inventory-manager',
       icon: <SuppliersIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'cs1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+      username: 'superadmin@adinsi.com ', password: 'burger123', label: 'Inventory Manager',
     },
     {
       role: 'inventory-manager',
       icon: <ShoppingBagIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'cs1im1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+      username: 'inventrycs1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+    },
+     {
+      role: 'inventory-manager',
+      icon: <TruckIcon width={20} height={20} stroke={'#3DA459'} />,
+      username: 'executive@adinsi.com', password: 'burger123', label: 'Inventory Manager',
     },
   ]
 
