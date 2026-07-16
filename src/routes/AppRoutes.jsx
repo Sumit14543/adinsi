@@ -102,6 +102,7 @@ const Executive_OrderDetails = lazy(() => import('../WindowPages/Executive/Order
 const Executive_CustomerLookup = lazy(() => import('../WindowPages/Executive/CustomerLookup/CustomerLookup'));
 const Executive_RegisterNewUser = lazy(() => import('../WindowPages/Executive/RegisterNewUser/RegisterNewUser'));
 const Executive_AssignOrder = lazy(() => import('../WindowPages/Executive/AssignOrder/AssignOrder'));
+const Executive_OrderSuccess = lazy(() => import('../WindowPages/Executive/AssignOrder/OrderSuccess'));
 
 // Lazy load Inventory Manager pages
 const InventerymangerDesgboard = lazy(() => import('../WindowPages/Inventerymanger/InventerymangerDesgboard'));
@@ -278,6 +279,7 @@ const AppRoutes = () => {
                             <Route path="customer-lookup" element={<Executive_CustomerLookup />} />
                             <Route path="register-new-user" element={<Executive_RegisterNewUser />} />
                             <Route path="assign-order" element={<Executive_AssignOrder />} />
+                            <Route path="order-success" element={<Executive_OrderSuccess />} />
                         </Route>
                     )}
 

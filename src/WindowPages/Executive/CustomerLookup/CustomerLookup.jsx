@@ -7,6 +7,7 @@ const CustomerLookup = () => {
   const navigate = useNavigate()
   const [mobile, setMobile] = useState('')
   const [customer, setCustomer] = useState(null)
+  const [notFound, setNotFound] = useState(false)
 
   const digits = mobile.replace(/\D/g, '')
   const isValid = digits.length === 10
@@ -14,6 +15,12 @@ const CustomerLookup = () => {
   const handleSearch = (e) => {
     e.preventDefault()
     if (!isValid) return
+    setNotFound(false)
+    if (digits === '1234567890') {
+      setNotFound(true)
+      setCustomer(null)
+      return
+    }
     setCustomer({
       name: 'Ramesh Gowda',
       phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
@@ -78,6 +85,28 @@ const CustomerLookup = () => {
           </p>
         )}
       </div>
+
+      {/* No Customer Found Card */}
+      {notFound && (
+        <div className="bg-white overflow-hidden border-2 border-[#FFF085] rounded-2xl mt-6 max-w-2xl mx-auto">
+          <div className="flex items-center px-5 py-2 bg-[#FEFCE8] gap-2">
+            <Search size={18} className="text-[#A65F00]" />
+            <h2 className="font-inter font-medium text-[16px] text-[#A65F00]">Customer Not Found</h2>
+          </div>
+          <div className="p-5">
+            <p className="font-inter text-sm text-[#7F808D] mb-4">
+              No customer found with mobile number {digits}. You can register user profile to place the order.
+            </p>
+            <button
+              onClick={() => navigate('/dashboard/register-new-user')}
+              className="w-full flex items-center justify-center gap-2 bg-[#D07900] hover:bg-amber-700 text-white font-inter font-medium text-sm px-4 py-2 rounded-lg transition-colors"
+            >
+              <User size={16} />
+              Register User Profile & Order
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Customer Card */}
       {customer && (

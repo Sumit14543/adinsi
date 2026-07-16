@@ -7,6 +7,7 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/all-orders')) return 'orders';
   if (pathname.startsWith('/dashboard/customer-lookup')) return 'customer-lookup';
   if (pathname.startsWith('/dashboard/assign-order')) return 'customer-lookup';
+  if (pathname.startsWith('/dashboard/order-success')) return 'customer-lookup';
   if (pathname.startsWith('/dashboard/register-new-user')) return 'register-new-user';
   if (pathname.startsWith('/dashboard/order')) return 'orders';
   if (pathname.startsWith('/dashboard/delivery')) return 'delivery-partners';
@@ -56,9 +57,14 @@ export const DashboardProvider = ({ children }) => {
 
   // ✅ Sync selectedTab when URL changes (e.g., back/forward)
   useEffect(() => {
-    const newTab = getTabFromPath(location.pathname);
-    if (newTab !== selectedTab) {
-      setSelectedTab(newTab);
+    const override = location.state?.tabOverride
+    if (override) {
+      setSelectedTab(override)
+    } else {
+      const newTab = getTabFromPath(location.pathname)
+      if (newTab !== selectedTab) {
+        setSelectedTab(newTab)
+      }
     }
   }, [location.pathname]);
 
