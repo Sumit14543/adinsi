@@ -105,8 +105,8 @@ const SuperAdminSideBar = () => {
     return (
         <div
             className={`
-                bg-light h-screen flex flex-col
-                transition-all duration-300 ease-in-out
+                bg-light h-screen flex flex-col flex-shrink-0
+                transition-[width] duration-300 ease-in-out
                 ${sidebarExpanded ? 'w-70' : 'w-20'}
                 min-w-[80px] max-w-[280px]
                 relative border-r border-gray-200

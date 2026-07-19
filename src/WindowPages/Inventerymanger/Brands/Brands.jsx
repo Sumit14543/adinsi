@@ -381,7 +381,7 @@ const Brands = () => {
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
       render: (row) => (
-        <span className="text-gray-500 text-sm">{row.description || '—'}</span>
+        <span className="text-gray-500 text-sm line-clamp-2">{row.description || '—'}</span>
       ),
     },
     {
