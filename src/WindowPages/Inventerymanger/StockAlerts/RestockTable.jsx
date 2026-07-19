@@ -7,6 +7,7 @@ import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2'
 import { useNavigate } from 'react-router-dom';
 import { getStockAlert } from '../../../lib/Im_Api';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
+import { getApiError } from '../../../lib/error';
 
 // Simple stat icons
 const TotalRequestIcon = () => (
@@ -149,7 +150,7 @@ const StockRequestTable = () => {
       }
     } catch (error) {
       console.error('Error fetching stock requests:', error);
-      toast.error('Failed to fetch stock requests');
+      toast.error(getApiError(error, 'Failed to fetch stock requests'));
     } finally {
       setIsLoading(false);
     }

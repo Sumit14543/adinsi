@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import Dialog from '../../../../components/DeshBoardComponents/common/Dialog';
 import { toast } from 'sonner';
+import { getApiError } from '../../../../lib/error';
 
 const Settlement = ({ isOpen, onClose, cashInHand, totalEarnings, onSettlementSuccess }) => {
     const [isLoading, setIsLoading] = useState(false);
@@ -68,7 +69,7 @@ const Settlement = ({ isOpen, onClose, cashInHand, totalEarnings, onSettlementSu
             setReferenceNumber('');
         } catch (error) {
             console.error('Error recording settlement:', error);
-            toast.error('Failed to record settlement. Please try again.');
+            toast.error(getApiError(error, 'Failed to record settlement. Please try again.'));
         } finally {
             setIsLoading(false);
         }

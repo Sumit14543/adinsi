@@ -9,6 +9,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
+import { getApiError } from '../../../lib/error';
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
@@ -68,11 +69,11 @@ const Categories = () => {
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
-        toast.error('Failed to fetch categories');
+        toast.error(getApiError(response, 'Failed to fetch categories'));
       }
     } catch (error) {
       console.error('Error fetching categories:', error);
-      toast.error('An error occurred while fetching categories');
+      toast.error(getApiError(error, 'An error occurred while fetching categories'));
       setCategories([]);
     } finally {
       setLoading(false);
@@ -114,7 +115,7 @@ const Categories = () => {
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error(`Failed to upload ${file.name}`);
+      toast.error(getApiError(error, `Failed to upload ${file.name}`));
       setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     }
   };
@@ -219,7 +220,7 @@ const Categories = () => {
       await fetchCategories();
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete category');
+      toast.error(getApiError(error, 'Failed to delete category'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
@@ -263,7 +264,7 @@ const Categories = () => {
       setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save category');
+      toast.error(getApiError(error, 'Failed to save category'));
     } finally {
       setIsSaving(false);
     }

@@ -10,6 +10,7 @@ import { Image as ImageIcon, Calendar, Package } from 'lucide-react';
 import { getBannerDetail, updateBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
 import ImageModal from '../../../WindowPages/StoreAdmin/Inventery/ImageModal';
 import { gmtToIst, istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import centralized helpers
+import { getApiError } from '../../../lib/error';
 
 // Helper to extract image URL from various possible fields
 const getProductImageUrl = (product) => {
@@ -124,12 +125,12 @@ const EditBanner = () => {
             setProductList(mapped);
           }
         } else {
-          toast.error('Failed to load banner details');
+          toast.error(getApiError(response, 'Failed to load banner details'));
           navigate('/dashboard/banner');
         }
       } catch (error) {
         console.error(error);
-        toast.error('Failed to load banner');
+        toast.error(getApiError(error, 'Failed to load banner'));
         navigate('/dashboard/banner');
       } finally {
         setLoadingBanner(false);
@@ -150,7 +151,7 @@ const EditBanner = () => {
         }
       } catch (error) {
         console.error(error);
-        toast.error('Failed to load categories');
+        toast.error(getApiError(error, 'Failed to load categories'));
       } finally {
         setLoadingFilters(false);
       }
@@ -193,7 +194,7 @@ const EditBanner = () => {
       }
     } catch (error) {
       console.error(error);
-      toast.error('Failed to load products');
+      toast.error(getApiError(error, 'Failed to load products'));
       setAvailableProducts([]);
     } finally {
       setAvailableLoading(false);
@@ -247,7 +248,7 @@ const EditBanner = () => {
       return key;
     } catch (error) {
       console.error(error);
-      toast.error('Upload failed');
+      toast.error(getApiError(error, 'Upload failed'));
       setBannerImage(null);
       return null;
     } finally {
@@ -330,7 +331,7 @@ const EditBanner = () => {
         toast.success(`Banner "${bannerName}" updated`);
         navigate('/dashboard/banner');
       } else {
-        toast.error('Update failed');
+        toast.error(getApiError(response, 'Update failed'));
       }
     } catch (error) {
       console.error(error);
@@ -341,6 +342,14 @@ const EditBanner = () => {
   };
 
   const handleCancel = () => navigate('/dashboard/banner');
+
+  const getNowISO = () => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
+  const [minDateTime, setMinDateTime] = useState(getNowISO());
+  const handleFocus = () => setMinDateTime(getNowISO());
 
   // Image click handler using ImageModal
   const handleImageClick = (product, clickedImageUrl) => {
@@ -563,11 +572,51 @@ const EditBanner = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium mb-1">Start Time</label>
-                <input type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full border border-gray-300 rounded-lg px-4 py-2.5" />
+                <input
+                  type="datetime-local"
+                  value={startTime}
+                  min={minDateTime}
+                  onFocus={handleFocus}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && new Date(val) < new Date()) {
+                      toast.error('Start time cannot be in the past');
+                      e.target.value = startTime;
+                      return;
+                    }
+                    if (val && expiryTime && new Date(val) >= new Date(expiryTime)) {
+                      toast.error('Start time must be before expiry time');
+                      e.target.value = startTime;
+                      return;
+                    }
+                    setStartTime(val);
+                  }}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Expiry Time</label>
-                <input type="datetime-local" value={expiryTime} onChange={(e) => setExpiryTime(e.target.value)} className="w-full border border-gray-300 rounded-lg px-4 py-2.5" />
+                <input
+                  type="datetime-local"
+                  value={expiryTime}
+                  min={minDateTime}
+                  onFocus={handleFocus}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && new Date(val) < new Date()) {
+                      toast.error('Expiry time cannot be in the past');
+                      e.target.value = expiryTime;
+                      return;
+                    }
+                    if (val && startTime && new Date(val) <= new Date(startTime)) {
+                      toast.error('Expiry time must be after start time');
+                      e.target.value = expiryTime;
+                      return;
+                    }
+                    setExpiryTime(val);
+                  }}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5"
+                />
               </div>
             </div>
           </div>

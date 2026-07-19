@@ -15,10 +15,19 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/customers')) return 'customers-stock';
   if (pathname.startsWith('/dashboard/cycle')) return 'cycle-count';
   if (pathname.startsWith('/dashboard/batch')) return 'batch-expiry';
+  if (pathname.startsWith('/dashboard/add-banner')) return 'banner';
+  if (pathname.startsWith('/dashboard/edit-banner')) return 'banner';
+  if (pathname.startsWith('/dashboard/add-product')) return 'products';
 
   // Exact matches
   const pathToId = {
     '/dashboard': 'dashboard',
+    '/dashboard/banner': 'banner',
+    '/dashboard/products': 'products',
+    '/dashboard/categories': 'categories',
+    '/dashboard/sub-categories': 'sub-categories',
+    '/dashboard/brands': 'brands',
+    '/dashboard/units': 'units',
     '/dashboard/delivery-partners': 'delivery-partners',
     '/dashboard/customers-stock': 'customers-stock',
     '/dashboard/inventory': 'inventory',
@@ -89,6 +98,11 @@ export const DashboardProvider = ({ children }) => {
       description: 'Overview of your analytics and metrics'
     },
     // Inventory Sidebar Tabs
+    banner: {
+      title: 'Banner',
+      icon: '🖼️',
+      description: 'Manage banners'
+    },
     products: {
       title: 'Products',
       icon: '📦',

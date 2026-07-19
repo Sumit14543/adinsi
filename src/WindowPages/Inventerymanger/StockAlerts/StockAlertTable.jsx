@@ -8,6 +8,7 @@ import { getStockAlert } from '../../../lib/Im_Api';
 import { FilterIcon, Package, X } from 'lucide-react';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import FormForSerachData from './FormForSerachData';
+import { getApiError } from '../../../lib/error';
 
 const StockAlertTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -223,7 +224,7 @@ const StockAlertTable = () => {
       }
     } catch (error) {
       console.error('Error fetching stock alerts:', error);
-      toast.error('Failed to fetch stock alerts');
+      toast.error(getApiError(error, 'Failed to fetch stock alerts'));
       setInventoryData([]);
       setTotalRecords(0);
       setTotalPages(1);

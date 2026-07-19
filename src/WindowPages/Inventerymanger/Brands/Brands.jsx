@@ -9,6 +9,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getBrands, addBrand, updateBrand, deleteBrand, S3_Uplaod_Photo } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
+import { getApiError } from '../../../lib/error';
 
 const Brands = () => {
   const [brands, setBrands] = useState([]);
@@ -74,11 +75,11 @@ const Brands = () => {
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
-        toast.error('Failed to fetch brands');
+        toast.error(getApiError(response, 'Failed to fetch brands'));
       }
     } catch (error) {
       console.error('Error fetching brands:', error);
-      toast.error('An error occurred while fetching brands');
+      toast.error(getApiError(error, 'An error occurred while fetching brands'));
       setBrands([]);
     } finally {
       setLoading(false);
@@ -122,7 +123,7 @@ const Brands = () => {
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error(`Failed to upload ${file.name}`);
+      toast.error(getApiError(error, `Failed to upload ${file.name}`));
       setImages((prev) => prev.filter((_, i) => i !== index));
     }
   };
@@ -264,7 +265,7 @@ const Brands = () => {
       await fetchBrands();
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete brand');
+      toast.error(getApiError(error, 'Failed to delete brand'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
@@ -323,7 +324,7 @@ const Brands = () => {
       setImages([]);
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save brand');
+      toast.error(getApiError(error, 'Failed to save brand'));
     } finally {
       setIsSaving(false);
     }

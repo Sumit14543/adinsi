@@ -16,6 +16,7 @@ import {
   Phone,
   Mail
 } from 'lucide-react';
+import { getApiError } from '../../../lib/error';
 import { 
   S3_Uplaod_Photo, 
   addProduct, 
@@ -115,7 +116,7 @@ const AddProduct = () => {
             const product = response.data?.data || response.data;
             populateFormWithProductData(product);
           } else {
-            toast.error('Failed to load product data');
+            toast.error(getApiError(response, 'Failed to load product data'));
           }
         } catch (error) {
           console.error('Error fetching product:', error);
@@ -147,7 +148,7 @@ const AddProduct = () => {
         }
       } catch (error) {
         console.error('Failed to load dropdown data', error);
-        toast.error('Failed to load form data');
+        toast.error(getApiError(error, 'Failed to load form data'));
       } finally {
         setLoadingData(false);
       }
@@ -246,7 +247,7 @@ const AddProduct = () => {
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error(`Failed to upload ${file.name}`);
+      toast.error(getApiError(error, `Failed to upload ${file.name}`));
       setImages((prev) => prev.filter((_, i) => i !== index));
     }
   };

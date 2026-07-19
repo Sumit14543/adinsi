@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAllStores } from '../../../lib/api';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { getApiError } from '../../../lib/error';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
 import SearchDialogBox from './components/SearchDialogBox';
 
@@ -57,7 +58,7 @@ const Store = () => {
             }
         } catch (err) {
             console.error('Error fetching stores:', err);
-            toast.error("An error occurred while fetching stores");
+            toast.error(getApiError(err, "An error occurred while fetching stores"));
         } finally {
             setTableLoading(false);
         }

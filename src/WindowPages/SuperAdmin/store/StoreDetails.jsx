@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { CloudeStoreById, UpdateCloudeStore, DeleteClodeStore } from '../../../lib/api';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import { getApiError } from '../../../lib/error';
 
 const StoreDetails = () => {
     const navigate = useNavigate();
@@ -37,12 +38,12 @@ const StoreDetails = () => {
                 const storeDataFromApi = result.data?.data || result.data;
                 setStoreData(storeDataFromApi);
             } else {
-                toast.error('Failed to fetch store details');
+                toast.error(getApiError(result, 'Failed to fetch store details'));
                 console.error('Fetch store details error:', result.error);
             }
         } catch (err) {
             console.error('Fetch store details error:', err);
-            toast.error('Error fetching store details');
+            toast.error(getApiError(err, 'Error fetching store details'));
         } finally {
             setLoading(false);
         }
@@ -76,7 +77,7 @@ const StoreDetails = () => {
                 // Navigate back to stores list after successful deletion
                 navigate(-1)
             } else {
-                toast.error('Failed to delete store');
+                toast.error(getApiError(result, 'Failed to delete store'));
                 console.error('Delete store error:', result.error);
             }
         } catch (err) {
@@ -112,11 +113,11 @@ const StoreDetails = () => {
                 toast.success('Status Updated Successfully');
             } else {
                 console.log('error:', result.error);
-                toast.error('Status Update Failed');
+                toast.error(getApiError(result, 'Status Update Failed'));
             }
         } catch (error) {
             console.log('error:', error);
-            toast.error('Error updating status');
+            toast.error(getApiError(error, 'Error updating status'));
         } finally {
             setLoading(false);
         }

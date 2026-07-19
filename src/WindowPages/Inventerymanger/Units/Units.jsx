@@ -7,6 +7,7 @@ import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/Im_Api';
+import { getApiError } from '../../../lib/error';
 
 const Units = () => {
   const [units, setUnits] = useState([]);
@@ -69,11 +70,11 @@ const Units = () => {
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
-        toast.error('Failed to fetch units');
+        toast.error(getApiError(response, 'Failed to fetch units'));
       }
     } catch (error) {
       console.error('Error fetching units:', error);
-      toast.error('An error occurred while fetching units');
+      toast.error(getApiError(error, 'An error occurred while fetching units'));
       setUnits([]);
     } finally {
       setLoading(false);
@@ -136,7 +137,7 @@ const Units = () => {
       await fetchUnits(); // refresh current page
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete unit');
+      toast.error(getApiError(error, 'Failed to delete unit'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
@@ -183,7 +184,7 @@ const Units = () => {
       setFormData({ unit_name: '', unit_value: '', unit_type: '', description: '' });
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save unit');
+      toast.error(getApiError(error, 'Failed to save unit'));
     } finally {
       setIsSaving(false);
     }

@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/Im_Api';
 import { gmtToIst, formatIst12Hour } from '../../../utils/dateTimeUtils'; // ✅ Import UTC to IST converter
+import { getApiError } from '../../../lib/error';
 
 const Banner = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -115,7 +116,7 @@ const Banner = () => {
       };
 
       if (debouncedSearchTerm) {
-        params.search = debouncedSearchTerm;
+        params.banner_name = debouncedSearchTerm;
       }
 
       const response = await getAllBanner({ params });
@@ -129,11 +130,11 @@ const Banner = () => {
         setTotalPages(Math.ceil(total / rowsPerPage));
         setFailedImages({});
       } else {
-        toast.error('Failed to fetch banners');
+        toast.error(getApiError(response, 'Failed to fetch banners'));
       }
     } catch (error) {
       console.error('Error fetching banners:', error);
-      toast.error('An error occurred while fetching banners');
+      toast.error(getApiError(error, 'An error occurred while fetching banners'));
       setBanners([]);
     } finally {
       setLoading(false);
@@ -229,7 +230,7 @@ const Banner = () => {
         toast.success(`Banner ${newActiveStatus ? 'activated' : 'deactivated'} successfully`);
       } else {
         setBanners(originalBanners);
-        toast.error('Failed to update status');
+        toast.error(getApiError(response, 'Failed to update status'));
       }
     } catch (error) {
       setBanners(originalBanners);
@@ -264,7 +265,7 @@ const Banner = () => {
       }
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete banner');
+      toast.error(getApiError(error, 'Failed to delete banner'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { toast } from 'sonner'
 import { CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { getApiError } from '../../../lib/error'
 
 const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -171,7 +172,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
       onClose();
     } catch (error) {
       console.error('Error saving product:', error);
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : 'add'} product. Please try again.`);
+      toast.error(getApiError(error, `Failed to ${mode === 'edit' ? 'update' : 'add'} product. Please try again.`));
     } finally {
       setIsLoading(false);
     }

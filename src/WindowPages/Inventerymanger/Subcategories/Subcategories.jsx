@@ -16,6 +16,7 @@ import {
   S3_Uplaod_Photo
 } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
+import { getApiError } from '../../../lib/error';
 
 const Subcategories = () => {
   const [subcategories, setSubcategories] = useState([]);
@@ -90,7 +91,7 @@ const Subcategories = () => {
       }
     } catch (error) {
       console.error('Error fetching parent categories:', error);
-      toast.error('Failed to load categories');
+      toast.error(getApiError(error, 'Failed to load categories'));
       setParentCategories([]);
     }
   };
@@ -118,11 +119,11 @@ const Subcategories = () => {
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
-        toast.error('Failed to fetch subcategories');
+        toast.error(getApiError(response, 'Failed to fetch subcategories'));
       }
     } catch (error) {
       console.error('Error fetching subcategories:', error);
-      toast.error('An error occurred while fetching subcategories');
+      toast.error(getApiError(error, 'An error occurred while fetching subcategories'));
       setSubcategories([]);
     } finally {
       setLoading(false);
@@ -185,7 +186,7 @@ const Subcategories = () => {
       toast.success(`Image uploaded: ${file.name}`);
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error(`Failed to upload ${file.name}`);
+      toast.error(getApiError(error, `Failed to upload ${file.name}`));
       setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     }
   };
@@ -292,7 +293,7 @@ const Subcategories = () => {
       await fetchSubcategories();
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete subcategory');
+      toast.error(getApiError(error, 'Failed to delete subcategory'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
@@ -340,7 +341,7 @@ const Subcategories = () => {
       setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save subcategory');
+      toast.error(getApiError(error, 'Failed to save subcategory'));
     } finally {
       setIsSaving(false);
     }

@@ -6,6 +6,16 @@
 /* styles/globals.css */
 @import "tailwindcss";
 
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input, textarea, [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 @theme {
   /* fonts? */
   --font-inter: "Inter", sans-serif;

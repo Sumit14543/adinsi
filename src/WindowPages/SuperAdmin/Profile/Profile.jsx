@@ -8,6 +8,7 @@ import ProfileCard from './components/ProfileCard'
 import Card from './components/Card'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { getUserProfile, updateUserProfile } from '../../../lib/Im_Api'
+import { getApiError } from '../../../lib/error'
 
 const Profile = () => {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
@@ -45,7 +46,7 @@ const Profile = () => {
             setLastName(data.last_name || '')
         } catch (error) {
             console.error('Failed to fetch profile:', error)
-            toast.error('Failed to load profile data')
+            toast.error(getApiError(error, 'Failed to load profile data'))
         } finally {
             setIsFetching(false)
         }

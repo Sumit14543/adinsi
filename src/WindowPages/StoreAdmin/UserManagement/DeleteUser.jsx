@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { DusterbeenIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
+import { getApiError } from '../../../lib/error';
 
 export const DeleteUser = ({ isOpen, onClose, user = null, onDeleteSuccess }) => {
     const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +29,7 @@ export const DeleteUser = ({ isOpen, onClose, user = null, onDeleteSuccess }) =>
             onClose();
         } catch (error) {
             console.error('Error deleting user:', error);
-            toast.error('Failed to delete user. Please try again.');
+            toast.error(getApiError(error, 'Failed to delete user. Please try again.'));
             setIsLoading(false);
         }
     };

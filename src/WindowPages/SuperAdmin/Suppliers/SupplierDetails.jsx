@@ -10,6 +10,7 @@ import BusinessInformation from './componenets/BusinessInformation'
 import ProductsSupplied from './componenets/ProductsSupplied'
 import RecentPurchaseOrders from './componenets/RecentPurchaseOrders'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
+import { getApiError } from '../../../lib/error'
 
 const CustomerDetails = () => {
   const navigate = useNavigate();
@@ -94,7 +95,7 @@ const CustomerDetails = () => {
       }, 1000);
 
     } catch (error) {
-      toast.error('Failed to delete supplier. Please try again.');
+      toast.error(getApiError(error, 'Failed to delete supplier. Please try again.'));
       setIsDeleting(false);
     }
   };

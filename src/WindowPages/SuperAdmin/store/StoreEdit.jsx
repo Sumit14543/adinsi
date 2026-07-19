@@ -8,6 +8,7 @@ import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { CloudeStoreById, UpdateCloudeStore } from '../../../lib/api';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { getApiError } from '../../../lib/error';
 
 const StoreEdit = () => {
     const navigate = useNavigate();
@@ -85,12 +86,12 @@ const StoreEdit = () => {
                 const storeDataFromApi = result.data?.data || result.data;
                 setStoreData(storeDataFromApi);
             } else {
-                toast.error('Failed to fetch cloud store data');
+                toast.error(getApiError(result, 'Failed to fetch cloud store data'));
                 console.error('Fetch store details error:', result.error);
             }
         } catch (err) {
             console.error('Fetch store details error:', err);
-            toast.error('Error fetching store details');
+            toast.error(getApiError(err, 'Error fetching store details'));
         } finally {
             setLoading(false);
         }
@@ -149,11 +150,11 @@ const StoreEdit = () => {
                 toast.success('Update Successfully');
             } else {
                 console.log('error:', result.error);
-                toast.error('Update Failed');
+                toast.error(getApiError(result, 'Update Failed'));
             }
         } catch (error) {
             console.log('error:', error);
-            toast.error('Error updating store');
+            toast.error(getApiError(error, 'Error updating store'));
         } finally {
             setLoading(false);
         }
@@ -189,11 +190,11 @@ const StoreEdit = () => {
                 toast.success('Status Updated Successfully');
             } else {
                 console.log('error:', result.error);
-                toast.error('Status Update Failed');
+                toast.error(getApiError(result, 'Status Update Failed'));
             }
         } catch (error) {
             console.log('error:', error);
-            toast.error('Error updating status');
+            toast.error(getApiError(error, 'Error updating status'));
         } finally {
             setLoading(false);
         }

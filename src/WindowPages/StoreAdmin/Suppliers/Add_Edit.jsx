@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/CS_Api'
 import { getSuggestion } from '../../../lib/Im_Api'
+import { getApiError } from '../../../lib/error'
 
 const Add_Edit = () => {
   const navigate = useNavigate();
@@ -103,7 +104,7 @@ const Add_Edit = () => {
       console.log('Fetched categories:', response?.data?.categories || response?.categories);
     } catch (error) {
       console.error('Error fetching categories:', error);
-      toast.error('Failed to load categories');
+      toast.error(getApiError(error, 'Failed to load categories'));
       setCategoriesList([]);
     } finally {
       setLoadingCategories(false);
@@ -286,9 +287,9 @@ const Add_Edit = () => {
       if (error.response?.data) {
         const errorData = error.response.data;
         const errorMessages = Object.values(errorData).flat().join(', ');
-        toast.error(errorMessages || 'Something went wrong. Please try again.');
+        toast.error(getApiError(error, errorMessages || 'Something went wrong. Please try again.'));
       } else {
-        toast.error('Something went wrong. Please try again.');
+        toast.error(getApiError(error, 'Something went wrong. Please try again.'));
       }
       setIsSubmitting(false);
     }
@@ -313,7 +314,7 @@ const Add_Edit = () => {
 
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete supplier. Please try again.');
+      toast.error(getApiError(error, 'Failed to delete supplier. Please try again.'));
       setIsDeleting(false);
     }
   };

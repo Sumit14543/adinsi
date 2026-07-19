@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import Card from '../DeliveryPartners/components/Card';
 import SelectProductModal from '../StockWriteOff/components/SelectProductModal';
 import { CrossIcon, CubeIcon, GrowIcon, IIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { getApiError } from '../../../lib/error';
 
 const StockAdjustment = () => {
     const navigate = useNavigate();
@@ -137,7 +138,7 @@ const StockAdjustment = () => {
             }, 2000);
 
         } catch (error) {
-            toast.error('Failed to adjust stock. Please try again.');
+            toast.error(getApiError(error, 'Failed to adjust stock. Please try again.'));
             setIsLoading(false);
         }
     };

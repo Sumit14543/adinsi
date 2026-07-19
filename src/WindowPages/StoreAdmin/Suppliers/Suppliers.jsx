@@ -9,6 +9,7 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import { getAllSupplier } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 
 const Suppliers = () => {
   // State management
@@ -159,7 +160,7 @@ const Suppliers = () => {
       }
     } catch (error) {
       console.error('Error fetching suppliers:', error);
-      toast.error('Failed to fetch suppliers');
+      toast.error(getApiError(error, 'Failed to fetch suppliers'));
       setSuppliersData([]);
       setTotalRecords(0);
       setTotalPages(1);

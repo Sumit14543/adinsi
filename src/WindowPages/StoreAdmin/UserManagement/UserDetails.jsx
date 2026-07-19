@@ -21,6 +21,7 @@ import AddUser from './AddUser';
 import DeleteUser from './DeleteUser';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CSupdateUser, CsUserById } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 
 const UserDetails = () => {
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
@@ -51,7 +52,7 @@ const UserDetails = () => {
       }
     } catch (error) {
       console.error('Error fetching user details:', error);
-      toast.error('Failed to fetch user details. Please try again.');
+      toast.error(getApiError(error, 'Failed to fetch user details. Please try again.'));
     } finally {
       setIsFetching(false);
     }

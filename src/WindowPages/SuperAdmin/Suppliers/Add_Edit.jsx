@@ -7,6 +7,7 @@ import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
+import { getApiError } from '../../../lib/error'
 
 const Add_Edit = () => {
   const navigate = useNavigate();
@@ -224,7 +225,7 @@ const Add_Edit = () => {
       }, 1000);
       
     } catch (error) {
-      toast.error('Something went wrong. Please try again.');
+      toast.error(getApiError(error, 'Something went wrong. Please try again.'));
       setIsSubmitting(false);
     }
   };
@@ -254,7 +255,7 @@ const Add_Edit = () => {
       }, 1000);
       
     } catch (error) {
-      toast.error('Failed to delete supplier. Please try again.');
+      toast.error(getApiError(error, 'Failed to delete supplier. Please try again.'));
       setIsDeleting(false);
     }
   };

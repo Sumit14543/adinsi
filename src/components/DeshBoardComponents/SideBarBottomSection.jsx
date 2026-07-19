@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner';
 import { logoutApi } from '../../lib/api';
 import Cookies from 'js-cookie';
-export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => {
+export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
     const navigate = useNavigate();
@@ -43,7 +43,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => 
     return (
         <>
             {sidebarExpanded && (
-                <div onClick={onClick} className="p-4 border-t border-gray-200 space-y-4">
+                <div onClick={onClick} className="p-4 border-t border-gray-200 space-y-4 select-none cursor-pointer">
                     {/* User Profile Section */}
                     <div className="flex items-center">
                         {
@@ -51,17 +51,17 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => 
                                 <img
                                     src={user?.image}
                                     alt="Profile"
-                                    className='w-8 h-8 rounded-full object-cover border border-gray-200'
+                                    className='w-10 h-10 rounded-full object-cover border border-gray-200 flex-shrink-0'
                                 />
                                 :
-                                <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px">
+                                <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px] flex-shrink-0">
                                     {getInitials(user?.username + " " + user?.lastName || user?.username || 'User Name')}
                                 </div>
                         }
 
-                        <div className="ml-3">
-                            <p className="text-sm font-medium font-inter  text-gray-900">{user?.firstName || user?.username || 'Mohd Faizan Khan'}</p>
-                            <p className="text-xs font-inter font-normal text-[#7E6F67]">{user?.role || 'Support Executive'}</p>
+                        <div className="ml-3 min-w-0 max-w-45">
+                            <p className="text-sm font-medium font-inter truncate text-gray-900">{user?.firstName || user?.username || 'User Name'}</p>
+                            <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{user?.role || 'User Role'}</p>
                         </div>
                     </div>
 

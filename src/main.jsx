@@ -18,6 +18,7 @@ createRoot(document.getElementById('root')).render(
             visibleToasts={3}
             closeButton
             gap={86}
+            duration={1000}
             offset={16}
             expandByDefault={false}
             hideProgressBar

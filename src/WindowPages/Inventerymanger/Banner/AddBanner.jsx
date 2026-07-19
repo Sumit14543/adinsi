@@ -7,6 +7,7 @@ import { FiUploadCloud, FiX, FiLoader, FiSearch, FiCheck } from 'react-icons/fi'
 import { Image as ImageIcon, Calendar } from 'lucide-react';
 import { createBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
 import { istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import conversion function
+import { getApiError } from '../../../lib/error';
 
 const AddBanner = () => {
   const navigate = useNavigate();
@@ -66,7 +67,7 @@ const AddBanner = () => {
       }
     } catch (error) {
       console.error('Error fetching filters:', error);
-      toast.error('Failed to load categories');
+      toast.error(getApiError(error, 'Failed to load categories'));
     } finally {
       setLoadingFilters(false);
     }
@@ -99,7 +100,7 @@ const AddBanner = () => {
       }
     } catch (error) {
       console.error('Error fetching products:', error);
-      toast.error('Failed to load products');
+      toast.error(getApiError(error, 'Failed to load products'));
       setProducts([]);
     } finally {
       setProductsLoading(false);
@@ -169,7 +170,7 @@ const AddBanner = () => {
       return key;
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error('Failed to upload image');
+      toast.error(getApiError(error, 'Failed to upload image'));
       setBannerImage(null);
       return null;
     } finally {
@@ -239,6 +240,14 @@ const AddBanner = () => {
     fileInputRef.current?.click();
   };
 
+  const getNowISO = () => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
+  const [minDateTime, setMinDateTime] = useState(getNowISO());
+  const handleFocus = () => setMinDateTime(getNowISO());
+
   const validateForm = () => {
     if (!bannerName.trim()) {
       toast.error('Banner name is required');
@@ -282,7 +291,7 @@ const AddBanner = () => {
         toast.success(`Banner "${bannerName}" created successfully with ${productList.length} products`);
         navigate('/dashboard/banner');
       } else {
-        toast.error('Failed to create banner');
+        toast.error(getApiError(response, 'Failed to create banner'));
       }
     } catch (error) {
       console.error('Error creating banner:', error);
@@ -557,7 +566,22 @@ const AddBanner = () => {
                 <input
                   type="datetime-local"
                   value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
+                  min={minDateTime}
+                  onFocus={handleFocus}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && new Date(val) < new Date()) {
+                      toast.error('Start time cannot be in the past');
+                      e.target.value = startTime;
+                      return;
+                    }
+                    if (val && expiryTime && new Date(val) >= new Date(expiryTime)) {
+                      toast.error('Start time must be before expiry time');
+                      e.target.value = startTime;
+                      return;
+                    }
+                    setStartTime(val);
+                  }}
                   disabled={loading}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 />
@@ -569,7 +593,22 @@ const AddBanner = () => {
                 <input
                   type="datetime-local"
                   value={expiryTime}
-                  onChange={(e) => setExpiryTime(e.target.value)}
+                  min={minDateTime}
+                  onFocus={handleFocus}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && new Date(val) < new Date()) {
+                      toast.error('Expiry time cannot be in the past');
+                      e.target.value = expiryTime;
+                      return;
+                    }
+                    if (val && startTime && new Date(val) <= new Date(startTime)) {
+                      toast.error('Expiry time must be after start time');
+                      e.target.value = expiryTime;
+                      return;
+                    }
+                    setExpiryTime(val);
+                  }}
                   disabled={loading}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition"
                 />

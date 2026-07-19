@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import AddUser from './AddUser';
 import FilterDialogBox from './FilterDialogBox';
 import { CSgetAllusers } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 
 const UserManagement = () => {
   // Pagination
@@ -74,7 +75,7 @@ const UserManagement = () => {
       }
     } catch (error) {
       console.error('Error fetching users:', error);
-      toast.error('An error occurred while fetching users');
+      toast.error(getApiError(error, 'An error occurred while fetching users'));
     } finally {
       setLoading(false);
     }

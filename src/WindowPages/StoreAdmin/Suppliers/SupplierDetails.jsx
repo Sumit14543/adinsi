@@ -12,6 +12,7 @@ import RecentPurchaseOrders from './componenets/RecentPurchaseOrders'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { getSupplierById, deleteSupplier } from '../../../lib/CS_Api'
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
+import { getApiError } from '../../../lib/error'
 
 const SupplierDetails = () => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ const SupplierDetails = () => {
         setSupplierData(response.data.data);
       } else {
         setError('Failed to fetch supplier details');
-        toast.error('Could not load supplier information');
+        toast.error(getApiError(response, 'Could not load supplier information'));
       }
     } catch (error) {
       console.error('Error fetching supplier details:', error);

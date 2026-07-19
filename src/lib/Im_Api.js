@@ -41,6 +41,8 @@ const getErrorMessage = (error) => {
   return error.response?.data?.non_field_errors ||
     error.response?.non_field_errors ||
     error.non_field_errors ||
+    error.response?.data?.message ||
+    error.response?.data?.detail ||
     "An unexpected error occurred";
 };
 

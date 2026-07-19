@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSuggestion } from '../../../lib/Im_Api';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import { getApiError } from '../../../lib/error';
 
 const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {} }) => {
   const [formData, setFormData] = useState({
@@ -64,7 +65,7 @@ const FormForSerachData = ({ isOpen, onClose, onApplyFilters, initialFilters = {
       }
     } catch (error) {
       console.error('Error fetching filter options:', error);
-      toast.error('Failed to load filter options');
+      toast.error(getApiError(error, 'Failed to load filter options'));
     } finally {
       setIsLoading(false);
     }

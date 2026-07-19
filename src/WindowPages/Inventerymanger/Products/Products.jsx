@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getProducts, deleteProduct, getSuggestion } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
+import { getApiError } from '../../../lib/error';
 
 const Products = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -92,7 +93,7 @@ const Products = () => {
       }
     } catch (error) {
       console.error('Failed to load dropdown data', error);
-      toast.error('Failed to load filter options');
+      toast.error(getApiError(error, 'Failed to load filter options'));
     }
   };
 
@@ -144,11 +145,11 @@ const Products = () => {
         // Reset failed images when new products load
         setFailedImages({});
       } else {
-        toast.error('Failed to fetch products');
+        toast.error(getApiError(response, 'Failed to fetch products'));
       }
     } catch (error) {
       console.error('Error fetching products:', error);
-      toast.error('An error occurred while fetching products');
+      toast.error(getApiError(error, 'An error occurred while fetching products'));
       setProducts([]);
     } finally {
       setLoading(false);
@@ -417,7 +418,7 @@ const Products = () => {
       await fetchProducts();
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Failed to delete product');
+      toast.error(getApiError(error, 'Failed to delete product'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);

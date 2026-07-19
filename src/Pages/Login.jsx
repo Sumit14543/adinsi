@@ -9,6 +9,7 @@ import loginImage from '../../src/assets/images/LoginScreenImage.png'
 import logo from '../../src/assets/images/logo.png'
 import adinci from '../../src/assets/images/Adinci.png'
 import { InventryIcon, SuppliersIcon, UserIcon } from '../assets/SvgIcons/SvgIcons'
+import { getApiError } from '../lib/error'
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
@@ -78,7 +79,7 @@ const Login = () => {
       }
     } catch (err) {
       console.error('Login error:', err)
-      toast.error("An error occurred during login")
+      toast.error(getApiError(err))
     } finally {
       setIsLoading(false)
     }
