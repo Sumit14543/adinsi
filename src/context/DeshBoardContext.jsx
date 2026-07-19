@@ -82,6 +82,17 @@ export const DashboardProvider = ({ children }) => {
     localStorage.setItem('dashboard-sidebar-expanded', JSON.stringify(sidebarExpanded));
   }, [sidebarExpanded]);
 
+  // Auto-collapse sidebar on small screens
+  useEffect(() => {
+    const breakpoint = 1024;
+    const checkWidth = () => {
+      setSidebarExpanded(window.innerWidth >= breakpoint);
+    };
+    checkWidth();
+    window.addEventListener('resize', checkWidth);
+    return () => window.removeEventListener('resize', checkWidth);
+  }, []);
+
   const navigateToTab = (tabId) => {
     setSelectedTab(tabId);
   };

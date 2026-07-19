@@ -1,20 +1,18 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import SideBar from '../components/DeshboardParts/SideBar';
 import Header from '../components/DeshboardParts/Header';
-import { DashboardProvider } from '../context/DeshBoardContext';
-import SuperAdminSideBar from '../components/SuperAdminComponents/SuperAdminSideBar';
+import { DashboardProvider, useDashboard } from '../context/DeshBoardContext';
 import InvanterySideBar from '../components/InvanteryComponents/InvanterySideBar';
+
 const InventeryMangerLayout = () => {
     return (
         <DashboardProvider>
-            <div className='bg-gray-100 flex flex-row w-full h-screen self-center'>
-                {/* <SuperAdminSideBar /> */}
+            <div className='bg-gray-100 flex flex-row w-full h-screen'>
                 <InvanterySideBar />
-                <div className='flex flex-col w-full h-full'>
+                <div className='flex flex-col w-full h-full min-w-0'>
                     <Header />
                     <div className="flex-1 overflow-auto">
-                        <Outlet /> {/* This renders the nested routes */}
+                        <Outlet />
                     </div>
                 </div>
             </div>
