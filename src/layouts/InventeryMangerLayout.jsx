@@ -10,7 +10,7 @@ const InventeryMangerLayout = () => {
             <div className='bg-gray-100 flex flex-row w-full h-screen'>
                 <InvanterySideBar />
                 <div className='flex flex-col w-full h-full min-w-0'>
-                    <Header />
+                    {/* <Header /> */}
                     <div className="flex-1 overflow-auto">
                         <Outlet />
                     </div>

@@ -8,9 +8,7 @@ const Header = () => {
   const { logout, user } = useAuth();
   const currentTab = getCurrentTabData();
 
-  const handleLogout = async () => {
-    await logout();
-  };
+  
 
   return (
     <div className='flex w-full justify-between items-center bg-white h-14 px-4 lg:px-6 border-b border-gray-200'>
@@ -21,15 +19,7 @@ const Header = () => {
         {currentTab.title}
       </h1>
 
-      {user && (
-        <button
-          onClick={handleLogout}
-          className='flex items-center gap-2 px-3 py-1.5 text-sm text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors'
-        >
-          <LogOut size={16} />
-          <span className='hidden sm:inline'>Logout</span>
-        </button>
-      )}
+     
     </div>
   )
 }

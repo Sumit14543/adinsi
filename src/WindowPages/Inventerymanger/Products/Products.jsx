@@ -512,7 +512,7 @@ const Products = () => {
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       <div className="flex items-center justify-between">
-        <Title title="Dashboard" des="Real-time inventory overview" />
+        <Title title="Products Management" des="Add, edit and delete products" />
         <div className="flex items-center gap-4">
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}

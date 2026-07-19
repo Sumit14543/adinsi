@@ -31,6 +31,31 @@ const Categories = () => {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [formData, setFormData] = useState({ name: '', description: '' });
+  const [formErrors, setFormErrors] = useState({ name: '', description: '' });
+
+  const hasEmoji = (str) => /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{231A}-\u{231B}\u{23E9}-\u{23F3}\u{23F8}-\u{23FA}\u{25AA}-\u{25AB}\u{25B6}\u{25C0}\u{25FB}-\u{25FE}]/u.test(str);
+
+  const isSpaceOnly = (str) => str.trim().length === 0;
+
+  const validateName = (value) => {
+    if (isSpaceOnly(value)) return 'Category name is required';
+    if (hasEmoji(value)) return 'Emojis are not allowed';
+    if (value.trim().length < 3) return 'Category name must be at least 3 characters';
+    if (value.length > 10) return 'Category name must be at most 10 characters';
+    const duplicate = categories.find(
+      (c) => c.category_name.toLowerCase() === value.trim().toLowerCase() && c.id !== editingCategory?.id
+    );
+    if (duplicate) return 'Category name already exists';
+    return '';
+  };
+
+  const validateDescription = (value) => {
+    if (isSpaceOnly(value)) return 'Description is required';
+    if (hasEmoji(value)) return 'Emojis are not allowed';
+    if (value.trim().length < 10) return 'Description must be at least 10 characters';
+    if (value.length > 50) return 'Description must be at most 50 characters';
+    return '';
+  };
 
   // Image upload state – single image
   const [image, setImage] = useState({ file: null, uploaded: false, key: null, url: null, loading: false });
@@ -188,6 +213,7 @@ const Categories = () => {
   const handleAddClick = () => {
     setEditingCategory(null);
     setFormData({ name: '', description: '' });
+    setFormErrors({ name: '', description: '' });
     setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     setIsCategoryDialogOpen(true);
   };
@@ -195,6 +221,7 @@ const Categories = () => {
   const handleEditClick = (category) => {
     setEditingCategory(category);
     setFormData({ name: category.category_name, description: category.description || '' });
+    setFormErrors({ name: '', description: '' });
     // Load existing image if any
     setImage({
       file: null,
@@ -234,10 +261,10 @@ const Categories = () => {
   };
 
   const handleSaveCategory = async () => {
-    if (!formData.name.trim()) {
-      toast.error('Category name is required');
-      return;
-    }
+    const nameError = validateName(formData.name);
+    const descError = validateDescription(formData.description);
+    setFormErrors({ name: nameError, description: descError });
+    if (nameError || descError) return;
 
     // Get image key if uploaded
     const imageKey = image.uploaded && image.key ? image.key : null;
@@ -286,7 +313,7 @@ const Categories = () => {
       accessor: 'category_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.category_name}</span>,
+      render: (row) => <span className="font-medium truncate block">{row.category_name}</span>,
     },
     {
       id: 'description',
@@ -294,25 +321,33 @@ const Categories = () => {
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600 line-clamp-2">{row.description || '—'}</span>,
+      headerStyle: { flex: '2 1 0%' },
+      cellStyle: { flex: '2 1 0%' },
+      render: (row) => <span className="text-gray-600 truncate block">{row.description || '—'}</span>,
     },
     {
       id: 'image',
       header: 'IMAGE',
       accessor: 'image_url',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
+      headerClassName: 'flex justify-center  bg-[#EFF6FF]',
+      cellClassName: 'flex justify-center',
+      headerStyle: { flex: '0.5 1 0%' },
+      cellStyle: { flex: '0.5 1 0%' },
       render: (row) => {
         const imageUrl = row.image_url;
         return imageUrl ? (
           <img
             src={imageUrl}
             alt={row.category_name}
-            className="w-10 h-10 rounded object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+            className="w-10 h-10 rounded object-cover  border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
             onClick={() => handleImageClick(imageUrl, row.category_name)}
           />
         ) : (
-          <span className="text-gray-400 text-xs">No image</span>
+          <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="1.5" />
+            <circle cx="8.5" cy="8.5" r="1.5" strokeWidth="1.5" />
+            <path d="m21 15-5-5L5 21" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         );
       },
     },
@@ -322,6 +357,8 @@ const Categories = () => {
       accessor: 'products',
       headerClassName: 'flex justify-center bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
+      headerStyle: { flex: '0.5 1 0%' },
+      cellStyle: { flex: '0.5 1 0%' },
       render: (row) => (
         <span className="bg-[#E3E6F9] rounded-full w-8 h-8 flex justify-center items-center">
           {row.products || 0}
@@ -334,6 +371,8 @@ const Categories = () => {
       accessor: 'action',
       headerClassName: 'flex justify-center bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
+      headerStyle: { flex: '0.6 1 0%' },
+      cellStyle: { flex: '0.6 1 0%' },
       render: (row) => (
         <div className="flex gap-2">
           <button
@@ -491,21 +530,41 @@ const Categories = () => {
               </label>
               <input
                 type="text"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
+                  formErrors.name ? 'border-red-500' : 'border-gray-300'
+                }`}
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, name: e.target.value });
+                  setFormErrors({ ...formErrors, name: validateName(e.target.value) });
+                }}
                 placeholder="Enter category name"
+                maxLength={10}
               />
+              <p className={`text-xs mt-1 ${formErrors.name ? 'text-red-500' : 'text-gray-400'}`}>
+                {formErrors.name || '3–10 characters'}
+              </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Description</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Description <span className="text-red-500">*</span>
+              </label>
               <textarea
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
+                  formErrors.description ? 'border-red-500' : 'border-gray-300'
+                }`}
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, description: e.target.value });
+                  setFormErrors({ ...formErrors, description: validateDescription(e.target.value) });
+                }}
                 placeholder="Enter description"
                 rows="3"
+                maxLength={50}
               />
+              <p className={`text-xs mt-1 ${formErrors.description ? 'text-red-500' : 'text-gray-400'}`}>
+                {formErrors.description || '10–50 characters'}
+              </p>
             </div>
           </div>
 

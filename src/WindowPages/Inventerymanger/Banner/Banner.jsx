@@ -11,6 +11,7 @@ import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/Im_Api';
 import { gmtToIst, formatIst12Hour } from '../../../utils/dateTimeUtils'; // ✅ Import UTC to IST converter
 import { getApiError } from '../../../lib/error';
 
+
 const Banner = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -425,6 +426,7 @@ const Banner = () => {
 
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
+      <Title title={'Banner'} des={'Add ,Edir and Delete Banner'} />
       {/* Statistics Cards */}
       <div className="flex flex-wrap gap-3 mt-4">
         {stats.map((item, index) => (
