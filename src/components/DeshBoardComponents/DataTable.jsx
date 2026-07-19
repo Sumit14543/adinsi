@@ -43,12 +43,12 @@ const DataTable = ({
         <div className="w-full">
           {/* Fixed Header - stays at top */}
           <div className="bg-[#BFE9F6A1] border-b border-gray-200">
-            <div className="flex min-w-max">
+            <div className="flex w-full">
               {columns.map((column, index) => (
                 <div
                   key={column.id || index}
-                  className={`px-0 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1  ${column.headerClassName || ''}`}
-                  style={{ minWidth: column.minWidth || '10px', ...column.headerStyle }}
+                  className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 min-w-0 ${column.headerClassName || ''}`}
+                  style={{ ...column.headerStyle }}
                 >
                   {column.header}
                 </div>
@@ -65,13 +65,13 @@ const DataTable = ({
               data.map((row, rowIndex) => (
                 <div
                   key={row.id || rowIndex}
-                  className="flex min-w-max border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150"
+                  className="flex w-full border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150"
                 >
                   {columns.map((column, colIndex) => (
                     <div
                       key={`${rowIndex}-${colIndex}`}
-                      className={`px-1 py-4 flex-1  ${column.cellClassName || ''}`}
-                      style={{ minWidth: column.minWidth || '10px', ...column.cellStyle }}
+                      className={`px-1 py-4 flex-1 min-w-0 ${column.cellClassName || ''}`}
+                      style={{ ...column.cellStyle }}
                     >
                       {column.render ? (
                         column.render(row, rowIndex)

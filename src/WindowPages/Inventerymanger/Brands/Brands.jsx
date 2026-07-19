@@ -340,7 +340,6 @@ const Brands = () => {
     setImageModalOpen(true);
   };
 
-  // Table columns – IMAGES column now clickable
   const columns = [
     {
       id: 'name',
