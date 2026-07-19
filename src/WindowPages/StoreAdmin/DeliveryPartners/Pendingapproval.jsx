@@ -18,18 +18,11 @@ const Pendingapproval = () => {
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handleReject = () => {
-    toast.success("Delivery Partner Rejected")
     setShowSuccess(true)
-
-
   }
 
   const handleApproved = () => {
-    toast.success("Delivery Partner Approved")
     setShowSuccess(true)
-
-
-
   }
   return (
     <div className='p-6 '>

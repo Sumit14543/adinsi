@@ -1,7 +1,5 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { toast } from "sonner";
-
 const BASE_URL = 'http://api.adinsi.com/';
 const dev_url = 'https://api.adinsi.com';
 
@@ -58,11 +56,9 @@ export const S3_Uplaod_Photo = async (file) => {
     });
     console.log('response s3 :', response)
 
-    toast.success('File uploaded successfully!');
     return response;
   } catch (error) {
     console.error('File upload error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to upload file');
     throw error;
   }
 };
@@ -74,7 +70,6 @@ export const getUnits = async (params = {}) => {
     return response;
   } catch (error) {
     console.error('Get Units Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -88,11 +83,9 @@ export const addUnit = async (unit_name, unit_value, unit_type, description) => 
       unit_type,
       description,
     });
-    toast.success('Unit added successfully!');
     return response;
   } catch (error) {
     console.error('Add Unit Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to add unit');
     throw error;
   }
 };
@@ -101,11 +94,9 @@ export const addUnit = async (unit_name, unit_value, unit_type, description) => 
 export const updateUnit = async (id, data) => {
   try {
     const response = await apiClient.put(`/prod/units/${id}/`, data);
-    toast.success('Unit updated successfully!');
     return response;
   } catch (error) {
     console.error('Update Unit Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to update unit');
     throw error;
   }
 };
@@ -114,11 +105,9 @@ export const updateUnit = async (id, data) => {
 export const deleteUnit = async (id) => {
   try {
     const response = await apiClient.delete(`/prod/units/${id}/`);
-    toast.success('Unit deleted successfully!');
     return response;
   } catch (error) {
     console.error('Delete Unit Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to delete unit');
     throw error;
   }
 };
@@ -131,7 +120,6 @@ export const getBrands = async (params = {}) => {
     return response;
   } catch (error) {
     console.error('Get Brands Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -139,11 +127,9 @@ export const addBrand = async (payload) => {
   console.log('payload:', payload)
   try {
     const response = await apiClient.post('/prod/brand/', payload);
-    toast.success('Brand added successfully!');
     return response;
   } catch (error) {
     console.error('Add Unit Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to add unit');
     throw error;
   }
 };
@@ -151,11 +137,9 @@ export const addBrand = async (payload) => {
 export const updateBrand = async (id, data) => {
   try {
     const response = await apiClient.put(`/prod/brand/${id}/`, data);
-    toast.success('Brand updated successfully!');
     return response;
   } catch (error) {
     console.error('Update Brand Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to update brand');
     throw error;
   }
 };
@@ -163,11 +147,9 @@ export const updateBrand = async (id, data) => {
 export const deleteBrand = async (id) => {
   try {
     const response = await apiClient.delete(`/prod/brand/${id}/`);
-    toast.success('Brand deleted successfully!');
     return response;
   } catch (error) {
     console.error('Delete Brand Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to delete brand');
     throw error;
   }
 };
@@ -180,7 +162,6 @@ export const getCategories = async (params = {}) => {
     return response;
   } catch (error) {
     console.error('Get Categories Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -188,11 +169,9 @@ export const getCategories = async (params = {}) => {
 export const addCategory = async (payload) => {
   try {
     const response = await apiClient.post('/prod/categories/', payload);
-    toast.success('Category added successfully!');
     return response;
   } catch (error) {
     console.error('Add Category Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to add category');
     throw error;
   }
 };
@@ -200,11 +179,9 @@ export const addCategory = async (payload) => {
 export const updateCategory = async (id, data) => {
   try {
     const response = await apiClient.put(`/prod/categories/${id}/`, data);
-    toast.success('Category updated successfully!');
     return response;
   } catch (error) {
     console.error('Update Category Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to update category');
     throw error;
   }
 };
@@ -212,11 +189,9 @@ export const updateCategory = async (id, data) => {
 export const deleteCategory = async (id) => {
   try {
     const response = await apiClient.delete(`/prod/categories/${id}/`);
-    toast.success('Category deleted successfully!');
     return response;
   } catch (error) {
     console.error('Delete Category Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to delete category');
     throw error;
   }
 };
@@ -228,7 +203,6 @@ export const getSubcategories = async (params = {}) => {
     return response;
   } catch (error) {
     console.error('Get Subcategories Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -236,11 +210,9 @@ export const getSubcategories = async (params = {}) => {
 export const addSubcategory = async (payload) => {
   try {
     const response = await apiClient.post('/prod/sub-categories/', payload);
-    toast.success('Subcategory added successfully!');
     return response;
   } catch (error) {
     console.error('Add Subcategory Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to add subcategory');
     throw error;
   }
 };
@@ -248,11 +220,9 @@ export const addSubcategory = async (payload) => {
 export const updateSubcategory = async (id, data) => {
   try {
     const response = await apiClient.put(`/prod/sub-categories/${id}/`, data);
-    toast.success('Subcategory updated successfully!');
     return response;
   } catch (error) {
     console.error('Update Subcategory Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to update subcategory');
     throw error;
   }
 };
@@ -260,11 +230,9 @@ export const updateSubcategory = async (id, data) => {
 export const deleteSubcategory = async (id) => {
   try {
     const response = await apiClient.delete(`/prod/sub-categories/${id}/`);
-    toast.success('Subcategory deleted successfully!');
     return response;
   } catch (error) {
     console.error('Delete Subcategory Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to delete subcategory');
     throw error;
   }
 };
@@ -273,11 +241,9 @@ export const deleteSubcategory = async (id) => {
 export const addProduct = async (payload) => {
   try {
     const response = await apiClient.post('/prod/product/', payload);
-    toast.success('Product added successfully!');
     return response;
   } catch (error) {
     console.error('Add Product Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to add product');
     throw error;
   }
 };
@@ -285,11 +251,9 @@ export const addProduct = async (payload) => {
 export const updateProduct = async (id, payload) => {
   try {
     const response = await apiClient.put(`/prod/product/${id}/`, payload);
-    toast.success('Product updated successfully!');
     return response;
   } catch (error) {
     console.error('Update Product Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to update product');
     throw error;
   }
 };
@@ -301,7 +265,6 @@ export const getProducts = async (params = {}) => {
     return response;
   } catch (error) {
     console.error('Get Products Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -309,11 +272,9 @@ export const getProducts = async (params = {}) => {
 export const deleteProduct = async (id) => {
   try {
     const response = await apiClient.delete(`/prod/product/${id}/`);
-    toast.success('Product deleted successfully!');
     return response;
   } catch (error) {
     console.error('Delete Product Error:', error);
-    toast.error(getErrorMessage(error) || 'Failed to delete product');
     throw error;
   }
 };
@@ -324,7 +285,6 @@ export const getUserProfile = async () => {
     return response;
   } catch (error) {
     console.error('Get User Profile Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -336,7 +296,6 @@ export const updateUserProfile = async (payload) => {
     return response;
   } catch (error) {
     console.error('Update User Profile Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -351,7 +310,6 @@ export const getStockAlert = async (payload) => {
     return response;
   } catch (error) {
     console.error('Get Stock Alert Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -364,8 +322,7 @@ export const getSuggestion = async (payload) => {
     });
     return response;
   } catch (error) {
-    console.error('Get Stock Alert Error:', error);
-    toast.error(getErrorMessage(error));
+    console.error('Get Suggestion Error:', error);
     throw error;
   }
 };
@@ -378,7 +335,6 @@ export const getBannerProducts = async (payload) => {
     return response;
   } catch (error) {
     console.error('Get Banner Products Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -393,7 +349,6 @@ export const getAllBanner = async (payload) => {
     return response;
   } catch (error) {
     console.error('Get Banner Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -407,7 +362,6 @@ export const deleteBanner = async (payload) => {
     return response;
   } catch (error) {
     console.error('Delete Banner Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -418,7 +372,6 @@ export const createBanner = async (payload) => {
     return response;
   } catch (error) {
     console.error('Create Banner Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -433,7 +386,6 @@ export const getProductByIdAndSlug = async (id, slug) => {
     return response;
   } catch (error) {
     console.error('Get Product By ID and Slug Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -445,7 +397,6 @@ export const getProductBySlug = async (slug) => {
     return response;
   } catch (error) {
     console.error('Get Product By Slug Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };

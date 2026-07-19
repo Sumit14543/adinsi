@@ -12,24 +12,16 @@ import EmergencyContactCard from './components/EmergencyContactCard';
 import ExperienceCard from './components/ExperienceCard'
 import AvailabilityCard from './components/AvailabilityCard'
 import UploadedDocumentsCard from './components/UploadedDocumentsCard'
-import { toast } from 'sonner'
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag'
 const Pendingapproval = () => {
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handleReject = () => {
-    toast.success("Delivery Partner Rejected")
     setShowSuccess(true)
-
-
   }
 
   const handleApproved = () => {
-    toast.success("Delivery Partner Approved")
     setShowSuccess(true)
-
-
-
   }
   return (
     <div className='p-6 '>

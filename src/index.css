@@ -176,9 +176,20 @@
       transform: translateY(-4px);
     }
 
-    100% {
+     100% {
       opacity: 1;
       transform: translateY(0);
     }
   }
+
 }
+
+/* Keep all toasts visible (don't hide non-front toasts) */
+[data-sonner-toast][data-expanded=false][data-front=false][data-styled=true] > * {
+  opacity: 1 !important;
+}
+
+[data-sonner-toast][data-expanded=false][data-front=false] {
+  opacity: 0.85;
+}
+

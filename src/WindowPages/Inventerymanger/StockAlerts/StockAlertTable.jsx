@@ -87,7 +87,6 @@ const StockAlertTable = () => {
 
   const handleSubmitPO = (product, quantity) => {
     console.log('Request PO for', product.name, 'quantity:', quantity);
-    toast.success(`PO requested for ${product.name}`);
   };
 
   // Handle page change

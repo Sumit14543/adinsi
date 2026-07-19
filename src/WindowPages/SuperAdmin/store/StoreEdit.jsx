@@ -5,7 +5,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { CloudeStoreById, UpdateCloudeStore } from '../../../lib/api';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 
@@ -84,7 +84,6 @@ const StoreEdit = () => {
                 // Extract the actual store data from the nested structure
                 const storeDataFromApi = result.data?.data || result.data;
                 setStoreData(storeDataFromApi);
-                toast.success('Cloud store data fetched successfully!');
             } else {
                 toast.error('Failed to fetch cloud store data');
                 console.error('Fetch store details error:', result.error);

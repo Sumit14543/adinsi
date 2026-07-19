@@ -10,8 +10,8 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName,onClick }) => 
     const { logout, user } = useAuth();
     const navigate = useNavigate();
 
-    const handleLogout = async () => {
-        // Use the logout function from AuthContext
+    const handleLogout = async (e) => {
+        e.stopPropagation();
         const refresh_token = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
 
         await logoutApi(refresh_token);

@@ -45,9 +45,7 @@ const UserDetails = () => {
         const userDataFromApi = response.data.data;
         console.log("User data:", userDataFromApi);
         
-        // Update userData with the fetched data
         setUserData(userDataFromApi);
-        toast.success("User details fetched successfully!");
       } else {
         throw new Error(response?.data?.message || 'Failed to fetch user details');
       }

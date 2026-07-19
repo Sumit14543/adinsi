@@ -12,8 +12,6 @@ import {
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
-import { toast } from 'sonner';
-
 const SideBar = () => {
   const navigate = useNavigate();
   const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
@@ -65,7 +63,6 @@ const SideBar = () => {
   };
 
     const handleProfile = ()=>{
-      toast.info('Profile page is under construction');
         navigate('/dashboard/profile');
     }
 

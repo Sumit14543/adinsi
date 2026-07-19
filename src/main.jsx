@@ -14,10 +14,12 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <ThemeProvider>
           <App />
-          <Toaster richColors position="top-right" />
-
-
-
+          <Toaster
+            visibleToasts={3}
+            gap={86}
+            offset={16}
+            expandByDefault={false}
+            richColors position="top-right" />
         </ThemeProvider>
       </AuthProvider>
     </DashboardProvider>

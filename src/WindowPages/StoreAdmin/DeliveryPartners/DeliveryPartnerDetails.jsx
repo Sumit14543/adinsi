@@ -3,7 +3,7 @@ import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { BlockIcon, CheckCircleIcon, CheckIcon, CrossCircleIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { toast, Toaster } from 'sonner';
+import { toast } from 'sonner';
 import DeliveryPartnerBadge from './components/DeliveryPartnerBadge';
 import ActiveOrders from './components/ActiveOrders';
 import SettlementHistory from './components/SettlementHistory';
@@ -53,7 +53,6 @@ const DeliveryPartnerDetails = () => {
         // The response contains the partner data
         const partnerDetails = response.data.data || response.data;
         setPartnerData(partnerDetails);
-        toast.success("Partner details loaded successfully!");
       } else {
         throw new Error(response?.data?.message || 'Failed to fetch partner details');
       }

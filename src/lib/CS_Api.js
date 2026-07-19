@@ -1,7 +1,5 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { toast } from "sonner";
-
 const BASE_URL = 'http://api.adinsi.com/';
 const dev_url = 'https://api.adinsi.com';
 
@@ -56,12 +54,10 @@ export const CsUserReg = async (first_name, last_name, email, mobile, user_type)
       user_type: user_type
 
     });
-    toast.success("User Created  successfully!");
     return response;
   }
   catch (error) {
     console.error('User Create  Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -98,11 +94,9 @@ export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_ac
     console.log("payload:", payload)
 
     const response = await apiClient.put(`/accounts/user_cs/${user_type}/${id}/`, payload);
-    toast.success("User updated successfully!");
     return response;
   } catch (error) {
     console.error('User Update Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -114,11 +108,9 @@ export const CsUserById = async (payload) => {
     console.log("payload:", payload)
 
     const response = await apiClient.get(`/accounts/user_cs/${payload.user_type}/${payload.id}/`);
-    toast.success("User searched by id successfully!");
     return response;
   } catch (error) {
     console.error('User searched by id  Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -135,7 +127,6 @@ export const CsGetAllDeliveryBoys = async (payload) => {
     return response;
   } catch (error) {
     console.error('Fetch Delivery Partners Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -149,7 +140,6 @@ export const getAllSupplier = async (payload) => {
     return response;
   } catch (error) {
     console.error('Get All suplier Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -162,7 +152,6 @@ export const addSupplier = async (payload) => {
     return response;
   } catch (error) {
     console.error('addSupplier api  Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -180,7 +169,6 @@ export const getSupplierById = async (slug, token) => {
     return response;
   } catch (error) {
     console.error('Get Supplier By ID Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -192,7 +180,6 @@ export const deleteSupplier = async (supplierId) => {
     return response;
   } catch (error) {
     console.error('Delete Supplier Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };
@@ -204,7 +191,6 @@ export const updateSupplier = async (supplierId, data) => {
     return response;
   } catch (error) {
     console.error('Update Supplier Error:', error);
-    toast.error(getErrorMessage(error));
     throw error;
   }
 };

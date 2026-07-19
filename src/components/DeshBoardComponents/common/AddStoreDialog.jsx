@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import Dialog from './Dialog';
-import { toast } from 'sonner';
 import { AddNewStore } from '../../../lib/api';
 import SuccessfullDialog from './SuccessfullDiloag';
 
@@ -105,8 +104,6 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         try {
             const result = await AddNewStore(data);
             if (result.status) {
-                // console.log('responce :', result)
-                toast.success("successfully add new store!")
                 setShowSuccess(true);
                 setdialogTitle(result?.data?.message);
                 setType('success');
@@ -114,7 +111,6 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
             }
             else {
                 console.log('error dd:', result.error);
-                toast.error('Fail to add new store.');
                 setShowSuccess(true);
                 setdialogTitle(result?.data?.message);
                 setType('Error');
@@ -123,7 +119,6 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         }
         catch (error) {
             console.log('error dd', )
-            toast.success(error.response?.data?.non_field_errors[0])
             setShowSuccess(true);
             setdialogTitle(error.response?.data?.non_field_errors[0]);
             setType('error');

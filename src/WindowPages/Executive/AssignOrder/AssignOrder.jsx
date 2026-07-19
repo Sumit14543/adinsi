@@ -22,7 +22,7 @@ const AssignOrder = () => {
   const fromRegister = location.state?.fromRegister || false
 
   const [customerName, setCustomerName] = useState(fromRegister ? '' : (customer?.name || ''))
-  const [customerPhone] = useState(customer?.phone || '')
+  const [customerPhone, setCustomerPhone] = useState(customer?.phone || '')
   const [customerEmail, setCustomerEmail] = useState(fromRegister ? '' : (customer?.email || ''))
   const [customerAddress, setCustomerAddress] = useState(fromRegister ? '' : (customer?.address || ''))
   const [pincode, setPincode] = useState('')
@@ -125,8 +125,10 @@ const AssignOrder = () => {
                 <input
                   type="text"
                   value={fromRegister ? customerPhone : (customer?.phone || '')}
-                  readOnly
-                  className="w-full border border-gray-200 rounded-lg px-4 py-2.5 font-inter text-sm text-[#24374C] bg-gray-50 outline-none"
+                  onChange={fromRegister ? (e) => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10)) : undefined}
+                  readOnly={!fromRegister}
+                  placeholder={fromRegister ? 'Enter phone number' : ''}
+                  className="w-full border border-gray-200 rounded-lg px-4 py-2.5 font-inter text-sm text-[#24374C] outline-none focus:border-[#3DA459] focus:ring-2 focus:ring-[#ACE1B9] transition"
                 />
               </div>
             </div>

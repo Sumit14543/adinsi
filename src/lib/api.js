@@ -1,7 +1,5 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { toast } from "sonner";
-
 const BASE_URL = 'http://api.adinsi.com/';
 const dev_url = 'https://api.adinsi.com';
 
@@ -56,8 +54,6 @@ export const loginApi = async (username, password) => {
             password: password
         });
 
-        toast.success("Login successful!");
-
         return {
             success: true,
             data: response.data,
@@ -67,7 +63,6 @@ export const loginApi = async (username, password) => {
     } catch (error) {
         console.error("Login Initiate Error:", error);
         const errorMessage = getErrorMessage(error);
-        toast.error(errorMessage);
         return {
             success: false,
             error: errorMessage,
@@ -85,7 +80,6 @@ export const refreshtokenApi = async (refresh_token) => {
     }
     catch (error) {
         console.error('Referesh Token  Error:', error);
-        toast.error(getErrorMessage(error));
         throw error;
     }
 };
@@ -99,7 +93,6 @@ export const logoutApi = async (refresh_token) => {
     }
     catch (error) {
         console.error('Logout Error:', error);
-        toast.error(getErrorMessage(error));
         throw error;
     }
 };
@@ -129,7 +122,6 @@ export const getAllStores = async (page = 1, length = 10, is_active = 1, filters
 export const AddNewStore = async (payload) => {
     try {
         const response = await apiClient.post('/accounts/admin_reg/', payload);
-        toast.success("Store added successfully!");
         return response;
     }
     catch (error) {
@@ -142,12 +134,10 @@ export const AddNewStore = async (payload) => {
 export const UpdateCloudeStore = async (id, payload) => {
     try {
         const response = await apiClient.put(`/accounts/cloudstore/${id}/`, payload);
-        toast.success("Store updated successfully!");
         return response;
     }
     catch (error) {
         console.error('Update store Error:', error);
-        toast.error(getErrorMessage(error));
         throw error;
     }
 };
@@ -159,7 +149,6 @@ export const CloudeStoreById = async (id) => {
     }
     catch (error) {
         console.error('Get store by ID Error:', error);
-        toast.error(getErrorMessage(error));
         throw error;
     }
 };
@@ -167,12 +156,10 @@ export const CloudeStoreById = async (id) => {
 export const DeleteClodeStore = async (id) => {
     try {
         const response = await apiClient.delete(`/accounts/cloudstore/${id}/`);
-        toast.success("Store deleted successfully!");
         return response;
     }
     catch (error) {
         console.error('Delete store Error:', error);
-        toast.error(getErrorMessage(error));
         throw error;
     }
 };

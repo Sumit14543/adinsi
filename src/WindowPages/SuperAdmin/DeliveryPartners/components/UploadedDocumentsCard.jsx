@@ -4,7 +4,7 @@ import { BanknoteIcon, EyeIcon } from 'lucide-react'
 import { BsBank } from 'react-icons/bs'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
 import Dialog from '../../../../components/DeshBoardComponents/common/Dialog';
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 const UploadedDocumentsCard = () => {
     const [isDocumnet, setIsDocument] = useState(false);
     const [selectedDoc, setSelectedDoc] = useState('')

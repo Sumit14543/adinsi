@@ -264,7 +264,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Executive Routes */}
-                    {userRole === 'inventory-manager' && (
+                    {userRole === 'executive' && (
                         <Route
                             path="/dashboard"
                             element={
@@ -284,7 +284,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Inventory Manager Routes */}
-                    {userRole === 'inventory-manage' && (
+                    {userRole === 'inventory-manager' && (
                         <Route
                             path="/dashboard"
                             element={

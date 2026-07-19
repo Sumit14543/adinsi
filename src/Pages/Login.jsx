@@ -45,7 +45,7 @@ const Login = () => {
      {
       role: 'inventory-manager',
       icon: <TruckIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'inventrycs1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+      username: 'customerexecutive1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
     },
   ]
 
