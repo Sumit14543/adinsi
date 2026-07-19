@@ -39,7 +39,7 @@ const DataTable = ({
   return (
     <div className="bg-white  rounded-lg border border-[#E9E9E9] overflow-hidden">
       {/* Table container with fixed header and scrollable body */}
-      <div className="overflow-hidden border border-gray-200 rounded-lg">
+      <div className="overflow-x-auto border border-gray-200 rounded-lg">
         <div className="w-full">
           {/* Fixed Header - stays at top */}
           <div className="bg-[#BFE9F6A1] border-b border-gray-200">
@@ -47,8 +47,8 @@ const DataTable = ({
               {columns.map((column, index) => (
                 <div
                   key={column.id || index}
-                  className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 min-w-0 ${column.headerClassName || ''}`}
-                  style={{ ...column.headerStyle }}
+                  className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 ${column.headerClassName || ''}`}
+                  style={{ minWidth: column.minWidth || '100px', ...column.headerStyle }}
                 >
                   {column.header}
                 </div>
@@ -70,8 +70,8 @@ const DataTable = ({
                   {columns.map((column, colIndex) => (
                     <div
                       key={`${rowIndex}-${colIndex}`}
-                      className={`px-1 py-4 flex-1 min-w-0 ${column.cellClassName || ''}`}
-                      style={{ ...column.cellStyle }}
+                      className={`px-1 py-4 flex-1 ${column.cellClassName || ''}`}
+                      style={{ minWidth: column.minWidth || '100px', ...column.cellStyle }}
                     >
                       {column.render ? (
                         column.render(row, rowIndex)
