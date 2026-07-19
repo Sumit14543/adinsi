@@ -294,7 +294,7 @@ const Categories = () => {
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{row.description || '—'}</span>,
+      render: (row) => <span className="text-gray-600 line-clamp-2">{row.description || '—'}</span>,
     },
     {
       id: 'image',
@@ -337,14 +337,14 @@ const Categories = () => {
       render: (row) => (
         <div className="flex gap-2">
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >

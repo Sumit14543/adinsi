@@ -426,11 +426,11 @@ const Banner = () => {
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Statistics Cards */}
-      <div className="grid grid-cols-4 gap-3 mt-4">
+      <div className="flex flex-wrap gap-3 mt-4">
         {stats.map((item, index) => (
           <div
             key={index}
-            className="bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
+            className="min-w-[200px] flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
           >
             <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
             <p className="font-bold text-2xl leading-8 text-gray-900">

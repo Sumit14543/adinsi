@@ -250,9 +250,10 @@ export const addProduct = async (payload) => {
   }
 };
 
-export const updateProduct = async (id, payload) => {
+export const updateProduct = async (id, payload, slug = '') => {
   try {
-    const response = await apiClient.put(`/prod/product/${id}/`, payload);
+    const url = slug ? `/prod/product/${id}/${slug}/` : `/prod/product/${id}/`;
+    const response = await apiClient.put(url, payload);
     return response;
   } catch (error) {
     console.error('Update Product Error:', error);

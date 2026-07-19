@@ -394,11 +394,11 @@ const StockRequestTable = () => {
   return (
     <div className="mt-4">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="flex flex-wrap gap-4 mb-6">
         {stats.map((stat, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl py-2 px-4 border border-gray-200"
+            className="min-w-[200px] flex-1 bg-white rounded-xl py-2 px-4 border border-gray-200"
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-gray-600">{stat.title}</span>

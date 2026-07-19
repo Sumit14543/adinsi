@@ -425,14 +425,14 @@ const Brands = () => {
       render: (row) => (
         <div className="flex gap-2">
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >

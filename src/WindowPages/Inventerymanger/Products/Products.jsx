@@ -372,14 +372,14 @@ const Products = () => {
       render: (row) => (
         <div className="flex justify-center items-center h-full gap-2">
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleEditProduct(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="p-2 text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleDeleteProduct(row)}
             title="Delete"
           >
@@ -524,11 +524,11 @@ const Products = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-6 gap-3 mt-4">
+      <div className="flex flex-wrap gap-3 mt-4">
         {stats.map((item, index) => (
           <div
             key={index}
-            className="bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
+            className="min-w-[200px] flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
           >
             <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
             <p className="font-bold text-2xl leading-8 text-gray-900">

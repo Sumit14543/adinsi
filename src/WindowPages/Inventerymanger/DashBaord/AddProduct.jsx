@@ -371,7 +371,7 @@ const AddProduct = () => {
     };
     try {
       if (mode === 'edit') {
-        await updateProduct(productId, payload);
+        await updateProduct(productId, payload, productSlug);
         toast.success('Product updated successfully!');
       } else {
         await addProduct(payload);
@@ -380,7 +380,7 @@ const AddProduct = () => {
       navigate(-1);
     } catch (error) {
       console.error('Save error:', error);
-      toast.error(error.response?.data?.message || 'Failed to save product');
+      toast.error(getApiError(error, 'Failed to save product'));
     } finally {
       setLoading(false);
     }

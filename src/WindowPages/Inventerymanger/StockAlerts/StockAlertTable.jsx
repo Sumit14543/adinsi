@@ -634,9 +634,9 @@ const StockAlertTable = () => {
 
   return (
     <div className="mt-0">
-      <div className='flex gap-3 mb-4'>
+      <div className="flex flex-col lg:flex-row gap-3 mb-4">
         {/* Tabs */}
-        <div className="">
+        <div className="flex">
           <div className='inline-flex gap-2 bg-[#E1E2E080] px-3 py-2 rounded-2xl'>
             {tabs.map((item, index) => (
               <button
@@ -655,49 +655,52 @@ const StockAlertTable = () => {
           </div>
         </div>
 
-        {/* Search Input with clear icon and loading indicator */}
-        <div className="flex-1 relative">
-          <input
-            type="text"
-            placeholder="Search products, Brand, Category..."
-            className="w-full p-2 border h-13 border-gray-300 bg-white rounded-lg focus:outline-none pr-20"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        {/* Search + Filter */}
+        <div className="flex flex-1 gap-3">
+          {/* Search Input with clear icon and loading indicator */}
+          <div className="flex-1 relative">
+            <input
+              type="text"
+              placeholder="Search products, Brand, Category..."
+              className="w-full p-2 border h-13 border-gray-300 bg-white rounded-lg focus:outline-none pr-20"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
 
-          {/* Clear button (X icon) - shows only when there's text */}
-          {searchTerm && (
-            <button
-              onClick={handleClearSearch}
-              className="absolute right-10 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
-              aria-label="Clear search"
-            >
-              <X size={18} />
-            </button>
-          )}
+            {/* Clear button (X icon) - shows only when there's text */}
+            {searchTerm && (
+              <button
+                onClick={handleClearSearch}
+                className="absolute right-10 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+                aria-label="Clear search"
+              >
+                <X size={18} />
+              </button>
+            )}
 
-          {/* Loading spinner */}
-          {isSearching && (
-            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-600"></div>
-            </div>
-          )}
-        </div>
+            {/* Loading spinner */}
+            {isSearching && (
+              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-600"></div>
+              </div>
+            )}
+          </div>
 
-        <div
-          className='bg-white flex justify-center items-center border-2 hover:bg-gray-100 border-bordrColor rounded-xl px-4 cursor-pointer focus:outline-none'
-          onClick={() => setIsFilterModalOpen(true)}
-        >
-          <FilterIcon size={20} color='gray' />
+          <div
+            className='bg-white flex justify-center items-center border-2 hover:bg-gray-100 border-bordrColor rounded-xl px-4 cursor-pointer focus:outline-none'
+            onClick={() => setIsFilterModalOpen(true)}
+          >
+            <FilterIcon size={20} color='gray' />
+          </div>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div className="flex flex-wrap gap-4 mb-4">
         {badge.map((item, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl py-2 px-4 border transition-all cursor-pointer border-bordrColor hover:shadow-md"
+            className="min-w-[200px] flex-1 bg-white rounded-xl py-2 px-4 border transition-all cursor-pointer border-bordrColor hover:shadow-md"
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-gray-600">{item.title}</span>

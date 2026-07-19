@@ -8,6 +8,12 @@ export const getApiError = (error, fallback = 'An unexpected error occurred') =>
     if (typeof data.error === 'string') return data.error;
     if (typeof data.message === 'string') return data.message;
     if (typeof data.detail === 'string') return data.detail;
+    if (data.errors && typeof data.errors === 'object') {
+      const firstKey = Object.keys(data.errors)[0];
+      if (firstKey && Array.isArray(data.errors[firstKey])) {
+        return data.errors[firstKey][0];
+      }
+    }
   }
   return error?.message || fallback;
 };
