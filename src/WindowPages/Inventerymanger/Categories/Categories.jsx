@@ -5,7 +5,7 @@ import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcon
 import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
-import DataTable from '../../../components/DeshBoardComponents/DataTable';
+import TanStackTable from '../../../components/DeshBoardComponents/TanStackTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
@@ -311,6 +311,8 @@ const Categories = () => {
       id: 'name',
       header: 'CATEGORY NAME',
       accessor: 'category_name',
+      minWidth: '150px',
+      maxWidth: '200px',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
       render: (row) => <span className="font-medium truncate block">{row.category_name}</span>,
@@ -319,20 +321,20 @@ const Categories = () => {
       id: 'description',
       header: 'DESCRIPTION',
       accessor: 'description',
+
+      minWidth: '150px',
+      maxWidth: '270px',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      headerStyle: { flex: '2 1 0%' },
-      cellStyle: { flex: '2 1 0%' },
       render: (row) => <span className="text-gray-600 truncate block">{row.description || '—'}</span>,
     },
     {
       id: 'image',
       header: 'IMAGE',
       accessor: 'image_url',
+      minWidth: '80px',
       headerClassName: 'flex justify-center  bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
-      headerStyle: { flex: '0.5 1 0%' },
-      cellStyle: { flex: '0.5 1 0%' },
       render: (row) => {
         const imageUrl = row.image_url;
         return imageUrl ? (
@@ -355,10 +357,9 @@ const Categories = () => {
       id: 'products',
       header: 'PRODUCTS',
       accessor: 'products',
+      minWidth: '100px',
       headerClassName: 'flex justify-center bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
-      headerStyle: { flex: '0.5 1 0%' },
-      cellStyle: { flex: '0.5 1 0%' },
       render: (row) => (
         <span className="bg-[#E3E6F9] rounded-full w-8 h-8 flex justify-center items-center">
           {row.products || 0}
@@ -369,10 +370,9 @@ const Categories = () => {
       id: 'action',
       header: 'ACTION',
       accessor: 'action',
+      minWidth: '120px',
       headerClassName: 'flex justify-center bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
-      headerStyle: { flex: '0.6 1 0%' },
-      cellStyle: { flex: '0.6 1 0%' },
       render: (row) => (
         <div className="flex gap-2">
           <button
@@ -448,7 +448,7 @@ const Categories = () => {
 
       {/* Data Table */}
       <div className="mt-4">
-        <DataTable
+        <TanStackTable
           title="Categories"
           data={filteredCategories}
           columns={columns}
@@ -530,9 +530,8 @@ const Categories = () => {
               </label>
               <input
                 type="text"
-                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                  formErrors.name ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${formErrors.name ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 value={formData.name}
                 onChange={(e) => {
                   setFormData({ ...formData, name: e.target.value });
@@ -550,9 +549,8 @@ const Categories = () => {
                 Description <span className="text-red-500">*</span>
               </label>
               <textarea
-                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                  formErrors.description ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${formErrors.description ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 value={formData.description}
                 onChange={(e) => {
                   setFormData({ ...formData, description: e.target.value });
@@ -574,11 +572,10 @@ const Categories = () => {
               Category Image (optional)
             </label>
             <div
-              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${
-                dragActive
+              className={`relative border-2 border-dashed rounded-xl p-6 transition-colors ${dragActive
                   ? 'border-[#00A63E] bg-[#00A63E]/5'
                   : 'border-gray-300 hover:border-[#00A63E]/50'
-              } ${isSaving ? 'opacity-50 pointer-events-none' : ''}`}
+                } ${isSaving ? 'opacity-50 pointer-events-none' : ''}`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}

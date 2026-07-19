@@ -48,7 +48,7 @@ const DataTable = ({
             {columns.map((column, index) => (
               <div
                 key={column.id || index}
-                className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 bg-[#BFE9F6A1] ${column.headerClassName || ''}`}
+                className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 bg-[#BFE9F6] ${column.headerClassName || ''}`}
                 style={{ minWidth: column.minWidth || '100px', ...column.headerStyle }}
               >
                 {column.header}
