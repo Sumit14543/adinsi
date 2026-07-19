@@ -16,9 +16,11 @@ createRoot(document.getElementById('root')).render(
           <App />
           <Toaster
             visibleToasts={3}
+            closeButton
             gap={86}
             offset={16}
             expandByDefault={false}
+            hideProgressBar
             richColors position="top-right" />
         </ThemeProvider>
       </AuthProvider>
