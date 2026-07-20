@@ -426,7 +426,8 @@ const AddProduct = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Product Name <span className="text-red-500">*</span></label>
-                <input type="text" value={name} onChange={(e) => setName(e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="e.g. Cheese Cubes" />
+                <input type="text" value={name} onChange={(e) => { if (e.target.value.length <= 50) setName(e.target.value); }} required disabled={loading} maxLength={50} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="e.g. Cheese Cubes" />
+                <p className="text-xs text-gray-400 mt-1 text-right">{name.length}/50</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description <span className="text-red-500">*</span></label>
@@ -483,7 +484,7 @@ const AddProduct = () => {
               <div><label className="block text-sm font-medium text-gray-700 mb-1">Stock <span className="text-red-500">*</span></label><input type="number" value={stock} onChange={(e) => setStock(parseInt(e.target.value))} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="0" /></div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-              <div><label className="block text-sm font-medium text-gray-700 mb-1">Expiry Date <span className="text-red-500">*</span></label><input type="date" value={expireDate} onChange={(e) => setExpireDate(e.target.value)} required disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" /></div>
+              <div><label className="block text-sm font-medium text-gray-700 mb-1">Expiry Date <span className="text-red-500">*</span></label><input type="date" value={expireDate} onChange={(e) => setExpireDate(e.target.value)} required disabled={loading} min={new Date().toISOString().split('T')[0]} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" /></div>
               <div><label className="block text-sm font-medium text-gray-700 mb-1">Shelf Life (months)</label><input type="number" value={shelfLifeMonths} onChange={(e) => setShelfLifeMonths(parseInt(e.target.value))} disabled={loading} className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition" placeholder="9" /></div>
             </div>
           </div>

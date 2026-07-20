@@ -14,6 +14,14 @@ export const getApiError = (error, fallback = 'An unexpected error occurred') =>
         return data.errors[firstKey][0];
       }
     }
+    const dataKeys = Object.keys(data);
+    if (dataKeys.length > 0) {
+      for (const key of dataKeys) {
+        if (Array.isArray(data[key]) && data[key].length > 0 && typeof data[key][0] === 'string') {
+          return data[key][0];
+        }
+      }
+    }
   }
   return error?.message || fallback;
 };

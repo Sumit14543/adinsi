@@ -528,7 +528,7 @@ const Products = () => {
         {stats.map((item, index) => (
           <div
             key={index}
-            className="min-w-[200px] flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
+            className="min-w-37.5 flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
           >
             <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
             <p className="font-bold text-2xl leading-8 text-gray-900">
@@ -538,7 +538,7 @@ const Products = () => {
         ))}
       </div>
 
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
+      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
