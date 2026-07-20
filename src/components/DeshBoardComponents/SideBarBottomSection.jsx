@@ -10,6 +10,15 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
     const { logout, user } = useAuth();
     const navigate = useNavigate();
 
+    const roleMap = {
+        'SA': 'Super Admin',
+        'AD': 'Store Admin',
+        'IM': 'Inventory Manager',
+        'CE': 'Executive',
+        'CU': 'Customer',
+        'DM': 'Delivery Man'
+    };
+
     const handleLogout = async (e) => {
         e.stopPropagation();
         const refresh_token = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
@@ -61,7 +70,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
 
                         <div className="ml-3 min-w-0 max-w-45">
                             <p className="text-sm font-medium font-inter truncate text-gray-900">{user?.firstName || user?.username || 'User Name'}</p>
-                            <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{user?.role || 'User Role'}</p>
+                            <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{roleMap[user?.user_type] || user?.user_type || 'User Role'}</p>
                         </div>
                     </div>
 

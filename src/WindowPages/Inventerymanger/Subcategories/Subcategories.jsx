@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { Trash2, Loader2, ChevronDown, Filter } from 'lucide-react';
+import { Trash2, Loader2, ChevronDown, Filter, ImageIcon } from 'lucide-react';
 import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
@@ -17,6 +17,28 @@ import {
 } from '../../../lib/Im_Api';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
+
+const EMOJI_REGEX = /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2702}-\u{27B0}\u{24C2}-\u{1F251}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu;
+const EMOJI_TEST_REGEX = /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2702}-\u{27B0}\u{24C2}-\u{1F251}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/u;
+const INVALID_CHARS_REGEX = /[^A-Za-z\s,.\-()\/&':]/g;
+const INVALID_CHARS_TEST_REGEX = /[^A-Za-z\s,.\-()\/&':]/;
+const MULTI_SPACE_REGEX = / {2,}/g;
+
+const sanitizeText = (value) => {
+  return value
+    .replace(EMOJI_REGEX, '')
+    .replace(INVALID_CHARS_REGEX, '')
+    .replace(MULTI_SPACE_REGEX, ' ');
+};
+
+const hasInvalidChars = (str) => EMOJI_TEST_REGEX.test(str) || INVALID_CHARS_TEST_REGEX.test(str);
+
+const inputClass = (hasError) =>
+  `w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+    hasError
+      ? 'border-red-400 focus:ring-red-500/20 focus:border-red-500'
+      : 'border-gray-300 focus:ring-green-500'
+  }`;
 
 const Subcategories = () => {
   const [subcategories, setSubcategories] = useState([]);
@@ -48,6 +70,7 @@ const Subcategories = () => {
     description: '',
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [errors, setErrors] = useState({ name: '', category: '', description: '' });
 
   // Filter dialog
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
@@ -258,6 +281,7 @@ const Subcategories = () => {
   const handleAddClick = () => {
     setEditingSubcategory(null);
     setFormData({ name: '', category: '', description: '' });
+    setErrors({ name: '', category: '', description: '' });
     setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     setIsDialogOpen(true);
   };
@@ -269,6 +293,7 @@ const Subcategories = () => {
       category: subcategory.category,
       description: subcategory.description || '',
     });
+    setErrors({ name: '', category: '', description: '' });
     setImage({
       file: null,
       uploaded: !!subcategory.image,
@@ -306,15 +331,45 @@ const Subcategories = () => {
     setSubcategoryToDelete(null);
   };
 
-  const handleSaveSubcategory = async () => {
-    if (!formData.name.trim()) {
-      toast.error('Subcategory name is required');
-      return;
+  const validate = () => {
+    const newErrors = { name: '', category: '', description: '' };
+    const name = formData.name.trim();
+    const desc = formData.description.trim();
+
+    if (!name) {
+      newErrors.name = 'Name is required';
+    } else if (name.length < 3) {
+      newErrors.name = 'Name must be at least 3 characters';
+    } else if (name.length > 50) {
+      newErrors.name = 'Name must not exceed 50 characters';
+    } else if (hasInvalidChars(name)) {
+      newErrors.name = 'Name cannot contain numbers, emojis, or special characters';
+    } else if (/ {2,}/.test(name)) {
+      newErrors.name = 'Name cannot contain multiple consecutive spaces';
     }
+
     if (!formData.category) {
-      toast.error('Please select a parent category');
-      return;
+      newErrors.category = 'Please select a parent category';
     }
+
+    if (desc) {
+      if (desc.length < 10) {
+        newErrors.description = 'Description must be at least 10 characters';
+      } else if (desc.length > 500) {
+        newErrors.description = 'Description must not exceed 500 characters';
+      } else if (hasInvalidChars(desc)) {
+        newErrors.description = 'Description cannot contain numbers, emojis, or special characters';
+      } else if (/ {2,}/.test(desc)) {
+        newErrors.description = 'Description cannot contain multiple consecutive spaces';
+      }
+    }
+
+    setErrors(newErrors);
+    return !newErrors.name && !newErrors.category && !newErrors.description;
+  };
+
+  const handleSaveSubcategory = async () => {
+    if (!validate()) return;
 
     const imageKey = image.uploaded && image.key ? image.key : null;
 
@@ -338,6 +393,7 @@ const Subcategories = () => {
       setIsDialogOpen(false);
       setEditingSubcategory(null);
       setFormData({ name: '', category: '', description: '' });
+      setErrors({ name: '', category: '', description: '' });
       setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
     } catch (error) {
       console.error('Save error:', error);
@@ -346,6 +402,11 @@ const Subcategories = () => {
       setIsSaving(false);
     }
   };
+
+  const activeFilterCount = [
+    filterCategory || null,
+    filterSubcategoryName || null,
+  ].filter(Boolean).length;
 
   // Get category name by ID
   const getCategoryName = (categoryId) => {
@@ -369,7 +430,9 @@ const Subcategories = () => {
       accessor: 'sub_category_name',
       headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
       cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.sub_category_name}</span>,
+      headerStyle: { flex: '1.5', minWidth: '180px' },
+      cellStyle: { flex: '1.5', minWidth: '180px' },
+      render: (row) => <span className="font-medium truncate block w-full">{row.sub_category_name}</span>,
     },
     {
       id: 'category',
@@ -377,8 +440,10 @@ const Subcategories = () => {
       accessor: 'category',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
+      headerStyle: { flex: '1.2', minWidth: '150px' },
+      cellStyle: { flex: '1.2', minWidth: '150px' },
       render: (row) => {
-        return <span className="text-gray-600">{getCategoryName(row.category)}</span>;
+        return <span className="text-gray-600 truncate block w-full">{getCategoryName(row.category)}</span>;
       },
     },
     {
@@ -387,14 +452,18 @@ const Subcategories = () => {
       accessor: 'description',
       headerClassName: 'flex justify-start bg-[#EFF6FF]',
       cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{row.description || '—'}</span>,
+      headerStyle: { flex: '2', minWidth: '250px' },
+      cellStyle: { flex: '2', minWidth: '250px' },
+      render: (row) => <span className="text-gray-600 truncate block w-full">{row.description || '—'}</span>,
     },
     {
       id: 'image',
       header: 'IMAGE',
       accessor: 'image_url',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
+      headerClassName: 'flex justify-center bg-[#EFF6FF]',
+      cellClassName: 'flex justify-center',
+      headerStyle: { flex: '0.8', minWidth: '100px' },
+      cellStyle: { flex: '0.8', minWidth: '100px' },
       render: (row) => {
         const imageUrl = row.image_url;
         return imageUrl ? (
@@ -405,7 +474,9 @@ const Subcategories = () => {
             onClick={() => handleImageClick(imageUrl, row.sub_category_name)}
           />
         ) : (
-          <span className="text-gray-400 text-xs">No image</span>
+          <div className="w-10 h-10 rounded bg-gray-200 flex items-center justify-center">
+            <ImageIcon className="w-5 h-5 text-gray-500" />
+          </div>
         );
       },
     },
@@ -415,8 +486,10 @@ const Subcategories = () => {
       accessor: 'action',
       headerClassName: 'flex justify-center bg-[#EFF6FF]',
       cellClassName: 'flex justify-center',
+      headerStyle: { flex: '0.7', minWidth: '100px' },
+      cellStyle: { flex: '0.7', minWidth: '100px' },
       render: (row) => (
-        <div className="flex gap-2">
+        <div className="flex gap-2 justify-center">
           <button
             className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
             onClick={() => handleEditClick(row)}
@@ -466,12 +539,26 @@ const Subcategories = () => {
 
         {/* Filter Button */}
         <button
-          className="border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor hover:bg-gray-50"
+          className="relative border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor hover:bg-gray-50"
           onClick={openFilterDialog}
         >
           <Filter className="text-gray-800 w-4 h-4" />
           <h1>Filter</h1>
+          {activeFilterCount > 0 && (
+            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
         </button>
+
+        {activeFilterCount > 0 && (
+          <button
+            className="border px-5 py-2 flex items-center gap-3 rounded-lg border-red-300 text-red-600 hover:bg-red-50"
+            onClick={resetFilters}
+          >
+            <h1>Reset</h1>
+          </button>
+        )}
       </div>
 
       {/* Data Table */}
@@ -527,13 +614,13 @@ const Subcategories = () => {
       {/* Add/Edit Subcategory Dialog */}
       <Dialog
         isOpen={isDialogOpen}
-        onClose={() => setIsDialogOpen(false)}
+        onClose={() => { setIsDialogOpen(false); setErrors({ name: '', category: '', description: '' }); }}
         title={editingSubcategory ? 'Edit Subcategory' : 'Add Subcategory'}
         size="full"
         footer={
           <div className="flex justify-end gap-3">
             <button
-              onClick={() => setIsDialogOpen(false)}
+              onClick={() => { setIsDialogOpen(false); setErrors({ name: '', category: '', description: '' }); }}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
               disabled={isSaving}
             >
@@ -553,24 +640,26 @@ const Subcategories = () => {
         <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Name <span className="text-red-500">*</span>
+              Name {formData.name ? `(${formData.name.trim().length}/50)` : '(3-50 characters)'} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={inputClass(errors.name)}
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              maxLength={50}
+              onChange={(e) => setFormData({ ...formData, name: sanitizeText(e.target.value) })}
               placeholder="e.g. Audio"
             />
+            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Parent Category <span className="text-red-500">*</span>
             </label>
             <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={inputClass(errors.category)}
               value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              onChange={(e) => { setFormData({ ...formData, category: e.target.value }); setErrors(prev => ({ ...prev, category: '' })); }}
             >
               <option value="">Select a category</option>
               {parentCategories.map((cat) => (
@@ -579,16 +668,21 @@ const Subcategories = () => {
                 </option>
               ))}
             </select>
+            {errors.category && <p className="text-xs text-red-500 mt-1">{errors.category}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Description {formData.description ? `(${formData.description.trim().length}/500)` : '(10-500 characters)'}
+            </label>
             <textarea
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={inputClass(errors.description)}
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              maxLength={500}
+              onChange={(e) => setFormData({ ...formData, description: sanitizeText(e.target.value) })}
               placeholder="Brief description..."
               rows="3"
             />
+            {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description}</p>}
           </div>
 
           {/* Single Image Upload Dropzone */}

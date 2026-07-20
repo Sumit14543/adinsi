@@ -189,6 +189,18 @@ const Products = () => {
     return statusFilter === 'All Status' || productStatus === statusFilter;
   });
 
+  const activeFilterCount = [
+    advancedFilters.name,
+    advancedFilters.category_id,
+    advancedFilters.subcategory_id,
+    advancedFilters.brand_id,
+    advancedFilters.is_expire,
+    categoryFilter !== 'All Categories' ? categoryFilter : null,
+    subcategoryFilter !== 'All Subcategories' ? subcategoryFilter : null,
+    statusFilter !== 'All Status' ? statusFilter : null,
+    debouncedSearchTerm || null,
+  ].filter(Boolean).length;
+
   const formatIndianPrice = (price) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -648,11 +660,32 @@ const Products = () => {
 
         <div
           onClick={handleOpenFilterDialog}
-          className="border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor cursor-pointer hover:bg-gray-50"
+          className="relative border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor cursor-pointer hover:bg-gray-50"
         >
           <Filter className="text-gray-800 w-4 h-4" />
           <h1>Filter</h1>
+          {activeFilterCount > 0 && (
+            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
         </div>
+
+        {activeFilterCount > 0 && (
+          <div
+            onClick={() => {
+              setAdvancedFilters({});
+              setCategoryFilter('All Categories');
+              setSubcategoryFilter('All Subcategories');
+              setStatusFilter('All Status');
+              setSearchTerm('');
+              setDebouncedSearchTerm('');
+            }}
+            className="border px-5 py-2 flex items-center gap-3 rounded-lg border-red-300 text-red-600 cursor-pointer hover:bg-red-50"
+          >
+            <h1>Reset</h1>
+          </div>
+        )}
       </div>
 
       <div className="mt-4">
