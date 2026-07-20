@@ -272,9 +272,10 @@ export const getProducts = async (params = {}) => {
   }
 };
 
-export const deleteProduct = async (id) => {
+export const deleteProduct = async (id, slug = '') => {
   try {
-    const response = await apiClient.delete(`/prod/product/${id}/`);
+    const url = slug ? `/prod/product/${id}/${slug}/` : `/prod/product/${id}/`;
+    const response = await apiClient.delete(url);
     return response;
   } catch (error) {
     console.error('Delete Product Error:', error);

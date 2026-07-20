@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -29,6 +29,10 @@ const Products = () => {
   const [brands, setBrands] = useState([]);
   const [statusOptions] = useState(['All Status', 'In Stock', 'Low Stock', 'Out of Stock']);
 
+  // Dropdown state
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const dropdownRef = useRef(null);
+
   // Advanced filter dialog
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
   const [filterForm, setFilterForm] = useState({
@@ -57,6 +61,16 @@ const Products = () => {
 
   const navigate = useNavigate();
   const rowsPerPage = 10;
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -413,7 +427,7 @@ const Products = () => {
     if (!productToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteProduct(productToDelete.id);
+      await deleteProduct(productToDelete.id, productToDelete.slug);
       toast.success(`${productToDelete.name} has been deleted.`);
       await fetchProducts();
     } catch (error) {
@@ -538,7 +552,7 @@ const Products = () => {
         ))}
       </div>
 
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
@@ -550,68 +564,86 @@ const Products = () => {
           />
         </div>
 
-        <div className="relative group">
-          <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
             <h1>{categoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-            {categoryOptions.map((cat, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setCategoryFilter(cat);
-                  setSubcategoryFilter('All Subcategories');
-                  setCurrentPage(1);
-                }}
-              >
-                {cat}
-              </div>
-            ))}
-          </div>
+          {openDropdown === 'category' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {categoryOptions.map((cat, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                  onClick={() => {
+                    setCategoryFilter(cat);
+                    setSubcategoryFilter('All Subcategories');
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {cat}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="relative group">
-          <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'subcategory' ? null : 'subcategory')}
+            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
             <h1>{subcategoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-            {subcategoryOptions.map((sub, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setSubcategoryFilter(sub);
-                  setCurrentPage(1);
-                }}
-              >
-                {sub}
-              </div>
-            ))}
-          </div>
+          {openDropdown === 'subcategory' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {subcategoryOptions.map((sub, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                  onClick={() => {
+                    setSubcategoryFilter(sub);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {sub}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="relative group">
-          <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
+            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
             <h1>{statusFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-            {statusOptions.map((status, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setStatusFilter(status);
-                  setCurrentPage(1);
-                }}
-              >
-                {status}
-              </div>
-            ))}
-          </div>
+          {openDropdown === 'status' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {statusOptions.map((status, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                  onClick={() => {
+                    setStatusFilter(status);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {status}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div
