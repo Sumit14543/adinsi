@@ -5,10 +5,9 @@ import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddStoreDialog';
 import { useNavigate } from 'react-router-dom';
-import { getAllStores } from '../../../lib/api';
+import { dummyStores } from '../../../lib/dummyData';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
-import { getApiError } from '../../../lib/error';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
 import SearchDialogBox from './components/SearchDialogBox';
 
@@ -38,30 +37,47 @@ const Store = () => {
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
     const rowsPerPage = 10;
 
-    // Fetch data from API with current filters and status
-    const fetchData = async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
-        try {
-            setTableLoading(true);
-            let isActiveParam = null;
-            if (activeStatus === 'Active') isActiveParam = 1;
-            else if (activeStatus === 'Inactive') isActiveParam = 0;
+    // Fetch data from dummy stores with current filters and status
+    const fetchData = (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
+        setTableLoading(true);
+        let isActiveParam = null;
+        if (activeStatus === 'Active') isActiveParam = 1;
+        else if (activeStatus === 'Inactive') isActiveParam = 0;
 
-            // Pass filters object to getAllStores
-            const result = await getAllStores(page, rowsPerPage, isActiveParam, filterParams);
+        let result = [...dummyStores];
 
-            if (result?.status === 200) {
-                setStores(result?.data?.results || result?.data?.data || []);
-                setTotalResults(result?.data?.count || 0);
-                setTotalPages(Math.ceil((result?.data?.count || 0) / rowsPerPage));
-            } else {
-                toast.error(result?.error || "Failed to fetch stores");
-            }
-        } catch (err) {
-            console.error('Error fetching stores:', err);
-            toast.error(getApiError(err, "An error occurred while fetching stores"));
-        } finally {
-            setTableLoading(false);
+        // Apply status filter
+        if (isActiveParam !== null) {
+            result = result.filter(store => (store.cs__is_active ? 1 : 0) === isActiveParam);
         }
+
+        // Apply advanced filters
+        if (filterParams?.cs_code_name) {
+            result = result.filter(store =>
+                store.cs_name?.toLowerCase().includes(filterParams.cs_code_name.toLowerCase()) ||
+                store.cs_code?.toLowerCase().includes(filterParams.cs_code_name.toLowerCase())
+            );
+        }
+        if (filterParams?.cs_addr) {
+            result = result.filter(store => store.cs_addr?.toLowerCase().includes(filterParams.cs_addr.toLowerCase()));
+        }
+        if (filterParams?.user_name) {
+            result = result.filter(store =>
+                `${store.first_name || ''} ${store.last_name || ''}`.toLowerCase().includes(filterParams.user_name.toLowerCase())
+            );
+        }
+        if (filterParams?.mobile) {
+            result = result.filter(store => store.mobile?.includes(filterParams.mobile));
+        }
+        if (filterParams?.email) {
+            result = result.filter(store => store.cs_email?.toLowerCase().includes(filterParams.email.toLowerCase()));
+        }
+
+        setTotalResults(result.length);
+        setTotalPages(Math.ceil(result.length / rowsPerPage));
+        const start = (page - 1) * rowsPerPage;
+        setStores(result.slice(start, start + rowsPerPage));
+        setTableLoading(false);
     };
 
     // Trigger fetch when page, status, or advanced filters change

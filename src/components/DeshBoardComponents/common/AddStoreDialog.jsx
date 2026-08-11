@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Dialog from './Dialog';
-import { AddNewStore } from '../../../lib/api';
+import { toast } from 'sonner';
 import SuccessfullDialog from './SuccessfullDiloag';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
@@ -78,11 +78,6 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // const finalData = {
-        //     ...formData,
-        //     managerFullName: `${formData.managerFirstName} ${formData.managerLastName}`
-        // };
-
         const data = {
             cs_name: formData.storeName,
             cs_email: formData.email,
@@ -102,33 +97,20 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         }
 
         try {
-            const result = await AddNewStore(data);
-            if (result.status) {
-                setShowSuccess(true);
-                setdialogTitle(result?.data?.message);
-                setType('success');
-
-            }
-            else {
-                console.log('error dd:', result.error);
-                setShowSuccess(true);
-                setdialogTitle(result?.data?.message);
-                setType('Error');
-            }
-
+            // Simulate API call with dummy data
+            await new Promise(resolve => setTimeout(resolve, 500));
+            console.log('Dummy store created:', data);
+            setShowSuccess(true);
+            setdialogTitle('Store Created Successfully!');
+            setType('success');
         }
         catch (error) {
-            console.log('error dd', )
+            console.log('error dd', error)
             setShowSuccess(true);
-            setdialogTitle(error.response?.data?.non_field_errors[0]);
+            setdialogTitle(error.response?.data?.non_field_errors?.[0] || 'Something went wrong');
             setType('error');
 
         }
-
-        // console.log("Submitted Store Object:", data);
-
-        // onSubmit(data);
-        // resetForm();
     };
     // Reset form fields
     const resetForm = () => {

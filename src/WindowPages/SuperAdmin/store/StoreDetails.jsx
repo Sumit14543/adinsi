@@ -6,10 +6,9 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
-import { CloudeStoreById, UpdateCloudeStore, DeleteClodeStore } from '../../../lib/api';
+import { getDummyStoreById } from '../../../lib/dummyData';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getApiError } from '../../../lib/error';
 
 const StoreDetails = () => {
     const navigate = useNavigate();
@@ -23,30 +22,16 @@ const StoreDetails = () => {
     console.log("storeData state:", storeData);
     console.log("id:", id);
 
-    const fetchStoreDetails = async () => {
+    const fetchStoreDetails = () => {
         if (!id) {
             toast.error('Store ID not found');
             return;
         }
 
-        try {
-            setLoading(true);
-            const result = await CloudeStoreById(id);
-            if (result.status) {
-                console.log('Fetch data is:', result);
-                // Extract the actual store data from the nested structure
-                const storeDataFromApi = result.data?.data || result.data;
-                setStoreData(storeDataFromApi);
-            } else {
-                toast.error(getApiError(result, 'Failed to fetch store details'));
-                console.error('Fetch store details error:', result.error);
-            }
-        } catch (err) {
-            console.error('Fetch store details error:', err);
-            toast.error(getApiError(err, 'Error fetching store details'));
-        } finally {
-            setLoading(false);
-        }
+        setLoading(true);
+        const storeDataFromApi = getDummyStoreById(id);
+        setStoreData(storeDataFromApi);
+        setLoading(false);
     };
 
     useEffect(() => {
@@ -61,66 +46,33 @@ const StoreDetails = () => {
         });
     };
 
-    const handleDelete = async () => {
+    const handleDelete = () => {
         if (!storeData?.id) {
             toast.error('Store ID not found');
             return;
         }
 
-        try {
-            setDeleteLoading(true);
-            const result = await DeleteClodeStore(storeData.id);
-
-            if (result.status === 200 || result.status === 204) {
-                toast.success('Store deleted successfully!');
-                setShowConfirmation(false);
-                // Navigate back to stores list after successful deletion
-                navigate(-1)
-            } else {
-                toast.error(getApiError(result, 'Failed to delete store'));
-                console.error('Delete store error:', result.error);
-            }
-        } catch (err) {
-            console.error('Delete store error:', err);
-            toast.error(err.response?.data?.message || 'Error deleting store');
-        } finally {
-            setDeleteLoading(false);
-        }
+        setDeleteLoading(true);
+        toast.success('Store deleted successfully!');
+        setShowConfirmation(false);
+        setDeleteLoading(false);
+        navigate(-1);
     };
 
-    const handleStatusToggle = async () => {
+    const handleStatusToggle = () => {
         if (!storeData?.id) {
             toast.error('Store ID not found');
             return;
         }
 
-        const data = {
-            active_status: storeData?.cs_is_active ? 'INACTIVE' : 'ACTIVE'
-        };
-
-        const storeId = storeData?.id;
-
-        try {
-            setLoading(true);
-            const result = await UpdateCloudeStore(storeId, data);
-            if (result.status) {
-                // Update local state to reflect status change
-                setStoreData(prev => ({
-                    ...prev,
-                    is_active: !prev.is_active,
-                    cs_is_active:!prev.cs_is_active
-                }));
-                toast.success('Status Updated Successfully');
-            } else {
-                console.log('error:', result.error);
-                toast.error(getApiError(result, 'Status Update Failed'));
-            }
-        } catch (error) {
-            console.log('error:', error);
-            toast.error(getApiError(error, 'Error updating status'));
-        } finally {
-            setLoading(false);
-        }
+        setLoading(true);
+        setStoreData(prev => ({
+            ...prev,
+            is_active: !prev.is_active,
+            cs_is_active: !prev.cs_is_active
+        }));
+        toast.success('Status Updated Successfully');
+        setLoading(false);
     };
 
     // Status badge color mapping

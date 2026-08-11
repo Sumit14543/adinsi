@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { toast } from 'sonner'
 import { CameraIcon, KeyIcon } from '../../../../assets/SvgIcons/SvgIcons'
-import { S3_Uplaod_Photo, updateUserProfile } from '../../../../lib/Im_Api'
 
 const ProfileCard = ({ userData, onProfileUpdate }) => {
     const [isUploading, setIsUploading] = useState(false)
@@ -16,34 +15,21 @@ const ProfileCard = ({ userData, onProfileUpdate }) => {
 
     const uploadImage = async (file) => {
         setIsUploading(true)
-        
+
         try {
-            // Step 1: Upload image to S3
-            const s3Response = await S3_Uplaod_Photo(file)
-            console.log('S3 Response:', s3Response)
-            
-            // Extract key from response
-            const { key, presigned_url } = s3Response.data
-            console.log('Image key:', key)
-            console.log('Presigned URL:', presigned_url)
-            
-            // Step 2: Update user profile with image key
-            const payload = {
-                image: key
-            }
-            
-            console.log('Updating profile with payload:', payload)
-            const profileResponse = await updateUserProfile(payload)
-            console.log('Profile update response:', profileResponse)
-            
-            // Step 3: Notify parent component about profile update
+            // Simulate S3 upload
+            await new Promise(resolve => setTimeout(resolve, 500))
+            const key = `profile/${Date.now()}-${file.name}`
+            const presigned_url = URL.createObjectURL(file)
+
+            // Notify parent component about profile update
             if (onProfileUpdate) {
-                onProfileUpdate({ 
-                    image: key, 
-                    image_url: presigned_url 
+                onProfileUpdate({
+                    image: key,
+                    image_url: presigned_url
                 })
             }
-            
+
             toast.success('Profile photo updated successfully!')
         } catch (error) {
             console.error('Upload failed:', error)

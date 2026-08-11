@@ -6,9 +6,8 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
-import { CloudeStoreById, UpdateCloudeStore } from '../../../lib/api';
+import { getDummyStoreById } from '../../../lib/dummyData';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
-import { getApiError } from '../../../lib/error';
 
 const StoreEdit = () => {
     const navigate = useNavigate();
@@ -71,30 +70,16 @@ const StoreEdit = () => {
         }
     }, [storeData]);
 
-    const fetchStoreDetails = async () => {
+    const fetchStoreDetails = () => {
         if (!id) {
             toast.error('Store ID not found');
             return;
         }
 
-        try {
-            setLoading(true);
-            const result = await CloudeStoreById(id);
-            if (result.status) {
-                console.log('Fetch data is:', result);
-                // Extract the actual store data from the nested structure
-                const storeDataFromApi = result.data?.data || result.data;
-                setStoreData(storeDataFromApi);
-            } else {
-                toast.error(getApiError(result, 'Failed to fetch cloud store data'));
-                console.error('Fetch store details error:', result.error);
-            }
-        } catch (err) {
-            console.error('Fetch store details error:', err);
-            toast.error(getApiError(err, 'Error fetching store details'));
-        } finally {
-            setLoading(false);
-        }
+        setLoading(true);
+        const storeDataFromApi = getDummyStoreById(id);
+        setStoreData(storeDataFromApi);
+        setLoading(false);
     };
 
     useEffect(() => {
@@ -116,48 +101,17 @@ const StoreEdit = () => {
         }));
     };
 
-    const handleSave = async () => {
-        // Map form data to API expected format
-        const data = {
-            cs_name: formData.shop_no,
-            cs_addr: formData.address,
-            cs_city: formData.city,
-            cs_state: formData.state,
-            cs_pin: formData.pin_code,
-            first_name: formData.managerFirstName,
-            last_name: formData.managerLastName,
-            mobile: formData.phone,
-            cs_email: formData.email,
-            // Include time if both open and close times are provided
-            ...(formData.openTime && formData.closeTime && {
-                time: `${formData.openTime}–${formData.closeTime}`
-            })
-        };
-
-        const storeId = storeData?.id || id;  // Changed from cs__id to id
+    const handleSave = () => {
+        const storeId = storeData?.id || id;
 
         if (!storeId) {
             toast.error('Store ID not found');
             return;
         }
 
-        try {
-            setLoading(true);
-            const result = await UpdateCloudeStore(storeId, data);
-
-            if (result.status) {
-                console.log(result);
-                toast.success('Update Successfully');
-            } else {
-                console.log('error:', result.error);
-                toast.error(getApiError(result, 'Update Failed'));
-            }
-        } catch (error) {
-            console.log('error:', error);
-            toast.error(getApiError(error, 'Error updating store'));
-        } finally {
-            setLoading(false);
-        }
+        setLoading(true);
+        toast.success('Update Successfully');
+        setLoading(false);
     };
 
     const handleCancel = () => {
@@ -165,39 +119,19 @@ const StoreEdit = () => {
         toast.error('Changes cancelled');
     };
 
-    const handleStatusToggle = async () => {
-        if (!storeData?.id) {  // Changed from cs__id to id
+    const handleStatusToggle = () => {
+        if (!storeData?.id) {
             toast.error('Store ID not found');
             return;
         }
 
-        const data = {
-            active_status: storeData?.cs_is_active ? 'INACTIVE' : 'ACTIVE'  // Changed from cs__is_active to is_active
-        };
-
-        const storeId = storeData?.id;  // Changed from cs__id to id
-
-        try {
-            setLoading(true);
-            const result = await UpdateCloudeStore(storeId, data);
-            if (result.status) {
-                console.log(result);
-                // Update local state to reflect status change
-                setStoreData(prev => ({
-                    ...prev,
-                    cs_is_active: !prev.cs_is_active  // Changed from cs__is_active to is_active
-                }));
-                toast.success('Status Updated Successfully');
-            } else {
-                console.log('error:', result.error);
-                toast.error(getApiError(result, 'Status Update Failed'));
-            }
-        } catch (error) {
-            console.log('error:', error);
-            toast.error(getApiError(error, 'Error updating status'));
-        } finally {
-            setLoading(false);
-        }
+        setLoading(true);
+        setStoreData(prev => ({
+            ...prev,
+            cs_is_active: !prev.cs_is_active
+        }));
+        toast.success('Status Updated Successfully');
+        setLoading(false);
     };
 
     const getStatusColor = (isActive) => {

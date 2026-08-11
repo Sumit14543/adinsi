@@ -7,8 +7,7 @@ import { EditIcon } from '../../../assets/SvgIcons/SvgIcons'
 import ProfileCard from './components/ProfileCard'
 import Card from './components/Card'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
-import { getUserProfile, updateUserProfile } from '../../../lib/Im_Api'
-import { getApiError } from '../../../lib/error'
+import { dummyProfile } from '../../../lib/dummyData'
 
 const Profile = () => {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
@@ -30,26 +29,19 @@ const Profile = () => {
     const [isLoading, setIsLoading] = useState(false)
     const [isFetching, setIsFetching] = useState(true)
 
-    const fetchProfile = async () => {
-        try {
-            setIsFetching(true)
-            const response = await getUserProfile()
-            const data = response.data.data
-            console.log('Profile data:', data)
-            
-            // Use the image_url directly from API response
+    const fetchProfile = () => {
+        setIsFetching(true)
+        // Simulate API delay
+        setTimeout(() => {
+            const data = dummyProfile
             setProfileData({
                 ...data,
                 image_url: data.image_url || null
             })
             setFirstName(data.first_name || '')
             setLastName(data.last_name || '')
-        } catch (error) {
-            console.error('Failed to fetch profile:', error)
-            toast.error(getApiError(error, 'Failed to load profile data'))
-        } finally {
             setIsFetching(false)
-        }
+        }, 300)
     }
 
     const handleSave = async () => {
@@ -66,15 +58,9 @@ const Profile = () => {
         setIsLoading(true)
 
         try {
-            // Prepare payload
-            const payload = {
-                first_name: firstName.trim(),
-                last_name: lastName.trim()
-            }
+            // Simulate API call
+            await new Promise(resolve => setTimeout(resolve, 300))
 
-            // Call update API
-            const response = await updateUserProfile(payload)
-            
             // Update profile data with new name
             setProfileData(prev => ({
                 ...prev,
