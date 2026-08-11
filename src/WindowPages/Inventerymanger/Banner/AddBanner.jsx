@@ -5,7 +5,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import { FiUploadCloud, FiX, FiLoader, FiSearch, FiCheck } from 'react-icons/fi';
 import { Image as ImageIcon, Calendar } from 'lucide-react';
-import { createBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
+import { createBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/dummyData';
 import { istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import conversion function
 import { getApiError } from '../../../lib/error';
 

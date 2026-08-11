@@ -15,7 +15,7 @@ import VehicleDetails from './components/PartnerVehicleDetails';
 import PartnerVehicleDetails from './components/PartnerVehicleDetails';
 import Documents from './components/Documents';
 import { useLocation } from 'react-router-dom';
-import { CsUserById, CSupdateUser } from '../../../lib/CS_Api';
+import { CsUserById, CSupdateUser } from '../../../lib/dummyData';
 import AddDeliveryPartner from './components/AddDeliveryPartner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 

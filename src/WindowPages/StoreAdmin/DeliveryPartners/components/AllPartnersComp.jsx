@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Table from '../../../../components/DeshBoardComponents/DataTable';
 import { PhoneIcon, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons';
 import { useNavigate } from 'react-router-dom';
-import { CsGetAllDeliveryBoys } from '../../../../lib/CS_Api';
+import { CsGetAllDeliveryBoys } from '../../../../lib/dummyData';
 import { toast } from 'sonner';
 
 const AllPartnersComp = () => {

@@ -1,7 +1,7 @@
 // components/DeliveryPartners/components/AddDeliveryPartner.jsx
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { CsUserReg, CSupdateUser } from '../../../../lib/CS_Api';
+import { CsUserReg, CSupdateUser } from '../../../../lib/dummyData';
 import Dialog from '../../../../components/DeshBoardComponents/common/Dialog';
 
 const AddDeliveryPartner = ({ isOpen, onClose, onSuccess, mode = 'add', partnerData = null }) => {

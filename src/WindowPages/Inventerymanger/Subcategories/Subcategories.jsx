@@ -14,7 +14,7 @@ import {
   deleteSubcategory,
   getSuggestion,
   S3_Uplaod_Photo
-} from '../../../lib/Im_Api';
+} from '../../../lib/dummyData';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 

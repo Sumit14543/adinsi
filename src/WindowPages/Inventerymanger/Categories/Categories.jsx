@@ -7,7 +7,7 @@ import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import TanStackTable from '../../../components/DeshBoardComponents/TanStackTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/Im_Api';
+import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/dummyData';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 

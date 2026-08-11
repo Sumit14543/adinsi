@@ -7,7 +7,7 @@ import { Trash2, Loader2, ImageIcon, X, ZoomIn, Edit } from 'lucide-react';
 import TanStackTable from '../../../components/DeshBoardComponents/TanStackTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/Im_Api';
+import { getAllBanner, deleteBanner, updateBanner } from '../../../lib/dummyData';
 import { gmtToIst, formatIst12Hour } from '../../../utils/dateTimeUtils'; // ✅ Import UTC to IST converter
 import { getApiError } from '../../../lib/error';
 

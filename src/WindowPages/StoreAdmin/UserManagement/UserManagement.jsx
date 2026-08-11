@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AddUser from './AddUser';
 import FilterDialogBox from './FilterDialogBox';
-import { CSgetAllusers } from '../../../lib/CS_Api';
+import { CSgetAllusers } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
 const UserManagement = () => {

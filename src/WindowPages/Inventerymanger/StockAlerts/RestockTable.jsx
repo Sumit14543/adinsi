@@ -5,7 +5,7 @@ import { MoreHorizontal, Search, Eye, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
 import { useNavigate } from 'react-router-dom';
-import { getStockAlert } from '../../../lib/Im_Api';
+import { getStockAlert } from '../../../lib/dummyData';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import { getApiError } from '../../../lib/error';
 

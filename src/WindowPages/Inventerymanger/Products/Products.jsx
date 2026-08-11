@@ -7,7 +7,7 @@ import { ChevronDown, Trash2, Loader2, ImageIcon, Filter } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getProducts, deleteProduct, getSuggestion } from '../../../lib/Im_Api';
+import { getProducts, deleteProduct, getSuggestion } from '../../../lib/dummyData';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 

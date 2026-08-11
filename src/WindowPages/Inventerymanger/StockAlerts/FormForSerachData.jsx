@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
-import { getSuggestion } from '../../../lib/Im_Api';
+import { getSuggestion } from '../../../lib/dummyData';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getApiError } from '../../../lib/error';
 

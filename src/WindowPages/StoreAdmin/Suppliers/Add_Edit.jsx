@@ -7,7 +7,7 @@ import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
-import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/CS_Api'
+import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/dummyData'
 import { getSuggestion } from '../../../lib/Im_Api'
 import { getApiError } from '../../../lib/error'
 

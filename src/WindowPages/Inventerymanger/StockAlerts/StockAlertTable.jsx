@@ -4,7 +4,7 @@ import { AlertIcon, BellIcon2, GrowIcon, LowStockIcon } from '../../../assets/Sv
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
 import RequestPO from './RequestPO';
 import { toast } from 'sonner';
-import { getStockAlert } from '../../../lib/Im_Api';
+import { getStockAlert } from '../../../lib/dummyData';
 import { FilterIcon, Package, X } from 'lucide-react';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import FormForSerachData from './FormForSerachData';

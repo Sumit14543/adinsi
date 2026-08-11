@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
-import { getAllSupplier } from '../../../lib/CS_Api';
+import { getAllSupplier } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
 const Suppliers = () => {

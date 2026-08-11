@@ -10,7 +10,7 @@ import BusinessInformation from './componenets/BusinessInformation'
 import ProductsSupplied from './componenets/ProductsSupplied'
 import RecentPurchaseOrders from './componenets/RecentPurchaseOrders'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
-import { getSupplierById, deleteSupplier } from '../../../lib/CS_Api'
+import { getSupplierById, deleteSupplier } from '../../../lib/dummyData'
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
 import { getApiError } from '../../../lib/error'
 

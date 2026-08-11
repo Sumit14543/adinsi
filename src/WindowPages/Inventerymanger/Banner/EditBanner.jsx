@@ -7,7 +7,7 @@ import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { FiUploadCloud, FiX, FiLoader, FiTrash2 } from 'react-icons/fi';
 import { Image as ImageIcon, Calendar, Package } from 'lucide-react';
-import { getBannerDetail, updateBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/Im_Api';
+import { getBannerDetail, updateBanner, getBannerProducts, S3_Uplaod_Photo, getSuggestion } from '../../../lib/dummyData';
 import ImageModal from '../../../WindowPages/StoreAdmin/Inventery/ImageModal';
 import { gmtToIst, istToGmt } from '../../../utils/dateTimeUtils'; // ✅ Import centralized helpers
 import { getApiError } from '../../../lib/error';

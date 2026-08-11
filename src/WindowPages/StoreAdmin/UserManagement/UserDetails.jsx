@@ -20,7 +20,7 @@ import Card from '../DeliveryPartners/components/Card';
 import AddUser from './AddUser';
 import DeleteUser from './DeleteUser';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CSupdateUser, CsUserById } from '../../../lib/CS_Api';
+import { CSupdateUser, CsUserById } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
 const UserDetails = () => {

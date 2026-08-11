@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { toast } from 'sonner';
-import { CsUserReg, CSupdateUser } from '../../../lib/CS_Api';
+import { CsUserReg, CSupdateUser } from '../../../lib/dummyData';
 
 const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) => {
   const [formData, setFormData] = useState({
