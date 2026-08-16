@@ -1,7 +1,8 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Header from '../components/DeshboardParts/Header';
-import { DashboardProvider, useDashboard } from '../context/DeshBoardContext';
+import { DashboardProvider } from '../context/DeshBoardContext';
+import { useDashboard } from '../../hooks/useDashboard';
 import InvanterySideBar from '../components/InvanteryComponents/InvanterySideBar';
 
 const InventeryMangerLayout = () => {

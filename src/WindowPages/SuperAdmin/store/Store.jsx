@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import { ClockIcon, CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
@@ -23,6 +23,7 @@ const Store = () => {
     const [statusFilter, setStatusFilter] = useState('All');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
+    const fetchDataRef = useRef(null);
 
     // Advanced filters state
     const [filters, setFilters] = useState({
@@ -39,7 +40,12 @@ const Store = () => {
     const rowsPerPage = 10;
 
     // Fetch stores from the API with current filters and status
-    const fetchData = async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
+    const fetchData = useCallback(async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
+        // Prevent duplicate calls in StrictMode
+        const callId = `${page}-${activeStatus}-${JSON.stringify(filterParams)}`;
+        if (fetchDataRef.current === callId) return;
+        fetchDataRef.current = callId;
+
         setTableLoading(true);
         let isActiveParam = null;
         if (activeStatus === 'Active') isActiveParam = 1;
@@ -69,8 +75,10 @@ const Store = () => {
             setTotalPages(1);
         } finally {
             setTableLoading(false);
+            // Reset ref after a short delay to allow subsequent calls
+            setTimeout(() => { fetchDataRef.current = null; }, 100);
         }
-    };
+    }, [rowsPerPage]);
 
     // Trigger fetch when page, status, or advanced filters change
     useEffect(() => {

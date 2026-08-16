@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PhoneIcon, ProtectionIcon3 } from '../../../assets/SvgIcons/SvgIcons'
 import { User } from 'lucide-react'
-import { useDashboard } from '../../../context/DeshBoardContext'
+import { useDashboard } from '../../../hooks/useDashboard'
 
 const RegisterNewUser = () => {
   const navigate = useNavigate()

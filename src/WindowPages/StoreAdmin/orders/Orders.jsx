@@ -9,7 +9,7 @@ import {
   generateFilterConfig
 } from '../../../constants/orderConstants';
 import DropDownFiltersContainer from '../../../components/DeshBoardComponents/DropDownFiltesContainer'; // Fix typo in import
-import { useDashboard } from '../../../context/DeshBoardContext';
+import { useDashboard } from '../../../hooks/useDashboard';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 const Orders = () => {

@@ -7,6 +7,8 @@ import SuperradminDeshBoard from '../../WindowPages/SuperAdmin/SuperradminDeshBo
 import Store from '../../WindowPages/SuperAdmin/store/Store'
 import StoreDetails from '../../WindowPages/SuperAdmin/store/StoreDetails'
 import StoreEdit from '../../WindowPages/SuperAdmin/store/Storeedit'
+import WarehouseMemberDetails from '../../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberDetails'
+import WarehouseMemberEdit from '../../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberEdit'
 
 const SuperAdminRoutes = () => {
   return [
@@ -23,6 +25,8 @@ const SuperAdminRoutes = () => {
       <Route path="store" element={<Store />} />
       <Route path="store-details" element={<StoreDetails />} />
       <Route path="store-edit" element={<StoreEdit />} />
+      <Route path="warehouse-member-details" element={<WarehouseMemberDetails />} />
+      <Route path="warehouse-member-edit" element={<WarehouseMemberEdit />} />
     </Route>
   ]
 }

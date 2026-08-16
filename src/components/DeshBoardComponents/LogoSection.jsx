@@ -1,6 +1,6 @@
 import React from 'react'
 import { Logo, SmallLogo, StoreAdminLogo } from '../../assets/SvgIcons/SvgIcons'
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 
 export const LogoIcon = ()=>{
     return(

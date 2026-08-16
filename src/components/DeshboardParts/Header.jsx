@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react'
 import React from 'react'
-import { useDashboard } from '../../context/DeshBoardContext'
-import { useAuth } from '../../context/AuthContext'
+import { useDashboard } from '../../hooks/useDashboard'
+import { useAuth } from '../../hooks/useAuth'
 
 const Header = () => {
   const { getCurrentTabData } = useDashboard();

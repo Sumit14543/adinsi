@@ -1,5 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+
+const DashboardContext = createContext();
+
+export { DashboardContext };
 
 // Helper: map pathname to tab ID
 const getTabFromPath = (pathname) => {
@@ -31,6 +35,7 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/stock-alerts')) return 'stock-alerts';
   if (pathname.startsWith('/dashboard/analytics')) return 'analytics';
   if (pathname.startsWith('/dashboard/users-roles')) return 'users-roles';
+  if (pathname.startsWith('/dashboard/warehouse-member')) return 'warehouse-member';
   if (pathname.startsWith('/dashboard/promotions')) return 'promotions';
   if (pathname.startsWith('/dashboard/wallet-rules')) return 'wallet-rules';
   if (pathname.startsWith('/dashboard/compliance')) return 'compliance';
@@ -65,9 +70,7 @@ const getTabFromPath = (pathname) => {
   };
   return pathToId[pathname] || 'dashboard';
 };
-
-const DashboardContext = createContext();
-
+ 
 export const DashboardProvider = ({ children }) => {
   const location = useLocation();
 
@@ -248,6 +251,11 @@ export const DashboardProvider = ({ children }) => {
       icon: '👥',
       description: 'Manage users and permissions'
     },
+    'warehouse-member': {
+      title: 'Warehouse Member',
+      icon: '🏭',
+      description: 'Manage warehouse and L1 users'
+    },
     promotions: {
       title: 'Promotions',
       icon: '🎉',
@@ -307,12 +315,4 @@ export const DashboardProvider = ({ children }) => {
       {children}
     </DashboardContext.Provider>
   );
-};
-
-export const useDashboard = () => {
-  const context = useContext(DashboardContext);
-  if (!context) {
-    throw new Error('useDashboard must be used within a DashboardProvider');
-  }
-  return context;
 };

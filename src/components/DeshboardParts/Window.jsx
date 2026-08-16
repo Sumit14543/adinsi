@@ -1,5 +1,5 @@
 import React from 'react'
-import { useDashboard } from '../../context/DeshBoardContext'
+import { useDashboard } from '../../hooks/useDashboard'
 import Orders from '../../WindowPages/orders/Orders'
 import DeliveryPartners from '../../WindowPages/DeliveryPartners/DeliveryPartners'
 import Customers from '../../WindowPages/Customers/Customers'

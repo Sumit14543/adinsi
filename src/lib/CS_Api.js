@@ -146,6 +146,56 @@ export const DEFAULT_STATES = [
 
 let statesCache = null;
 
+export const GetL1Users = async ({ page = 1, length = 10 } = {}) => {
+  try {
+    const response = await apiClient.get(`/accounts/L1user/?page=${page}&length=${length}`);
+    return response;
+  } catch (error) {
+    console.error('Get L1 Users Error:', error);
+    throw error;
+  }
+};
+
+export const CreateL1User = async (payload) => {
+  try {
+    const response = await apiClient.post(`/accounts/L1user/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Create L1 User Error:', error);
+    throw error;
+  }
+};
+
+export const GetL1UserDetail = async (id) => {
+  try {
+    const response = await apiClient.get(`/accounts/L1user/${id}/`);
+    return response;
+  } catch (error) {
+    console.error('Get L1 User Detail Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateL1UserStatus = async (id, payload) => {
+  try {
+    const response = await apiClient.patch(`/accounts/L1user/${id}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update L1 User Status Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateL1User = async (id, payload) => {
+  try {
+    const response = await apiClient.put(`/accounts/L1user/${id}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update L1 User Error:', error);
+    throw error;
+  }
+};
+
 export const GetStates = async () => {
   try {
     if (statesCache) return statesCache;

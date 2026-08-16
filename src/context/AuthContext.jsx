@@ -1,10 +1,12 @@
 // context/AuthContext.jsx
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import { loginApi, refreshtokenApi } from '../lib/api';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode'; // install: npm install jwt-decode
 
 const AuthContext = createContext(null);
+
+export { AuthContext };
 
 // Helper to check if JWT is expired
 const isTokenExpired = (token) => {
@@ -206,12 +208,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 };

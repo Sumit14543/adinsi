@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogoutIcon } from '../../assets/SvgIcons/SvgIcons';
-import { useAuth } from '../../context/AuthContext' // Import useAuth
+import { useAuth } from '../../hooks/useAuth'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner';
 import { logoutApi } from '../../lib/api';

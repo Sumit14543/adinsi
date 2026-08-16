@@ -10,7 +10,7 @@ import {
   StockLedgerIcon, StockWriteOffIcon, StoreAdminLogo, SuppliersIcon,
   UserIcon, UserManagementIcon
 } from '../../assets/SvgIcons/SvgIcons';
-import { useDashboard } from '../../context/DeshBoardContext';
+import { useDashboard } from '../../hooks/useDashboard';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
 const SideBar = () => {
   const navigate = useNavigate();

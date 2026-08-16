@@ -26,10 +26,17 @@ apiClient.interceptors.response.use(
     (error) => {
         if (error.response && error.response.status === 401) {
             console.error("Authentication error: Token may be expired or invalid");
-            Cookies.remove("access-token");
-            sessionStorage.clear();
-            if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {
-                window.location.href = "/login";
+            
+            const isAuthEndpoint = error.config?.url?.includes('/accounts/login/') || 
+                                   error.config?.url?.includes('/accounts/refresh_token/') ||
+                                   error.config?.url?.includes('/accounts/ping/');
+            
+            if (!isAuthEndpoint) {
+                Cookies.remove("access-token");
+                sessionStorage.clear();
+                if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {
+                    window.location.href = "/login";
+                }
             }
         }
         return Promise.reject(error);
@@ -93,6 +100,17 @@ export const logoutApi = async (refresh_token) => {
     catch (error) {
         console.error('Logout Error:', error);
         return null;
+    }
+};
+
+export const pingApi = async () => {
+    try {
+        const response = await apiClient.get("/accounts/ping/");
+        return response;
+    }
+    catch (error) {
+        console.error('Ping API Error:', error);
+        throw error;
     }
 };
 

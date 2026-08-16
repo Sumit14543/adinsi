@@ -37,7 +37,7 @@ import {
     UserRolesIcon,
     WalletIcon
 } from '../../assets/SvgIcons/SvgIcons';
-import { useDashboard } from '../../context/DeshBoardContext';
+import { useDashboard } from '../../hooks/useDashboard';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
 import { toast } from 'sonner';
 

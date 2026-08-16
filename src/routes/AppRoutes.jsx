@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 // Import only the public pages and layout components (keep these eager as they're small/commonly used)
 import Login from '../Pages/Login';
@@ -94,6 +94,10 @@ const Super_Compliance_StoreComplianceDetails = lazy(() => import('../WindowPage
 const Super_DeshBoard = lazy(() => import('../WindowPages/SuperAdmin/Dashboard/Deshboard'));
 const Super_Settings = lazy(() => import('../WindowPages/SuperAdmin/Settings/Settings'));
 const Super_Profile = lazy(() => import('../WindowPages/SuperAdmin/Profile/Profile'));
+const Super_WarehouseMember = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/WarehouseMember'));
+const Super_AddWarehouseMember = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/AddWarehouseMember'));
+const Super_WarehouseMemberDetails = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberDetails'));
+const Super_WarehouseMemberEdit = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberEdit'));
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
@@ -204,6 +208,10 @@ const AppRoutes = () => {
                             <Route path="stock-alerts" element={<Super_Stock_Alerts />} />
                             <Route path="analytics" element={<Super_Analytics />} />
                             <Route path="users-roles" element={<Super_Users_Roles />} />
+<Route path="warehouse-member" element={<Super_WarehouseMember />} />
+<Route path="warehouse-member/add" element={<Super_AddWarehouseMember />} />
+<Route path="warehouse-member-details" element={<Super_WarehouseMemberDetails />} />
+<Route path="warehouse-member-edit" element={<Super_WarehouseMemberEdit />} />
                             <Route path="promotions" element={<Super_Promotions />} />
                             <Route path="promotions-details" element={<Super_PromotionDetails />} />
                             <Route path="promotions-bundle-details" element={<Super_BundleDetails />} />

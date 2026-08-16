@@ -32,7 +32,7 @@ import {
     UserRolesIcon,
     WalletIcon
 } from '../../assets/SvgIcons/SvgIcons';
-import { useDashboard } from '../../context/DeshBoardContext';
+import { useDashboard } from '../../hooks/useDashboard';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
 
 const SuperAdminSideBar = () => {
@@ -66,6 +66,7 @@ const SuperAdminSideBar = () => {
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
         { id: 'analytics', label: 'Analytics', icon: <AnalyticsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/analytics' },
         { id: 'users-roles', label: 'Users & Roles', icon: <UserRolesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/users-roles' },
+        { id: 'warehouse-member', label: 'Warehouse Member', icon: <UserManagementIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/warehouse-member' },
         { id: 'promotions', label: 'Promotions', icon: <PromotionsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/promotions' },
         { id: 'wallet-rules', label: 'Wallet Rules', icon: <WalletIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/wallet-rules' },
         { id: 'compliance', label: 'Compliance', icon: <ComplianceIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/compliance' },
