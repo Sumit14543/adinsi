@@ -32,6 +32,7 @@ import {
     SuppliersIcon,
     TruckIcon,
     UnitIcon,
+    UserIcon,
     UserManagementIcon,
     UserRolesIcon,
     WalletIcon
@@ -56,6 +57,7 @@ const InvanterySideBar = () => {
         { id: 'brands', label: 'Brands', icon: <BrandIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/brands' },
         { id: 'units', label: 'Units', icon: <TruckIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/units' },
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
+        { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
     ];
 
     // Function to determine if a menu item is active based on current location

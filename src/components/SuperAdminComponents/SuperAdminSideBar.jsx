@@ -27,6 +27,7 @@ import {
     SuperAdminLogo,
     SuppliersIcon,
     TruckIcon,
+    UserIcon,
     UserManagementIcon,
     UserRolesIcon,
     WalletIcon
@@ -59,6 +60,7 @@ const SuperAdminSideBar = () => {
         { id: 'wallet-rules', label: 'Wallet Rules', icon: <WalletIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/wallet-rules' },
         { id: 'compliance', label: 'Compliance', icon: <ComplianceIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/compliance' },
         { id: 'settings', label: 'Settings', icon: <SettingsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/settings' },
+        { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
     ];
 
     // Sync selected tab with current location

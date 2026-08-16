@@ -8,7 +8,7 @@ import {
   InventryIcon, OrdersIcon, PicklistIcon,
   PurchesIcon, SettingsIcon, StockAlertsIcon,
   StockLedgerIcon, StockWriteOffIcon, StoreAdminLogo, SuppliersIcon,
-  UserManagementIcon
+  UserIcon, UserManagementIcon
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../context/DeshBoardContext';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
@@ -55,6 +55,7 @@ const SideBar = () => {
     { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 7, path: '/dashboard/stock-alerts' },
     { id: 'user-management', label: 'User Management', icon: <UserManagementIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/user-management' },
     { id: 'settings', label: 'Settings', icon: <SettingsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/settings' },
+    { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
   ];
 
   const handleNavigation = (path, id) => {
