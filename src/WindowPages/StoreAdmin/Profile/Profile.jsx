@@ -34,13 +34,13 @@ const Profile = () => {
         try {
             setIsFetching(true)
             const response = await getUserProfile()
-            const data = response.data.data
+            const data = response.data.data.profile
             console.log('Profile data:', data)
             
             // Use the image_url directly from API response
             setProfileData({
                 ...data,
-                image_url: data.image_url || null
+                image_url: data.image || null
             })
             setFirstName(data.first_name || '')
             setLastName(data.last_name || '')
@@ -115,11 +115,17 @@ const Profile = () => {
     const getUserTypeDisplay = (type) => {
         switch(type) {
             case 'IM':
+            case 'INVENTORY_MANAGER':
                 return 'Inventory Manager'
             case 'SA':
+            case 'SUPER_ADMIN':
                 return 'Super Admin'
             case 'AD':
+            case 'STORE_ADMIN':
                 return 'Store Admin'
+            case 'CE':
+            case 'EXECUTIVE':
+                return 'Executive'
             default:
                 return type || 'N/A'
         }
@@ -168,7 +174,7 @@ const Profile = () => {
                     userData={profileData} 
                     onProfileUpdate={handleProfileUpdate}
                 />
-                <div className='space-y-2 overflow-y-auto h-[calc(100vh-200px)] scrollbar-hide '>
+                <div className='space-y-2'>
                     <Card title={'Personal information'} color={'bg-green-500'}>
                         <div className='flex items-center justify-between'>
                             <h1 className='font-inter font-medium text-[13px] text-[#7E6F67]'>Full name</h1>

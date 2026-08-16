@@ -7,7 +7,8 @@ import { EditIcon } from '../../../assets/SvgIcons/SvgIcons'
 import ProfileCard from './components/ProfileCard'
 import Card from './components/Card'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
-import { dummyProfile } from '../../../lib/dummyData'
+import { getUserProfile } from '../../../lib/Im_Api'
+import { getApiError } from '../../../lib/error'
 
 const Profile = () => {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
@@ -29,19 +30,23 @@ const Profile = () => {
     const [isLoading, setIsLoading] = useState(false)
     const [isFetching, setIsFetching] = useState(true)
 
-    const fetchProfile = () => {
-        setIsFetching(true)
-        // Simulate API delay
-        setTimeout(() => {
-            const data = dummyProfile
+    const fetchProfile = async () => {
+        try {
+            setIsFetching(true)
+            const response = await getUserProfile()
+            const data = response.data?.data?.profile || {}
             setProfileData({
                 ...data,
-                image_url: data.image_url || null
+                image_url: data.image || null
             })
             setFirstName(data.first_name || '')
             setLastName(data.last_name || '')
+        } catch (error) {
+            console.error('Failed to fetch profile:', error)
+            toast.error(getApiError(error, 'Failed to load profile data'))
+        } finally {
             setIsFetching(false)
-        }, 300)
+        }
     }
 
     const handleSave = async () => {
@@ -101,11 +106,17 @@ const Profile = () => {
     const getUserTypeDisplay = (type) => {
         switch(type) {
             case 'IM':
+            case 'INVENTORY_MANAGER':
                 return 'Inventory Manager'
             case 'SA':
+            case 'SUPER_ADMIN':
                 return 'Super Admin'
             case 'AD':
+            case 'STORE_ADMIN':
                 return 'Store Admin'
+            case 'CE':
+            case 'EXECUTIVE':
+                return 'Executive'
             default:
                 return type || 'N/A'
         }
@@ -154,7 +165,7 @@ const Profile = () => {
                     userData={profileData} 
                     onProfileUpdate={handleProfileUpdate}
                 />
-                <div className='space-y-2 overflow-y-auto h-[calc(100vh-200px)] scrollbar-hide '>
+                <div className='space-y-2'>
                     <Card title={'Personal information'} color={'bg-green-500'}>
                         <div className='flex items-center justify-between'>
                             <h1 className='font-inter font-medium text-[13px] text-[#7E6F67]'>Full name</h1>

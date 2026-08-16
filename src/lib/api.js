@@ -86,14 +86,13 @@ export const refreshtokenApi = async (refresh_token) => {
 
 export const logoutApi = async (refresh_token) => {
     try {
-        const response = await apiClient.post(`/accounts/logout/`,{
-            refresh_token:refresh_token
-        });
+        const payload = refresh_token ? { refresh_token: refresh_token } : {};
+        const response = await apiClient.post(`/accounts/logout/`, payload);
         return response;
     }
     catch (error) {
         console.error('Logout Error:', error);
-        throw error;
+        return null;
     }
 };
 

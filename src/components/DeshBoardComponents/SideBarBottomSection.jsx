@@ -70,12 +70,12 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
                                 />
                                 :
                                 <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px] flex-shrink-0">
-                                    {getInitials(user?.username + " " + user?.lastName || user?.username || 'User Name')}
+                                    {getInitials(`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'User Name')}
                                 </div>
                         }
 
                         <div className="ml-3 min-w-0 max-w-45">
-                            <p className="text-sm font-medium font-inter truncate text-gray-900">{user?.firstName || user?.username || 'User Name'}</p>
+                            <p className="text-sm font-medium font-inter truncate text-gray-900">{user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'User Name'}</p>
                             <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{roleMap[user?.user_type] || user?.user_type || 'User Role'}</p>
                         </div>
                     </div>
@@ -101,8 +101,8 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
                 <div className="p-4 border-t border-gray-200 space-y-4">
                     {/* User Icon - Collapsed */}
                     <div className="flex justify-center">
-                        <div className="w-10 h-10 bg-green/20 font-inter text-[16px] font-bold rounded-full flex items-center justify-center text-green">
-                            {getInitials(user?.firstName + " " + user?.lastName || user?.username || 'User Name')}
+                        <div onClick={onClick} title="Profile" className="w-10 h-10 cursor-pointer bg-green/20 font-inter text-[16px] font-bold rounded-full flex items-center justify-center text-green">
+                            {getInitials(`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'User Name')}
                         </div>
                     </div>
 
