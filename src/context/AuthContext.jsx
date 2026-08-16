@@ -41,13 +41,22 @@ export const AuthProvider = ({ children }) => {
       if (accessToken && !isTokenExpired(accessToken)) {
         if (userData) {
           try {
-            setUser(JSON.parse(userData));
+            const storedUser = JSON.parse(userData);
+            if (storedUser && storedUser.user_type) {
+              setUser(storedUser);
+            } else {
+              // Stale user data without a role – clear it and force re-login
+              console.error('Stored user data missing user_type, re-login required');
+              logout();
+            }
           } catch (err) {
             console.error('Error parsing user data:', err);
             // Clear invalid data
             Cookies.remove("access-token");
             localStorage.removeItem('access-token');
             localStorage.removeItem('user');
+            setLoading(false);
+            return;
           }
         }
         setLoading(false);
@@ -119,10 +128,14 @@ export const AuthProvider = ({ children }) => {
         }
 
         // Create user object from response
+        const profile = result.data.profile_data || {};
         const userData = {
-          id: result.data.user_id,
-          username: result.data.username,
-          user_type: result.data.user_type,
+          id: result.data.user_id || profile.user_id,
+          username: result.data.username || profile.username,
+          first_name: profile.first_name,
+          last_name: profile.last_name,
+          image: profile.image,
+          user_type: profile.user_type || result.data.user_type,
           // Add any other user data you need
         };
 
@@ -133,7 +146,7 @@ export const AuthProvider = ({ children }) => {
         return {
           success: true,
           data: userData,
-          user_type: result.data.user_type
+          user_type: userData.user_type
         };
       } else {
         throw new Error(result.error || 'Login failed');
@@ -167,15 +180,16 @@ export const AuthProvider = ({ children }) => {
     if (!user) return null;
 
     const roleMap = {
-      'SA': 'super-admin',
-      'AD': 'store-admin',
-      'IM': 'inventory-manager',
-      'CE': 'executive',
-      'CU': 'customer',
-      'DM': 'delivery-man'
+      'SA': 'SUPER_ADMIN',
+      'AD': 'STORE_ADMIN',
+      'IM': 'INVENTORY_MANAGER',
+      'CE': 'EXECUTIVE',
+      'CU': 'CUSTOMER',
+      'DM': 'DELIVERY_MAN',
     };
 
-    return roleMap[user.user_type] || null;
+    const normalized = String(user.user_type || '').toUpperCase();
+    return roleMap[normalized] || normalized || null;
   };
 
   return (

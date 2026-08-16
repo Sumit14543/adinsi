@@ -16,7 +16,13 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'IM': 'Inventory Manager',
         'CE': 'Executive',
         'CU': 'Customer',
-        'DM': 'Delivery Man'
+        'DM': 'Delivery Man',
+        'SUPER_ADMIN': 'Super Admin',
+        'STORE_ADMIN': 'Store Admin',
+        'INVENTORY_MANAGER': 'Inventory Manager',
+        'EXECUTIVE': 'Executive',
+        'CUSTOMER': 'Customer',
+        'DELIVERY_MAN': 'Delivery Man'
     };
 
     const handleLogout = async (e) => {

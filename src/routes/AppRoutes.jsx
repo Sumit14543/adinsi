@@ -165,7 +165,7 @@ const AppRoutes = () => {
                     <Route path="/contact" element={<Contactus />} />
 
                     {/* Super Admin Routes */}
-                    {userRole === 'super-admin' && (
+                    {userRole === 'SUPER_ADMIN' && (
                         <Route
                             path="/dashboard"
                             element={
@@ -217,7 +217,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Store Admin Routes */}
-                    {userRole === 'store-admin' && (
+                    {userRole === 'STORE_ADMIN' && (
                         <Route
                             path="/dashboard"
                             element={
@@ -264,7 +264,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Executive Routes */}
-                    {userRole === 'executive' && (
+                    {userRole === 'EXECUTIVE' && (
                         <Route
                             path="/dashboard"
                             element={
@@ -284,7 +284,7 @@ const AppRoutes = () => {
                     )}
 
                     {/* Inventory Manager Routes */}
-                    {userRole === 'inventory-manager' && (
+                    {userRole === 'INVENTORY_MANAGER' && (
                         <Route
                             path="/dashboard"
                             element={

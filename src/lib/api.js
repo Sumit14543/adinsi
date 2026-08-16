@@ -50,7 +50,7 @@ export const loginApi = async (username, password) => {
         console.log('Request URL:', apiClient.defaults.baseURL + '/accounts/login/');
 
         const response = await apiClient.post("/accounts/login/", {
-            email_or_username: username,
+            username: username,
             password: password
         });
 

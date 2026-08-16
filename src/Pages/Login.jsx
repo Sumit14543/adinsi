@@ -31,7 +31,7 @@ const Login = () => {
     {
       role: 'store-admin',
       icon: <UserIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'admincs1@adinsi.com', password: 'burger123', label: 'Store Admin',
+      username: 'superadmin@adinsi.com', password: 'askme123', label: 'Store Admin',
     },
     {
       role: 'inventory-manager',
