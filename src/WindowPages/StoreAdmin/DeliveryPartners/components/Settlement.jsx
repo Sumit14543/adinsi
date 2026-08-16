@@ -53,7 +53,6 @@ const Settlement = ({ isOpen, onClose, cashInHand, totalEarnings, onSettlementSu
             toast.success('Settlement recorded successfully!', {
                 description: `Amount: ₹${formatIndianCurrency(settlementAmount)} | Ref: ${referenceNumber}`,
                 duration: 4000,
-                position: 'top-right',
             });
 
             // Call success callback if provided

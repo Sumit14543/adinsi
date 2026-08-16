@@ -116,7 +116,6 @@ const CreateWalletRuleModal = ({ isOpen, onClose, onRuleCreated }) => {
         
         toast.success(`Rule "${formData.ruleName}" created successfully!`, {
           duration: 3000,
-          position: 'top-right',
         });
         
         // Call the callback if provided

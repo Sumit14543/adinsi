@@ -43,3 +43,126 @@ const getErrorMessage = (error) => {
     error.response?.data?.detail ||
     "An unexpected error occurred";
 };
+
+export const CreateCloudStore = async (payload) => {
+  try {
+    const response = await apiClient.post(`/accounts/cloudstore/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Create Cloud Store Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateCloudStoreStatus = async (id, payload) => {
+  try {
+    const response = await apiClient.patch(`/accounts/cloudstore/${id}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update Cloud Store Status Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateCloudStore = async (id, payload) => {
+  try {
+    const response = await apiClient.put(`/accounts/cloudstore/${id}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update Cloud Store Error:', error);
+    throw error;
+  }
+};
+
+export const GetCloudStoreDetail = async (id) => {
+  try {
+    const response = await apiClient.get(`/accounts/cloudstore/${id}/`);
+    return response;
+  } catch (error) {
+    console.error('Get Cloud Store Detail Error:', error);
+    throw error;
+  }
+};
+
+export const GetCloudStores = async ({ page = 1, length = 10, is_active, cs_code_name, cs_addr, user_name, mobile, email } = {}) => {
+  try {
+    const params = new URLSearchParams();
+    params.append('page', page);
+    params.append('length', length);
+
+    if (is_active !== undefined && is_active !== null) params.append('is_active', is_active);
+    if (cs_code_name) params.append('cs_code_name', cs_code_name);
+    if (cs_addr) params.append('cs_addr', cs_addr);
+    if (user_name) params.append('user_name', user_name);
+    if (mobile) params.append('mobile', mobile);
+    if (email) params.append('email', email);
+
+    const response = await apiClient.get(`/accounts/cloudstore/?${params.toString()}`);
+    return response;
+  } catch (error) {
+    console.error('Get Cloud Stores Error:', error);
+    throw error;
+  }
+};
+
+export const DEFAULT_STATES = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry"
+];
+
+let statesCache = null;
+
+export const GetStates = async () => {
+  try {
+    if (statesCache) return statesCache;
+
+    const response = await apiClient.get(`/helper/states/`);
+    const data = response.data?.data;
+
+    if (Array.isArray(data) && data.length > 0) {
+      statesCache = data.map((s) => s?.value || s?.key);
+      return statesCache;
+    }
+
+    statesCache = [...DEFAULT_STATES];
+    return statesCache;
+  } catch (error) {
+    console.error('Get States Error:', error);
+    statesCache = [...DEFAULT_STATES];
+    return statesCache;
+  }
+};

@@ -69,7 +69,6 @@ const Financial = () => {
             toast.error('No cash to settle', {
                 description: 'Cash in hand is currently zero',
                 duration: 3000,
-                position: 'top-right',
             });
             return;
         }

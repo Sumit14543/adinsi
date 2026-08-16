@@ -19,6 +19,24 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/edit-banner')) return 'banner';
   if (pathname.startsWith('/dashboard/add-product')) return 'products';
 
+  // Super Admin routes
+  if (pathname.startsWith('/dashboard/store')) return 'store';
+  if (pathname.startsWith('/dashboard/inventory')) return 'inventory';
+  if (pathname.startsWith('/dashboard/purchase-orders')) return 'purchase-orders';
+  if (pathname.startsWith('/dashboard/suppliers')) return 'suppliers';
+  if (pathname.startsWith('/dashboard/grn')) return 'grn';
+  if (pathname.startsWith('/dashboard/stock-write')) return 'stock-write-off';
+  if (pathname.startsWith('/dashboard/picklist-packing')) return 'picklist-packing';
+  if (pathname.startsWith('/dashboard/stock-ledger')) return 'stock-ledger';
+  if (pathname.startsWith('/dashboard/stock-alerts')) return 'stock-alerts';
+  if (pathname.startsWith('/dashboard/analytics')) return 'analytics';
+  if (pathname.startsWith('/dashboard/users-roles')) return 'users-roles';
+  if (pathname.startsWith('/dashboard/promotions')) return 'promotions';
+  if (pathname.startsWith('/dashboard/wallet-rules')) return 'wallet-rules';
+  if (pathname.startsWith('/dashboard/compliance')) return 'compliance';
+  if (pathname.startsWith('/dashboard/settings')) return 'settings';
+  if (pathname.startsWith('/dashboard/profile')) return 'profile';
+
   // Exact matches
   const pathToId = {
     '/dashboard': 'dashboard',
@@ -254,6 +272,11 @@ export const DashboardProvider = ({ children }) => {
       title: 'Settings',
       icon: '⚙️',
       description: 'Configure your dashboard settings'
+    },
+    profile: {
+      title: 'Profile',
+      icon: '👤',
+      description: 'Manage your personal information and account settings'
     }
   };
 

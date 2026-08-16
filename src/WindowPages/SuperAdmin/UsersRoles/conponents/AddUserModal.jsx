@@ -111,7 +111,6 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
         // Show success toast
         toast.success(`User ${formData.fullName} added successfully!`, {
           duration: 3000,
-          position: 'top-right',
         });
         
         // Call the callback if provided

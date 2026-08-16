@@ -235,7 +235,6 @@ const AddComplianceDocument = ({ isOpen, onClose, onDocumentAdded }) => {
         
         toast.success(`Document "${formData.documentType}" added successfully!`, {
           duration: 3000,
-          position: 'top-right',
         });
         
         // Call the callback if provided

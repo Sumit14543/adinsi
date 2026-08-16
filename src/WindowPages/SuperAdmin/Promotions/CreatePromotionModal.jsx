@@ -169,7 +169,7 @@ const CreatePromotionModal = ({ isOpen, onClose, promotion, onSave }) => {
           isEditing
             ? `Promotion "${formData.promotionName}" updated successfully!`
             : `Promotion "${formData.promotionName}" created successfully!`,
-          { duration: 3000, position: 'top-right' }
+          { duration: 3000 }
         );
 
         if (onSave) {

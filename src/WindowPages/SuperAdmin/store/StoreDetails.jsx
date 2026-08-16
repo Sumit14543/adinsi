@@ -6,7 +6,8 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
-import { getDummyStoreById } from '../../../lib/dummyData';
+import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 
@@ -22,16 +23,37 @@ const StoreDetails = () => {
     console.log("storeData state:", storeData);
     console.log("id:", id);
 
-    const fetchStoreDetails = () => {
+    const fetchStoreDetails = async () => {
         if (!id) {
             toast.error('Store ID not found');
             return;
         }
 
         setLoading(true);
-        const storeDataFromApi = getDummyStoreById(id);
-        setStoreData(storeDataFromApi);
-        setLoading(false);
+        try {
+            const response = await GetCloudStoreDetail(id);
+            const data = response.data?.data || {};
+            setStoreData({
+                ...data,
+                id: data.cs__id,
+                cs_name: data.cs__cs_name,
+                cs_code: data.cs__cs_code,
+                cs_email: data.cs__cs_email,
+                cs_addr: data.cs__cs_addr,
+                cs_city: data.cs__cs_city,
+                cs_state: data.cs__cs_state,
+                cs_pin: data.cs__cs_pin,
+                cs_country: data.cs__cs_country,
+                cs_radius: data.cs__cs_radius,
+                cs_is_active: data.cs__is_active,
+                is_active: data.cs__is_active,
+            });
+        } catch (error) {
+            console.error('Failed to fetch store details:', error);
+            toast.error(getApiError(error, 'Failed to load store details'));
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -59,20 +81,30 @@ const StoreDetails = () => {
         navigate(-1);
     };
 
-    const handleStatusToggle = () => {
+    const handleStatusToggle = async () => {
         if (!storeData?.id) {
             toast.error('Store ID not found');
             return;
         }
 
+        const newStatus = !storeData.cs__is_active;
         setLoading(true);
-        setStoreData(prev => ({
-            ...prev,
-            is_active: !prev.is_active,
-            cs_is_active: !prev.cs_is_active
-        }));
-        toast.success('Status Updated Successfully');
-        setLoading(false);
+        try {
+            const response = await UpdateCloudStoreStatus(storeData.id, { is_active: newStatus });
+            const message = response.data?.message || 'Status Updated Successfully';
+            setStoreData(prev => ({
+                ...prev,
+                cs__is_active: newStatus,
+                cs_is_active: newStatus,
+                is_active: newStatus,
+            }));
+            toast.success(message);
+        } catch (error) {
+            console.error('Failed to update store status:', error);
+            toast.error(getApiError(error, 'Failed to update store status'));
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Status badge color mapping
@@ -110,22 +142,22 @@ const StoreDetails = () => {
     const badge = [
         {
             title: 'Orders Today',
-            value: storeData?.order_count || 156,
+            value: storeData?.order_count ?? 'n/a',
             icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Revenue',
-            value: storeData?.revenue || 1250,
+            value: storeData?.revenue ?? 'n/a',
             icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Avg Rating',
-            value: storeData?.rating || 90,
+            value: storeData?.rating ?? 'n/a',
             icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Delivery Partners',
-            value: storeData?.delivery_partners || 1160,
+            value: storeData?.delivery_partners ?? 'n/a',
             icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} />
         }
     ];
@@ -150,7 +182,8 @@ const StoreDetails = () => {
                     <div className='flex items-center gap-4'>
                         <HeaderButton
                             title={'Delete'}
-                            onClick={() => setShowConfirmation(true)}
+                            disabled
+                            tooltip={'Coming Soon'}
                             className={'bg-red-600 rounded-lg'}
                             hoverClass={'hover:bg-red-500'}
                             icon={<DusterbeenIcon width={20} height={20} fill={'#fff'} />}

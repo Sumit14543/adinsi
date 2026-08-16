@@ -40,6 +40,16 @@ const SuperAdminSideBar = () => {
     const location = useLocation();
     const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
 
+    // Match a menu path to the current location, including detail/edit sub-paths
+    const isPathMatching = (menuPath, currentPath) => {
+        if (menuPath === '/dashboard') {
+            return currentPath === '/dashboard';
+        }
+        return currentPath === menuPath ||
+            currentPath.startsWith(menuPath + '/') ||
+            currentPath.startsWith(menuPath + '-');
+    };
+
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
@@ -70,11 +80,7 @@ const SuperAdminSideBar = () => {
         // Find the menu item whose path best matches the current location
         const match = [...menuItems]
             .sort((a, b) => b.path.length - a.path.length)
-            .find((item) =>
-                item.path === '/dashboard'
-                    ? path === '/dashboard'
-                    : path === item.path || path.startsWith(item.path + '/')
-            );
+            .find((item) => isPathMatching(item.path, path));
 
         if (match) {
             setSelectedTab(match.id);
@@ -90,11 +96,7 @@ const SuperAdminSideBar = () => {
         const path = location.pathname;
         const match = [...menuItems]
             .sort((a, b) => b.path.length - a.path.length)
-            .find((item) =>
-                item.path === '/dashboard'
-                    ? path === '/dashboard'
-                    : path === item.path || path.startsWith(item.path + '/')
-            );
+            .find((item) => isPathMatching(item.path, path));
         return match ? match.id : selectedTab;
     };
 

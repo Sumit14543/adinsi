@@ -17,12 +17,12 @@ createRoot(document.getElementById('root')).render(
           <Toaster
             visibleToasts={3}
             closeButton
-            gap={86}
-            duration={1000}
+            gap={14}
+            duration={2500}
             offset={16}
             expandByDefault={false}
             hideProgressBar
-            richColors position="top-right" />
+            richColors position="bottom-right" />
         </ThemeProvider>
       </AuthProvider>
     </DashboardProvider>

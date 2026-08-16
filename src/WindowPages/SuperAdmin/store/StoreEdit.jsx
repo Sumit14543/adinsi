@@ -6,8 +6,9 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
-import { getDummyStoreById } from '../../../lib/dummyData';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { GetStates, GetCloudStoreDetail, UpdateCloudStore } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 
 const StoreEdit = () => {
     const navigate = useNavigate();
@@ -23,63 +24,73 @@ const StoreEdit = () => {
 
     const [loading, setLoading] = useState(false);
 
-    // State for editable fields - initialize with empty values first
+    const [statesList, setStatesList] = useState([]);
+    useEffect(() => {
+        GetStates().then(setStatesList);
+    }, []);
+
+    // Editable fields - only fields present in the update API payload
     const [formData, setFormData] = useState({
         shop_no: '',
         managerFirstName: '',
         managerLastName: '',
-        openTime: '',
-        closeTime: '',
-        area: '',
         address: '',
         city: '',
         state: '',
         pin_code: '',
-        phone: '',
-        email: '',
         radius: 5,
     });
 
     // Update formData when storeData is fetched
     useEffect(() => {
         if (storeData) {
-            // Parse operating hours if they exist
-            let openTime = '';
-            let closeTime = '';
-            if (storeData?.time) {
-                const times = storeData.time.split('–');
-                openTime = times[0]?.trim() || '';
-                closeTime = times[1]?.trim() || '';
-            }
-
             setFormData({
-                shop_no: storeData?.cs_name || '',  // Changed from cs__cs_name to cs_name
+                shop_no: storeData?.cs_name || '',
                 managerFirstName: storeData?.first_name || '',
                 managerLastName: storeData?.last_name || '',
-                openTime: openTime,
-                closeTime: closeTime,
-                area: storeData?.area || '',
-                address: storeData?.cs_addr || '',  // Changed from address to cs_addr
-                city: storeData?.cs_city || '',      // Changed from cs__cs_city to cs_city
-                state: storeData?.cs_state || '',    // Changed from cs__cs_state to cs_state
-                pin_code: storeData?.cs_pin || '',   // Changed from cs__cs_pin to cs_pin
-                phone: storeData?.mobile || '',
-                email: storeData?.cs_email || '',    // Changed from email to cs_email
-                radius: storeData?.radius || 5,
+                address: storeData?.cs_addr || '',
+                city: storeData?.cs_city || '',
+                state: storeData?.cs_state || '',
+                pin_code: storeData?.cs_pin || '',
+                radius: storeData?.cs_radius || 5,
             });
         }
     }, [storeData]);
 
-    const fetchStoreDetails = () => {
+    const fetchStoreDetails = async () => {
         if (!id) {
             toast.error('Store ID not found');
             return;
         }
 
         setLoading(true);
-        const storeDataFromApi = getDummyStoreById(id);
-        setStoreData(storeDataFromApi);
-        setLoading(false);
+        try {
+            const response = await GetCloudStoreDetail(id);
+            const data = response.data?.data || {};
+            setStoreData({
+                ...data,
+                id: data.cs__id,
+                cs_name: data.cs__cs_name,
+                cs_code: data.cs__cs_code,
+                cs_email: data.cs__cs_email,
+                cs_addr: data.cs__cs_addr,
+                cs_city: data.cs__cs_city,
+                cs_state: data.cs__cs_state,
+                cs_pin: data.cs__cs_pin,
+                cs_country: data.cs__cs_country,
+                cs_radius: data.cs__cs_radius,
+                cs_is_active: data.cs__is_active,
+                is_active: data.cs__is_active,
+                cs_lat: data.cs__cs_lat,
+                cs_lon: data.cs__cs_lon,
+                cs_image: data.cs__cs_image,
+            });
+        } catch (error) {
+            console.error('Failed to fetch store details:', error);
+            toast.error(getApiError(error, 'Failed to load store details'));
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -101,7 +112,7 @@ const StoreEdit = () => {
         }));
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const storeId = storeData?.id || id;
 
         if (!storeId) {
@@ -109,9 +120,34 @@ const StoreEdit = () => {
             return;
         }
 
+        const payload = {
+            cs_name: formData.shop_no,
+            cs_addr: formData.address,
+            cs_city: formData.city,
+            cs_state: formData.state,
+            cs_pin: formData.pin_code,
+            cs_country: storeData?.cs_country || 'INDIA',
+            cs_image: storeData?.cs_image || '',
+            cs_radius: formData.radius,
+            cs_lat: storeData?.cs_lat,
+            cs_lon: storeData?.cs_lon,
+            first_name: formData.managerFirstName,
+            last_name: formData.managerLastName,
+            image: storeData?.image || '',
+        };
+
         setLoading(true);
-        toast.success('Update Successfully');
-        setLoading(false);
+        try {
+            const response = await UpdateCloudStore(storeId, payload);
+            console.log('Store updated:', response.data);
+            toast.success(response.data?.message || 'Update Successfully');
+            fetchStoreDetails();
+        } catch (error) {
+            console.error('Failed to update store:', error);
+            toast.error(error.response?.data?.message || getApiError(error, 'Failed to update store'));
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleCancel = () => {
@@ -142,22 +178,22 @@ const StoreEdit = () => {
     const badge = [
         {
             title: 'Orders Today',
-            value: storeData?.order_count || 156,  // Adjust based on actual API response
+            value: storeData?.order_count ?? 'n/a',
             icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Revenue',
-            value: storeData?.revenue || 1250,  // Adjust based on actual API response
+            value: storeData?.revenue ?? 'n/a',
             icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Avg Rating',
-            value: storeData?.rating || 90,  // Adjust based on actual API response
+            value: storeData?.rating ?? 'n/a',
             icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} />
         },
         {
             title: 'Delivery Partners',
-            value: storeData?.delivery_partners || 1160,  // Adjust based on actual API response
+            value: storeData?.delivery_partners ?? 'n/a',
             icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} />
         }
     ];
@@ -283,19 +319,19 @@ const StoreEdit = () => {
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Operating Hours</h1>
                     <div className='flex items-center gap-3'>
                         <input
-                            name="openTime"
                             className='border w-25 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                             placeholder='7:00'
-                            value={formData.openTime}
-                            onChange={handleInputChange}
+                            value={storeData?.time ? storeData.time.split('–')[0]?.trim() : ''}
+                            disabled
+                            readOnly
                         />
                         <p className='font-inter font-medium text-sm text-[#7E6F67] leading-6'>to</p>
                         <input
-                            name="closeTime"
                             className='border w-25 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                             placeholder='22:00'
-                            value={formData.closeTime}
-                            onChange={handleInputChange}
+                            value={storeData?.time ? storeData.time.split('–')[1]?.trim() : ''}
+                            disabled
+                            readOnly
                         />
                     </div>
 
@@ -337,11 +373,17 @@ const StoreEdit = () => {
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">State</h1>
                             <input
                                 name="state"
+                                list="state-suggestions"
                                 className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                                 placeholder='State'
                                 value={formData.state}
                                 onChange={handleInputChange}
                             />
+                            <datalist id="state-suggestions">
+                                {statesList.map((state) => (
+                                    <option key={state} value={state} />
+                                ))}
+                            </datalist>
                         </div>
 
                         <div className='w-full'>
@@ -358,20 +400,20 @@ const StoreEdit = () => {
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Phone</h1>
                     <input
-                        name="phone"
                         className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                         placeholder='Phone number'
-                        value={formData.phone}
-                        onChange={handleInputChange}
+                        value={storeData?.mobile || ''}
+                        disabled
+                        readOnly
                     />
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Email</h1>
                     <input
-                        name="email"
                         className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
                         placeholder='Email address'
-                        value={formData.email}
-                        onChange={handleInputChange}
+                        value={storeData?.cs_email || ''}
+                        disabled
+                        readOnly
                     />
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Delivery Radius</h1>

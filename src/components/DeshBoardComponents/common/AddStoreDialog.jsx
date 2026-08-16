@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Dialog from './Dialog';
 import { toast } from 'sonner';
 import SuccessfullDialog from './SuccessfullDiloag';
+import { CreateCloudStore, GetStates, DEFAULT_STATES } from '../../../lib/CS_Api';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
     const [ShowSuccess, setShowSuccess] = useState(false);
     const [dialogTitle, setdialogTitle] = useState('');
     const [type, setType] = useState('Success');
+    const [statesList, setStatesList] = useState(DEFAULT_STATES);
 
 
     const [formData, setFormData] = useState({
@@ -17,54 +19,17 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         pincode: '',
         phone: '',
         email: '',
-        userRole: '',
         managerFirstName: '',
         managerLastName: '',
+        password: '',
         latitude: '',
         longitude: '',
         radius: 5,
-        
     });
 
-    const indianStates = [
-        "Andhra Pradesh",
-        "Arunachal Pradesh",
-        "Assam",
-        "Bihar",
-        "Chhattisgarh",
-        "Goa",
-        "Gujarat",
-        "Haryana",
-        "Himachal Pradesh",
-        "Jharkhand",
-        "Karnataka",
-        "Kerala",
-        "Madhya Pradesh",
-        "Maharashtra",
-        "Manipur",
-        "Meghalaya",
-        "Mizoram",
-        "Nagaland",
-        "Odisha",
-        "Punjab",
-        "Rajasthan",
-        "Sikkim",
-        "Tamil Nadu",
-        "Telangana",
-        "Tripura",
-        "Uttar Pradesh",
-        "Uttarakhand",
-        "West Bengal",
-        "Andaman and Nicobar Islands",
-        "Chandigarh",
-        "Dadra and Nagar Haveli and Daman and Diu",
-        "Delhi",
-        "Jammu and Kashmir",
-        "Ladakh",
-        "Lakshadweep",
-        "Puducherry"
-    ];
-    const userRoleOptions = ['Admin', 'Inventory Manager', 'Customer Executive'];
+    useEffect(() => {
+        GetStates().then(setStatesList);
+    }, []);
 
     // Handle form input changes
     const handleInputChange = (e) => {
@@ -73,6 +38,23 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
             ...prev,
             [name]: type === 'range' ? parseFloat(value) : value
         }));
+    };
+
+    const extractErrorMessages = (error) => {
+        const data = error.response?.data;
+        if (!data) return 'Something went wrong';
+
+        const errors = data.errors;
+        if (errors && typeof errors === 'object') {
+            const messages = [];
+            Object.entries(errors).forEach(([field, msgs]) => {
+                const list = Array.isArray(msgs) ? msgs : [msgs];
+                list.forEach((m) => messages.push(m));
+            });
+            if (messages.length) return messages.join(', ');
+        }
+
+        return data.non_field_errors?.[0] || data.message || data.detail || 'Something went wrong';
     };
 
     const handleSubmit = async (e) => {
@@ -85,31 +67,30 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
             cs_city: formData.city,
             cs_state: formData.state,
             cs_pin: formData.pincode,
+            cs_country: 'INDIA',
+            cs_radius: formData.radius,
+            cs_lat: formData.latitude,
+            cs_lon: formData.longitude,
 
             first_name: formData.managerFirstName,
             last_name: formData.managerLastName,
             mobile: formData.phone,
-            email: formData.email,
-            cs_lat: formData.latitude,
-            cs_lon: formData.longitude,
-            cs_radius: formData.radius
-
+            password: formData.password,
         }
 
         try {
-            // Simulate API call with dummy data
-            await new Promise(resolve => setTimeout(resolve, 500));
-            console.log('Dummy store created:', data);
+            const response = await CreateCloudStore(data);
+            console.log('Store created:', response.data);
             setShowSuccess(true);
             setdialogTitle('Store Created Successfully!');
             setType('success');
+            if (onSubmit) onSubmit(response.data);
         }
         catch (error) {
-            console.log('error dd', error)
+            console.log('Error creating store:', error)
             setShowSuccess(true);
-            setdialogTitle(error.response?.data?.non_field_errors?.[0] || 'Something went wrong');
+            setdialogTitle(extractErrorMessages(error));
             setType('error');
-
         }
     };
     // Reset form fields
@@ -122,9 +103,9 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
             pincode: '',
             phone: '',
             email: '',
-            userRole: '',
             managerFirstName: '',
             managerLastName: '',
+            password: '',
             latitude: '',
             longitude: '',
             radius: 5
@@ -230,7 +211,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                         >
                             <option value="">Select State</option>
-                            {indianStates.map((state) => (
+                            {statesList.map((state) => (
                                 <option key={state} value={state}>
                                     {state}
                                 </option>
@@ -324,26 +305,8 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                     </div>
                 </div>
 
-                {/* User Role and Manager First/Last Name */}
+                {/* Manager First/Last Name and Password */}
                 <div className="grid grid-cols-3 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            User Role <span className="text-red-500">*</span>
-                        </label>
-                        <select
-                            name="userRole"
-                            value={formData.userRole}
-                            onChange={handleInputChange}
-                            required
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        >
-                            <option value="">Select role</option>
-                            {userRoleOptions.map(role => (
-                                <option key={role} value={role}>{role}</option>
-                            ))}
-                        </select>
-                    </div>
-
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Manager First Name <span className="text-red-500">*</span>
@@ -371,6 +334,22 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                             required
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                             placeholder="Enter last name"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Password <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            value={formData.password}
+                            onChange={handleInputChange}
+                            required
+                            minLength="8"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            placeholder="Enter password (min 8 characters)"
                         />
                     </div>
                 </div>

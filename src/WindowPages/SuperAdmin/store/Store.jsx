@@ -5,7 +5,8 @@ import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddStoreDialog';
 import { useNavigate } from 'react-router-dom';
-import { dummyStores } from '../../../lib/dummyData';
+import { GetCloudStores } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
@@ -19,7 +20,7 @@ const Store = () => {
     const [loading, setLoading] = useState(false);
     const [tableloading, setTableLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('Active');
+    const [statusFilter, setStatusFilter] = useState('All');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
 
@@ -37,47 +38,38 @@ const Store = () => {
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
     const rowsPerPage = 10;
 
-    // Fetch data from dummy stores with current filters and status
-    const fetchData = (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
+    // Fetch stores from the API with current filters and status
+    const fetchData = async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
         setTableLoading(true);
         let isActiveParam = null;
         if (activeStatus === 'Active') isActiveParam = 1;
         else if (activeStatus === 'Inactive') isActiveParam = 0;
 
-        let result = [...dummyStores];
-
-        // Apply status filter
-        if (isActiveParam !== null) {
-            result = result.filter(store => (store.cs__is_active ? 1 : 0) === isActiveParam);
+        try {
+            const response = await GetCloudStores({
+                page,
+                length: rowsPerPage,
+                is_active: isActiveParam,
+                cs_code_name: filterParams?.cs_code_name,
+                cs_addr: filterParams?.cs_addr,
+                user_name: filterParams?.user_name,
+                mobile: filterParams?.mobile,
+                email: filterParams?.email,
+            });
+            const payload = response.data;
+            const result = payload.data || [];
+            setStores(result);
+            setTotalResults(payload.total || 0);
+            setTotalPages(Math.ceil((payload.total || 0) / rowsPerPage) || 1);
+        } catch (error) {
+            console.error('Failed to fetch stores:', error);
+            toast.error(getApiError(error, 'Failed to load stores'));
+            setStores([]);
+            setTotalResults(0);
+            setTotalPages(1);
+        } finally {
+            setTableLoading(false);
         }
-
-        // Apply advanced filters
-        if (filterParams?.cs_code_name) {
-            result = result.filter(store =>
-                store.cs_name?.toLowerCase().includes(filterParams.cs_code_name.toLowerCase()) ||
-                store.cs_code?.toLowerCase().includes(filterParams.cs_code_name.toLowerCase())
-            );
-        }
-        if (filterParams?.cs_addr) {
-            result = result.filter(store => store.cs_addr?.toLowerCase().includes(filterParams.cs_addr.toLowerCase()));
-        }
-        if (filterParams?.user_name) {
-            result = result.filter(store =>
-                `${store.first_name || ''} ${store.last_name || ''}`.toLowerCase().includes(filterParams.user_name.toLowerCase())
-            );
-        }
-        if (filterParams?.mobile) {
-            result = result.filter(store => store.mobile?.includes(filterParams.mobile));
-        }
-        if (filterParams?.email) {
-            result = result.filter(store => store.cs_email?.toLowerCase().includes(filterParams.email.toLowerCase()));
-        }
-
-        setTotalResults(result.length);
-        setTotalPages(Math.ceil(result.length / rowsPerPage));
-        const start = (page - 1) * rowsPerPage;
-        setStores(result.slice(start, start + rowsPerPage));
-        setTableLoading(false);
     };
 
     // Trigger fetch when page, status, or advanced filters change
@@ -116,8 +108,8 @@ const Store = () => {
             mobile: '',
             email: '',
         });
-        // Reset status to Active
-        setStatusFilter('Active');
+        // Reset status to All
+        setStatusFilter('All');
         // Reset page to 1
         setCurrentPage(1);
         // Close dropdown if open
@@ -137,10 +129,15 @@ const Store = () => {
     };
 
     // Status options for dropdown
-    const statusOptions = ['Active', 'Inactive'];
+    const statusOptions = ['All', 'Active', 'Inactive'];
 
     // Status badges configuration
     const statusbadge = [
+        {
+            title: 'All Stores',
+            status: 'All',
+            valueColor: '#166534'
+        },
         {
             title: 'Active Store',
             status: 'Active',
@@ -169,7 +166,7 @@ const Store = () => {
     // Update statusbadge with actual counts
     const updatedStatusbadge = statusbadge.map(badge => ({
         ...badge,
-        value: badge.status === 'Active' ? statusCounts.Active : statusCounts.Inactive
+        value: badge.status === 'Active' ? statusCounts.Active : badge.status === 'Inactive' ? statusCounts.Inactive : totalResults
     }));
 
     // Handle page change
@@ -179,11 +176,10 @@ const Store = () => {
     };
 
     const handleAddStore = async (formData) => {
-        // Your existing add store logic
-        console.log('Add store:', formData);
-        // After success, you may want to refresh the list
-        // setShowSuccess(true);
-        // fetchData(1, statusFilter, filters);
+        // After success, refresh the list
+        setIsAddStoreModalOpen(false);
+        setCurrentPage(1);
+        fetchData(1, statusFilter, filters);
     };
 
     // Status badge color mapping
@@ -293,7 +289,7 @@ const Store = () => {
             id: 'rating',
             header: 'Rating',
             accessor: 'rating',
-            minWidth: '10px',
+            minWidth: '80px',
             cellClassName: "",
             headerClassName: "flex justify-center",
             render: (row) => (
@@ -312,7 +308,7 @@ const Store = () => {
             minWidth: '100px',
             render: (row) => (
                 <div className="flex justify-center items-center gap-2">
-                    <span className="font-inter font-medium text-sm text-dark">{row.radius || 0} km</span>
+                    <span className="font-inter font-medium text-sm text-dark">{row.cs__cs_radius || 0} km</span>
                 </div>
             )
         },
@@ -341,7 +337,7 @@ const Store = () => {
             id: 'status',
             header: 'Status',
             accessor: 'status',
-            minWidth: '10px',
+            minWidth: '100px',
             headerClassName: "items-center flex justify-center",
             cellClassName: "text-center",
             render: (row) => (
@@ -354,7 +350,7 @@ const Store = () => {
             id: 'actions',
             header: 'Actions',
             accessor: 'id',
-            minWidth: '10px',
+            minWidth: '80px',
             cellClassName: "flex justify-center text-center",
             headerClassName: "flex justify-center",
             render: (row) => (
@@ -502,6 +498,7 @@ const Store = () => {
                         isLoading={loading}
                         emptyMessage="No stores found"
                         rowsPerPage={rowsPerPage}
+                        hideScrollBar={false}
                     />
                 )}
             </div>
