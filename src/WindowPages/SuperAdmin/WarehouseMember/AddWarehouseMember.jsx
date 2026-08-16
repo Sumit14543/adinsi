@@ -98,9 +98,32 @@ const AddWarehouseMember = () => {
       toast.success('Warehouse member added successfully!');
       navigate('/dashboard/warehouse-member');
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 
-                       error.response?.data?.detail || 
-                       'Failed to add member. Please try again.';
+      console.error('Full error response:', error.response);
+      let errorMsg = 'Failed to add member. Please try again.';
+      
+      if (error.response?.data) {
+        const data = error.response.data;
+        console.log('Error data:', data);
+        
+        // Check for field-specific validation errors (e.g., {"email": ["Email already exists."]})
+        if (typeof data === 'object' && !data.message && !data.detail) {
+          const fieldErrors = Object.entries(data)
+            .filter(([_, messages]) => Array.isArray(messages) && messages.length > 0)
+            .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
+            .join('; ');
+          
+          if (fieldErrors) {
+            errorMsg = fieldErrors;
+          }
+        } else if (data.message) {
+          errorMsg = data.message;
+        } else if (data.detail) {
+          errorMsg = data.detail;
+        } else if (data.non_field_errors) {
+          errorMsg = Array.isArray(data.non_field_errors) ? data.non_field_errors.join(', ') : data.non_field_errors;
+        }
+      }
+      
       toast.error(errorMsg);
       setIsSubmitting(false);
     }
