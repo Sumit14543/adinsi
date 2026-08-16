@@ -78,8 +78,12 @@ export const ThemeProvider = ({ children }) => {
   // Apply theme on initial load and when theme changes
   useEffect(() => {
     applyTheme(theme);
-    setIsLoaded(true);
   }, [theme]);
+
+  // Set loaded state after first render
+  useEffect(() => {
+    setIsLoaded(true);
+  }, []);
 
   // Context value
   const value = {

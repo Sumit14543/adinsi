@@ -81,9 +81,9 @@ const WarehouseMember = () => {
     const handleStatusToggle = async (member) => {
         const newStatus = !member.is_active;
         try {
-            const response = await UpdateL1UserStatus(member.id, { is_active: newStatus });
+            const response = await UpdateL1UserStatus(member.user_id, { is_active: newStatus });
             const message = response.data?.message || 'Status Updated Successfully';
-            setMembers(prev => prev.map(m => m.id === member.id ? { ...m, is_active: newStatus } : m));
+            setMembers(prev => prev.map(m => m.user_id === member.user_id ? { ...m, is_active: newStatus } : m));
             toast.success(message);
         } catch (error) {
             console.error('Failed to update member status:', error);

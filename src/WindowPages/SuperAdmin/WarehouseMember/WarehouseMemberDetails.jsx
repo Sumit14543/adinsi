@@ -33,7 +33,7 @@ const WarehouseMemberDetails = () => {
             const data = response.data?.data || {};
             setMemberData({
                 ...data,
-                id: data.id,
+                id: data.user_id,
                 user_id: data.user_id,
                 first_name: data.first_name,
                 last_name: data.last_name,
@@ -61,13 +61,13 @@ const WarehouseMemberDetails = () => {
     const handleEditClick = () => {
         navigate('/dashboard/warehouse-member-edit', {
             state: {
-                id: id
+                member_id: id
             }
         });
     };
 
     const handleDelete = () => {
-        if (!memberData?.id) {
+        if (!memberData?.user_id) {
             toast.error('Member ID not found');
             return;
         }
@@ -80,7 +80,7 @@ const WarehouseMemberDetails = () => {
     };
 
     const handleStatusToggle = async () => {
-        if (!memberData?.id) {
+        if (!memberData?.user_id) {
             toast.error('Member ID not found');
             return;
         }
@@ -88,7 +88,7 @@ const WarehouseMemberDetails = () => {
         const newStatus = !memberData.is_active;
         setLoading(true);
         try {
-            const response = await UpdateL1UserStatus(memberData.id, { is_active: newStatus });
+            const response = await UpdateL1UserStatus(memberData.user_id, { is_active: newStatus });
             const message = response.data?.message || 'Status Updated Successfully';
             setMemberData(prev => ({
                 ...prev,

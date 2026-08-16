@@ -12,8 +12,8 @@ import { getApiError } from '../../../lib/error';
 const WarehouseMemberEdit = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const id = location?.state?.id;
-    console.log("id", id);
+    const memberId = location?.state?.member_id;
+    console.log("memberId", memberId);
 
     const [memberData, setMemberData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -41,18 +41,18 @@ const WarehouseMemberEdit = () => {
     }, [memberData]);
 
     const fetchMemberDetails = async () => {
-        if (!id) {
+        if (!memberId) {
             toast.error('Member ID not found');
             return;
         }
 
         setLoading(true);
         try {
-            const response = await GetL1UserDetail(id);
+            const response = await GetL1UserDetail(memberId);
             const data = response.data?.data || {};
             setMemberData({
                 ...data,
-                id: data.id,
+                id: data.user_id,
                 user_id: data.user_id,
                 first_name: data.first_name,
                 last_name: data.last_name,
@@ -75,7 +75,7 @@ const WarehouseMemberEdit = () => {
 
     useEffect(() => {
         fetchMemberDetails();
-    }, [id]);
+    }, [memberId]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -86,7 +86,7 @@ const WarehouseMemberEdit = () => {
     };
 
     const handleSave = async () => {
-        const memberId = memberData?.id || id;
+        const memberId = memberData?.user_id;
 
         if (!memberId) {
             toast.error('Member ID not found');
@@ -122,7 +122,7 @@ const WarehouseMemberEdit = () => {
     };
 
     const handleStatusToggle = () => {
-        if (!memberData?.id) {
+        if (!memberData?.user_id) {
             toast.error('Member ID not found');
             return;
         }
