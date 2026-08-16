@@ -23,7 +23,8 @@ const Store = () => {
     const [statusFilter, setStatusFilter] = useState('All');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
-    const fetchDataRef = useRef(null);
+    const abortControllerRef = useRef(null);
+    const mountedRef = useRef(true);
 
     // Advanced filters state
     const [filters, setFilters] = useState({
@@ -39,12 +40,17 @@ const Store = () => {
     const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
     const rowsPerPage = 10;
 
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
+
     // Fetch stores from the API with current filters and status
     const fetchData = useCallback(async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
-        // Prevent duplicate calls in StrictMode
-        const callId = `${page}-${activeStatus}-${JSON.stringify(filterParams)}`;
-        if (fetchDataRef.current === callId) return;
-        fetchDataRef.current = callId;
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
 
         setTableLoading(true);
         let isActiveParam = null;
@@ -62,28 +68,30 @@ const Store = () => {
                 mobile: filterParams?.mobile,
                 email: filterParams?.email,
             });
+            if (!mountedRef.current) return;
             const payload = response.data;
             const result = payload.data || [];
             setStores(result);
             setTotalResults(payload.total || 0);
             setTotalPages(Math.ceil((payload.total || 0) / rowsPerPage) || 1);
         } catch (error) {
+            if (error.name === 'AbortError' || !mountedRef.current) return;
             console.error('Failed to fetch stores:', error);
             toast.error(getApiError(error, 'Failed to load stores'));
             setStores([]);
             setTotalResults(0);
             setTotalPages(1);
         } finally {
-            setTableLoading(false);
-            // Reset ref after a short delay to allow subsequent calls
-            setTimeout(() => { fetchDataRef.current = null; }, 100);
+            if (mountedRef.current) {
+                setTableLoading(false);
+            }
         }
     }, [rowsPerPage]);
 
     // Trigger fetch when page, status, or advanced filters change
     useEffect(() => {
         fetchData(currentPage, statusFilter, filters);
-    }, [currentPage, statusFilter, filters]);
+    }, [currentPage, statusFilter, filters, fetchData]);
 
     // Debounced search: update filters.cs_code_name when searchTerm changes
     useEffect(() => {
