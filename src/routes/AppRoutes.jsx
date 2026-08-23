@@ -9,6 +9,7 @@ import Home from '../Pages/Home';
 import NotFound from '../Pages/NotFound';
 import ResetPassword from '../Pages/ResetPassword';
 import ProtectedRoute from '../components/ProtectedRoute';
+import GlobalLoadingOverlay from '../components/DeshBoardComponents/common/GlobalLoadingOverlay';
 
 // Lazy load layouts
 const StoreAdminLayout = lazy(() => import('../layouts/StoreAdminLayout'));
@@ -161,6 +162,7 @@ const AppRoutes = () => {
 
     return (
         <main className="grow">
+            <GlobalLoadingOverlay />
             <SuspenseWrapper>
                 <Routes>
                     {/* Public Routes */}

@@ -1,5 +1,6 @@
 import axios from "axios";
 import Cookies from "js-cookie";
+import { pushLoading, popLoading } from "./loadingBus";
 const BASE_URL = 'http://api.adinsi.com/';
 const dev_url = 'https://api.adinsi.com';
 
@@ -32,6 +33,27 @@ apiClient.interceptors.response.use(
         window.location.href = "/login";
       }
     }
+    return Promise.reject(error);
+  }
+);
+
+const L1USER_PATTERN = "/accounts/L1user";
+
+apiClient.interceptors.request.use((config) => {
+  if ((config.url || "").includes(L1USER_PATTERN)) {
+    config.metadata = { ...(config.metadata || {}), l1Loading: true };
+    pushLoading();
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => {
+    if (response.config?.metadata?.l1Loading) popLoading();
+    return response;
+  },
+  (error) => {
+    if (error.config?.metadata?.l1Loading) popLoading();
     return Promise.reject(error);
   }
 );

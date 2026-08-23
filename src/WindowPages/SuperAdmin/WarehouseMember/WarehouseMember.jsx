@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { EmailIcon, PhoneIcon, HorizontalMoreIcon } from '../../../assets/SvgIcons/SvgIcons';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { GetL1Users, UpdateL1UserStatus } from '../../../lib/CS_Api';
+import { GetL1Users } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
@@ -14,7 +14,6 @@ const WarehouseMember = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
-    const [loading, setLoading] = useState(false);
     const [tableloading, setTableLoading] = useState(false);
 
     const [activeType, setActiveType] = useState('OPERATIONS_MANAGER');
@@ -27,7 +26,7 @@ const WarehouseMember = () => {
 
     const rowsPerPage = 10;
 
-    const fetchData = async (page = currentPage) => {
+    const fetchData = useCallback(async (page = currentPage) => {
         setTableLoading(true);
         try {
             const response = await GetL1Users({ page, length: rowsPerPage });
@@ -45,11 +44,11 @@ const WarehouseMember = () => {
         } finally {
             setTableLoading(false);
         }
-    };
+    }, [currentPage]);
 
     useEffect(() => {
         fetchData(currentPage);
-    }, [currentPage]);
+    }, [fetchData, currentPage]);
 
     const handlePageChange = (page) => {
         setCurrentPage(page);
@@ -78,19 +77,6 @@ const WarehouseMember = () => {
         });
     };
 
-    const handleStatusToggle = async (member) => {
-        const newStatus = !member.is_active;
-        try {
-            const response = await UpdateL1UserStatus(member.user_id, { is_active: newStatus });
-            const message = response.data?.message || 'Status Updated Successfully';
-            setMembers(prev => prev.map(m => m.user_id === member.user_id ? { ...m, is_active: newStatus } : m));
-            toast.success(message);
-        } catch (error) {
-            console.error('Failed to update member status:', error);
-            toast.error(getApiError(error, 'Failed to update member status'));
-        }
-    };
-
     const filteredMembers = members
         .filter((m) => activeType ? m.user_type === activeType : true);
 
@@ -99,17 +85,21 @@ const WarehouseMember = () => {
             id: 'name',
             header: 'Name',
             accessor: 'name',
-            minWidth: '160px',
-            cellClassName: "pl-3",
+            minWidth: '220px',
+            headerClassName: "flex justify-center",
+            cellClassName: "flex",
             render: (row) => (
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-[#BFE9F6] flex items-center justify-center text-sm font-semibold text-gray-700 uppercase">
+                    <div className="w-9 h-9 rounded-full bg-[#BFE9F6] flex items-center justify-center text-sm font-semibold text-gray-700 uppercase shrink-0">
                         {row.image_urls || row.image
                             ? null
                             : `${(row.first_name || 'U')[0]}${(row.last_name || '') ? (row.last_name)[0] : ''}`}
                     </div>
-                    <div className="flex flex-col">
-                        <span className="font-inter font-medium text-sm text-dark leading-5">
+                    <div className="flex flex-col min-w-0">
+                        <span
+                            className="font-inter font-medium text-sm text-dark leading-5 truncate"
+                            title={`${row.first_name || ''} ${row.last_name || ''}`.trim()}
+                        >
                             {row.first_name || ''} {row.last_name || ''}
                         </span>
                         <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">ID: {row.user_id}</span>
@@ -122,8 +112,10 @@ const WarehouseMember = () => {
             header: 'Mobile',
             accessor: 'mobile',
             minWidth: '140px',
+            headerClassName: "flex justify-center",
+            cellClassName: "flex justify-center",
             render: (row) => (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center gap-2">
                     <PhoneIcon width={14} height={14} stroke={'#7E6F67'} />
                     <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.mobile || 'N/A'}</span>
                 </div>
@@ -133,11 +125,18 @@ const WarehouseMember = () => {
             id: 'email',
             header: 'Email',
             accessor: 'email',
-            minWidth: '180px',
+            minWidth: '260px',
+            headerClassName: "flex justify-center",
+            cellClassName: "flex",
             render: (row) => (
-                <div className="flex items-center gap-2">
-                    <EmailIcon width={14} height={14} stroke={'#7E6F67'} />
-                    <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.email || 'N/A'}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                    <EmailIcon width={14} height={14} stroke={'#7E6F67'} className="shrink-0" />
+                    <span
+                        className="font-inter font-normal text-sm text-[#7E6F67] truncate"
+                        title={row.email || 'N/A'}
+                    >
+                        {row.email || 'N/A'}
+                    </span>
                 </div>
             )
         },
@@ -146,6 +145,8 @@ const WarehouseMember = () => {
             header: 'Role',
             accessor: 'user_type',
             minWidth: '150px',
+            headerClassName: "items-center flex justify-center",
+            cellClassName: "flex items-center justify-center",
             render: (row) => (
                 <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">
                     {getUserTypeDisplay(row.user_type)}
@@ -156,11 +157,13 @@ const WarehouseMember = () => {
             id: 'status',
             header: 'Status',
             accessor: 'status',
-            minWidth: '100px',
+            minWidth: '85px',
             headerClassName: "items-center flex justify-center",
-            cellClassName: "text-center",
+            cellClassName: "flex items-center justify-center",
+            headerStyle: { flexGrow: 0 },
+            cellStyle: { flexGrow: 0 },
             render: (row) => (
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(row.is_active)}`}>
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusColor(row.is_active)}`}>
                     {row.is_active ? 'Active' : 'Inactive'}
                 </span>
             )
@@ -169,12 +172,14 @@ const WarehouseMember = () => {
             id: 'action',
             header: 'Action',
             accessor: 'action',
-            minWidth: '80px',
+            minWidth: '120px',
             headerClassName: "items-center flex justify-center",
-            cellClassName: "text-center",
+            cellClassName: "flex justify-center",
+            headerStyle: { flexGrow: 0 },
+            cellStyle: { flexGrow: 0 },
             render: (row) => (
                 <button
-                    onClick={() => handleViewDetails( row.user_id)}
+                    onClick={() => handleViewDetails(row.user_id)}
                     className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                     title="View Details"
                 >
@@ -183,10 +188,6 @@ const WarehouseMember = () => {
             )
         },
     ];
-
-    if (loading) {
-        return <Skeleton />;
-    }
 
     return (
         <div className='px-3 bg-gray-100 py-4 w-full'>
@@ -231,7 +232,7 @@ const WarehouseMember = () => {
                         totalPages={totalPages}
                         totalResults={totalResults}
                         onPageChange={handlePageChange}
-                        isLoading={loading}
+                        isLoading={false}
                         emptyMessage="No warehouse members found"
                         rowsPerPage={rowsPerPage}
                         hideScrollBar={false}
