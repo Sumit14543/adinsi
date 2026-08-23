@@ -14,7 +14,6 @@ import { getApiError } from '../lib/error'
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [activeRole, setActiveRole] = useState('store-admin')
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -29,14 +28,14 @@ const Login = () => {
   // Demo credentials
   const demoCredentials = [
     {
-      role: 'store-admin',
+      role: 'super-admin',
       icon: <UserIcon width={20} height={20} stroke={'#3DA459'} />,
       username: 'superadmin@adinsi.com', password: 'askme123', label: 'Store Admin',
     },
     {
-      role: 'inventory-manager',
+      role: 'store-manager',
       icon: <SuppliersIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'superadmin@adinsi.com ', password: 'burger123', label: 'Inventory Manager',
+      username: 'cs3@adinsi.com', password: 'askme@123', label: 'Store Manager',
     },
     {
       role: 'inventory-manager',
@@ -91,7 +90,6 @@ const Login = () => {
       password: cred.password,
       rememberMe: false
     })
-    setActiveRole(cred.role)
     clearError()
   }
 

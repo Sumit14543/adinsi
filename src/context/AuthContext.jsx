@@ -184,6 +184,8 @@ export const AuthProvider = ({ children }) => {
     const roleMap = {
       'SA': 'SUPER_ADMIN',
       'AD': 'STORE_ADMIN',
+      'STORE_ADMIN': 'STORE_ADMIN',
+      'STORE_MANAGER': 'STORE_ADMIN',
       'IM': 'INVENTORY_MANAGER',
       'CE': 'EXECUTIVE',
       'CU': 'CUSTOMER',
