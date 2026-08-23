@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
@@ -7,6 +7,7 @@ import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } fro
 import { Calendar1Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import TimePicker from '../../../components/DeshBoardComponents/common/TimePicker';
 import { GetStates, GetCloudStoreDetail, UpdateCloudStore } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 
@@ -25,6 +26,8 @@ const StoreEdit = () => {
     const [loading, setLoading] = useState(false);
 
     const [statesList, setStatesList] = useState([]);
+    const [timeFrom, setTimeFrom] = useState('');
+    const [timeTo, setTimeTo] = useState('');
     useEffect(() => {
         GetStates().then(setStatesList);
     }, []);
@@ -57,7 +60,7 @@ const StoreEdit = () => {
         }
     }, [storeData]);
 
-    const fetchStoreDetails = async () => {
+    const fetchStoreDetails = useCallback(async () => {
         if (!id) {
             toast.error('Store ID not found');
             return;
@@ -91,11 +94,19 @@ const StoreEdit = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
 
     useEffect(() => {
         fetchStoreDetails();
-    }, [id]);
+    }, [fetchStoreDetails]);
+
+    useEffect(() => {
+        const t = storeData?.time;
+        if (typeof t === 'string' && t.includes('–')) {
+            setTimeFrom(t.split('–')[0]?.trim() || '');
+            setTimeTo(t.split('–')[1]?.trim() || '');
+        }
+    }, [storeData]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -318,20 +329,18 @@ const StoreEdit = () => {
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Operating Hours</h1>
                     <div className='flex items-center gap-3'>
-                        <input
-                            className='border w-25 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                            placeholder='7:00'
-                            value={storeData?.time ? storeData.time.split('–')[0]?.trim() : ''}
-                            disabled
-                            readOnly
+                        <TimePicker
+                            className='border w-32 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            value={timeFrom}
+                            onChange={setTimeFrom}
+                            placeholder='7:00 AM'
                         />
                         <p className='font-inter font-medium text-sm text-[#7E6F67] leading-6'>to</p>
-                        <input
-                            className='border w-25 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                            placeholder='22:00'
-                            value={storeData?.time ? storeData.time.split('–')[1]?.trim() : ''}
-                            disabled
-                            readOnly
+                        <TimePicker
+                            className='border w-32 rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            value={timeTo}
+                            onChange={setTimeTo}
+                            placeholder='10:00 PM'
                         />
                     </div>
 
@@ -371,21 +380,26 @@ const StoreEdit = () => {
 
                         <div className='w-full'>
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">State</h1>
-                            <input
+                            <select
                                 name="state"
-                                list="state-suggestions"
-                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                                placeholder='State'
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 bg-light focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
                                 value={formData.state}
                                 onChange={handleInputChange}
-                            />
-                            <datalist id="state-suggestions">
+                            >
+                                <option value="">Select State</option>
+                                {formData.state && !statesList.includes(formData.state) && (
+                                    <option value={formData.state}>{formData.state}</option>
+                                )}
                                 {statesList.map((state) => (
-                                    <option key={state} value={state} />
+                                    <option key={state} value={state}>
+                                        {state}
+                                    </option>
                                 ))}
-                            </datalist>
+                            </select>
                         </div>
+                    </div>
 
+                    <div className='flex gap-3'>
                         <div className='w-full'>
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Pincode</h1>
                             <input
@@ -396,16 +410,18 @@ const StoreEdit = () => {
                                 onChange={handleInputChange}
                             />
                         </div>
-                    </div>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Phone</h1>
-                    <input
-                        className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
-                        placeholder='Phone number'
-                        value={storeData?.mobile || ''}
-                        disabled
-                        readOnly
-                    />
+                        <div className='w-full'>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Phone</h1>
+                            <input
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6'
+                                placeholder='Phone number'
+                                value={storeData?.mobile || ''}
+                                disabled
+                                readOnly
+                            />
+                        </div>
+                    </div>
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Email</h1>
                     <input

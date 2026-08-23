@@ -56,6 +56,7 @@ const Profile = lazy(() => import('../WindowPages/StoreAdmin/Profile/Profile'));
 const SuperradminDeshBoard = lazy(() => import('../WindowPages/SuperAdmin/SuperradminDeshBoard'));
 const Deshboard = lazy(() => import('../WindowPages/SuperAdmin/Dashboard/Deshboard'));
 const Store = lazy(() => import('../WindowPages/SuperAdmin/store/Store'));
+const AddStore = lazy(() => import('../WindowPages/SuperAdmin/store/AddStore'));
 const StoreDetails = lazy(() => import('../WindowPages/SuperAdmin/store/StoreDetails'));
 const StoreEdit = lazy(() => import('../WindowPages/SuperAdmin/store/StoreEdit'));
 const SuperAdmin_DeliveryPartners = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartners'));
@@ -180,6 +181,7 @@ const AppRoutes = () => {
                         >
                             <Route index element={<Super_DeshBoard />} />
                             <Route path="store" element={<Store />} />
+                            <Route path="store-add" element={<AddStore />} />
                             <Route path="store-details" element={<StoreDetails />} />
                             <Route path="store-edit" element={<StoreEdit />} />
                             <Route path="delivery-partners" element={<SuperAdmin_DeliveryPartners />} />

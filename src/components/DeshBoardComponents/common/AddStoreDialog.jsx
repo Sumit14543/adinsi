@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import Dialog from './Dialog';
-import { toast } from 'sonner';
 import SuccessfullDialog from './SuccessfullDiloag';
-import { CreateCloudStore, GetStates, DEFAULT_STATES } from '../../../lib/CS_Api';
+import { CreateCloudStore, GetStates } from '../../../lib/CS_Api';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
     const [ShowSuccess, setShowSuccess] = useState(false);
     const [dialogTitle, setdialogTitle] = useState('');
     const [type, setType] = useState('Success');
-    const [statesList, setStatesList] = useState(DEFAULT_STATES);
+    const [statesList, setStatesList] = useState([]);
 
 
     const [formData, setFormData] = useState({
@@ -47,7 +46,7 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
         const errors = data.errors;
         if (errors && typeof errors === 'object') {
             const messages = [];
-            Object.entries(errors).forEach(([field, msgs]) => {
+            Object.entries(errors).forEach(([, msgs]) => {
                 const list = Array.isArray(msgs) ? msgs : [msgs];
                 list.forEach((m) => messages.push(m));
             });

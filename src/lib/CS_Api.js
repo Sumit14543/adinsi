@@ -36,14 +36,6 @@ apiClient.interceptors.response.use(
   }
 );
 
-// Helper function to extract error message
-const getErrorMessage = (error) => {
-  return error.response?.data?.non_field_errors ||
-    error.response?.data?.message ||
-    error.response?.data?.detail ||
-    "An unexpected error occurred";
-};
-
 export const CreateCloudStore = async (payload) => {
   try {
     const response = await apiClient.post(`/accounts/cloudstore/`, payload);
@@ -104,45 +96,6 @@ export const GetCloudStores = async ({ page = 1, length = 10, is_active, cs_code
     throw error;
   }
 };
-
-export const DEFAULT_STATES = [
-  "Andhra Pradesh",
-  "Arunachal Pradesh",
-  "Assam",
-  "Bihar",
-  "Chhattisgarh",
-  "Goa",
-  "Gujarat",
-  "Haryana",
-  "Himachal Pradesh",
-  "Jharkhand",
-  "Karnataka",
-  "Kerala",
-  "Madhya Pradesh",
-  "Maharashtra",
-  "Manipur",
-  "Meghalaya",
-  "Mizoram",
-  "Nagaland",
-  "Odisha",
-  "Punjab",
-  "Rajasthan",
-  "Sikkim",
-  "Tamil Nadu",
-  "Telangana",
-  "Tripura",
-  "Uttar Pradesh",
-  "Uttarakhand",
-  "West Bengal",
-  "Andaman and Nicobar Islands",
-  "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu",
-  "Delhi",
-  "Jammu and Kashmir",
-  "Ladakh",
-  "Lakshadweep",
-  "Puducherry"
-];
 
 let statesCache = null;
 
@@ -208,11 +161,9 @@ export const GetStates = async () => {
       return statesCache;
     }
 
-    statesCache = [...DEFAULT_STATES];
-    return statesCache;
+    return [];
   } catch (error) {
     console.error('Get States Error:', error);
-    statesCache = [...DEFAULT_STATES];
-    return statesCache;
+    return [];
   }
 };

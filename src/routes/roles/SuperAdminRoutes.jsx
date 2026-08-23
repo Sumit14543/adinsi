@@ -5,6 +5,7 @@ import ProtectedRoute from '../../components/ProtectedRoute'
 import SuperAdminLayout from '../../layouts/SuperAdminLayout'
 import SuperradminDeshBoard from '../../WindowPages/SuperAdmin/SuperradminDeshBoard'
 import Store from '../../WindowPages/SuperAdmin/store/Store'
+import AddStore from '../../WindowPages/SuperAdmin/store/AddStore'
 import StoreDetails from '../../WindowPages/SuperAdmin/store/StoreDetails'
 import StoreEdit from '../../WindowPages/SuperAdmin/store/Storeedit'
 import WarehouseMemberDetails from '../../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberDetails'
@@ -23,6 +24,7 @@ const SuperAdminRoutes = () => {
     >
       <Route index element={<SuperradminDeshBoard />} />
       <Route path="store" element={<Store />} />
+      <Route path="store-add" element={<AddStore />} />
       <Route path="store-details" element={<StoreDetails />} />
       <Route path="store-edit" element={<StoreEdit />} />
       <Route path="warehouse-member-details" element={<WarehouseMemberDetails />} />

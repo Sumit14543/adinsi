@@ -3,7 +3,6 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import { ClockIcon, CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import AddStoreDialog from '../../../components/DeshBoardComponents/common/AddStoreDialog';
 import { useNavigate } from 'react-router-dom';
 import { GetCloudStores } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -37,7 +36,6 @@ const Store = () => {
     const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
     const navigate = useNavigate();
 
-    const [isAddStoreModalOpen, setIsAddStoreModalOpen] = useState(false);
     const rowsPerPage = 10;
 
     useEffect(() => {
@@ -189,13 +187,6 @@ const Store = () => {
     const handlePageChange = (page) => {
         setCurrentPage(page);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    const handleAddStore = async (formData) => {
-        // After success, refresh the list
-        setIsAddStoreModalOpen(false);
-        setCurrentPage(1);
-        fetchData(1, statusFilter, filters);
     };
 
     // Status badge color mapping
@@ -403,7 +394,7 @@ const Store = () => {
             <div className='flex w-full justify-between items-center'>
                 <Title title={'Stores Management'} des={'Manage all stores across the platform'} />
                 <button
-                    onClick={() => setIsAddStoreModalOpen(true)}
+                    onClick={() => navigate('/dashboard/store-add')}
                     className="flex items-center gap-4 bg-[#12BC12] hover:bg-[#118911] px-4 py-3 rounded-2xl h-fit text-white transition-colors"
                 >
                     <PlusIcon width={20} height={20} />
@@ -520,11 +511,6 @@ const Store = () => {
             </div>
 
             {/* Add Store Dialog */}
-            <AddStoreDialog
-                isOpen={isAddStoreModalOpen}
-                onClose={() => setIsAddStoreModalOpen(false)}
-                onSubmit={handleAddStore}
-            />
             <SuccessfullDialog
                 isOpen={ShowSuccess}
                 onClose={() => setShowSuccess(false)}
