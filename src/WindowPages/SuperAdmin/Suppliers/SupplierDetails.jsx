@@ -1,67 +1,54 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
+import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
 import { CrocryIcon, DusterbeenIcon, EditIcon, StarIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
 import ContectInfirmation from './componenets/ContectInfirmation';
 import BusinessInformation from './componenets/BusinessInformation'
 import ProductsSupplied from './componenets/ProductsSupplied'
 import RecentPurchaseOrders from './componenets/RecentPurchaseOrders'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { getApiError } from '../../../lib/error'
+import { GetSupplierDetail } from '../../../lib/CS_Api'
 
 const CustomerDetails = () => {
   const navigate = useNavigate();
-  
+  const location = useLocation();
+  const slug = location?.state?.supplier_slug;
+
   // Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [supplierData, setSupplierData] = useState(null);
 
-  // Sample customer data - In real app, this would come from API/state
-  const [customerData, setCustomerData] = useState({
-    id: "CUST008",
-    firstName: "Priya",
-    lastName: "Sharma",
-    fullName: "Priya Sharma",
-    email: "priya.sharma@email.com",
-    phoneNumber: "+91 98765 43210",
-    address1: "42, Lakeview Apartments",
-    address2: "Koramangala",
-    city: "Bangalore",
-    state: "Karnataka",
-    pincode: "560034",
-    landmark: "Near Forum Mall",
-    status: "active",
-    customerSince: "15 Jan 2026",
-    totalOrders: 20,
-    totalSpent: 16445,
-    avgOrderValue: 1256
-  });
+  useEffect(() => {
+    if (!slug) {
+      toast.error('Supplier not found');
+      return;
+    }
 
-  // Supplier data for edit
-  const supplierData = {
-    id: "SUP001",
-    supplierName: "Fresh Farms Produce",
-    contactPerson: "Rajesh Kumar",
-    phoneNumber: "9876543210",
-    email: "freshfarms@gmail.com",
-    address: "123 Main Street, Koramangala, Bangalore - 560034",
-    category: "Fruits & Vegetables",
-    initialRating: "4.5",
-    gstNumber: "29ABCDE1234F1Z5",
-    panNumber: "ABCDE1234F",
-    bankName: "State Bank of India",
-    accountNumber: "12345678901234",
-    ifscCode: "SBIN0012345",
-    paymentTerms: "Net 30",
-    status: "active"
-  };
+    const fetchSupplierDetails = async () => {
+      setLoading(true);
+      try {
+        const response = await GetSupplierDetail(slug);
+        setSupplierData(response.data?.data || null);
+      } catch (error) {
+        console.error('Failed to fetch supplier details:', error);
+        toast.error(getApiError(error, 'Failed to load supplier details'));
+        setSupplierData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSupplierDetails();
+  }, [slug]);
 
   const handleEdit = () => {
-    toast.success('Editing supplier');
-    // Navigate to edit screen with supplier data
     navigate('/dashboard/suppliers-add-edit', {
       state: {
         supplierData: supplierData,
@@ -111,22 +98,30 @@ const CustomerDetails = () => {
     toast.info('Create Purchase Order');
   };
 
+  const formatCurrency = (amount) => (
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0
+    }).format(amount || 0)
+  );
+
   const badge = [
     {
       title: "Total Orders",
-      value: customerData.totalOrders,
+      value: supplierData?.supp_orders ?? 0,
     },
     {
       title: "Total Purchases",
-      value: customerData.totalSpent,
+      value: supplierData?.total_purchase ?? 0,
     },
     {
-      title: "Products Supplied",
-      value: customerData.avgOrderValue,
+      title: "Confirmed Purchases",
+      value: supplierData?.total_purchase_confirm ?? 0,
     },
     {
-      title: "Last Order",
-      value: customerData.avgOrderValue,
+      title: "Categories",
+      value: Array.isArray(supplierData?.category) ? supplierData.category.length : 0,
     },
   ];
 
@@ -136,14 +131,18 @@ const CustomerDetails = () => {
         return "text-dark";
       case "Total Purchases":
         return "text-[#9810FA]";
-      case "Products Supplied":
+      case "Confirmed Purchases":
         return "text-[#155DFC]";
-      case 'Last Order':
+      case 'Categories':
         return "text-dark"
       default:
         return 'text-dark';
     }
   };
+
+  if (loading) {
+    return <Skeleton />;
+  }
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-0 flex flex-col bg-background-color'>
@@ -153,13 +152,18 @@ const CustomerDetails = () => {
         <div className='flex items-center gap-3'>
           <BackButton />
           <div className='flex items-start gap-4'>
-            <Title title={"Store: Koramangala"} des={"Supplier: Fresh Farms Produce"} />
+            <Title
+              title={supplierData?.supp_name || 'Supplier Details'}
+              des={`Scope: ${supplierData?.supplier_scope ? supplierData.supplier_scope.replaceAll('_', ' ') : 'N/A'} , ${supplierData?.supp_city || ''}`}
+            />
             <div className='flex items-center gap-1 mt-2'>
-              <p className='font-bold text-[18px] leading-7 '>4.8</p>
+              <p className='font-bold text-[18px] leading-7'>{supplierData?.rating ?? 0}</p>
               <StarIcon width={20} height={20} fill={'#F0B100'} />
             </div>
-            <div className='bg-[#FFEDD4] px-3 py-2 rounded-xl mt-2'>
-              <p className='text-[#CA3500] font-normal font-inter text-xs' >Active</p>
+            <div className={`px-3 py-2 rounded-xl mt-2 ${supplierData?.is_active ? 'bg-[#FFEDD4]' : 'bg-gray-100'}`}>
+              <p className={`font-normal font-inter text-xs ${supplierData?.is_active ? 'text-[#CA3500]' : 'text-[#4A5565]'}`}>
+                {supplierData?.is_active ? 'Active' : 'Inactive'}
+              </p>
             </div>
           </div>
         </div>
@@ -179,7 +183,8 @@ const CustomerDetails = () => {
             titleClass={'text-[#E7000B]'}
             hoverClass={'hover:bg-gray-100'}
             className={'bg-[white] border border-[#FFC9C9] rounded-xl'}
-            disabled={isDeleting}
+            tooltip={'Coming Soon'}
+            disabled
           />
           <HeaderButton
             onClick={handleCPO}
@@ -198,8 +203,8 @@ const CustomerDetails = () => {
           <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
             <h1 className='font-normal text-[#03060a] text-sm leading-5'>{item?.title}</h1>
             <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
-              {item.title === "Total Purchases"
-                ? `₹${item.value.toLocaleString()}`
+              {item.title === "Total Purchases" || item.title === "Confirmed Purchases"
+                ? formatCurrency(item.value)
                 : item.value}
             </p>
           </div>
@@ -211,8 +216,8 @@ const CustomerDetails = () => {
 
         {/* left  */}
         <div className='flex gap-4 py-4 flex-col '>
-          <ContectInfirmation />
-          <BusinessInformation />
+          <ContectInfirmation supplierData={supplierData} />
+          <BusinessInformation supplierData={supplierData} />
         </div>
 
         {/* right  */}
@@ -221,13 +226,13 @@ const CustomerDetails = () => {
           <RecentPurchaseOrders />
         </div>
       </div>
-      
+
       {/* Delete Confirmation Modal */}
       <ConfirmationModal
         isOpen={isDeleteModalOpen}
         onClose={handleDeleteModalClose}
         onConfirm={handleDeleteConfirm}
-        supplierName={supplierData.supplierName || 'this supplier'}
+        supplierName={supplierData?.supp_name || 'this supplier'}
         isDeleting={isDeleting}
       />
     </div>

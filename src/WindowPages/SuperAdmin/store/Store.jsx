@@ -4,7 +4,7 @@ import { ClockIcon, CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, Optio
 import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
-import { GetCloudStores } from '../../../lib/CS_Api';
+import { GetCloudStores, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
@@ -68,9 +68,10 @@ const Store = () => {
             if (!mountedRef.current) return;
             const payload = response.data;
             const result = payload.data || [];
+            const totalCount = payload.recordsFiltered ?? payload.recordsTotal ?? 0;
             setStores(result);
-            setTotalResults(payload.total || 0);
-            setTotalPages(Math.ceil((payload.total || 0) / rowsPerPage) || 1);
+            setTotalResults(totalCount);
+            setTotalPages(Math.ceil(totalCount / rowsPerPage) || 1);
         } catch (error) {
             if (error.name === 'AbortError' || !mountedRef.current) return;
             console.error('Failed to fetch stores:', error);
@@ -191,9 +192,26 @@ const Store = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Status badge color mapping
-    const getStatusColor = (isActive) => {
-        return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    const [togglingId, setTogglingId] = useState(null);
+
+    const handleStatusToggle = async (row) => {
+        if (!row?.cs__id) {
+            toast.error('Store ID not found');
+            return;
+        }
+        const newStatus = !row.cs__is_active;
+        setTogglingId(row.cs__id);
+        try {
+            const response = await UpdateCloudStoreStatus(row.cs__id, { is_active: newStatus });
+            const message = response.data?.message || 'Status updated successfully';
+            setStores(prev => prev.map(s => s.cs__id === row.cs__id ? { ...s, cs__is_active: newStatus } : s));
+            toast.success(message);
+        } catch (error) {
+            console.error('Failed to update store status:', error);
+            toast.error(getApiError(error, 'Failed to update store status'));
+        } finally {
+            setTogglingId(null);
+        }
     };
 
     // Columns definition (unchanged)
@@ -346,13 +364,25 @@ const Store = () => {
             id: 'status',
             header: 'Status',
             accessor: 'status',
-            minWidth: '100px',
+            minWidth: '85px',
             headerClassName: "items-center flex justify-center",
-            cellClassName: "text-center",
+            cellClassName: "flex items-center justify-center",
             render: (row) => (
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(row?.cs__is_active)}`}>
-                    {row.cs__is_active ? 'Active' : 'Inactive'}
-                </span>
+                <button
+                    type="button"
+                    onClick={() => handleStatusToggle(row)}
+                    disabled={togglingId === row?.cs__id}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        row?.cs__is_active ? 'bg-green' : 'bg-gray-300'
+                    } ${togglingId === row?.cs__id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                    title={row?.cs__is_active ? 'Active' : 'Inactive'}
+                >
+                    <span
+                        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                            row?.cs__is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                        }`}
+                    />
+                </button>
             )
         },
         {
@@ -502,7 +532,7 @@ const Store = () => {
                         onPageChange={handlePageChange}
                         emptyMessage="No stores found"
                         rowsPerPage={rowsPerPage}
-                        hideScrollBar={false}
+                        hideScrollBar={true}
                     />
                 )}
             </div>

@@ -1,15 +1,41 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { PlusIcon, StarIcon, XIcon, SaveIcon, DusterbeenIcon } from '../../../assets/SvgIcons/SvgIcons'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Card from '../DeliveryPartners/components/Card'
-import { useNavigate, useParams, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/dummyData'
 import { getSuggestion } from '../../../lib/Im_Api'
 import { getApiError } from '../../../lib/error'
+import { GetSupplierDetail } from '../../../lib/CS_Api'
+
+// Map API supplier object into form state - removed contact_person and payment_terms
+const mapSupplierToForm = (supplier) => {
+  // Remove +91 prefix if it exists in the phone number
+  const phoneNumber = supplier?.supp_mobile?.replace('+91', '')?.trim() || '';
+
+  return {
+    supp_name: supplier?.supp_name || '',
+    supp_mobile: phoneNumber,
+    supp_email: supplier?.supp_email || '',
+    supp_address: supplier?.supp_address || '',
+    supp_city: supplier?.supp_city || '',
+    supp_state: supplier?.supp_state || '',
+    supp_pin: supplier?.supp_pin || '',
+    supp_country: supplier?.supp_country || 'India',
+    category: supplier?.category?.[0]?.category_name ||
+      (typeof supplier?.category === 'string' ? supplier.category : ''),
+    initial_rating: supplier?.initial_rating || supplier?.rating || '4.0',
+    supp_gst: supplier?.supp_gst || '',
+    supp_pan: supplier?.supp_pan || '',
+    supp_bank_name_branch: supplier?.supp_bank_name_branch || '',
+    supp_bank_account_no: supplier?.supp_bank_account_no || '',
+    supp_bank_ifsc: supplier?.supp_bank_ifsc || '',
+  };
+};
 
 const Add_Edit = () => {
   const navigate = useNavigate();
@@ -17,7 +43,7 @@ const Add_Edit = () => {
 
   // Check if we're in edit mode from navigation state or URL param
   const isEditMode = location.state?.isEditMode;
-  const supplierData = location.state?.supplier || location.state?.supplierData || {};
+  const supplierData = useMemo(() => location.state?.supplier || location.state?.supplierData || {}, [location.state]);
   console.log('Navigation state:', supplierData?.supp_slug);
   const supp_slug = supplierData?.supp_slug || location.state?.supplier?.supp_slug;
 
@@ -31,6 +57,9 @@ const Add_Edit = () => {
   // Categories state
   const [categoriesList, setCategoriesList] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
+
+  // Supplier detail loading state
+  const [loadingSupplier, setLoadingSupplier] = useState(false);
 
   // Form state - removed contact_person and payment_terms
   const [formData, setFormData] = useState({
@@ -85,6 +114,30 @@ const Add_Edit = () => {
       });
     }
   }, [isEditMode, supplierData]);
+
+  // Fetch fresh supplier details from API when in edit mode
+  useEffect(() => {
+    if (!isEditMode || !supp_slug) return;
+
+    const fetchSupplierDetails = async () => {
+      try {
+        setLoadingSupplier(true);
+        const response = await GetSupplierDetail(supp_slug);
+        const apiData = response?.data?.data || response?.data;
+
+        if (apiData && typeof apiData === 'object') {
+          setFormData((prev) => ({ ...prev, ...mapSupplierToForm(apiData) }));
+        }
+      } catch (error) {
+        console.error('Error fetching supplier details:', error);
+        toast.error(getApiError(error, 'Failed to load supplier details'));
+      } finally {
+        setLoadingSupplier(false);
+      }
+    };
+
+    fetchSupplierDetails();
+  }, [isEditMode, supp_slug]);
 
   // Fetch categories using getSuggestion API
   const fetchCategoriesAndData = async () => {
@@ -344,6 +397,11 @@ const Add_Edit = () => {
       <div className='flex items-center justify-between px-4'>
         <div className='flex items-center gap-3'>
           <BackButton fallbackPath="/dashboard/suppliers" />
+          {loadingSupplier && (
+            <span className='text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-1 animate-pulse'>
+              Refreshing supplier data...
+            </span>
+          )}
           <Title
             title={isEditMode ? 'Edit Supplier' : 'Add New Supplier'}
             des={isEditMode ? 'Update supplier information' : 'Create a new supplier profile'}

@@ -92,14 +92,14 @@ const TanStackTable = ({
           table.getRowModel().rows.map((row) => (
             <div
               key={row.id}
-              className="flex min-w-full w-max border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150"
+              className="group flex min-w-full w-max"
             >
               {row.getVisibleCells().map((cell) => {
                 const meta = cell.column.columnDef.meta || {};
                 return (
                   <div
                     key={cell.id}
-                    className={`px-1 py-4 flex-1 ${meta.cellClassName}`}
+                    className={`px-1 py-4 flex-1 group-hover:bg-gray-50 border-b border-gray-100 ${meta.cellClassName}`}
                     style={{ minWidth: meta.minWidth, maxWidth: meta.maxWidth || undefined, ...meta.cellStyle }}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

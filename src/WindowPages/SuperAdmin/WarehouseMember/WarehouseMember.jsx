@@ -4,7 +4,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { EmailIcon, PhoneIcon, HorizontalMoreIcon } from '../../../assets/SvgIcons/SvgIcons';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { GetL1Users } from '../../../lib/CS_Api';
+import { GetL1Users, UpdateL1UserStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
@@ -33,8 +33,8 @@ const WarehouseMember = () => {
             const payload = response.data;
             const result = payload.data || [];
             setMembers(result);
-            setTotalResults(payload.total || 0);
-            setTotalPages(Math.ceil((payload.total || 0) / rowsPerPage) || 1);
+            setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? 0);
+            setTotalPages(Math.ceil((payload.recordsFiltered ?? payload.recordsTotal ?? 0) / rowsPerPage) || 1);
         } catch (error) {
             console.error('Failed to fetch warehouse members:', error);
             toast.error(getApiError(error, 'Failed to load warehouse members'));
@@ -66,8 +66,26 @@ const WarehouseMember = () => {
         return map[type] || type || 'N/A';
     };
 
-    const getStatusColor = (isActive) => {
-        return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    const [togglingId, setTogglingId] = useState(null);
+
+    const handleStatusToggle = async (row) => {
+        if (!row?.user_id) {
+            toast.error('Member ID not found');
+            return;
+        }
+        const newStatus = !row.is_active;
+        setTogglingId(row.user_id);
+        try {
+            const response = await UpdateL1UserStatus(row.user_id, { is_active: newStatus });
+            const message = response.data?.message || 'Status updated successfully';
+            setMembers(prev => prev.map(m => m.user_id === row.user_id ? { ...m, is_active: newStatus } : m));
+            toast.success(message);
+        } catch (error) {
+            console.error('Failed to update member status:', error);
+            toast.error(getApiError(error, 'Failed to update member status'));
+        } finally {
+            setTogglingId(null);
+        }
     };
 
     const handleViewDetails = (memberId) => {
@@ -163,9 +181,21 @@ const WarehouseMember = () => {
             headerStyle: { flexGrow: 0 },
             cellStyle: { flexGrow: 0 },
             render: (row) => (
-                <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusColor(row.is_active)}`}>
-                    {row.is_active ? 'Active' : 'Inactive'}
-                </span>
+                <button
+                    type="button"
+                    onClick={() => handleStatusToggle(row)}
+                    disabled={togglingId === row?.user_id}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        row?.is_active ? 'bg-green' : 'bg-gray-300'
+                    } ${togglingId === row?.user_id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                    title={row?.is_active ? 'Active' : 'Inactive'}
+                >
+                    <span
+                        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                            row?.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                        }`}
+                    />
+                </button>
             )
         },
         {
@@ -235,7 +265,7 @@ const WarehouseMember = () => {
                         isLoading={false}
                         emptyMessage="No warehouse members found"
                         rowsPerPage={rowsPerPage}
-                        hideScrollBar={false}
+                        hideScrollBar={true}
                     />
                 )}
             </div>

@@ -1,76 +1,83 @@
-import React, { useState, useEffect } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, PlusIcon, HorizontalMoreIcon, StarIcon, EmailIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown, Eye } from 'lucide-react';
+import { PhoneIcon, LocationIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { GetSuppliers, UpdateSupplierStatus } from '../../../lib/CS_Api';
+import { getApiError } from '../../../lib/error';
 
 const Suppliers = () => {
-  // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [suppliersData, setSuppliersData] = useState([]);
+  const [totalResults, setTotalResults] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeActionDropdown, setActiveActionDropdown] = useState(null);
+  const [activeTab, setActiveTab] = useState('all');
+  const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
   const rowsPerPage = 10;
 
-   // Define tabs array
+  const fetchData = useCallback(async (page) => {
+    setLoading(true);
+    try {
+      const response = await GetSuppliers({ page, length: rowsPerPage });
+      const payload = response.data;
+      setSuppliersData(payload.data || []);
+      setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? 0);
+    } catch (error) {
+      console.error('Failed to fetch suppliers:', error);
+      toast.error(getApiError(error, 'Failed to load suppliers'));
+      setSuppliersData([]);
+      setTotalResults(0);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData(currentPage);
+  }, [fetchData, currentPage]);
+
+  const handleSearch = (value) => {
+    setSearchTerm(value || '');
+  };
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+  };
+
+  const activeCount = suppliersData.filter((s) => s.is_active).length;
+  const inactiveCount = suppliersData.filter((s) => !s.is_active).length;
+
   const tabs = [
-    { id: 'all', label: 'All', count: 8 },
-    { id: 'active', label: 'Active', count: 4 },
-    { id: 'inactive', label: 'Inactive', count: 4 },
-    { id: 'bloceked', label: 'Blocked', count: 4 }
-
-  ]
-
-   const handleFilterChange = (filters) => {
-    setFilterState(filters)
-    console.log('Filters changed:', filters)
-    // Here you can fetch filtered data from API
-  }
-
-  const handleSearch = (searchTerm) => {
-    console.log('Search term:', searchTerm)
-    // Here you can implement search logic
-  }
-  
+    { id: 'all', label: 'All', count: suppliersData.length },
+    { id: 'active', label: 'Active', count: activeCount },
+    { id: 'inactive', label: 'Inactive', count: inactiveCount },
+  ];
 
   const badge = [
     {
       title: "Total Suppliers",
-      value: 20,
+      value: totalResults,
     },
     {
       title: "Active Suppliers",
-      value: 16,
+      value: activeCount,
     },
     {
       title: "Inactive Suppliers",
-      value: 4,
-    },
-    {
-      title: "Total Orders",
-      value: 1256,
+      value: inactiveCount,
     },
     {
       title: "Total Purchases",
-      value: 375000,
+      value: suppliersData.reduce((sum, s) => sum + (s.total_purchase || 0), 0),
     },
   ];
-  
-  const handleViewDetails = (row) => {
-    toast.info(`Viewing Supplier: ${row.supplier}`);
-    console.log('View supplier details:', row);
-    navigate('/dashboard/suppliers-details');
-    setActiveActionDropdown(null);
-  };
 
   const getvalueColor = (title) => {
     switch (title) {
@@ -80,8 +87,6 @@ const Suppliers = () => {
         return "text-[#00A63E]";
       case "Inactive Suppliers":
         return "text-[#4A5565]";
-      case "Total Orders":
-        return "text-[#155DFC]";
       case "Total Purchases":
         return "text-[#9810FA]";
       default:
@@ -89,195 +94,83 @@ const Suppliers = () => {
     }
   };
 
-  // Updated data based on the reference image
-  const data = [
-    {
-      id: 1,
-      store: "Koramangala Store",
-      supplier: "Fresh Farms Produce",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Fruits & Vegetables",
-      orders: 156,
-      totalValue: 75000,
-      status: "active"
-    },
-    {
-      id: 2,
-      store: "Koramangala Store",
-      supplier: "Amul Dairy Products",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Dairy",
-      orders: 234,
-      totalValue: 75000,
-      status: "active"
-    },
-    {
-      id: 3,
-      store: "Koramangala Store",
-      supplier: "Britannia Industries",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Bakery & Snacks",
-      orders: 89,
-      totalValue: 75000,
-      status: "inactive"
-    },
-    {
-      id: 4,
-      store: "Koramangala Store",
-      supplier: "Hindustan Unilever",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Household",
-      orders: 178,
-      totalValue: 75000,
-      status: "inactive"
-    },
-    {
-      id: 5,
-      store: "Koramangala Store",
-      supplier: "Hindustan Unilever",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Groceries",
-      orders: 45,
-      totalValue: 75000,
-      status: "active"
-    },
-    {
-      id: 6,
-      store: "Koramangala Store",
-      supplier: "Hindustan Unilever",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Bakery & Snacks",
-      orders: 178,
-      totalValue: 75000,
-      status: "inactive"
-    },
-    {
-      id: 7,
-      store: "Koramangala Store",
-      supplier: "Hindustan Unilever",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Household",
-      orders: 234,
-      totalValue: 75000,
-      status: "active"
-    },
-    {
-      id: 8,
-      store: "Koramangala Store",
-      supplier: "Hindustan Unilever",
-      email: "rajesh@freshfarms.com",
-      phone: "+91 98765 43210",
-      category: "Groceries",
-      orders: 178,
-      totalValue: 75000,
-      status: "active"
-    }
-  ];
-
-  // Fetch suppliers data
-  useEffect(() => {
-    setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setSuppliersData(data);
-      setLoading(false);
-    }, 500);
-  }, []);
-
-  if(loading){
-    return(
-      <Skeleton/>
-    )
-  }
-
-  // Format currency
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
       minimumFractionDigits: 0
-    }).format(amount);
+    }).format(amount || 0);
   };
 
-  // Get status text
-  const getStatusText = (status) => {
-    return status === 'active' ? 'Active' : 'Inactive';
+  const handleViewDetails = (row) => {
+    navigate('/dashboard/suppliers-details', { state: { supplier_slug: row.supp_slug } });
   };
 
-  // Filter suppliers based on search and filters
+  const handleStatusToggle = async (row) => {
+    const newStatus = !row.is_active;
+    setTogglingId(row.id);
+    try {
+      const response = await UpdateSupplierStatus(row.supp_slug, { is_active: newStatus });
+      const message = response.data?.message || 'Supplier status updated successfully.';
+      setSuppliersData(prev => prev.map(s => s.id === row.id ? { ...s, is_active: newStatus } : s));
+      toast.success(message);
+    } catch (error) {
+      console.error('Failed to update supplier status:', error);
+      toast.error(getApiError(error, 'Failed to update supplier status'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const filteredSuppliers = suppliersData.filter(item => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch = searchTerm === '' ||
-      item.supplier?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.store?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.supp_name?.toLowerCase().includes(q) ||
+      item.supp_email?.toLowerCase().includes(q) ||
+      item.supp_mobile?.includes(searchTerm);
 
-    const matchesStatus = statusFilter === 'All Status' ||
-      getStatusText(item.status) === statusFilter;
+    const matchesTab =
+      activeTab === 'all' ||
+      (activeTab === 'active' && item.is_active) ||
+      (activeTab === 'inactive' && !item.is_active);
 
-    // Filter by tab
-    const matchesTab = filterState.tab === 'all' || 
-      (filterState.tab === 'active' && item.status === 'active') ||
-      (filterState.tab === 'inactive' && item.status === 'inactive');
-
-    return matchesSearch && matchesStatus && matchesTab;
+    return matchesSearch && matchesTab;
   });
 
-  // Paginate data
-  const paginatedData = filteredSuppliers.slice(
-    (currentPage - 1) * rowsPerPage,
-    currentPage * rowsPerPage
-  );
+  const totalPages = Math.ceil(totalResults / rowsPerPage) || 1;
 
-  // Calculate total pages
-  const totalPages = Math.ceil(filteredSuppliers.length / rowsPerPage);
-
-  // Handle page change
   const handlePageChange = (page) => {
     setCurrentPage(page);
   };
 
-  // Handle view supplier
-  const handleViewSupplier = (row) => {
-    console.log('View supplier:', row);
-    navigate('/dashboard/suppliers-details');
-  };
-
-  // Get unique statuses for filter
-  const statuses = ['All Status', 'Active', 'Inactive'];
-
-  // Table columns configuration based on reference image
   const columns = [
     {
-      id: 'store',
-      header: 'Store',
-      accessor: 'store',
-      minWidth: '180px',
-      headerClassName: "text-left pl-5",
+      id: 'supplier',
+      header: 'Supplier',
+      accessor: 'supp_name',
+      minWidth: '200px',
+      cellClassName: "text-sm pl-3 font-medium text-gray-900",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <div className="flex items-center pl-2">
-          <div className="flex flex-col">
-            <span className="font-normal text-[16px] text-gray-900 truncate">{row.store}</span>
-          </div>
+        <div className="flex flex-col min-w-0">
+          <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
+          <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4 truncate">{row.supplier_scope ? row.supplier_scope.replaceAll('_', ' ').toLowerCase() : 'N/A'}</span>
         </div>
       )
     },
     {
-      id: 'supplier',
-      header: 'Supplier',
-      accessor: 'supplier',
-      minWidth: '180px',
-      headerClassName: "text-left",
+      id: 'location',
+      header: 'Location',
+      accessor: 'supp_city',
+      minWidth: '130px',
+      cellClassName: "px-0",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <div className="flex items-center pl-2">
+        <div className='flex items-start gap-2'>
+          <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
           <div className="flex flex-col">
-            <span className="font-normal text-[16px] text-gray-900 truncate">{row.supplier}</span>
+            <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.supp_city || 'N/A'},</span>
+            <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
           </div>
         </div>
       )
@@ -286,89 +179,94 @@ const Suppliers = () => {
       id: 'contact',
       header: 'Contact',
       accessor: 'contact',
-      minWidth: '200px',
-      headerClassName: "text-left",
+      minWidth: '180px',
+      cellClassName: "",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <div>
-          <div className="flex flex-row gap-2 items-center truncate">
-            <EmailIcon width={16} height={16} stroke={'#434241'} />
-            <span className="text-sm text-[#101828] truncate">{row.email}</span>
-          </div>
-          <div className="flex flex-row gap-2 items-center mt-1 truncate">
-            <PhoneIcon width={16} height={16} stroke={'#434241'} />
-            <span className="text-sm text-[#434241]">{row.phone}</span>
+        <div className="flex gap-2">
+          <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <span className='flex items-center gap-2'>
+              <div className={`w-1.75 h-1.75 ${row?.supp_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+              <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>{row.supp_mobile || 'N/A'}</p>
+            </span>
+            <span className='flex items-center gap-2'>
+              <div className={`w-1.75 h-1.75 ${row?.supp_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+              <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
+                {row.supp_email ? (row.supp_email.length > 14 ? `${row.supp_email.substring(0, 14)}...` : row.supp_email) : 'N/A'}
+              </p>
+            </span>
           </div>
         </div>
       )
     },
     {
-      id: 'category',
-      header: 'Category',
-      accessor: 'category',
+      id: 'gst',
+      header: 'GST Number',
+      accessor: 'supp_gst',
       minWidth: '170px',
-      headerClassName: "text-left",
+      cellClassName: "",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <div className='inline-flex px-3 py-1 border border-gray-200 rounded-xl'>
-          <span className="text-sm text-dark leading-5 truncate">{row.category}</span>
+        <div className="flex justify-center">
+          <span className="font-inter font-medium text-sm text-dark truncate" title={row.supp_gst}>{row.supp_gst || 'N/A'}</span>
         </div>
       )
     },
     {
-      id: 'orders',
-      header: 'Orders',
-      accessor: 'orders',
-      minWidth: '80px',
-      headerClassName: "text-center",
-      cellClassName: "text-left",
-      render: (row) => (
-        <span className="font-normal text-sm leading-5 text-gray-900">{row.orders}</span>
-      )
-    },
-    {
-      id: 'totalValue',
-      header: 'Total Value',
-      accessor: 'totalValue',
+      id: 'purchases',
+      header: 'Purchases',
+      accessor: 'total_purchase',
       minWidth: '100px',
-      headerClassName: "text-center",
-      cellClassName: "text-left",
+      cellClassName: "",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <span className="font-normal text-sm leading-5 text-dark">{formatCurrency(row.totalValue)}</span>
+        <div className="flex justify-center">
+          <span className="font-inter font-medium text-sm text-dark">{formatCurrency(row.total_purchase)}</span>
+        </div>
       )
     },
     {
       id: 'status',
       header: 'Status',
-      accessor: 'status',
-      minWidth: '100px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: 'text-center',
+      accessor: 'is_active',
+      minWidth: '80px',
+      headerClassName: "items-center flex justify-center",
+      cellClassName: "flex items-center justify-center",
       render: (row) => (
-        <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${
-          row.status === 'active'
-            ? 'bg-green-100 text-[#00A63E]'
-            : 'bg-gray-100 text-gray-600'
-        }`}>
-          {row.status === 'active' ? 'Active' : 'Inactive'}
-        </span>
+        <button
+          type="button"
+          onClick={() => handleStatusToggle(row)}
+          disabled={togglingId === row.id}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            row.is_active ? 'bg-green' : 'bg-gray-300'
+          } ${togglingId === row.id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+          title={row.is_active ? 'Active' : 'Inactive'}
+        >
+          <span
+            className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+              row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+            }`}
+          />
+        </button>
       )
     },
     {
       id: 'actions',
-      header: 'Action',
+      header: 'Actions',
       accessor: 'actions',
-      headerClassName: "text-center flex justify-center",
       minWidth: '80px',
+      cellClassName: "flex justify-center text-center",
+      headerClassName: "flex justify-center",
       render: (row) => (
-        <div className='flex justify-center items-center h-full relative'>
+        <div className="flex justify-center">
           <button
-             onClick={() => handleViewDetails(row)}
+            onClick={() => handleViewDetails(row)}
             className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm"
           >
-             <Eye width={16} height={16} />
+            <Eye width={16} height={16} />
             View
           </button>
-
-          
         </div>
       )
     }
@@ -394,7 +292,7 @@ const Suppliers = () => {
       </div>
 
       {/* Status Cards */}
-      <div className='grid grid-cols-5 gap-4 mt-4'>
+      <div className='grid grid-cols-4 gap-4 mt-4'>
         {badge.map((item, index) => (
           <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
             <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
@@ -408,30 +306,31 @@ const Suppliers = () => {
       <Filter 
         tabs={tabs}
         defaultTab="all"
-        onFilterChange={handleFilterChange}
+        onFilterChange={(filters) => handleTabChange(filters.tab)}
         onSearch={handleSearch}
         showSearch={true}
         searchPlaceholder="Search suppliers..."
       />
 
       {/* Data Table */}
-      <div className='mt-2 bg-white rounded-2xl p-4'>
-        <DataTable
-          title="Suppliers List"
-          data={paginatedData}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={filteredSuppliers.length}
-          onPageChange={handlePageChange}
-          isLoading={loading}
-          emptyMessage="No suppliers found"
-          rowsPerPage={rowsPerPage}
-          maxHeight="600px"
-        />
-        
-       
+      <div className='mt-2'>
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <DataTable
+            title="Suppliers List"
+            data={filteredSuppliers}
+            columns={columns}
+            showPagination={true}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalResults={totalResults}
+            onPageChange={handlePageChange}
+            emptyMessage="No suppliers found"
+            rowsPerPage={rowsPerPage}
+            maxHeight="600px"
+          />
+        )}
       </div>
     </div>
   )

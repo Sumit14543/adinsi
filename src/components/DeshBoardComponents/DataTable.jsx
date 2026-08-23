@@ -7,7 +7,6 @@ import Skeleton from './common/Skeleton';
 const DataTable = ({
   data = [],
   columns = [],
-  title = "",
   showPagination = true,
   currentPage = 1,
   totalPages = 1,
@@ -62,12 +61,12 @@ const DataTable = ({
           data.map((row, rowIndex) => (
             <div
               key={row.id || rowIndex}
-              className="flex w-full border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150"
+              className="group flex w-full"
             >
               {columns.map((column, colIndex) => (
                 <div
                   key={`${rowIndex}-${colIndex}`}
-                  className={`px-1 py-4 flex-1 ${column.cellClassName || ''}`}
+                  className={`px-1 py-4 flex-1 group-hover:bg-gray-50 border-b border-gray-100 ${column.cellClassName || ''}`}
                   style={{ minWidth: column.minWidth || '100px', ...column.cellStyle }}
                 >
                   {column.render ? (

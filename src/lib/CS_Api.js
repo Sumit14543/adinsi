@@ -119,6 +119,56 @@ export const GetCloudStores = async ({ page = 1, length = 10, is_active, cs_code
   }
 };
 
+export const GetSuppliers = async ({ page = 1, length = 10 } = {}) => {
+  try {
+    const response = await apiClient.get(`/accounts/supplier/?page=${page}&length=${length}`);
+    return response;
+  } catch (error) {
+    console.error('Get Suppliers Error:', error);
+    throw error;
+  }
+};
+
+export const CreateSupplier = async (payload) => {
+  try {
+    const response = await apiClient.post(`/accounts/supplier/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Create Supplier Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateSupplierStatus = async (slug, payload) => {
+  try {
+    const response = await apiClient.patch(`/accounts/supplier/${slug}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update Supplier Status Error:', error);
+    throw error;
+  }
+};
+
+export const GetSupplierDetail = async (slug) => {
+  try {
+    const response = await apiClient.get(`/accounts/supplier/${slug}/`);
+    return response;
+  } catch (error) {
+    console.error('Get Supplier Detail Error:', error);
+    throw error;
+  }
+};
+
+export const UpdateSupplier = async (slug, payload) => {
+  try {
+    const response = await apiClient.put(`/accounts/supplier/${slug}/`, payload);
+    return response;
+  } catch (error) {
+    console.error('Update Supplier Error:', error);
+    throw error;
+  }
+};
+
 let statesCache = null;
 
 export const GetL1Users = async ({ page = 1, length = 10 } = {}) => {
