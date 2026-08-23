@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { EmailIcon, PhoneIcon, HorizontalMoreIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { EmailIcon, PhoneIcon, HorizontalMoreIcon, SearchIcon, CycleCountIcon, CrossIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { GetL1Users, UpdateL1UserStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -17,6 +18,12 @@ const WarehouseMember = () => {
     const [tableloading, setTableLoading] = useState(false);
 
     const [activeType, setActiveType] = useState('OPERATIONS_MANAGER');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState('Active');
+    const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+    const abortControllerRef = useRef(null);
+    const hasFetchedRef = useRef(false);
     const navigate = useNavigate();
 
     const userTypeTabs = [
@@ -26,29 +33,75 @@ const WarehouseMember = () => {
 
     const rowsPerPage = 10;
 
-    const fetchData = useCallback(async (page = currentPage) => {
-        setTableLoading(true);
+    const fetchData = useCallback(async (page, activeStatus, term, type) => {
+        // Only show skeleton on the very first load; refresh silently afterwards
+        const silent = hasFetchedRef.current;
+
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+
+        if (!silent) setTableLoading(true);
+        const isActiveParam = activeStatus !== 'Inactive';
+
         try {
-            const response = await GetL1Users({ page, length: rowsPerPage });
+            const response = await GetL1Users({
+                page,
+                length: rowsPerPage,
+                is_active: isActiveParam,
+                user_type: type,
+                search: term,
+            });
             const payload = response.data;
             const result = payload.data || [];
             setMembers(result);
             setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? 0);
             setTotalPages(Math.ceil((payload.recordsFiltered ?? payload.recordsTotal ?? 0) / rowsPerPage) || 1);
         } catch (error) {
+            if (error.name === 'AbortError') return;
             console.error('Failed to fetch warehouse members:', error);
             toast.error(getApiError(error, 'Failed to load warehouse members'));
-            setMembers([]);
-            setTotalResults(0);
-            setTotalPages(1);
+            if (!silent) {
+                setMembers([]);
+                setTotalResults(0);
+                setTotalPages(1);
+            }
         } finally {
-            setTableLoading(false);
+            if (!silent) setTableLoading(false);
+            hasFetchedRef.current = true;
         }
-    }, [currentPage]);
+    }, [rowsPerPage]);
 
     useEffect(() => {
-        fetchData(currentPage);
-    }, [fetchData, currentPage]);
+        fetchData(currentPage, statusFilter, debouncedSearch, activeType);
+    }, [currentPage, statusFilter, debouncedSearch, activeType, fetchData]);
+
+    // Debounced search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1); // Reset to first page on search
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    // Handle status filter change
+    const handleStatusChange = (status) => {
+        setStatusFilter(status);
+        setCurrentPage(1);
+        setShowStatusDropdown(false);
+    };
+
+    // Reset all filters and search
+    const handleResetFilters = () => {
+        setSearchTerm('');
+        setStatusFilter('Active');
+        setActiveType('OPERATIONS_MANAGER');
+        setCurrentPage(1);
+        setShowStatusDropdown(false);
+    };
 
     const handlePageChange = (page) => {
         setCurrentPage(page);
@@ -96,7 +149,33 @@ const WarehouseMember = () => {
     };
 
     const filteredMembers = members
-        .filter((m) => activeType ? m.user_type === activeType : true);
+        .filter((m) => activeType ? m.user_type === activeType : true)
+        .filter((m) => m.is_active === (statusFilter === 'Active'))
+        .filter((m) => {
+            if (!debouncedSearch.trim()) return true;
+            const q = debouncedSearch.toLowerCase();
+            const name = `${m.first_name || ''} ${m.last_name || ''}`.toLowerCase();
+            return (
+                name.includes(q) ||
+                String(m.mobile || '').includes(q) ||
+                String(m.email || '').toLowerCase().includes(q) ||
+                String(m.user_id ?? '').toLowerCase().includes(q)
+            );
+        });
+
+    // Click outside to close dropdown
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.status-dropdown')) {
+                setShowStatusDropdown(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Status options for dropdown
+    const statusOptions = ['Active', 'Inactive'];
 
     const columns = [
         {
@@ -228,7 +307,10 @@ const WarehouseMember = () => {
                         {userTypeTabs.map((tab) => (
                             <button
                                 key={tab.key}
-                                onClick={() => setActiveType(tab.key)}
+                                onClick={() => {
+                                    setActiveType(tab.key);
+                                    setCurrentPage(1);
+                                }}
                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                                     activeType === tab.key
                                         ? 'bg-[#12BC12] text-white'
@@ -246,6 +328,65 @@ const WarehouseMember = () => {
                         <PlusIcon width={16} height={16} />
                         <span>Add Member</span>
                     </button>
+                </div>
+            </div>
+
+            {/* Filter section */}
+            <div className='flex gap-2 mt-4'>
+                <div className='flex px-4 py-2 w-full border border-bordrColor rounded-xl bg-light items-center gap-2'>
+                    <SearchIcon />
+                    <input
+                        placeholder='Search members by name, mobile, email...'
+                        className='font-inter font-normal text-dark text-sm placeholder:text-[#7E6F67] w-full outline-none bg-transparent'
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    {searchTerm && (
+                        <button
+                            type="button"
+                            onClick={() => setSearchTerm('')}
+                            className="p-0.5 rounded-full hover:bg-gray-200 transition-colors shrink-0"
+                            title="Clear search"
+                        >
+                            <CrossIcon width={14} height={14} stroke={'#7E6F67'} />
+                        </button>
+                    )}
+                </div>
+
+                {/* Status Dropdown */}
+                <div className="relative status-dropdown">
+                    <div
+                        className='flex items-center justify-between min-w-40 border border-bordrColor rounded-xl px-3 py-2 bg-white cursor-pointer hover:bg-gray-50 transition-colors'
+                        onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                    >
+                        <p>{statusFilter}</p>
+                        <ChevronDown width={16} height={16} stroke={'#251D18'} className={`transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} />
+                    </div>
+
+                    {/* Dropdown Menu */}
+                    {showStatusDropdown && (
+                        <div className="absolute z-20 mt-1 w-full bg-white border border-bordrColor rounded-xl shadow-lg overflow-hidden">
+                            {statusOptions.map((option) => (
+                                <div
+                                    key={option}
+                                    className={`px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors ${statusFilter === option ? 'bg-green-50 text-green-600' : ''
+                                        }`}
+                                    onClick={() => handleStatusChange(option)}
+                                >
+                                    {option}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* Reset Button */}
+                <div
+                    onClick={handleResetFilters}
+                    className='flex items-center gap-2 border border-bordrColor rounded-xl px-3 py-2 bg-light cursor-pointer hover:bg-gray-50 transition-colors'
+                >
+                    <CycleCountIcon />
+                    <h1 className='font-inter text-lg text-dark font-normal'>Reset</h1>
                 </div>
             </div>
 

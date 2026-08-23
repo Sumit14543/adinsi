@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
-import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { PhoneIcon, LocationIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye } from 'lucide-react';
+import { PhoneIcon, LocationIcon, PlusIcon, SearchIcon, CycleCountIcon, CrossIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
@@ -17,48 +16,86 @@ const Suppliers = () => {
   const [suppliersData, setSuppliersData] = useState([]);
   const [totalResults, setTotalResults] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Active');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const hasFetchedRef = useRef(false);
   const navigate = useNavigate();
   const rowsPerPage = 10;
 
-  const fetchData = useCallback(async (page) => {
-    setLoading(true);
+  const fetchData = useCallback(async (page, activeStatus, term) => {
+    // Only show skeleton on the very first load; refresh silently afterwards
+    const silent = hasFetchedRef.current;
+
     try {
-      const response = await GetSuppliers({ page, length: rowsPerPage });
+      const response = await GetSuppliers({
+        page,
+        length: rowsPerPage,
+        is_active: activeStatus !== 'Inactive',
+        search: term,
+      });
       const payload = response.data;
       setSuppliersData(payload.data || []);
       setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? 0);
     } catch (error) {
       console.error('Failed to fetch suppliers:', error);
       toast.error(getApiError(error, 'Failed to load suppliers'));
-      setSuppliersData([]);
-      setTotalResults(0);
+      if (!silent) {
+        setSuppliersData([]);
+        setTotalResults(0);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+      hasFetchedRef.current = true;
     }
   }, []);
 
   useEffect(() => {
-    fetchData(currentPage);
-  }, [fetchData, currentPage]);
+    fetchData(currentPage, statusFilter, debouncedSearch);
+  }, [fetchData, currentPage, statusFilter, debouncedSearch]);
 
-  const handleSearch = (value) => {
-    setSearchTerm(value || '');
+  // Debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setCurrentPage(1); // Reset to first page on search
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Click outside to close dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!event.target.closest('.status-dropdown')) {
+        setShowStatusDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Status options for dropdown
+  const statusOptions = ['Active', 'Inactive'];
+
+  // Handle status filter change
+  const handleStatusChange = (status) => {
+    setStatusFilter(status);
+    setCurrentPage(1);
+    setShowStatusDropdown(false);
   };
 
-  const handleTabChange = (tabId) => {
-    setActiveTab(tabId);
+  // Reset all filters and search
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('Active');
+    setCurrentPage(1);
+    setShowStatusDropdown(false);
   };
 
   const activeCount = suppliersData.filter((s) => s.is_active).length;
   const inactiveCount = suppliersData.filter((s) => !s.is_active).length;
-
-  const tabs = [
-    { id: 'all', label: 'All', count: suppliersData.length },
-    { id: 'active', label: 'Active', count: activeCount },
-    { id: 'inactive', label: 'Inactive', count: inactiveCount },
-  ];
 
   const badge = [
     {
@@ -123,16 +160,13 @@ const Suppliers = () => {
   };
 
   const filteredSuppliers = suppliersData.filter(item => {
-    const q = searchTerm.toLowerCase();
-    const matchesSearch = searchTerm === '' ||
+    const q = debouncedSearch.toLowerCase();
+    const matchesSearch = debouncedSearch === '' ||
       item.supp_name?.toLowerCase().includes(q) ||
       item.supp_email?.toLowerCase().includes(q) ||
-      item.supp_mobile?.includes(searchTerm);
+      item.supp_mobile?.includes(debouncedSearch);
 
-    const matchesTab =
-      activeTab === 'all' ||
-      (activeTab === 'active' && item.is_active) ||
-      (activeTab === 'inactive' && !item.is_active);
+    const matchesTab = item.is_active === (statusFilter === 'Active');
 
     return matchesSearch && matchesTab;
   });
@@ -303,14 +337,64 @@ const Suppliers = () => {
         ))}
       </div>
 
-      <Filter 
-        tabs={tabs}
-        defaultTab="all"
-        onFilterChange={(filters) => handleTabChange(filters.tab)}
-        onSearch={handleSearch}
-        showSearch={true}
-        searchPlaceholder="Search suppliers..."
-      />
+      {/* Filter section */}
+      <div className='flex gap-2 mt-2'>
+        <div className='flex px-4 py-2 w-full border border-bordrColor rounded-xl bg-light items-center gap-2'>
+          <SearchIcon />
+          <input
+            placeholder='Search suppliers by name, mobile, email...'
+            className='font-inter font-normal text-dark text-sm placeholder:text-[#7E6F67] w-full outline-none bg-transparent'
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="p-0.5 rounded-full hover:bg-gray-200 transition-colors shrink-0"
+              title="Clear search"
+            >
+              <CrossIcon width={14} height={14} stroke={'#7E6F67'} />
+            </button>
+          )}
+        </div>
+
+        {/* Status Dropdown */}
+        <div className="relative status-dropdown">
+          <div
+            className='flex items-center justify-between min-w-40 border border-bordrColor rounded-xl px-3 py-2 bg-white cursor-pointer hover:bg-gray-50 transition-colors'
+            onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+          >
+            <p>{statusFilter}</p>
+            <ChevronDown width={16} height={16} stroke={'#251D18'} className={`transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} />
+          </div>
+
+          {/* Dropdown Menu */}
+          {showStatusDropdown && (
+            <div className="absolute z-20 mt-1 w-full bg-white border border-bordrColor rounded-xl shadow-lg overflow-hidden">
+              {statusOptions.map((option) => (
+                <div
+                  key={option}
+                  className={`px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors ${statusFilter === option ? 'bg-green-50 text-green-600' : ''
+                    }`}
+                  onClick={() => handleStatusChange(option)}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Reset Button */}
+        <div
+          onClick={handleResetFilters}
+          className='flex items-center gap-2 border border-bordrColor rounded-xl px-3 py-2 bg-light cursor-pointer hover:bg-gray-50 transition-colors'
+        >
+          <CycleCountIcon />
+          <h1 className='font-inter text-lg text-dark font-normal'>Reset</h1>
+        </div>
+      </div>
 
       {/* Data Table */}
       <div className='mt-2'>

@@ -18,7 +18,7 @@ const Store = () => {
     const [totalResults, setTotalResults] = useState(0);
     const [tableloading, setTableLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('All');
+    const [statusFilter, setStatusFilter] = useState('Active');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
     const abortControllerRef = useRef(null);
@@ -50,9 +50,9 @@ const Store = () => {
         abortControllerRef.current = new AbortController();
 
         setTableLoading(true);
-        let isActiveParam = null;
-        if (activeStatus === 'Active') isActiveParam = 1;
-        else if (activeStatus === 'Inactive') isActiveParam = 0;
+        let isActiveParam = true;
+        if (activeStatus === 'Inactive') isActiveParam = false;
+        else if (activeStatus === 'All') isActiveParam = null;
 
         try {
             const response = await GetCloudStores({
@@ -125,8 +125,8 @@ const Store = () => {
             mobile: '',
             email: '',
         });
-        // Reset status to All
-        setStatusFilter('All');
+        // Reset status to Active
+        setStatusFilter('Active');
         // Reset page to 1
         setCurrentPage(1);
         // Close dropdown if open
@@ -146,7 +146,7 @@ const Store = () => {
     };
 
     // Status options for dropdown
-    const statusOptions = ['All', 'Active', 'Inactive'];
+    const statusOptions = ['Active', 'Inactive'];
 
     // Status badges configuration
     const statusbadge = [
@@ -430,6 +430,27 @@ const Store = () => {
                 </button>
             </div>
 
+            {/* Status badges with actual counts */}
+            <div className='flex w-full mt-4 gap-3'>
+                {updatedStatusbadge.map((item, index) => (
+                    <div
+                        key={index}
+                        className='bg-light w-full gap-2 border border-bordrColor rounded-xl flex flex-col h-25 justify-center items-center p-4 cursor-pointer transition-shadow'
+                        onClick={() => handleStatusChange(item.status)}
+                    >
+                        <p
+                            className='font-inter font-bold text-3xl leading-8'
+                            style={{ color: item.valueColor }}
+                        >
+                            {item.value}
+                        </p>
+                        <p className='font-inter font-normal text-sm leading-5 text-[#7E6F67]'>
+                            {item.title}
+                        </p>
+                    </div>
+                ))}
+            </div>
+
             {/* Filter section */}
             <div className='flex gap-2 mt-4'>
                 <div className='flex px-4 py-2 w-full border border-bordrColor rounded-xl bg-light items-center gap-2'>
@@ -454,7 +475,7 @@ const Store = () => {
 
                     {/* Dropdown Menu */}
                     {showStatusDropdown && (
-                        <div className="absolute z-10 mt-1 w-full bg-white border border-bordrColor rounded-xl shadow-lg overflow-hidden">
+                        <div className="absolute z-20 mt-1 w-full bg-white border border-bordrColor rounded-xl shadow-lg overflow-hidden">
                             {statusOptions.map((option) => (
                                 <div
                                     key={option}
@@ -486,27 +507,6 @@ const Store = () => {
                     <CycleCountIcon />
                     <h1 className='font-inter text-lg text-dark font-normal'>Reset</h1>
                 </div>
-            </div>
-
-            {/* Status badges with actual counts */}
-            <div className='flex w-full mt-4 gap-3'>
-                {updatedStatusbadge.map((item, index) => (
-                    <div
-                        key={index}
-                        className='bg-light w-full gap-2 border border-bordrColor rounded-xl flex flex-col h-25 justify-center items-center p-4 cursor-pointer transition-shadow'
-                        onClick={() => handleStatusChange(item.status)}
-                    >
-                        <p
-                            className='font-inter font-bold text-3xl leading-8'
-                            style={{ color: item.valueColor }}
-                        >
-                            {item.value}
-                        </p>
-                        <p className='font-inter font-normal text-sm leading-5 text-[#7E6F67]'>
-                            {item.title}
-                        </p>
-                    </div>
-                ))}
             </div>
 
             {/* Results summary */}

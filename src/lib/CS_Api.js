@@ -40,7 +40,7 @@ apiClient.interceptors.response.use(
 const L1USER_PATTERN = "/accounts/L1user";
 
 apiClient.interceptors.request.use((config) => {
-  if ((config.url || "").includes(L1USER_PATTERN)) {
+  if ((config.url || "").includes(L1USER_PATTERN) && !config.metadata?.skipGlobalLoading) {
     config.metadata = { ...(config.metadata || {}), l1Loading: true };
     pushLoading();
   }
@@ -98,7 +98,7 @@ export const GetCloudStoreDetail = async (id) => {
   }
 };
 
-export const GetCloudStores = async ({ page = 1, length = 10, is_active, cs_code_name, cs_addr, user_name, mobile, email } = {}) => {
+export const GetCloudStores = async ({ page = 1, length = 10, is_active = true, cs_code_name, cs_addr, user_name, mobile, email } = {}) => {
   try {
     const params = new URLSearchParams();
     params.append('page', page);
@@ -119,9 +119,16 @@ export const GetCloudStores = async ({ page = 1, length = 10, is_active, cs_code
   }
 };
 
-export const GetSuppliers = async ({ page = 1, length = 10 } = {}) => {
+export const GetSuppliers = async ({ page = 1, length = 10, is_active = true, search } = {}) => {
   try {
-    const response = await apiClient.get(`/accounts/supplier/?page=${page}&length=${length}`);
+    const params = new URLSearchParams();
+    params.append('page', page);
+    params.append('length', length);
+
+    if (is_active !== undefined && is_active !== null && is_active !== '') params.append('is_active', is_active);
+    if (search) params.append('search', search);
+
+    const response = await apiClient.get(`/accounts/supplier/?${params.toString()}`);
     return response;
   } catch (error) {
     console.error('Get Suppliers Error:', error);
@@ -171,9 +178,17 @@ export const UpdateSupplier = async (slug, payload) => {
 
 let statesCache = null;
 
-export const GetL1Users = async ({ page = 1, length = 10 } = {}) => {
+export const GetL1Users = async ({ page = 1, length = 10, is_active = true, user_type, search } = {}) => {
   try {
-    const response = await apiClient.get(`/accounts/L1user/?page=${page}&length=${length}`);
+    const params = new URLSearchParams();
+    params.append('page', page);
+    params.append('length', length);
+
+    if (is_active !== undefined && is_active !== null && is_active !== '') params.append('is_active', is_active);
+    if (user_type) params.append('user_type', user_type);
+    if (search) params.append('search', search);
+
+    const response = await apiClient.get(`/accounts/L1user/?${params.toString()}`, { metadata: { skipGlobalLoading: true } });
     return response;
   } catch (error) {
     console.error('Get L1 Users Error:', error);
