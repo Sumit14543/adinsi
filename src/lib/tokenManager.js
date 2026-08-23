@@ -3,74 +3,91 @@ import { pingApi, refreshtokenApi } from './api';
 import Cookies from 'js-cookie';
 
 const PING_INTERVAL = 30 * 60 * 1000; // 30 minutes in milliseconds
+const PING_DEDUPE_MS = 5000;
+
+let lastPingAt = 0;
 
 export const useTokenManager = (onTokenRefreshed, onLogout) => {
   const pingIntervalRef = useRef(null);
   const isRefreshingRef = useRef(false);
   const pingTimeoutRef = useRef(null);
 
+  const onTokenRefreshedRef = useRef(onTokenRefreshed);
+  const onLogoutRef = useRef(onLogout);
+
+  useEffect(() => {
+    onTokenRefreshedRef.current = onTokenRefreshed;
+    onLogoutRef.current = onLogout;
+  }, [onTokenRefreshed, onLogout]);
+
   const handleTokenRefresh = useCallback(async () => {
-    if (isRefreshingRef.current) return;
-    
+    if (isRefreshingRef.current) return false;
+
     isRefreshingRef.current = true;
-    
+
     try {
       const refreshToken = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
-      
+
       if (!refreshToken) {
         console.warn('No refresh token available');
-        if (onLogout) onLogout();
+        if (onLogoutRef.current) onLogoutRef.current();
         return false;
       }
 
       const response = await refreshtokenApi(refreshToken);
-      
+
       if (response?.status === 200 && response.data?.access_token) {
         const newAccessToken = response.data.access_token;
         const newRefreshToken = response.data.refresh_token;
-        
+
         Cookies.set("access-token", newAccessToken, { expires: 7 });
         localStorage.setItem("access-token", newAccessToken);
-        
+
         if (newRefreshToken) {
           Cookies.set("refresh-token", newRefreshToken, { expires: 7 });
           localStorage.setItem("refresh-token", newRefreshToken);
         }
-        
-        if (onTokenRefreshed) {
-          onTokenRefreshed(response.data);
+
+        if (onTokenRefreshedRef.current) {
+          onTokenRefreshedRef.current(response.data);
         }
-        
+
         console.log('Token refreshed successfully');
         return true;
       } else {
         console.error('Token refresh failed:', response);
-        if (onLogout) onLogout();
+        if (onLogoutRef.current) onLogoutRef.current();
         return false;
       }
     } catch (error) {
       console.error('Token refresh error:', error);
-      if (onLogout) onLogout();
+      if (onLogoutRef.current) onLogoutRef.current();
       return false;
     } finally {
       isRefreshingRef.current = false;
     }
-  }, [onTokenRefreshed, onLogout]);
+  }, []);
 
-  const pingAndValidate = useCallback(async () => {
+  const pingAndValidate = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastPingAt < PING_DEDUPE_MS) {
+      return true;
+    }
+    lastPingAt = now;
+
     try {
       const response = await pingApi();
-      
+
       if (response?.data?.token_valid === false) {
         console.log('Token invalid, attempting refresh...');
         return await handleTokenRefresh();
       }
-      
+
       if (response?.data?.success === true && response?.data?.token_valid === true) {
         console.log('Token is valid');
         return true;
       }
-      
+
       console.warn('Unexpected ping response:', response?.data);
       return false;
     } catch (error) {
@@ -78,7 +95,7 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
         console.log('401 error on ping, attempting refresh...');
         return await handleTokenRefresh();
       }
-      
+
       console.error('Ping error:', error);
       return false;
     }
@@ -88,9 +105,9 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
     if (pingIntervalRef.current) {
       clearInterval(pingIntervalRef.current);
     }
-    
+
     pingIntervalRef.current = setInterval(() => {
-      pingAndValidate();
+      pingAndValidate(true);
     }, PING_INTERVAL);
   }, [pingAndValidate]);
 
@@ -119,9 +136,9 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
 
   useEffect(() => {
     const accessToken = Cookies.get("access-token") || localStorage.getItem("access-token");
-    
+
     if (!accessToken) {
-      return;
+      return undefined;
     }
 
     pingAndValidate();
@@ -132,9 +149,6 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
     return () => {
       stopPingInterval();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (pingTimeoutRef.current) {
-        clearTimeout(pingTimeoutRef.current);
-      }
     };
   }, [pingAndValidate, startPingInterval, stopPingInterval, handleVisibilityChange]);
 

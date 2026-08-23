@@ -16,7 +16,6 @@ const Store = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
-    const [loading, setLoading] = useState(false);
     const [tableloading, setTableLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
@@ -44,7 +43,7 @@ const Store = () => {
     }, []);
 
     // Fetch stores from the API with current filters and status
-    const fetchData = useCallback(async (page = currentPage, activeStatus = statusFilter, filterParams = filters) => {
+    const fetchData = useCallback(async (page, activeStatus, filterParams) => {
         if (abortControllerRef.current) {
             abortControllerRef.current.abort();
         }
@@ -94,10 +93,13 @@ const Store = () => {
     // Debounced search: update filters.cs_code_name when searchTerm changes
     useEffect(() => {
         const timer = setTimeout(() => {
-            setFilters(prev => ({
-                ...prev,
-                cs_code_name: searchTerm,
-            }));
+            setFilters(prev => {
+                if (prev.cs_code_name === searchTerm) return prev;
+                return {
+                    ...prev,
+                    cs_code_name: searchTerm,
+                };
+            });
             setCurrentPage(1); // Reset to first page on search
         }, 500);
 
@@ -384,10 +386,6 @@ const Store = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    if (loading) {
-        return <Skeleton />;
-    }
-
     return (
         <div className='px-3 bg-gray-100 py-4 w-full'>
             {/* Header */}
@@ -502,7 +500,6 @@ const Store = () => {
                         totalPages={totalPages}
                         totalResults={totalResults}
                         onPageChange={handlePageChange}
-                        isLoading={loading}
                         emptyMessage="No stores found"
                         rowsPerPage={rowsPerPage}
                         hideScrollBar={false}
