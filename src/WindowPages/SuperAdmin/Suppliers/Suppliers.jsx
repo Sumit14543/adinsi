@@ -28,11 +28,15 @@ const Suppliers = () => {
     // Only show skeleton on the very first load; refresh silently afterwards
     const silent = hasFetchedRef.current;
 
+    let isActiveParam = true;
+    if (activeStatus === 'Inactive') isActiveParam = false;
+    else if (activeStatus === 'All') isActiveParam = null;
+
     try {
       const response = await GetSuppliers({
         page,
         length: rowsPerPage,
-        is_active: activeStatus !== 'Inactive',
+        is_active: isActiveParam,
         search: term,
       });
       const payload = response.data;
@@ -77,7 +81,7 @@ const Suppliers = () => {
   }, []);
 
   // Status options for dropdown
-  const statusOptions = ['Active', 'Inactive'];
+  const statusOptions = ['All', 'Active', 'Inactive'];
 
   // Handle status filter change
   const handleStatusChange = (status) => {
@@ -166,7 +170,7 @@ const Suppliers = () => {
       item.supp_email?.toLowerCase().includes(q) ||
       item.supp_mobile?.includes(debouncedSearch);
 
-    const matchesTab = item.is_active === (statusFilter === 'Active');
+    const matchesTab = statusFilter === 'All' || item.is_active === (statusFilter === 'Active');
 
     return matchesSearch && matchesTab;
   });

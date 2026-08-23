@@ -146,7 +146,7 @@ const Store = () => {
     };
 
     // Status options for dropdown
-    const statusOptions = ['Active', 'Inactive'];
+    const statusOptions = ['All', 'Active', 'Inactive'];
 
     // Status badges configuration
     const statusbadge = [

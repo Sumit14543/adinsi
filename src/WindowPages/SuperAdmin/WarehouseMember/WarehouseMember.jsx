@@ -42,8 +42,10 @@ const WarehouseMember = () => {
         }
         abortControllerRef.current = new AbortController();
 
-        if (!silent) setTableLoading(true);
-        const isActiveParam = activeStatus !== 'Inactive';
+        if (!silent)         setTableLoading(true);
+        let isActiveParam = true;
+        if (activeStatus === 'Inactive') isActiveParam = false;
+        else if (activeStatus === 'All') isActiveParam = null;
 
         try {
             const response = await GetL1Users({
@@ -150,7 +152,7 @@ const WarehouseMember = () => {
 
     const filteredMembers = members
         .filter((m) => activeType ? m.user_type === activeType : true)
-        .filter((m) => m.is_active === (statusFilter === 'Active'))
+        .filter((m) => statusFilter === 'All' || m.is_active === (statusFilter === 'Active'))
         .filter((m) => {
             if (!debouncedSearch.trim()) return true;
             const q = debouncedSearch.toLowerCase();
@@ -175,7 +177,7 @@ const WarehouseMember = () => {
     }, []);
 
     // Status options for dropdown
-    const statusOptions = ['Active', 'Inactive'];
+    const statusOptions = ['All', 'Active', 'Inactive'];
 
     const columns = [
         {
