@@ -183,13 +183,17 @@ export const AuthProvider = ({ children }) => {
 
     const roleMap = {
       'SA': 'SUPER_ADMIN',
+      'SUPER_ADMIN': 'SUPER_ADMIN',
       'AD': 'STORE_ADMIN',
       'STORE_ADMIN': 'STORE_ADMIN',
       'STORE_MANAGER': 'STORE_ADMIN',
       'IM': 'INVENTORY_MANAGER',
+      'INVENTORY_MANAGER': 'INVENTORY_MANAGER',
       'CE': 'EXECUTIVE',
+      'EXECUTIVE': 'EXECUTIVE',
       'CU': 'CUSTOMER',
       'DM': 'DELIVERY_MAN',
+      'OPERATIONS_MANAGER': 'SUPER_ADMIN',
     };
 
     const normalized = String(user.user_type || '').toUpperCase();

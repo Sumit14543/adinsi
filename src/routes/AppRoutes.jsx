@@ -171,8 +171,8 @@ const AppRoutes = () => {
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/contact" element={<Contactus />} />
 
-                    {/* Super Admin Routes */}
-                    {userRole === 'SUPER_ADMIN' && (
+                    {/* Super Admin Routes - also accessible to OPERATIONS_MANAGER */}
+                    {(userRole === 'SUPER_ADMIN' || userRole === 'OPERATIONS_MANAGER') && (
                         <Route
                             path="/dashboard"
                             element={
