@@ -59,7 +59,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
     return (
         <>
             {sidebarExpanded && (
-                <div onClick={onClick} className="p-4 border-t border-gray-200 space-y-4 select-none cursor-pointer">
+                <div onClick={onClick} className="p-4 border-t border-gray-200 space-y-4 select-text cursor-pointer">
                     {/* User Profile Section */}
                     <div className="flex items-center">
                         {

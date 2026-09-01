@@ -330,7 +330,7 @@ const DeliveryPartnerDetails = () => {
       {/* Partners List - Draggable Scroll */}
       <div
         ref={scrollRef}
-        className='flex p-4 gap-3 max-w-290 scrollbar-hide  overflow-auto cursor-grab select-none rounded-lg mb-1'
+        className='flex p-4 gap-3 max-w-290 scrollbar-hide  overflow-auto cursor-grab select-text rounded-lg mb-1'
         onMouseDown={handleMouseDown}
         onMouseLeave={handleMouseLeave}
         onMouseUp={handleMouseUp}

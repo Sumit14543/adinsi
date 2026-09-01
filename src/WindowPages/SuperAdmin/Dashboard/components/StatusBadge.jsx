@@ -1,8 +1,64 @@
 import React from 'react'
-import { CrocryIcon, DownIcon, GrowIcon, RupeeIcon, UserIcon, StoreIcon, ClockIcon, CycleIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import { CrocryIcon, DownIcon, GrowIcon, RupeeIcon, UserIcon, StoreIcon, ClockIcon, CycleIcon, CubeIcon, InventryIcon, BatchExpiryIcon, SuppliersIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import { useAuth } from '../../../../hooks/useAuth'
 
 const StatusBadge = () => {
-    const kpiData = [
+    const { user } = useAuth()
+    const normalizedRole = String(user?.user_type || '').toUpperCase()
+    const isRestricted = ['OPERATIONS_MANAGER', 'INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER'].includes(normalizedRole)
+
+    const productKpiData = [
+        {
+            id: 1,
+            title: 'Total Products',
+            value: '1,284',
+            subtitle: 'Across 12 categories',
+            trend: '+24 new',
+            trendUp: true
+        },
+        {
+            id: 2,
+            title: 'In Stock',
+            value: '987',
+            subtitle: '76% availability',
+            trend: '+3%',
+            trendUp: true
+        },
+        {
+            id: 3,
+            title: 'Low Stock',
+            value: '156',
+            subtitle: 'Needs attention',
+            trend: '+12',
+            trendUp: false
+        },
+        {
+            id: 4,
+            title: 'Out of Stock',
+            value: '43',
+            subtitle: 'Urgent restock',
+            trend: '-5',
+            trendUp: true
+        },
+        {
+            id: 5,
+            title: 'Total Categories',
+            value: '12',
+            subtitle: '8 sub-categories',
+            trend: null,
+            trendUp: true
+        },
+        {
+            id: 6,
+            title: 'Total Brands',
+            value: '24',
+            subtitle: 'Top: SoundMax',
+            trend: '+2',
+            trendUp: true
+        }
+    ]
+
+    const defaultKpiData = [
         {
             id: 1,
             title: 'Total Stores',
@@ -49,6 +105,8 @@ const StatusBadge = () => {
         }
     ]
 
+    const kpiData = isRestricted ? productKpiData : defaultKpiData
+
     const getIcon = (title) => {
         switch (title.toLowerCase()) {
             case 'total revenue':
@@ -63,6 +121,18 @@ const StatusBadge = () => {
                 return <CycleIcon width={20} height={20} stroke={'#0891B2'} />;
             case 'avg delivery time':
                 return <ClockIcon width={20} height={20} stroke={'#DB2777'} />;
+            case 'total products':
+                return <CubeIcon width={20} height={20} stroke={'#2563EB'} />;
+            case 'in stock':
+                return <InventryIcon width={20} height={20} stroke={'#16A34A'} />;
+            case 'low stock':
+                return <BatchExpiryIcon width={20} height={20} stroke={'#EA580C'} />;
+            case 'out of stock':
+                return <CycleIcon width={20} height={20} stroke={'#DC2626'} />;
+            case 'total categories':
+                return <SuppliersIcon width={20} height={20} stroke={'#9333EA'} />;
+            case 'total brands':
+                return <StoreIcon width={20} height={20} stroke={'#0891B2'} />;
             default:
                 return <UserIcon width={20} height={20} stroke={'#6E6F72'} />;
         }
@@ -82,6 +152,18 @@ const StatusBadge = () => {
                 return 'bg-[#CFFAFE]';
             case 'avg delivery time':
                 return 'bg-[#FCE7F3]';
+            case 'total products':
+                return 'bg-[#DBEAFE]';
+            case 'in stock':
+                return 'bg-[#DCFCE7]';
+            case 'low stock':
+                return 'bg-[#FFEDD5]';
+            case 'out of stock':
+                return 'bg-[#FFE2E2]';
+            case 'total categories':
+                return 'bg-[#F3E8FF]';
+            case 'total brands':
+                return 'bg-[#CFFAFE]';
             default:
                 return 'bg-[#F3F3F3]';
         }

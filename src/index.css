@@ -7,8 +7,8 @@
 @import "tailwindcss";
 
 * {
-  -webkit-user-select: none;
-  user-select: none;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 input, textarea, [contenteditable] {

@@ -33,12 +33,18 @@ import {
     WalletIcon
 } from '../../assets/SvgIcons/SvgIcons';
 import { useDashboard } from '../../hooks/useDashboard';
+import { useAuth } from '../../hooks/useAuth';
 import { SideBarBottomSection } from '../DeshBoardComponents/SideBarBottomSection';
 
 const SuperAdminSideBar = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
+    const { user } = useAuth();
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isOperationsManager = normalizedRole === 'OPERATIONS_MANAGER';
+    const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER'].includes(normalizedRole);
+    const shouldHideRestricted = isOperationsManager || isInventoryManager;
 
     // Match a menu path to the current location, including detail/edit sub-paths
     const isPathMatching = (menuPath, currentPath) => {
@@ -74,19 +80,35 @@ const SuperAdminSideBar = () => {
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
     ];
 
+    // Hide specific tabs for OPERATIONS_MANAGER and INVENTORY_MANAGER (same set)
+    const hiddenForRestricted = [
+        'store',
+        'delivery-partners',
+        'analytics',
+        'users-roles',
+        'warehouse-member',
+        'promotions',
+        'wallet-rules',
+        'compliance',
+        'settings',
+    ];
+    const displayMenuItems = shouldHideRestricted
+        ? menuItems.filter((item) => !hiddenForRestricted.includes(item.id))
+        : menuItems;
+
     // Sync selected tab with current location
     useEffect(() => {
         const path = location.pathname;
 
         // Find the menu item whose path best matches the current location
-        const match = [...menuItems]
+        const match = [...displayMenuItems]
             .sort((a, b) => b.path.length - a.path.length)
             .find((item) => isPathMatching(item.path, path));
 
         if (match) {
             setSelectedTab(match.id);
         }
-    }, [location.pathname, setSelectedTab]);
+    }, [location.pathname, setSelectedTab, displayMenuItems]);
 
     const handleNavigation = (path, id) => {
         setSelectedTab(id);
@@ -95,7 +117,7 @@ const SuperAdminSideBar = () => {
 
     const getActiveId = () => {
         const path = location.pathname;
-        const match = [...menuItems]
+        const match = [...displayMenuItems]
             .sort((a, b) => b.path.length - a.path.length)
             .find((item) => isPathMatching(item.path, path));
         return match ? match.id : selectedTab;
@@ -130,7 +152,7 @@ const SuperAdminSideBar = () => {
             {/* Menu Items */}
             <div className="flex-1 py-3 overflow-y-auto hide-scrollbar">
                 <nav className="space-y-1 px-4">
-                    {menuItems.map((item) => (
+                    {displayMenuItems.map((item) => (
                         <div key={item.id} className="relative flex items-center w-full">
                             <button
                                 onClick={() => handleNavigation(item.path, item.id)}
