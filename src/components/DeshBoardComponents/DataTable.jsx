@@ -17,7 +17,8 @@ const DataTable = ({
   emptyMessage = "No data found",
   maxHeight = "500px",
   hideScrollBar=true,
-  footer = null
+  footer = null,
+  onRowClick
 }) => {
 
   // Default pagination info
@@ -61,7 +62,8 @@ const DataTable = ({
           data.map((row, rowIndex) => (
             <div
               key={row.id || rowIndex}
-              className="group flex w-full"
+              className={`group flex w-full ${onRowClick ? 'cursor-pointer' : ''}`}
+              onClick={() => onRowClick?.(row, rowIndex)}
             >
               {columns.map((column, colIndex) => (
                 <div
