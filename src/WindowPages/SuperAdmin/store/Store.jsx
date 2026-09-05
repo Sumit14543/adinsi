@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import { ClockIcon, CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, Optionicon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, VirticalDotesIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { CustomersIcon, CycleCountIcon, LocationIcon, MoreIcon, PhoneIcon, PlusIcon, SearchIcon, StarIcon, ViewIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
@@ -273,20 +273,6 @@ const Store = () => {
             )
         },
         {
-            id: 'timing',
-            header: 'Hours',
-            accessor: 'time',
-            minWidth: '130px',
-            cellClassName: "text-center flex justify-center",
-            headerClassName: "flex justify-center",
-            render: (row) => (
-                <div className="flex flex-row items-center gap-1">
-                    <span><ClockIcon width={14} height={14} stroke={'#7E6F67'} /></span>
-                    <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.time || 'N/A'}</span>
-                </div>
-            )
-        },
-        {
             id: 'order',
             header: 'Order',
             accessor: 'order',
@@ -397,8 +383,8 @@ const Store = () => {
                     onClick={() => navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })}
                     className="flex gap-2 cursor-pointer"
                 >
-                    <button className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
-                        <VirticalDotesIcon />
+                    <button className="flex items-center justify-center p-0.5 hover:bg-gray-100 rounded-lg transition-colors">
+                        <ViewIcon width={20} height={20} />
                     </button>
                 </div>
             )

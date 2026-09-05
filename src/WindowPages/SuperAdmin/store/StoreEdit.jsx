@@ -175,14 +175,11 @@ const StoreEdit = () => {
         setLoading(true);
         setStoreData(prev => ({
             ...prev,
-            cs_is_active: !prev.cs_is_active
+            cs_is_active: !prev.cs_is_active,
+            cs__is_active: !prev.cs_is_active
         }));
         toast.success('Status Updated Successfully');
         setLoading(false);
-    };
-
-    const getStatusColor = (isActive) => {
-        return isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
     };
 
     // Update badge data to use correct property names
@@ -228,6 +225,14 @@ const StoreEdit = () => {
                     </div>
                     <div className='flex gap-3'>
                         <HeaderButton
+                            title={storeData?.cs_is_active ? 'Deactivate' : 'Activate'}
+                            onClick={handleStatusToggle}
+                            className={'border-2 border-bordrColor rounded-lg bg-white text-dark'}
+                            titleClass={'text-dark'}
+                            hoverClass={'hover:bg-gray-100'}
+                            icon={<SwitchIcon width={20} height={20} stroke={storeData?.cs_is_active ? '#ef4444' : '#16A34A'} />}
+                        />
+                        <HeaderButton
                             title={'Cancel'}
                             onClick={handleCancel}
                             className={'bg-white border border-bordrColor rounded-lg'}
@@ -262,29 +267,6 @@ const StoreEdit = () => {
                     </div>
                 ))}
             </div>
-
-            {/* store status */}
-            {storeData && (
-                <div className='bg-light border border-bordrColor rounded-2xl mt-3 flex items-center justify-between px-6 py-4'>
-                    <div className='flex gap-10 items-center'>
-                        <p className='font-inter font-medium text-sm text-[#7E6F67] leading-5'>Store Status</p>
-                        <div className={`px-3 py-1 rounded-full ${getStatusColor(storeData?.cs_is_active)}`}>  {/* Updated property name */}
-                            <p className='font-inter font-medium text-[12px]'>
-                                {storeData?.cs_is_active ? 'Active' : 'Inactive'}  {/* Updated property name */}
-                            </p>
-                        </div>
-                    </div>
-                    <div
-                        onClick={handleStatusToggle}
-                        className='flex items-center gap-3 border-2 border-bordrColor hover:bg-gray-200 rounded-2xl px-4 py-2 cursor-pointer'
-                    >
-                        <SwitchIcon width={20} height={20} stroke={storeData?.cs_is_active ? 'red' : 'green'} />  {/* Updated property name */}
-                        <p className='font-inter font-medium text-sm text-dark leading-5'>
-                            {storeData?.cs_is_active ? 'Deactivate' : 'Activate'} Store  {/* Updated property name */}
-                        </p>
-                    </div>
-                </div>
-            )}
 
             <div className='flex flex-row gap-4 mt-4'>
                 {/* Store Information Section */}
