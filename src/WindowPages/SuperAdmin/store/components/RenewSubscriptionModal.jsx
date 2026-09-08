@@ -13,7 +13,7 @@ const PLANS = [
         border: 'border-[#FDE68A]',
         activeRing: 'border-amber-400 ring-2 ring-amber-200 bg-[#FFFBEB]',
         badge: 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]',
-        desc: 'Small stores ke liye',
+        desc: 'For small stores',
         features: ['Up to 500 products', '2 staff accounts', 'Basic reports', 'Email support'],
     },
     {
@@ -25,7 +25,7 @@ const PLANS = [
         border: 'border-[#BFDBFE]',
         activeRing: 'border-blue-400 ring-2 ring-blue-200 bg-[#EFF6FF]',
         badge: 'bg-[#DBEAFE] text-[#1E40AF] border border-[#BFDBFE]',
-        desc: 'Growing business ke liye',
+        desc: 'For growing businesses',
         features: ['Up to 5,000 products', '10 staff accounts', 'Advanced analytics', 'Priority support'],
     },
     {
@@ -37,7 +37,7 @@ const PLANS = [
         border: 'border-[#BBF7D0]',
         activeRing: 'border-green-400 ring-2 ring-green-200 bg-[#F0FDF4]',
         badge: 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]',
-        desc: 'Large / multi-store ke liye',
+        desc: 'For large / multi-store businesses',
         features: ['Unlimited products', 'Unlimited staff', 'API + analytics', '24x7 support'],
     },
 ];
@@ -133,6 +133,7 @@ const RenewSubscriptionModal = ({ isOpen, onClose, currentPlan, onSuccess }) => 
                         title="Cancel"
                         onClick={onClose}
                         className="bg-white border-2 border-bordrColor rounded-xl text-dark justify-center"
+                        titleClass="text-black"
                         hoverClass="hover:bg-gray-50"
                         disabled={loading}
                     />
@@ -152,7 +153,7 @@ const RenewSubscriptionModal = ({ isOpen, onClose, currentPlan, onSuccess }) => 
                     <div>
                         <h2 className="font-inter font-bold text-[20px] text-dark leading-6">Renew Subscription</h2>
                         <p className="font-inter text-[13px] text-[#7E6F67] mt-1">
-                            Plan select karo • dates set karo • payment method chun kar renew karo
+                            Select a plan • set dates • choose a payment method and renew
                         </p>
                     </div>
                     <button onClick={onClose} className="w-8 h-8 rounded-full bg-white border border-[#E9E9E9] flex items-center justify-center hover:bg-gray-50 shrink-0">✕</button>
@@ -247,7 +248,7 @@ const RenewSubscriptionModal = ({ isOpen, onClose, currentPlan, onSuccess }) => 
             <div className="rounded-2xl p-4 mt-4 bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div>
                     <p className="font-inter font-semibold text-[14px] text-dark">{plan.name} • {months} months</p>
-                    <p className="font-inter text-[12px] text-[#7E6F67] mt-0.5">{fmt(startDate)} se {fmt(endDate)} tak valid • via {paymentMethod}</p>
+                    <p className="font-inter text-[12px] text-[#7E6F67] mt-0.5">Valid from {fmt(startDate)} to {fmt(endDate)} • via {paymentMethod}</p>
                 </div>
                 <div className="text-left sm:text-right">
                     <p className="font-inter text-[11px] text-[#7E6F67] uppercase">Total payable</p>

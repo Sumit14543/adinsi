@@ -13,6 +13,7 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import RenewSubscriptionModal from './components/RenewSubscriptionModal';
+import SettlePayoutModal from './components/SettlePayoutModal';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -56,6 +57,7 @@ const StoreDetails = () => {
     const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [selectedMember, setSelectedMember] = useState(null);
     const [selectedPayout, setSelectedPayout] = useState(null);
+    const [settlePayout, setSettlePayout] = useState(null);
     const [selectedRevenue, setSelectedRevenue] = useState(null);
     const [selectedSubscription, setSelectedSubscription] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -376,7 +378,7 @@ const StoreDetails = () => {
         }
     ];
 
-    const payoutsData = [
+    const [payoutsData, setPayoutsData] = useState([
         { id: 'P-1001', payee: 'Rahul Sharma', date: '02 Sep 2026', amount: 12500, method: 'Bank Transfer', reference: 'BTR-88231', status: 'Completed', image: 'https://picsum.photos/seed/payout1/80/80' },
         { id: 'P-1002', payee: 'Priya Patel', date: '28 Aug 2026', amount: 9800, method: 'UPI', reference: 'UPI-77120', status: 'Completed', image: 'https://picsum.photos/seed/payout2/80/80' },
         { id: 'P-1003', payee: 'Amit Verma', date: '21 Aug 2026', amount: 14500, method: 'Bank Transfer', reference: 'BTR-77011', status: 'Processing', image: 'https://picsum.photos/seed/payout3/80/80' },
@@ -389,7 +391,13 @@ const StoreDetails = () => {
         { id: 'P-1010', payee: 'Pooja Yadav', date: '12 Jul 2026', amount: 5600, method: 'UPI', reference: 'UPI-32443', status: 'Completed', image: 'https://picsum.photos/seed/payout10/80/80' },
         { id: 'P-1011', payee: 'Manish Joshi', date: '06 Jul 2026', amount: 19800, method: 'Bank Transfer', reference: 'BTR-21334', status: 'Failed', image: 'https://picsum.photos/seed/payout11/80/80' },
         { id: 'P-1012', payee: 'Ananya Bose', date: '30 Jun 2026', amount: 8900, method: 'UPI', reference: 'UPI-10225', status: 'Completed', image: 'https://picsum.photos/seed/payout12/80/80' },
-    ];
+    ]);
+
+    const handleSettleSuccess = (settled) => {
+        setPayoutsData((prev) => prev.map((p) => p.id === settled.id ? { ...p, status: 'Completed', method: settled.method, reference: settled.reference } : p));
+        setSelectedPayout((prev) => prev && prev.id === settled.id ? { ...prev, status: 'Completed', method: settled.method, reference: settled.reference } : prev);
+        setSettlePayout(null);
+    };
 
     const payoutsColumns = [
         { header: 'PAYOUT ID', accessor: 'id', minWidth: '120px', render: (row) => <span className="font-medium text-dark">{row.id}</span> },
@@ -407,6 +415,23 @@ const StoreDetails = () => {
                     'Failed': 'text-[#E7000B] bg-[#FEE2E2]'
                 };
                 return <span className={`text-xs font-medium px-2 py-1 rounded-lg ${statusColors[row.status]}`}>{row.status}</span>;
+            }
+        },
+        {
+            header: 'ACTION',
+            accessor: 'action',
+            minWidth: '140px',
+            render: (row) => {
+                const isSettled = row.status === 'Completed';
+                return (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); if (!isSettled) setSettlePayout(row); }}
+                        disabled={isSettled}
+                        className={`text-[13px] font-medium px-4 py-1.5 rounded-xl border transition ${isSettled ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-[#00A63E] text-white border-[#00A63E] hover:bg-green-700'}`}
+                    >
+                        {isSettled ? 'Settled' : 'Settle'}
+                    </button>
+                );
             }
         }
     ];
@@ -947,7 +972,7 @@ const StoreDetails = () => {
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
                         <div className="flex items-center justify-between mb-4">
                             <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Subscription History</h1>
-                            <p className="font-inter text-[12px] text-[#7E6F67]">{subscriptionsData.length} records • Kaunsa plan kab liya, kab tak valid, payment method</p>
+                            <p className="font-inter text-[12px] text-[#7E6F67]">{subscriptionsData.length} records • Plan details, validity, and payment method</p>
                         </div>
                         <DemoPagedTable
                             data={subscriptionsData}
@@ -1203,9 +1228,26 @@ const StoreDetails = () => {
                                     ₹{selectedPayout.amount.toLocaleString()} paid to {selectedPayout.payee} via {selectedPayout.method}.
                                 </p>
                             </div>
+                            {selectedPayout.status !== 'Completed' && (
+                                <button
+                                    onClick={() => { setSettlePayout(selectedPayout); setSelectedPayout(null); }}
+                                    className="mt-2 px-5 py-2.5 rounded-xl bg-[#00A63E] text-white font-inter font-medium text-[14px] hover:bg-green-700 transition-colors w-fit"
+                                >
+                                    Settle Payout
+                                </button>
+                            )}
                         </div>
                     </div>
                 </Dialog>
+            )}
+
+            {settlePayout && (
+                <SettlePayoutModal
+                    isOpen={true}
+                    payout={settlePayout}
+                    onClose={() => setSettlePayout(null)}
+                    onSuccess={handleSettleSuccess}
+                />
             )}
 
             {selectedRevenue && (
