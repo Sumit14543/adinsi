@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
@@ -26,6 +26,7 @@ import {
     StoreIcon,
     SuperAdminLogo,
     SuppliersIcon,
+    SubscriptionsIcon,
     TruckIcon,
     UserIcon,
     UserManagementIcon,
@@ -56,7 +57,7 @@ const SuperAdminSideBar = () => {
             currentPath.startsWith(menuPath + '-');
     };
 
-    const menuItems = [
+    const menuItems = useMemo(() => [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
         { id: 'delivery-partners', label: 'Delivery Partners', icon: <TruckIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/delivery-partners' },
@@ -78,10 +79,11 @@ const SuperAdminSideBar = () => {
         { id: 'compliance', label: 'Compliance', icon: <ComplianceIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/compliance' },
         { id: 'settings', label: 'Settings', icon: <SettingsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/settings' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
-    ];
+        { id: 'subscriptions', label: 'Subscriptions', icon: <SubscriptionsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/subscriptions' },
+    ], []);
 
     // Hide specific tabs for OPERATIONS_MANAGER and INVENTORY_MANAGER (same set)
-    const hiddenForRestricted = [
+    const hiddenForRestricted = useMemo(() => [
         'store',
         'delivery-partners',
         'analytics',
@@ -91,24 +93,28 @@ const SuperAdminSideBar = () => {
         'wallet-rules',
         'compliance',
         'settings',
-    ];
-    const displayMenuItems = shouldHideRestricted
-        ? menuItems.filter((item) => !hiddenForRestricted.includes(item.id))
-        : menuItems;
+        'subscriptions',
+    ], []);
+
+    const displayMenuItems = useMemo(() => (
+        shouldHideRestricted
+            ? menuItems.filter((item) => !hiddenForRestricted.includes(item.id))
+            : menuItems
+    ), [shouldHideRestricted, menuItems, hiddenForRestricted]);
 
     // Sync selected tab with current location
     useEffect(() => {
         const path = location.pathname;
 
-        // Find the menu item whose path best matches the current location
         const match = [...displayMenuItems]
             .sort((a, b) => b.path.length - a.path.length)
             .find((item) => isPathMatching(item.path, path));
 
-        if (match) {
+        if (match && match.id !== selectedTab) {
             setSelectedTab(match.id);
         }
-    }, [location.pathname, setSelectedTab, displayMenuItems]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.pathname, displayMenuItems]);
 
     const handleNavigation = (path, id) => {
         setSelectedTab(id);
@@ -125,9 +131,9 @@ const SuperAdminSideBar = () => {
 
     const isItemActive = (itemId) => itemId === getActiveId();
 
-       const handleProfile = ()=>{
+    const handleProfile = () => {
         navigate('/dashboard/profile');
-    }
+    };
 
     return (
         <div
@@ -141,7 +147,7 @@ const SuperAdminSideBar = () => {
         >
             {/* Logo Section */}
             <div className="border-b border-gray-200">
-                <LogoSection isExpent={sidebarExpanded} icon={<SuperAdminLogo/>} />
+                <LogoSection isExpent={sidebarExpanded} icon={<SuperAdminLogo />} />
             </div>
 
             {/* Toggle Button */}
@@ -197,7 +203,11 @@ const SuperAdminSideBar = () => {
             </div>
 
             {/* User Profile (Bottom Section) */}
-            <SideBarBottomSection onClick={handleProfile} sidebarExpanded={sidebarExpanded} StoreName="Faizan Khan" />
+            <SideBarBottomSection
+                onClick={handleProfile}
+                sidebarExpanded={sidebarExpanded}
+                StoreName="Faizan Khan"
+            />
         </div>
     );
 };
