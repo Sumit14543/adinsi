@@ -60,6 +60,7 @@ const StoreDetails = () => {
     const [selectedRevenue, setSelectedRevenue] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [selectedSubcategory, setSelectedSubcategory] = useState(null);
+    const [selectedDeliveryPartner, setSelectedDeliveryPartner] = useState(null);
     const tabContentRef = useRef(null);
 
     console.log("storeData state:", storeData);
@@ -103,7 +104,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -215,6 +216,7 @@ const StoreDetails = () => {
 
     const tabs = [
         { title: 'Details' },
+        { title: 'Delivery Partners' },
         { title: 'Inventory' },
         { title: 'Customers' },
         { title: 'Members' },
@@ -390,6 +392,26 @@ const StoreDetails = () => {
         { id: 'P-1012', payee: 'Ananya Bose', date: '30 Jun 2026', amount: 8900, method: 'UPI', reference: 'UPI-10225', status: 'Completed', image: 'https://picsum.photos/seed/payout12/80/80' },
     ]);
 
+    // Date filter for Payout tab
+    const [payoutStartDate, setPayoutStartDate] = useState('');
+    const [payoutEndDate, setPayoutEndDate] = useState('');
+    const parsePayoutDateToISO = (str) => {
+        if (!str) return '';
+        const [day, monStr, year] = str.split(' ');
+        const months = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+        return `${year}-${months[monStr] || '01'}-${String(day).padStart(2, '0')}`;
+    };
+    const filteredPayoutsData = React.useMemo(() => {
+        if (!payoutStartDate && !payoutEndDate) return payoutsData;
+        return payoutsData.filter(row => {
+            const rowISO = parsePayoutDateToISO(row.date);
+            if (payoutStartDate && rowISO < payoutStartDate) return false;
+            if (payoutEndDate && rowISO > payoutEndDate) return false;
+            return true;
+        });
+    }, [payoutsData, payoutStartDate, payoutEndDate]);
+    const clearPayoutDateFilter = () => { setPayoutStartDate(''); setPayoutEndDate(''); };
+
     const handleSettleSuccess = (settled) => {
         setPayoutsData((prev) => prev.map((p) => p.id === settled.id ? { ...p, status: 'Completed', method: settled.method, reference: settled.reference } : p));
         setSelectedPayout((prev) => prev && prev.id === settled.id ? { ...prev, status: 'Completed', method: settled.method, reference: settled.reference } : prev);
@@ -547,6 +569,60 @@ const StoreDetails = () => {
                 return <span className={`text-xs font-medium px-2 py-1 rounded-lg ${statusColors[row.status]}`}>{row.status}</span>;
             }
         }
+    ];
+
+    const deliveryPartnersData = [
+        { id: 'DP-001', partnerName: 'Faizan Khan', phone: '+91 9876543210', status: 'Active', availability: 'Online', activeOrders: 3, cashInHand: '₹1,250', rating: 4.8, email: 'faizan.k@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/32.jpg' },
+        { id: 'DP-002', partnerName: 'Priya Sharma', phone: '+91 9876543211', status: 'Active', availability: 'Online', activeOrders: 2, cashInHand: '₹850', rating: 4.9, email: 'priya.s@example.com', vehicle: 'Scooty', image: 'https://randomuser.me/api/portraits/women/44.jpg' },
+        { id: 'DP-003', partnerName: 'Rajesh Kumar', phone: '+91 9876543212', status: 'Active', availability: 'Offline', activeOrders: 0, cashInHand: '₹0', rating: 4.5, email: 'rajesh.k@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/45.jpg' },
+        { id: 'DP-004', partnerName: 'Sunita Reddy', phone: '+91 9876543213', status: 'Inactive', availability: 'Offline', activeOrders: 0, cashInHand: '₹0', rating: 4.2, email: 'sunita.r@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/women/68.jpg' },
+        { id: 'DP-005', partnerName: 'Amit Patel', phone: '+91 9876543214', status: 'Active', availability: 'Online', activeOrders: 4, cashInHand: '₹2,100', rating: 4.7, email: 'amit.p@example.com', vehicle: 'Car', image: 'https://randomuser.me/api/portraits/men/22.jpg' },
+        { id: 'DP-006', partnerName: 'Meera Nair', phone: '+91 9876543215', status: 'Active', availability: 'Online', activeOrders: 1, cashInHand: '₹430', rating: 4.6, email: 'meera.n@example.com', vehicle: 'Scooty', image: 'https://randomuser.me/api/portraits/women/56.jpg' },
+        { id: 'DP-007', partnerName: 'Vikram Singh', phone: '+91 9876543216', status: 'Active', availability: 'Online', activeOrders: 5, cashInHand: '₹3,450', rating: 4.9, email: 'vikram.s@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/56.jpg' },
+        { id: 'DP-008', partnerName: 'Anjali Desai', phone: '+91 9876543217', status: 'Active', availability: 'Offline', activeOrders: 0, cashInHand: '₹980', rating: 4.6, email: 'anjali.d@example.com', vehicle: 'Scooty', image: 'https://randomuser.me/api/portraits/women/33.jpg' },
+        { id: 'DP-009', partnerName: 'Karthik Menon', phone: '+91 9876543218', status: 'Inactive', availability: 'Offline', activeOrders: 0, cashInHand: '₹0', rating: 4.1, email: 'karthik.m@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/75.jpg' },
+        { id: 'DP-010', partnerName: 'Deepa Krishnan', phone: '+91 9876543219', status: 'Active', availability: 'Online', activeOrders: 2, cashInHand: '₹760', rating: 4.7, email: 'deepa.k@example.com', vehicle: 'Scooty', image: 'https://randomuser.me/api/portraits/women/90.jpg' },
+        { id: 'DP-011', partnerName: 'Rahul Verma', phone: '+91 9876543220', status: 'Active', availability: 'Online', activeOrders: 3, cashInHand: '₹1,670', rating: 4.8, email: 'rahul.v@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/86.jpg' },
+        { id: 'DP-012', partnerName: 'Suresh Yadav', phone: '+91 9876543221', status: 'Suspended', availability: 'Offline', activeOrders: 0, cashInHand: '₹0', rating: 3.9, email: 'suresh.y@example.com', vehicle: 'Bike', image: 'https://randomuser.me/api/portraits/men/75.jpg' },
+    ];
+
+    const deliveryPartnersColumns = [
+        {
+            header: 'PARTNER',
+            accessor: 'partnerName',
+            minWidth: '180px',
+            render: (row) => (
+                <div className='flex items-center gap-3 px-2'>
+                    <img src={row.image} alt={row.partnerName} className='w-10 h-10 rounded-full object-cover cursor-zoom-in' onClick={(e) => { e.stopPropagation(); setPreviewImage(row.image); }} />
+                    <div className='flex flex-col'>
+                        <span className="font-medium text-dark text-[13px]">{row.partnerName}</span>
+                        <span className="text-[11px] text-[#7E6F67]">{row.email}</span>
+                    </div>
+                </div>
+            )
+        },
+        { header: 'PHONE', accessor: 'phone', minWidth: '140px', render: (row) => <span className="text-[#7E6F67] text-[13px]">{row.phone}</span> },
+        {
+            header: 'STATUS',
+            accessor: 'status',
+            render: (row) => {
+                const map = { 'Active': 'text-[#00A63E] bg-[#E3FFF3]', 'Inactive': 'text-[#6B7280] bg-[#F3F4F6]', 'Suspended': 'text-[#E7000B] bg-[#FEE2E2]' };
+                return <span className={`text-xs font-medium px-2 py-1 rounded-lg ${map[row.status] || 'bg-gray-100 text-gray-700'}`}>{row.status}</span>;
+            }
+        },
+        {
+            header: 'AVAILABILITY',
+            accessor: 'availability',
+            render: (row) => (
+                <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${row.availability === 'Online' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                    <span className={`text-[13px] ${row.availability === 'Online' ? 'text-[#00A63E]' : 'text-[#7E6F67]'}`}>{row.availability}</span>
+                </div>
+            )
+        },
+        { header: 'ORDERS', accessor: 'activeOrders', render: (row) => <span className="font-medium text-dark">{row.activeOrders}</span> },
+        { header: 'CASH IN HAND', accessor: 'cashInHand', render: (row) => <span className="font-medium text-dark">{row.cashInHand}</span> },
+        { header: 'VEHICLE', accessor: 'vehicle', render: (row) => <span className="text-xs font-medium px-2 py-1 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">{row.vehicle}</span> },
     ];
 
     if (loading) {
@@ -747,6 +823,22 @@ const StoreDetails = () => {
             </div>
             )}
 
+            {selectedTab === 'Delivery Partners' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Delivery Partners</h1>
+                        <div className="w-full overflow-x-auto hide-scrollbar">
+                            <DemoPagedTable
+                                data={deliveryPartnersData}
+                                columns={deliveryPartnersColumns}
+                                emptyMessage="No delivery partners found"
+                                onRowClick={(row) => setSelectedDeliveryPartner(row)}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {selectedTab === 'Inventory' && (
                 <div className="mt-4">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
@@ -792,11 +884,27 @@ const StoreDetails = () => {
             {selectedTab === 'Payout' && (
                 <div className="mt-4">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Payouts</h1>
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+                            <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Store Payouts</h1>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-[11px] font-medium text-[#7E6F67] uppercase tracking-wide">From</span>
+                                    <input type="date" value={payoutStartDate} onChange={(e) => setPayoutStartDate(e.target.value)} className="border border-bordrColor rounded-xl px-3 py-1.5 bg-white text-[13px] font-medium text-dark outline-none focus:ring-2 focus:ring-green-500" />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-[11px] font-medium text-[#7E6F67] uppercase tracking-wide">To</span>
+                                    <input type="date" value={payoutEndDate} onChange={(e) => setPayoutEndDate(e.target.value)} className="border border-bordrColor rounded-xl px-3 py-1.5 bg-white text-[13px] font-medium text-dark outline-none focus:ring-2 focus:ring-green-500" />
+                                </div>
+                                {(payoutStartDate || payoutEndDate) && (
+                                    <button onClick={clearPayoutDateFilter} className="text-[12px] font-medium px-3 py-1.5 rounded-xl border border-bordrColor bg-white text-dark hover:bg-gray-50 transition">Reset</button>
+                                )}
+                            </div>
+                        </div>
+                        <p className="font-inter text-[11px] text-[#7E6F67] mb-3">{filteredPayoutsData.length} of {payoutsData.length} records {payoutStartDate || payoutEndDate ? `• Filtered ${payoutStartDate || '...'} → ${payoutEndDate || '...'}` : '• All dates'} • Click row for details</p>
                         <DemoPagedTable
-                            data={payoutsData}
+                            data={filteredPayoutsData}
                             columns={payoutsColumns}
-                            emptyMessage="No payouts found"
+                            emptyMessage="No payouts found for selected dates"
                             onRowClick={(row) => setSelectedPayout(row)}
                         />
                     </div>
@@ -1136,7 +1244,74 @@ const StoreDetails = () => {
                 </Dialog>
             )}
 
-                        {/* Renew Plan Window - plan + payment + dates */}
+            {selectedDeliveryPartner && (
+                <Dialog
+                    isOpen={true}
+                    onClose={() => setSelectedDeliveryPartner(null)}
+                    title={'Delivery Partner Details'}
+                    size="xl"
+                >
+                    <div className='flex flex-col md:flex-row gap-6'>
+                        <div className='md:w-1/2 bg-[#F7F7F7] rounded-2xl flex flex-col items-center justify-center p-6 gap-3'>
+                            <img
+                                src={selectedDeliveryPartner.image}
+                                alt={selectedDeliveryPartner.partnerName}
+                                className='w-32 h-32 object-cover rounded-full'
+                            />
+                            <p className='font-inter font-bold text-[20px] text-dark leading-8'>{selectedDeliveryPartner.partnerName}</p>
+                            <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>{selectedDeliveryPartner.vehicle} • {selectedDeliveryPartner.phone}</p>
+                            <span className={`text-xs font-medium px-2 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : selectedDeliveryPartner.status === 'Suspended' ? 'text-[#E7000B] bg-[#FEE2E2]' : 'bg-gray-100 text-gray-700'}`}>
+                                {selectedDeliveryPartner.status}
+                            </span>
+                            <span className={`text-xs font-medium px-2 py-1 rounded-lg flex items-center gap-1.5 ${selectedDeliveryPartner.availability === 'Online' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#6B7280] bg-gray-100'}`}>
+                                <span className={`w-2 h-2 rounded-full ${selectedDeliveryPartner.availability === 'Online' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                                {selectedDeliveryPartner.availability}
+                            </span>
+                        </div>
+                        <div className='md:w-1/2 flex flex-col gap-4'>
+                            <div>
+                                <p className='font-inter font-medium text-[24px] text-dark leading-7'>{selectedDeliveryPartner.partnerName}</p>
+                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedDeliveryPartner.email}</p>
+                            </div>
+                            <div className='flex flex-wrap gap-3'>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Phone</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.phone}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Vehicle</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.vehicle}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Rating</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>★ {selectedDeliveryPartner.rating}</p>
+                                </div>
+                            </div>
+                            <div className='flex flex-wrap gap-3'>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Active Orders</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.activeOrders}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Cash In Hand</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.cashInHand}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Status</p>
+                                    <span className={`inline-block mt-1 text-xs font-medium px-2 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#E7000B] bg-[#FEE2E2]'}`}>
+                                        {selectedDeliveryPartner.status}
+                                    </span>
+                                </div>
+                            </div>
+                            <div>
+                                <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Store</p>
+                                <p className='font-inter font-normal text-[14px] text-dark leading-5 mt-1'>{storeData?.cs_name || 'This Store'}</p>
+                            </div>
+                        </div>
+                    </div>
+                </Dialog>
+            )}
+
 {selectedCategory && (
                 <Dialog
                     isOpen={true}

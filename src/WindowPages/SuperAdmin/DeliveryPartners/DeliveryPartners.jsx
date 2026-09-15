@@ -6,15 +6,8 @@ import { ChevronDown } from 'lucide-react';
 import { PandingForVerify, partnersData } from '../../../constants/orderConstants';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import AllPartnersComp from '../../../components/StoreAdminComponents/AllPartnersComp';
-import PendingAprrolvalComp from '../../../components/StoreAdminComponents/PendingAprrolvalComp';
 
 const DeliveryPartners = () => {
-  const [selectedTab, setSelectedTab] = useState('All Partners');
-  // Tab configuration
-  const tabs = [
-    { id: 'All Partners', label: 'All Partners', count: 0 },
-    { id: 'Pending Approvals', label: 'Pending Approvals', count: 10 }
-  ];
 
 
   return (
@@ -35,39 +28,8 @@ const DeliveryPartners = () => {
        
       </div>
 
-      {/* Tabs */}
-      <div className='border-b border-gray-200 mt-5 flex items-center gap-8'>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => {
-              setSelectedTab(tab.id);
-
-
-            }}
-            className={`
-              font-inter font-normal text-[16px] leading-6 pb-4 relative
-              ${selectedTab === tab.id
-                ? 'text-[#00A63E] border-b-2 border-[#00A63E]'
-                : 'text-[#4A5565] hover:text-[#00A63E]'
-              }
-              transition-colors duration-200 flex items-center
-            `}
-          >
-            <p>{tab.label}</p>
-            {tab.count > 0 && (
-              <span className='ml-2 rounded-full text-xs text-white bg-[#F54900] w-5 h-5 flex justify-center items-center'>
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Partner Status Cards - Only show for All Partners */}
-      {
-        selectedTab === 'All Partners' ? <AllPartnersComp /> : <PendingAprrolvalComp />
-      }
+      {/* Partner Status Cards - All Partners only (Pending Approvals removed) */}
+      <AllPartnersComp />
 
 
 

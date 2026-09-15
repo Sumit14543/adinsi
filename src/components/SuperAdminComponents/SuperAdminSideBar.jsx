@@ -60,7 +60,6 @@ const SuperAdminSideBar = () => {
     const menuItems = useMemo(() => [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
-        { id: 'delivery-partners', label: 'Delivery Partners', icon: <TruckIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/delivery-partners' },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory' },
         { id: 'purchase-orders', label: 'Purchase Orders', icon: <FileIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-orders' },
         { id: 'suppliers', label: 'Suppliers', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
@@ -85,7 +84,6 @@ const SuperAdminSideBar = () => {
     // Hide specific tabs for OPERATIONS_MANAGER and INVENTORY_MANAGER (same set)
     const hiddenForRestricted = useMemo(() => [
         'store',
-        'delivery-partners',
         'analytics',
         'users-roles',
         'warehouse-member',
