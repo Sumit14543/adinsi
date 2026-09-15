@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Calendar1Icon } from 'lucide-react';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Calendar1Icon, ChevronDown, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -61,6 +61,10 @@ const StoreDetails = () => {
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [selectedSubcategory, setSelectedSubcategory] = useState(null);
     const [selectedDeliveryPartner, setSelectedDeliveryPartner] = useState(null);
+    const [selectedBatch, setSelectedBatch] = useState(null);
+    const [batchSearchTerm, setBatchSearchTerm] = useState('');
+    const [batchStatusFilter, setBatchStatusFilter] = useState('All Status');
+    const [batchSupplierFilter, setBatchSupplierFilter] = useState('All Suppliers');
     const tabContentRef = useRef(null);
 
     console.log("storeData state:", storeData);
@@ -104,7 +108,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories', 'Batch & Expiry'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -191,29 +195,6 @@ const StoreDetails = () => {
         return parts.length > 0 ? parts.join(', ') : 'Not set';
     };
 
-    const badge = [
-        {
-            title: 'Orders Today',
-            value: storeData?.order_count ?? 'n/a',
-            icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} />
-        },
-        {
-            title: 'Revenue',
-            value: storeData?.revenue ?? 'n/a',
-            icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} />
-        },
-        {
-            title: 'Avg Rating',
-            value: storeData?.rating ?? 'n/a',
-            icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} />
-        },
-        {
-            title: 'Delivery Partners',
-            value: storeData?.delivery_partners ?? 'n/a',
-            icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} />
-        }
-    ];
-
     const tabs = [
         { title: 'Details' },
         { title: 'Delivery Partners' },
@@ -223,10 +204,9 @@ const StoreDetails = () => {
         { title: 'Payout' },
         { title: 'Revenue' },
         { title: 'Categories' },
-        { title: 'Subcategories' }
+        { title: 'Subcategories' },
+        { title: 'Batch & Expiry' }
     ];
-
-    const selectedIndex = Math.max(tabs.findIndex(t => t.title === selectedTab), 0);
 
     const inventoryData = [
         { id: '001', product: 'Fresh Milk', category: 'Dairy', sku: 'FRM-001', stock: 120, price: 65, status: 'In Stock', image: 'https://picsum.photos/seed/milk/80/80' },
@@ -590,18 +570,18 @@ const StoreDetails = () => {
         {
             header: 'PARTNER',
             accessor: 'partnerName',
-            minWidth: '180px',
+            minWidth: '170px',
             render: (row) => (
-                <div className='flex items-center gap-3 px-2'>
-                    <img src={row.image} alt={row.partnerName} className='w-10 h-10 rounded-full object-cover cursor-zoom-in' onClick={(e) => { e.stopPropagation(); setPreviewImage(row.image); }} />
-                    <div className='flex flex-col'>
-                        <span className="font-medium text-dark text-[13px]">{row.partnerName}</span>
-                        <span className="text-[11px] text-[#7E6F67]">{row.email}</span>
+                <div className='flex items-center gap-3 px-2 min-w-0'>
+                    <img src={row.image} alt={row.partnerName} className='w-10 h-10 rounded-full object-cover cursor-zoom-in flex-shrink-0' onClick={(e) => { e.stopPropagation(); setPreviewImage(row.image); }} />
+                    <div className='flex flex-col min-w-0 overflow-hidden'>
+                        <span className="font-medium text-dark text-[13px] truncate block max-w-[110px]">{row.partnerName}</span>
+                        <span className="text-[11px] text-[#7E6F67] truncate block max-w-[110px]">{row.email}</span>
                     </div>
                 </div>
             )
         },
-        { header: 'PHONE', accessor: 'phone', minWidth: '140px', render: (row) => <span className="text-[#7E6F67] text-[13px]">{row.phone}</span> },
+        { header: 'PHONE', accessor: 'phone', minWidth: '130px', render: (row) => <span className="text-[#7E6F67] text-[13px] whitespace-nowrap">{row.phone}</span> },
         {
             header: 'STATUS',
             accessor: 'status',
@@ -624,6 +604,228 @@ const StoreDetails = () => {
         { header: 'CASH IN HAND', accessor: 'cashInHand', render: (row) => <span className="font-medium text-dark">{row.cashInHand}</span> },
         { header: 'VEHICLE', accessor: 'vehicle', render: (row) => <span className="text-xs font-medium px-2 py-1 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">{row.vehicle}</span> },
     ];
+
+    // Batch & Expiry - moved inside StoreDetails
+    const calculateDaysToExpiry = (expiryDate) => {
+        const today = new Date();
+        const expiry = new Date(expiryDate);
+        const diffTime = expiry - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays;
+    };
+    const getExpiryStatus = (days) => {
+        if (days < 0) return { label: 'Expired', color: 'text-[#B91C1C] bg-[#FEE2E2]', icon: <IIcon width={16} height={16} stroke={'#C10007'} /> };
+        if (days === 0) return { label: 'Expires Today', color: 'text-[#B91C1C] bg-[#FEE2E2]', icon: <IIcon width={16} height={16} stroke={'#C10007'} /> };
+        if (days <= 3) return { label: 'Critical', color: 'text-[#F97316] bg-[#FFEDD5]', icon: <AlertIcon width={16} height={16} stroke={'#CA3500'} /> };
+        if (days <= 7) return { label: 'Warning', color: 'text-[#EAB308] bg-[#FEF9C3]', icon: <AlertIcon width={16} height={16} stroke={'#A65F00'} /> };
+        return { label: 'Fresh', color: 'text-[#008236] bg-[#DCFCE7]', icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> };
+    };
+    const getExpiryDisplay = (days) => {
+        if (days < 0) return `Expired ${Math.abs(days)} day${Math.abs(days) !== 1 ? 's' : ''} ago`;
+        if (days === 0) return 'Expires today';
+        if (days === 1) return '1 day remaining';
+        return `${days} days remaining`;
+    };
+    const mockBatchData = [
+        { id: 1, store: 'Mumbai Central Store', product: 'Whole Milk (1L)', category: 'Dairy', batchNumber: 'MILK-2026-0210', quantity: 15, unit: 'units', expiryDate: '2026-03-18', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-01', notes: 'Store at 4°C' },
+        { id: 2, store: 'Delhi South Store', product: 'White Bread Loaf', category: 'Bakery', batchNumber: 'BREAD-2026-0213', quantity: 8, unit: 'units', expiryDate: '2026-03-10', supplier: 'Modern Bakery', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Ambient storage' },
+        { id: 3, store: 'Bangalore East Store', product: 'Fresh Apples', category: 'Fruits', batchNumber: 'APPLE-2026-0201', quantity: 20, unit: 'kg', expiryDate: '2026-03-08', supplier: 'Kashmir Fruits Ltd', supplierLocation: 'Kashmir', manufacturedDate: '2026-02-01', notes: 'Cold storage required' },
+        { id: 4, store: 'Pune City Store', product: 'Organic Tomatoes', category: 'Vegetables', batchNumber: 'TOMATO-2026-0214', quantity: 30, unit: 'kg', expiryDate: '2026-02-28', supplier: 'Green Valley Farms', supplierLocation: 'Pune', manufacturedDate: '2026-02-14', notes: 'Farm fresh' },
+        { id: 5, store: 'Mumbai Central Store', product: 'Greek Yogurt (500g)', category: 'Dairy', batchNumber: 'YOGURT-2026-0209', quantity: 12, unit: 'units', expiryDate: '2026-02-16', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-09', notes: 'Refrigerated section' },
+        { id: 6, store: 'Bangalore East Store', product: 'Cheddar Cheese', category: 'Dairy', batchNumber: 'CHEESE-2026-0205', quantity: 5, unit: 'kg', expiryDate: '2026-02-19', supplier: 'Britannia Foods', supplierLocation: 'Bangalore', manufacturedDate: '2026-02-05', notes: 'Aged cheese' },
+        { id: 7, store: 'Chennai North Store', product: 'Ripe Bananas', category: 'Fruits', batchNumber: 'BANANA-2026-0212', quantity: 18, unit: 'dozen', expiryDate: '2026-02-24', supplier: 'Tropical Imports', supplierLocation: 'Kerala', manufacturedDate: '2026-02-12', notes: 'Ripening chamber' },
+        { id: 8, store: 'Delhi South Store', product: 'Basmati Rice (5kg)', category: 'Grains', batchNumber: 'RICE-2025-1120', quantity: 45, unit: 'bags', expiryDate: '2026-11-20', supplier: 'India Gate Foods', supplierLocation: 'Delhi', manufacturedDate: '2025-11-20', notes: 'Long shelf life' },
+        { id: 9, store: 'Kolkata West Store', product: 'Chicken Breast', category: 'Meat', batchNumber: 'CHKN-2026-0210', quantity: 10, unit: 'kg', expiryDate: '2026-02-17', supplier: 'Fresh Poultry', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Keep frozen' },
+        { id: 10, store: 'Nagpur Central Store', product: 'Orange Juice', category: 'Beverages', batchNumber: 'OJ-2026-0208', quantity: 24, unit: 'units', expiryDate: '2026-02-20', supplier: 'Fresh Press', supplierLocation: 'Nagpur', manufacturedDate: '2026-02-08', notes: 'Shake well' },
+    ];
+    const batchExpiryData = React.useMemo(() => mockBatchData.map(batch => {
+        const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
+        const status = getExpiryStatus(daysToExpiry);
+        return { ...batch, daysToExpiry, statusLabel: status.label, statusColor: status.color, expiryDisplay: getExpiryDisplay(daysToExpiry) };
+    }), []);
+    const filteredBatchData = React.useMemo(() => {
+        return batchExpiryData.filter(item => {
+            const matchesSearch = batchSearchTerm === '' || item.product?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.batchNumber?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.supplier?.toLowerCase().includes(batchSearchTerm.toLowerCase());
+            const matchesStatus = batchStatusFilter === 'All Status' || item.statusLabel === batchStatusFilter;
+            const matchesSupplier = batchSupplierFilter === 'All Suppliers' || item.supplier === batchSupplierFilter;
+            return matchesSearch && matchesStatus && matchesSupplier;
+        });
+    }, [batchExpiryData, batchSearchTerm, batchStatusFilter, batchSupplierFilter]);
+    const uniqueBatchSuppliers = React.useMemo(() => ['All Suppliers', ...new Set(batchExpiryData.map(item => item.supplier))], [batchExpiryData]);
+    const batchStatusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
+    const batchColumns = [
+        {
+            id: 'product',
+            header: 'PRODUCT',
+            accessor: 'product',
+            minWidth: '160px',
+            render: (row) => (
+                <div>
+                    <div className="font-medium text-dark text-[14px]">{row.product}</div>
+                    <div className="text-xs text-gray-500">{row.category}</div>
+                </div>
+            )
+        },
+        { id: 'batchNumber', header: 'BATCH NUMBER', accessor: 'batchNumber', minWidth: '140px', render: (row) => <span className='text-sm font-medium text-dark'>{row.batchNumber}</span> },
+        { id: 'quantity', header: 'QUANTITY', accessor: 'quantity', minWidth: '110px', render: (row) => <span className='text-sm'>{row.quantity} {row.unit}</span> },
+        {
+            id: 'expiryDate',
+            header: 'EXPIRY DATE',
+            accessor: 'expiryDate',
+            minWidth: '120px',
+            render: (row) => {
+                const date = new Date(row.expiryDate);
+                const formatted = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                return <span className='text-sm'>{formatted}</span>;
+            }
+        },
+        { id: 'daysToExpiry', header: 'DAYS TO EXPIRY', accessor: 'daysToExpiry', minWidth: '140px', render: (row) => <span className={`text-sm ${row.daysToExpiry < 0 ? 'text-red-600 font-medium' : ''}`}>{row.expiryDisplay}</span> },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'statusLabel',
+            minWidth: '130px',
+            render: (row) => {
+                const status = getExpiryStatus(row.daysToExpiry);
+                return <span className={`px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${status.color}`}>{status.icon}{status.label}</span>;
+            }
+        },
+        { id: 'supplier', header: 'SUPPLIER', accessor: 'supplier', minWidth: '130px', render: (row) => <span className='text-sm'>{row.supplier}</span> },
+        {
+            id: 'action',
+            header: 'ACTION',
+            accessor: 'action',
+            minWidth: '120px',
+            render: (row) => (
+                <button className="text-dark border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-50 hover:border-blue-200 transition-colors" onClick={(e) => { e.stopPropagation(); setSelectedBatch(row); }}>
+                    View Details
+                </button>
+            )
+        }
+    ];
+
+    const kpiCards = React.useMemo(() => {
+        switch (selectedTab) {
+            case 'Details': {
+                return [
+                    { title: 'Orders Today', value: storeData?.order_count ?? '0', icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Revenue', value: storeData?.revenue ? `₹${Number(storeData.revenue).toLocaleString()}` : '₹0', icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Avg Rating', value: storeData?.rating ?? 'n/a', icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Delivery Partners', value: storeData?.delivery_partners ?? deliveryPartnersData.length, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Delivery Partners': {
+                const total = deliveryPartnersData.length;
+                const active = deliveryPartnersData.filter(p => p.status === 'Active').length;
+                const online = deliveryPartnersData.filter(p => p.availability === 'Online').length;
+                const avgRating = (deliveryPartnersData.reduce((s, p) => s + p.rating, 0) / total).toFixed(1);
+                return [
+                    { title: 'Total Partners', value: total, icon: <CustomersIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Active', value: active, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Online', value: online, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Avg Rating', value: `${avgRating} ★`, icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Inventory': {
+                const total = inventoryData.length;
+                const inStock = inventoryData.filter(i => i.status === 'In Stock').length;
+                const lowStock = inventoryData.filter(i => i.status === 'Low Stock').length;
+                const outStock = inventoryData.filter(i => i.status === 'Out of Stock').length;
+                return [
+                    { title: 'Total Products', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'In Stock', value: inStock, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Low Stock', value: lowStock, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Out of Stock', value: outStock, icon: <DusterbeenIcon width={16} height={16} fill={'#7E6F67'} /> },
+                ];
+            }
+            case 'Customers': {
+                const total = customersData.length;
+                const active = customersData.filter(c => c.status === 'Active').length;
+                const inactive = total - active;
+                const totalSpent = customersData.reduce((s, c) => s + c.totalSpent, 0);
+                return [
+                    { title: 'Total Customers', value: total, icon: <CustomersIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Active', value: active, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Total Spent', value: `₹${totalSpent.toLocaleString()}`, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Members': {
+                const total = membersData.length;
+                const active = membersData.filter(m => m.status === 'Active').length;
+                const inactive = total - active;
+                const managers = membersData.filter(m => m.role.includes('Manager')).length;
+                return [
+                    { title: 'Total Members', value: total, icon: <CustomersIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Active', value: active, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Managers', value: managers, icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Payout': {
+                const total = payoutsData.length;
+                const completed = payoutsData.filter(p => p.status === 'Completed').length;
+                const processing = payoutsData.filter(p => p.status === 'Processing').length;
+                const totalAmt = payoutsData.reduce((s, p) => s + p.amount, 0);
+                return [
+                    { title: 'Total Payouts', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Completed', value: completed, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Processing', value: processing, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Total Amount', value: `₹${totalAmt.toLocaleString()}`, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Revenue': {
+                const totalNet = revenueData.reduce((s, r) => s + r.net, 0);
+                const totalOrders = revenueData.reduce((s, r) => s + r.orders, 0);
+                const totalGross = revenueData.reduce((s, r) => s + r.gross, 0);
+                const totalDiscount = revenueData.reduce((s, r) => s + r.discounts, 0);
+                return [
+                    { title: 'Net Revenue', value: `₹${totalNet.toLocaleString()}`, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Total Orders', value: totalOrders, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Gross Revenue', value: `₹${totalGross.toLocaleString()}`, icon: <CustomersIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Discounts', value: `-₹${totalDiscount.toLocaleString()}`, icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Categories': {
+                const total = categoriesData.length;
+                const active = categoriesData.filter(c => c.status === 'Active').length;
+                const inactive = total - active;
+                const totalProducts = categoriesData.reduce((s, c) => s + c.products, 0);
+                return [
+                    { title: 'Total Categories', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Active', value: active, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Total Products', value: totalProducts, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Subcategories': {
+                const total = subcategoriesData.length;
+                const active = subcategoriesData.filter(c => c.status === 'Active').length;
+                const inactive = total - active;
+                const totalProducts = subcategoriesData.reduce((s, c) => s + c.products, 0);
+                return [
+                    { title: 'Total Subcategories', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Active', value: active, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Total Products', value: totalProducts, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Batch & Expiry': {
+                const total = batchExpiryData.length;
+                const expired = batchExpiryData.filter(b => b.daysToExpiry < 0).length;
+                const critical = batchExpiryData.filter(b => b.daysToExpiry >= 0 && b.daysToExpiry <= 3).length;
+                const fresh = batchExpiryData.filter(b => b.daysToExpiry > 7).length;
+                return [
+                    { title: 'Total Batches', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Expired', value: expired, icon: <IIcon width={16} height={16} stroke={'#C10007'} /> },
+                    { title: 'Critical (≤3 days)', value: critical, icon: <AlertIcon width={16} height={16} stroke={'#CA3500'} /> },
+                    { title: 'Fresh', value: fresh, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
+                ];
+            }
+            default:
+                return [];
+        }
+    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData]);
 
     if (loading) {
         return <Skeleton />;
@@ -670,9 +872,25 @@ const StoreDetails = () => {
                 </div>
             </div>
 
-            {/* Cards */}
-            <div className='flex gap-4'>
-                {badge.map((item, index) => (
+            {/* Tabs - Fixed overflow: flex with horizontal scroll, prevents "Delivery Partners" text spilling out */}
+            <div className="w-full overflow-x-auto hide-scrollbar -mx-1 px-1">
+                <div className='flex gap-2 bg-[#E1E2E080] p-1 rounded-2xl w-max min-w-full'>
+                    {tabs.map((item, index) => (
+                        <button
+                            key={index}
+                            onClick={() => setselectedTab(item.title)}
+                            title={item.title}
+                            className={`px-4 py-2.5 rounded-xl text-center whitespace-nowrap flex-shrink-0 transition-colors duration-200 text-[13px] ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
+                        >
+                            {item.title}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* KPI Cards - Dynamic per tab */}
+            <div className='grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4'>
+                {kpiCards.map((item, index) => (
                     <div
                         key={index}
                         className='flex flex-col bg-light w-full border border-bordrColor rounded-xl justify-center items-center px-3 py-3'
@@ -682,34 +900,12 @@ const StoreDetails = () => {
                         </p>
                         <div className='flex items-center gap-1.5'>
                             {item.icon}
-                            <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>
+                            <p className='font-inter font-normal text-[13px] text-[#7E6F67] text-center'>
                                 {item.title}
                             </p>
                         </div>
                     </div>
                 ))}
-            </div>
-
-            {/* Tabs */}
-            <div>
-                <div className='relative grid gap-2 bg-[#E1E2E080] py-1 mt-4 rounded-2xl w-full' style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-                    <div
-                        className='absolute top-1 bottom-1 bg-white rounded-xl shadow-sm transition-all duration-300 ease-in-out'
-                        style={{
-                            left: `calc(${selectedIndex} * ((100% - ${(tabs.length - 1) * 8}px) / ${tabs.length} + 8px))`,
-                            width: `calc((100% - ${(tabs.length - 1) * 8}px) / ${tabs.length})`
-                        }}
-                    />
-                    {tabs.map((item, index) => (
-                        <button
-                            key={index}
-                            onClick={() => setselectedTab(item.title)}
-                            className={`relative z-10 px-1 py-2 w-full text-center rounded-xl transition-colors duration-300 whitespace-nowrap ${selectedTab === item.title ? 'text-dark font-medium' : 'text-[#7E6F67]'}`}
-                        >
-                            {item.title}
-                        </button>
-                    ))}
-                </div>
             </div>
 
             <div ref={tabContentRef}>
@@ -827,13 +1023,15 @@ const StoreDetails = () => {
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
                         <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Delivery Partners</h1>
-                        <div className="w-full overflow-x-auto hide-scrollbar">
-                            <DemoPagedTable
-                                data={deliveryPartnersData}
-                                columns={deliveryPartnersColumns}
-                                emptyMessage="No delivery partners found"
-                                onRowClick={(row) => setSelectedDeliveryPartner(row)}
-                            />
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[760px]">
+                                <DemoPagedTable
+                                    data={deliveryPartnersData}
+                                    columns={deliveryPartnersColumns}
+                                    emptyMessage="No delivery partners found"
+                                    onRowClick={(row) => setSelectedDeliveryPartner(row)}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -949,6 +1147,56 @@ const StoreDetails = () => {
                             emptyMessage="No subcategories found"
                             onRowClick={(row) => setSelectedSubcategory(row)}
                         />
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Batch & Expiry' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                            <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Batch & Expiry - {storeData?.cs_name || 'Store'}</h1>
+                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredBatchData.length} of {batchExpiryData.length} batches</div>
+                        </div>
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by product, batch number, or supplier...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={batchSearchTerm}
+                                    onChange={(e) => setBatchSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select value={batchStatusFilter} onChange={(e) => setBatchStatusFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
+                                        {batchStatusFilters.map((s, i) => <option key={i} value={s}>{s}</option>)}
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                <div className="relative">
+                                    <select value={batchSupplierFilter} onChange={(e) => setBatchSupplierFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
+                                        {uniqueBatchSuppliers.map((s, i) => <option key={i} value={s}>{s}</option>)}
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(batchSearchTerm || batchStatusFilter !== 'All Status' || batchSupplierFilter !== 'All Suppliers') && (
+                                    <button onClick={() => { setBatchSearchTerm(''); setBatchStatusFilter('All Status'); setBatchSupplierFilter('All Suppliers'); }} className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">Reset</button>
+                                )}
+                            </div>
+                        </div>
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredBatchData}
+                                    columns={batchColumns}
+                                    emptyMessage="No batch records found"
+                                    onRowClick={(row) => setSelectedBatch(row)}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
@@ -1396,6 +1644,65 @@ const StoreDetails = () => {
                                 <p className='font-inter font-normal text-[14px] text-dark leading-5 mt-1'>
                                     Demo description for {selectedSubcategory.name} subcategory.
                                 </p>
+                            </div>
+                        </div>
+                    </div>
+                </Dialog>
+            )}
+
+            {selectedBatch && (
+                <Dialog
+                    isOpen={true}
+                    onClose={() => setSelectedBatch(null)}
+                    title={'Batch Details'}
+                    size="xl"
+                >
+                    <div className='flex flex-col md:flex-row gap-6'>
+                        <div className='md:w-1/2 bg-[#F7F7F7] rounded-2xl flex flex-col items-center justify-center p-6 gap-3'>
+                            <p className='font-inter font-bold text-[22px] text-dark leading-8 text-center'>{selectedBatch.batchNumber}</p>
+                            <p className='font-inter font-normal text-[13px] text-[#7E6F67] text-center'>{selectedBatch.product} • {selectedBatch.category}</p>
+                            <span className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${getExpiryStatus(selectedBatch.daysToExpiry).color}`}>
+                                {getExpiryStatus(selectedBatch.daysToExpiry).icon}
+                                {getExpiryStatus(selectedBatch.daysToExpiry).label}
+                            </span>
+                            <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>{selectedBatch.expiryDisplay}</p>
+                        </div>
+                        <div className='md:w-1/2 flex flex-col gap-4'>
+                            <div>
+                                <p className='font-inter font-medium text-[20px] text-dark leading-7'>{selectedBatch.product}</p>
+                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedBatch.category} • {selectedBatch.supplier}</p>
+                            </div>
+                            <div className='flex flex-wrap gap-3'>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Batch Number</p>
+                                    <p className='font-inter font-medium text-[13px] text-dark mt-1'>{selectedBatch.batchNumber}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Quantity</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedBatch.quantity} {selectedBatch.unit}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Expiry Date</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{new Date(selectedBatch.expiryDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                                </div>
+                            </div>
+                            <div className='flex flex-wrap gap-3'>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Supplier</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedBatch.supplier}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Manufactured</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{new Date(selectedBatch.manufacturedDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Store</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{storeData?.cs_name || selectedBatch.store}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Notes</p>
+                                <p className='font-inter font-normal text-[14px] text-dark leading-5 mt-1'>{selectedBatch.notes}</p>
                             </div>
                         </div>
                     </div>
