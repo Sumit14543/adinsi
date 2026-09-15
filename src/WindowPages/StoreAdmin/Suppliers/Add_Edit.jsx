@@ -14,9 +14,7 @@ import { GetSupplierDetail } from '../../../lib/CS_Api'
 
 // Map API supplier object into form state - removed contact_person and payment_terms
 const mapSupplierToForm = (supplier) => {
-  // Remove +91 prefix if it exists in the phone number
   const phoneNumber = supplier?.supp_mobile?.replace('+91', '')?.trim() || '';
-
   return {
     supp_name: supplier?.supp_name || '',
     supp_mobile: phoneNumber,
@@ -34,6 +32,8 @@ const mapSupplierToForm = (supplier) => {
     supp_bank_name_branch: supplier?.supp_bank_name_branch || '',
     supp_bank_account_no: supplier?.supp_bank_account_no || '',
     supp_bank_ifsc: supplier?.supp_bank_ifsc || '',
+    supp_aadhaar: supplier?.supp_aadhaar || supplier?.aadhaar_number || '',
+    supp_company_reg: supplier?.supp_company_reg || supplier?.company_registration || '',
   };
 };
 
@@ -78,7 +78,31 @@ const Add_Edit = () => {
     supp_bank_name_branch: '',
     supp_bank_account_no: '',
     supp_bank_ifsc: '',
+    supp_aadhaar: '',
+    supp_company_reg: '',
   });
+
+  // File uploads
+  const [gstFile, setGstFile] = useState(null);
+  const [panFile, setPanFile] = useState(null);
+  const [aadhaarFile, setAadhaarFile] = useState(null);
+  const [companyRegFile, setCompanyRegFile] = useState(null);
+
+  const handleFileChange = (setter) => (e) => {
+    const file = e.target.files?.[0] || null;
+    if (file) {
+      const validTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+      if (!validTypes.includes(file.type)) {
+        toast.error('Only PDF, JPG, PNG allowed');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('File size must be <5MB');
+        return;
+      }
+    }
+    setter(file);
+  };
 
   const [errors, setErrors] = useState({});
 
@@ -172,32 +196,23 @@ const Add_Edit = () => {
       .replace(/^-|-$/g, '');
   };
 
-  // Handle input change
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    // For phone number, only allow digits and limit to 10 characters
     if (name === 'supp_mobile') {
       const digitsOnly = value.replace(/\D/g, '');
       if (digitsOnly.length <= 10) {
-        setFormData(prev => ({
-          ...prev,
-          [name]: digitsOnly
-        }));
+        setFormData(prev => ({ ...prev, [name]: digitsOnly }));
       }
     } else if (name === 'supp_pin') {
       const digitsOnly = value.replace(/\D/g, '');
       if (digitsOnly.length <= 6) {
-        setFormData(prev => ({
-          ...prev,
-          [name]: digitsOnly
-        }));
+        setFormData(prev => ({ ...prev, [name]: digitsOnly }));
       }
+    } else if (name === 'supp_aadhaar') {
+      const digitsOnly = value.replace(/\D/g, '');
+      if (digitsOnly.length <= 12) setFormData(prev => ({ ...prev, [name]: digitsOnly }));
     } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: value
-      }));
+      setFormData(prev => ({ ...prev, [name]: value }));
     }
 
     // Clear error for this field
@@ -236,6 +251,15 @@ const Add_Edit = () => {
     if (!formData.supp_bank_name_branch?.trim()) newErrors.supp_bank_name_branch = 'Bank name is required';
     if (!formData.supp_bank_account_no?.trim()) newErrors.supp_bank_account_no = 'Account number is required';
     if (!formData.supp_bank_ifsc?.trim()) newErrors.supp_bank_ifsc = 'IFSC code is required';
+    if (!formData.supp_aadhaar?.trim()) newErrors.supp_aadhaar = 'Aadhaar number is required';
+    else if (!/^\d{12}$/.test(formData.supp_aadhaar)) newErrors.supp_aadhaar = 'Aadhaar must be 12 digits';
+    if (!formData.supp_company_reg?.trim()) newErrors.supp_company_reg = 'Company Registration is required';
+    if (!isEditMode) {
+      if (!gstFile) newErrors.gstFile = 'GST document required';
+      if (!panFile) newErrors.panFile = 'PAN document required';
+      if (!aadhaarFile) newErrors.aadhaarFile = 'Aadhaar file required';
+      if (!companyRegFile) newErrors.companyRegFile = 'Company Registration file required';
+    }
 
     // Rating validation
     if (formData.initial_rating) {
@@ -269,22 +293,43 @@ const Add_Edit = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Prepare payload for API - removed contact_person and payment_terms
   const preparePayload = () => {
-    // Find category object with ID
     const selectedCategory = categoriesList.find(
       cat => cat.category_name === formData.category || cat.name === formData.category
     );
-
+    const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile);
+    if (hasFiles) {
+      const fd = new FormData();
+      fd.append('supp_name', formData.supp_name);
+      fd.append('supp_slug', generateSlug(formData.supp_name));
+      fd.append('supp_email', formData.supp_email);
+      fd.append('supp_mobile', formData.supp_mobile);
+      fd.append('category', JSON.stringify([{ id: selectedCategory?.id || 1, category_name: formData.category }]));
+      fd.append('supp_address', formData.supp_address);
+      fd.append('supp_city', formData.supp_city);
+      fd.append('supp_state', formData.supp_state);
+      fd.append('supp_pin', formData.supp_pin);
+      fd.append('supp_country', formData.supp_country);
+      fd.append('supp_gst', formData.supp_gst);
+      fd.append('supp_pan', formData.supp_pan);
+      fd.append('supp_bank_name_branch', formData.supp_bank_name_branch);
+      fd.append('supp_bank_ifsc', formData.supp_bank_ifsc);
+      fd.append('supp_bank_account_no', formData.supp_bank_account_no);
+      fd.append('initial_rating', String(parseFloat(formData.initial_rating) || 4.0));
+      fd.append('supp_aadhaar', formData.supp_aadhaar);
+      fd.append('supp_company_reg', formData.supp_company_reg);
+      if (gstFile) fd.append('supp_gst_document', gstFile);
+      if (panFile) fd.append('supp_pan_document', panFile);
+      if (aadhaarFile) fd.append('supp_aadhaar_document', aadhaarFile);
+      if (companyRegFile) fd.append('supp_company_reg_document', companyRegFile);
+      return fd;
+    }
     return {
       supp_name: formData.supp_name,
       supp_slug: generateSlug(formData.supp_name),
       supp_email: formData.supp_email,
       supp_mobile: formData.supp_mobile,
-      category: [{
-        id: selectedCategory?.id || 1,
-        category_name: formData.category
-      }],
+      category: [{ id: selectedCategory?.id || 1, category_name: formData.category }],
       supp_address: formData.supp_address,
       supp_city: formData.supp_city,
       supp_state: formData.supp_state,
@@ -296,6 +341,8 @@ const Add_Edit = () => {
       supp_bank_ifsc: formData.supp_bank_ifsc,
       supp_bank_account_no: formData.supp_bank_account_no,
       initial_rating: parseFloat(formData.initial_rating),
+      supp_aadhaar: formData.supp_aadhaar,
+      supp_company_reg: formData.supp_company_reg,
     };
   };
 
@@ -625,38 +672,116 @@ const Add_Edit = () => {
         <Card>
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Business Details</h2>
-
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
-                  GST Number <span className='text-red-500'>*</span>
-                </label>
-                <input
-                  type='text'
-                  name='supp_gst'
-                  value={formData.supp_gst}
-                  onChange={handleChange}
-                  placeholder='29ABCDE1234F1Z5'
-                  disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.supp_gst ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                />
+                <label className='block text-sm font-medium text-gray-700 mb-1'>GST Number <span className='text-red-500'>*</span></label>
+                <input type='text' name='supp_gst' value={formData.supp_gst} onChange={handleChange} placeholder='27ABCDE1234F1Z5' disabled={isSubmitting} className={`w-full px-3 py-2 border ${errors.supp_gst ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500`} />
                 {errors.supp_gst && <p className='mt-1 text-xs text-red-500'>{errors.supp_gst}</p>}
               </div>
-
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
-                  PAN Number <span className='text-red-500'>*</span>
-                </label>
-                <input
-                  type='text'
-                  name='supp_pan'
-                  value={formData.supp_pan}
-                  onChange={handleChange}
-                  placeholder='ABCDE1234F'
-                  disabled={isSubmitting}
-                  className={`w-full px-3 py-2 border ${errors.supp_pan ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                />
+                <label className='block text-sm font-medium text-gray-700 mb-1'>PAN Number <span className='text-red-500'>*</span></label>
+                <input type='text' name='supp_pan' value={formData.supp_pan} onChange={handleChange} placeholder='ABCDE1234F' disabled={isSubmitting} className={`w-full px-3 py-2 border ${errors.supp_pan ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500`} />
                 {errors.supp_pan && <p className='mt-1 text-xs text-red-500'>{errors.supp_pan}</p>}
+              </div>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>GST Document { !isEditMode && <span className='text-red-500'>*</span>}</label>
+                <div className={`w-full px-3 py-2 border ${errors.gstFile ? 'border-red-500' : 'border-gray-300'} rounded-lg bg-white flex items-center justify-between gap-2`}>
+                  <input type='file' accept='.pdf,.jpg,.jpeg,.png' onChange={handleFileChange(setGstFile)} disabled={isSubmitting} className='text-sm text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-green-50 file:text-green-700' />
+                  {gstFile && <span className='text-xs text-gray-500 truncate max-w-[120px]'>{gstFile.name}</span>}
+                </div>
+                {gstFile && gstFile.type?.startsWith('image/') && (
+                  <div className="mt-2 relative w-fit">
+                    <img src={URL.createObjectURL(gstFile)} alt="GST preview" className="w-32 h-32 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                    <button type="button" onClick={()=>setGstFile(null)} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
+                  </div>
+                )}
+                {gstFile && gstFile.type === 'application/pdf' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] bg-red-50 text-red-700 px-2 py-1 rounded border">PDF</span>
+                    <a href={URL.createObjectURL(gstFile)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">View PDF</a>
+                    <button type="button" onClick={()=>setGstFile(null)} className="text-xs text-red-500 underline">Remove</button>
+                  </div>
+                )}
+                {errors.gstFile && <p className='mt-1 text-xs text-red-500'>{errors.gstFile}</p>}
+              </div>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>PAN Document { !isEditMode && <span className='text-red-500'>*</span>}</label>
+                <div className={`w-full px-3 py-2 border ${errors.panFile ? 'border-red-500' : 'border-gray-300'} rounded-lg bg-white flex items-center justify-between gap-2`}>
+                  <input type='file' accept='.pdf,.jpg,.jpeg,.png' onChange={handleFileChange(setPanFile)} disabled={isSubmitting} className='text-sm text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-green-50 file:text-green-700' />
+                  {panFile && <span className='text-xs text-gray-500 truncate max-w-[120px]'>{panFile.name}</span>}
+                </div>
+                {panFile && panFile.type?.startsWith('image/') && (
+                  <div className="mt-2 relative w-fit">
+                    <img src={URL.createObjectURL(panFile)} alt="PAN preview" className="w-32 h-32 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                    <button type="button" onClick={()=>setPanFile(null)} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
+                  </div>
+                )}
+                {panFile && panFile.type === 'application/pdf' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] bg-red-50 text-red-700 px-2 py-1 rounded border">PDF</span>
+                    <a href={URL.createObjectURL(panFile)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">View PDF</a>
+                    <button type="button" onClick={()=>setPanFile(null)} className="text-xs text-red-500 underline">Remove</button>
+                  </div>
+                )}
+                {errors.panFile && <p className='mt-1 text-xs text-red-500'>{errors.panFile}</p>}
+              </div>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>Aadhaar Number <span className='text-red-500'>*</span></label>
+                <input type='text' name='supp_aadhaar' value={formData.supp_aadhaar} onChange={handleChange} placeholder='12-digit Aadhaar' maxLength='12' disabled={isSubmitting} className={`w-full px-3 py-2 border ${errors.supp_aadhaar ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500`} />
+                {errors.supp_aadhaar && <p className='mt-1 text-xs text-red-500'>{errors.supp_aadhaar}</p>}
+              </div>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>Company Registration Number <span className='text-red-500'>*</span></label>
+                <input type='text' name='supp_company_reg' value={formData.supp_company_reg} onChange={handleChange} placeholder='U12345MH2020PTC123456' disabled={isSubmitting} className={`w-full px-3 py-2 border ${errors.supp_company_reg ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500`} />
+                {errors.supp_company_reg && <p className='mt-1 text-xs text-red-500'>{errors.supp_company_reg}</p>}
+              </div>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>Aadhaar File { !isEditMode && <span className='text-red-500'>*</span>}</label>
+                <div className={`w-full px-3 py-2 border ${errors.aadhaarFile ? 'border-red-500' : 'border-gray-300'} rounded-lg bg-white flex items-center justify-between gap-2`}>
+                  <input type='file' accept='.pdf,.jpg,.jpeg,.png' onChange={handleFileChange(setAadhaarFile)} disabled={isSubmitting} className='text-sm text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-green-50 file:text-green-700' />
+                  {aadhaarFile && <span className='text-xs text-gray-500 truncate max-w-[120px]'>{aadhaarFile.name}</span>}
+                </div>
+                {aadhaarFile && aadhaarFile.type?.startsWith('image/') && (
+                  <div className="mt-2 relative w-fit">
+                    <img src={URL.createObjectURL(aadhaarFile)} alt="Aadhaar preview" className="w-32 h-32 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                    <button type="button" onClick={()=>setAadhaarFile(null)} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
+                  </div>
+                )}
+                {aadhaarFile && aadhaarFile.type === 'application/pdf' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] bg-red-50 text-red-700 px-2 py-1 rounded border">PDF</span>
+                    <a href={URL.createObjectURL(aadhaarFile)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">View PDF</a>
+                    <button type="button" onClick={()=>setAadhaarFile(null)} className="text-xs text-red-500 underline">Remove</button>
+                  </div>
+                )}
+                {errors.aadhaarFile && <p className='mt-1 text-xs text-red-500'>{errors.aadhaarFile}</p>}
+              </div>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>Company Registration Document { !isEditMode && <span className='text-red-500'>*</span>}</label>
+                <div className={`w-full px-3 py-2 border ${errors.companyRegFile ? 'border-red-500' : 'border-gray-300'} rounded-lg bg-white flex items-center justify-between gap-2`}>
+                  <input type='file' accept='.pdf,.jpg,.jpeg,.png' onChange={handleFileChange(setCompanyRegFile)} disabled={isSubmitting} className='text-sm text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-green-50 file:text-green-700' />
+                  {companyRegFile && <span className='text-xs text-gray-500 truncate max-w-[120px]'>{companyRegFile.name}</span>}
+                </div>
+                {companyRegFile && companyRegFile.type?.startsWith('image/') && (
+                  <div className="mt-2 relative w-fit">
+                    <img src={URL.createObjectURL(companyRegFile)} alt="Company preview" className="w-32 h-32 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                    <button type="button" onClick={()=>setCompanyRegFile(null)} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
+                  </div>
+                )}
+                {companyRegFile && companyRegFile.type === 'application/pdf' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] bg-red-50 text-red-700 px-2 py-1 rounded border">PDF</span>
+                    <a href={URL.createObjectURL(companyRegFile)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">View PDF</a>
+                    <button type="button" onClick={()=>setCompanyRegFile(null)} className="text-xs text-red-500 underline">Remove</button>
+                  </div>
+                )}
+                {errors.companyRegFile && <p className='mt-1 text-xs text-red-500'>{errors.companyRegFile}</p>}
               </div>
             </div>
           </div>

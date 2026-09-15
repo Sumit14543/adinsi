@@ -1,6 +1,23 @@
 import React from 'react';
 
 const BusinessInformation = ({ supplierData }) => {
+  const gstDoc = supplierData?.supp_gst_document || supplierData?.gst_document || null;
+  const panDoc = supplierData?.supp_pan_document || supplierData?.pan_document || null;
+  const aadhaarDoc = supplierData?.supp_aadhaar_document || supplierData?.aadhaar_document || null;
+  const companyDoc = supplierData?.supp_company_reg_document || supplierData?.company_registration_document || null;
+  const aadhaarNumber = supplierData?.supp_aadhaar || supplierData?.aadhaar_number || 'N/A';
+  const companyReg = supplierData?.supp_company_reg || supplierData?.company_registration || 'N/A';
+
+  const DocLink = ({ url }) => {
+    if (!url) return <p className='text-gray-900'>Not uploaded</p>;
+    const isUrl = typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'));
+    if (isUrl) {
+      const name = url.split('/').pop() || 'View Document';
+      return <a href={url} target="_blank" rel="noreferrer" className='text-[#1447E6] underline text-sm truncate block' title={url}>{name}</a>;
+    }
+    return <p className='text-gray-900 text-sm truncate'>{String(url)}</p>;
+  };
+
   return (
     <div className='bg-white rounded-xl p-4 border border-bordrColor'>
       <h3 className='text-lg font-semibold mb-4'>Business Information</h3>
@@ -10,10 +27,36 @@ const BusinessInformation = ({ supplierData }) => {
           <label className='text-sm text-gray-500'>GST Number</label>
           <p className='text-gray-900 font-mono'>{supplierData?.supp_gst || 'N/A'}</p>
         </div>
+        <div>
+          <label className='text-sm text-gray-500'>GST Document</label>
+          <DocLink url={gstDoc} />
+        </div>
         
         <div>
           <label className='text-sm text-gray-500'>PAN Number</label>
           <p className='text-gray-900 font-mono'>{supplierData?.supp_pan || 'N/A'}</p>
+        </div>
+        <div>
+          <label className='text-sm text-gray-500'>PAN Document</label>
+          <DocLink url={panDoc} />
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>Aadhaar Number</label>
+          <p className='text-gray-900 font-mono tracking-wider'>{aadhaarNumber}</p>
+        </div>
+        <div>
+          <label className='text-sm text-gray-500'>Aadhaar Document</label>
+          <DocLink url={aadhaarDoc} />
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>Company Registration</label>
+          <p className='text-gray-900'>{companyReg}</p>
+        </div>
+        <div>
+          <label className='text-sm text-gray-500'>Company Registration Document</label>
+          <DocLink url={companyDoc} />
         </div>
         
         <div>

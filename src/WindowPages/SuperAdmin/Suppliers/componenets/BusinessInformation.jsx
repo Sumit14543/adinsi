@@ -6,6 +6,23 @@ const BusinessInformation = ({ supplierData }) => {
     const maskedAccount = accountNo ? `**** ${accountNo.slice(-4)}` : 'N/A';
     const categories = Array.isArray(supplierData?.category) ? supplierData.category : [];
 
+    const gstDoc = supplierData?.supp_gst_document || supplierData?.gst_document || supplierData?.supp_gst_doc || null;
+    const panDoc = supplierData?.supp_pan_document || supplierData?.pan_document || null;
+    const aadhaarDoc = supplierData?.supp_aadhaar_document || supplierData?.aadhaar_document || null;
+    const companyDoc = supplierData?.supp_company_reg_document || supplierData?.company_registration_document || null;
+    const aadhaarNumber = supplierData?.supp_aadhaar || supplierData?.aadhaar_number || 'N/A';
+    const companyReg = supplierData?.supp_company_reg || supplierData?.company_registration || 'N/A';
+
+    const DocLink = ({ url, fallback }) => {
+        if (!url) return <span className='font-normal text-dark text-[16px] leading-6'>{fallback || 'Not uploaded'}</span>;
+        const isUrl = typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'));
+        const name = typeof url === 'string' ? url.split('/').pop() : 'Document';
+        if (isUrl) {
+            return <a href={url} target="_blank" rel="noreferrer" className='font-normal text-[#1447E6] text-[14px] leading-6 underline truncate block' title={url}>{name || 'View Document'}</a>;
+        }
+        return <span className='font-normal text-dark text-[14px] leading-6 truncate'>{String(url)}</span>;
+    };
+
     return (
         <Card
             title={'Business Information'}
@@ -23,11 +40,15 @@ const BusinessInformation = ({ supplierData }) => {
                     <div>
                         {categories.length > 0 ? (
                             <div className='flex flex-wrap gap-2 mt-2'>
-                                {categories.map((catId) => (
-                                    <div key={catId} className='bg-[#d2e3fa] inline-flex rounded-full px-3 py-1'>
-                                        <span className='font-normal text-[#1447E6] text-[12px] leading-4'>Category #{catId}</span>
-                                    </div>
-                                ))}
+                                {categories.map((cat) => {
+                                    const catId = typeof cat === 'object' ? (cat.id || cat.category_name || cat.name) : cat;
+                                    const catName = typeof cat === 'object' ? (cat.category_name || cat.name || `Category #${cat.id}`) : `Category #${cat}`;
+                                    return (
+                                        <div key={catId} className='bg-[#d2e3fa] inline-flex rounded-full px-3 py-1'>
+                                            <span className='font-normal text-[#1447E6] text-[12px] leading-4'>{catName}</span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <span className='font-normal text-dark text-[16px] leading-6'>N/A</span>
@@ -39,10 +60,36 @@ const BusinessInformation = ({ supplierData }) => {
                     <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Number</span>
                     <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_gst || 'N/A'}</span>
                 </div>
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Document</span>
+                    <DocLink url={gstDoc} fallback="Not uploaded" />
+                </div>
 
                 <div className='flex flex-col'>
                     <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Number</span>
                     <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_pan || 'N/A'}</span>
+                </div>
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Document</span>
+                    <DocLink url={panDoc} fallback="Not uploaded" />
+                </div>
+
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Number</span>
+                    <span className='font-normal text-dark text-[16px] leading-6 tracking-wider'>{aadhaarNumber}</span>
+                </div>
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Document</span>
+                    <DocLink url={aadhaarDoc} fallback="Not uploaded" />
+                </div>
+
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration</span>
+                    <span className='font-normal text-dark text-[16px] leading-6'>{companyReg}</span>
+                </div>
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration Document</span>
+                    <DocLink url={companyDoc} fallback="Not uploaded" />
                 </div>
 
                 <div className='flex flex-col'>

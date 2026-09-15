@@ -6,6 +6,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
 import { CreateCloudStore, GetStates } from '../../../lib/CS_Api';
+import { toast } from 'sonner';
 
 const AddStore = () => {
     const navigate = useNavigate();
@@ -29,7 +30,16 @@ const AddStore = () => {
         latitude: '',
         longitude: '',
         radius: 5,
+        gstNumber: '',
+        panNumber: '',
+        aadhaarNumber: '',
+        companyRegistrationNumber: '',
     });
+
+    const [gstFile, setGstFile] = useState(null);
+    const [panFile, setPanFile] = useState(null);
+    const [aadhaarFile, setAadhaarFile] = useState(null);
+    const [companyRegFile, setCompanyRegFile] = useState(null);
 
     useEffect(() => {
         GetStates().then(setStatesList);
@@ -37,10 +47,27 @@ const AddStore = () => {
 
     const handleInputChange = (e) => {
         const { name, value, type } = e.target;
+        if (name === 'aadhaarNumber') {
+            const digitsOnly = value.replace(/\D/g, '');
+            if (digitsOnly.length <= 12) setFormData(prev => ({ ...prev, [name]: digitsOnly }));
+            return;
+        }
+        if (name === 'pincode' && value.replace(/\D/g, '').length > 6) return;
+        if (name === 'phone' && value.replace(/\D/g, '').length > 10) return;
         setFormData(prev => ({
             ...prev,
             [name]: type === 'range' ? parseFloat(value) : value
         }));
+    };
+
+    const handleFileChange = (setter) => (e) => {
+        const file = e.target.files?.[0] || null;
+        if (file) {
+            const validTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (!validTypes.includes(file.type)) { toast.error('Only PDF, JPG, PNG allowed'); return; }
+            if (file.size > 5 * 1024 * 1024) { toast.error('File size must be <5MB'); return; }
+        }
+        setter(file);
     };
 
     const extractErrorMessages = (error) => {
@@ -63,22 +90,61 @@ const AddStore = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const data = {
-            cs_name: formData.storeName,
-            cs_email: formData.email,
-            cs_addr: formData.address,
-            cs_city: formData.city,
-            cs_state: formData.state,
-            cs_pin: formData.pincode,
-            cs_country: 'INDIA',
-            cs_radius: formData.radius,
-            cs_lat: formData.latitude,
-            cs_lon: formData.longitude,
+        // Basic validation for new docs (optional but show toast if missing on create)
+        if (!formData.gstNumber.trim()) { toast.error('GST Number is required'); return; }
+        if (!formData.panNumber.trim()) { toast.error('PAN Number is required'); return; }
+        if (!formData.aadhaarNumber.trim() || !/^\d{12}$/.test(formData.aadhaarNumber)) { toast.error('Valid 12-digit Aadhaar is required'); return; }
+        if (!formData.companyRegistrationNumber.trim()) { toast.error('Company Registration is required'); return; }
 
-            first_name: formData.managerFirstName,
-            last_name: formData.managerLastName,
-            mobile: formData.phone,
-            password: formData.password,
+        const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile);
+        let data;
+        let isFormData = false;
+        if (hasFiles) {
+            isFormData = true;
+            data = new FormData();
+            data.append('cs_name', formData.storeName);
+            data.append('cs_email', formData.email);
+            data.append('cs_addr', formData.address);
+            data.append('cs_city', formData.city);
+            data.append('cs_state', formData.state);
+            data.append('cs_pin', formData.pincode);
+            data.append('cs_country', 'INDIA');
+            data.append('cs_radius', String(formData.radius));
+            data.append('cs_lat', formData.latitude);
+            data.append('cs_lon', formData.longitude);
+            data.append('first_name', formData.managerFirstName);
+            data.append('last_name', formData.managerLastName);
+            data.append('mobile', formData.phone);
+            data.append('password', formData.password);
+            data.append('cs_gst', formData.gstNumber.toUpperCase());
+            data.append('cs_pan', formData.panNumber.toUpperCase());
+            data.append('cs_aadhaar', formData.aadhaarNumber);
+            data.append('cs_company_reg', formData.companyRegistrationNumber);
+            if (gstFile) data.append('cs_gst_document', gstFile);
+            if (panFile) data.append('cs_pan_document', panFile);
+            if (aadhaarFile) data.append('cs_aadhaar_document', aadhaarFile);
+            if (companyRegFile) data.append('cs_company_reg_document', companyRegFile);
+        } else {
+            data = {
+                cs_name: formData.storeName,
+                cs_email: formData.email,
+                cs_addr: formData.address,
+                cs_city: formData.city,
+                cs_state: formData.state,
+                cs_pin: formData.pincode,
+                cs_country: 'INDIA',
+                cs_radius: formData.radius,
+                cs_lat: formData.latitude,
+                cs_lon: formData.longitude,
+                first_name: formData.managerFirstName,
+                last_name: formData.managerLastName,
+                mobile: formData.phone,
+                password: formData.password,
+                cs_gst: formData.gstNumber.toUpperCase(),
+                cs_pan: formData.panNumber.toUpperCase(),
+                cs_aadhaar: formData.aadhaarNumber,
+                cs_company_reg: formData.companyRegistrationNumber,
+            }
         }
 
         try {
@@ -98,6 +164,34 @@ const AddStore = () => {
 
     const handleCancel = () => {
         navigate('/dashboard/store');
+    };
+
+    const FileField = ({ label, file, onChange, required }) => {
+        const previewUrl = file && file.type?.startsWith('image/') ? URL.createObjectURL(file) : null;
+        const handleRemove = () => onChange({ target: { files: [] } });
+        return (
+        <div>
+            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">{label} {required && <span className="text-red-500">*</span>}</h1>
+            <div className="mt-2 w-full border border-bordrColor rounded-2xl px-4 py-3 bg-white flex items-center justify-between gap-2">
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={onChange} className="text-sm text-gray-600 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-green-50 file:text-green-700 flex-1" />
+                {file && <span className="text-xs text-gray-500 truncate max-w-[120px]" title={file.name}>{file.name}</span>}
+            </div>
+            {file && <p className="mt-1 text-[11px] text-gray-500">{(file.size/1024).toFixed(1)} KB • {file.type}</p>}
+            {file && previewUrl && (
+              <div className="mt-2 relative w-fit">
+                <img src={previewUrl} alt={label + ' preview'} className="w-32 h-32 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                <button type="button" onClick={handleRemove} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
+              </div>
+            )}
+            {file && !previewUrl && file.type === 'application/pdf' && (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-[11px] bg-red-50 text-red-700 px-2 py-1 rounded border">PDF</span>
+                <a href={URL.createObjectURL(file)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">View PDF</a>
+                <button type="button" onClick={handleRemove} className="text-xs text-red-500 underline">Remove</button>
+              </div>
+            )}
+        </div>
+        );
     };
 
     return (
@@ -262,7 +356,7 @@ const AddStore = () => {
                 </div>
 
                 {/* Manager Information Section */}
-                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl'>
+                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl mb-4'>
                     <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Manager Details</h1>
 
                     <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
@@ -353,6 +447,39 @@ const AddStore = () => {
                                 placeholder='Enter email address'
                             />
                         </div>
+                    </div>
+                </div>
+
+                {/* Business Documents Section */}
+                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl'>
+                    <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Business Documents</h1>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">GST Number <span className="text-red-500">*</span></h1>
+                            <input type="text" name="gstNumber" value={formData.gstNumber} onChange={handleInputChange} required placeholder='27ABCDE1234F1Z5' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                        </div>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">PAN Number <span className="text-red-500">*</span></h1>
+                            <input type="text" name="panNumber" value={formData.panNumber} onChange={handleInputChange} required placeholder='ABCDE1234F' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                        </div>
+                    </div>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+                        <FileField label="GST Document" file={gstFile} onChange={handleFileChange(setGstFile)} required />
+                        <FileField label="PAN Document" file={panFile} onChange={handleFileChange(setPanFile)} required />
+                    </div>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Aadhaar Number <span className="text-red-500">*</span></h1>
+                            <input type="text" name="aadhaarNumber" value={formData.aadhaarNumber} onChange={handleInputChange} required maxLength='12' placeholder='12-digit Aadhaar' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                        </div>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Company Registration Number <span className="text-red-500">*</span></h1>
+                            <input type="text" name="companyRegistrationNumber" value={formData.companyRegistrationNumber} onChange={handleInputChange} required placeholder='U12345MH2020PTC123456' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                        </div>
+                    </div>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
+                        <FileField label="Aadhaar File" file={aadhaarFile} onChange={handleFileChange(setAadhaarFile)} required />
+                        <FileField label="Company Registration Document" file={companyRegFile} onChange={handleFileChange(setCompanyRegFile)} required />
                     </div>
                 </div>
             </form>

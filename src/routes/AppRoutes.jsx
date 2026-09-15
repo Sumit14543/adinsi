@@ -100,6 +100,9 @@ const Super_WarehouseMember = lazy(() => import('../WindowPages/SuperAdmin/Wareh
 const Super_AddWarehouseMember = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/AddWarehouseMember'));
 const Super_WarehouseMemberDetails = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberDetails'));
 const Super_WarehouseMemberEdit = lazy(() => import('../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberEdit'));
+const Super_Subscriptions = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/Subscriptions'));
+const Super_RenewSubscription = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/RenewSubscription'));
+const Super_CreateSubscription = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/CreateSubscription'));
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
@@ -216,6 +219,9 @@ const AppRoutes = () => {
 <Route path="warehouse-member/add" element={<Super_AddWarehouseMember />} />
 <Route path="warehouse-member-details" element={<Super_WarehouseMemberDetails />} />
 <Route path="warehouse-member-edit" element={<Super_WarehouseMemberEdit />} />
+                            <Route path="subscriptions" element={<Super_Subscriptions />} />
+                            <Route path="subscriptions/create" element={<Super_CreateSubscription />} />
+                            <Route path="subscriptions/renew" element={<Super_RenewSubscription />} />
                             <Route path="promotions" element={<Super_Promotions />} />
                             <Route path="promotions-details" element={<Super_PromotionDetails />} />
                             <Route path="promotions-bundle-details" element={<Super_BundleDetails />} />

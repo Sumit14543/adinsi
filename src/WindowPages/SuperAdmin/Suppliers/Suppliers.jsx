@@ -239,19 +239,6 @@ const Suppliers = () => {
       )
     },
     {
-      id: 'gst',
-      header: 'GST Number',
-      accessor: 'supp_gst',
-      minWidth: '170px',
-      cellClassName: "",
-      headerClassName: "flex justify-center",
-      render: (row) => (
-        <div className="flex justify-center">
-          <span className="font-inter font-medium text-sm text-dark truncate" title={row.supp_gst}>{row.supp_gst || 'N/A'}</span>
-        </div>
-      )
-    },
-    {
       id: 'purchases',
       header: 'Purchases',
       accessor: 'total_purchase',

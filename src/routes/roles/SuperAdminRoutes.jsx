@@ -10,6 +10,9 @@ import StoreDetails from '../../WindowPages/SuperAdmin/store/StoreDetails'
 import StoreEdit from '../../WindowPages/SuperAdmin/store/Storeedit'
 import WarehouseMemberDetails from '../../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberDetails'
 import WarehouseMemberEdit from '../../WindowPages/SuperAdmin/WarehouseMember/WarehouseMemberEdit'
+import Subscriptions from '../../WindowPages/SuperAdmin/Subscriptions/Subscriptions'
+import RenewSubscription from '../../WindowPages/SuperAdmin/Subscriptions/RenewSubscription'
+import CreateSubscription from '../../WindowPages/SuperAdmin/Subscriptions/CreateSubscription'
 
 const SuperAdminRoutes = () => {
   return [
@@ -29,6 +32,9 @@ const SuperAdminRoutes = () => {
       <Route path="store-edit" element={<StoreEdit />} />
       <Route path="warehouse-member-details" element={<WarehouseMemberDetails />} />
       <Route path="warehouse-member-edit" element={<WarehouseMemberEdit />} />
+      <Route path="subscriptions" element={<Subscriptions />} />
+      <Route path="subscriptions/create" element={<CreateSubscription />} />
+      <Route path="subscriptions/renew" element={<RenewSubscription />} />
     </Route>
   ]
 }
