@@ -45,11 +45,10 @@ const GRN = () => {
 
   const handleSearch = (searchTerm) => {
     console.log('Search term:', searchTerm)
-    // Filter data based on search
+    // Filter data based on search (Supplier column removed)
     const filtered = allGrnData.filter(item =>
       item.grnNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+      item.poNumber.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setGrnData(filtered);
   }
@@ -507,12 +506,11 @@ const GRN = () => {
     )
   }
 
-  // Filter GRNs based on search and filters
+  // Filter GRNs based on search and filters (Supplier column removed)
   const filteredGrns = grnData.filter(item => {
     const matchesSearch = searchTerm === '' ||
       item.grnNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'All Status' ||
       item.status === statusFilter;
@@ -552,29 +550,16 @@ const GRN = () => {
     },
     {
       id: 'poNumber',
-      header: 'GRN/PO',
+      header: 'GRN / PO',
       accessor: 'poNumber',
-      minWidth: '100px',
+      minWidth: '130px',
       headerClassName: "text-left ",
       cellClassName: "flex justify-start items-center",
       render: (row) => (
         <div className='flex flex-col'>
-        <span className="text-[16px] font-normal text-dark]">{row.grnNumber}</span>
-
-        <span className="text-xs font-normal text-[#6A7282]">{row.poNumber}</span>
+        <span className="text-sm font-medium text-[#101828]">{row.grnNumber}</span>
+        <span className="text-xs font-normal text-[#155DFC]">{row.poNumber}</span>
         </div>
-      )
-    },
-    {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supplier',
-      minWidth: '100px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
-
-      render: (row) => (
-        <span className="text-sm text-[#101828] truncate">{row.supplier}</span>
       )
     },
     {
@@ -666,10 +651,14 @@ const GRN = () => {
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-      {/* Header  */}
+      {/* Header - View-only: GRN now nested under Store → GRN (no create/edit) */}
       <div className='flex items-center justify-between px-4'>
-        <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
-     
+        <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders (View-only, nested under Store → GRN)'} />
+        <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
+      </div>
+      <div className="mx-4 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-sm text-[#92400E]">
+        <span className="font-medium">Note:</span> GRN is auto-created when a PO is created (status: Pending). Details remain pending until goods arrive; no manual create/edit from this view.
+        <span className="hidden md:inline"> • Supplier column removed; GRN linked to PO ID for traceability (both IDs retained).</span>
       </div>
 
       {/* Status Cards */}
@@ -690,7 +679,7 @@ const GRN = () => {
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         showSearch={true}
-        searchPlaceholder="Search GRN, PO or Supplier..."
+        searchPlaceholder="Search GRN or PO..."
       />
 
       {/* Data Table */}

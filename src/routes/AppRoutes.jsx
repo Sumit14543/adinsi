@@ -200,6 +200,7 @@ const AppRoutes = () => {
                             <Route path="suppliers" element={<Super_Suppliers />} />
                             <Route path="suppliers-details" element={<Super_Suppliers_Details />} />
                             <Route path="suppliers-add-edit" element={<Super_Add_Edit />} />
+                            {/* GRN moved under Store → GRN (view-only, nested). Routes kept for backwards compat, sidebar no longer shows top-level GRN */}
                             <Route path="grn" element={<Super_GRN />} />
                             <Route path="grn-details" element={<Super_GRN_Details />} />
                             <Route path="grn-store" element={<Super_GRN_Store />} />

@@ -332,8 +332,7 @@ const PurchaseOrders = () => {
 
         if (searchQuery) {
           filteredData = filteredData.filter(po =>
-            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.supplier.toLowerCase().includes(searchQuery.toLowerCase())
+            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase())
           );
         }
 
@@ -366,19 +365,11 @@ const PurchaseOrders = () => {
     });
   };
 
-  const handleCreatePO = () => {
-    setIsCreatePOModalOpen(true);
-  };
+  // View-only: Create PO removed for Super Admin (POs created elsewhere), Status change not required — view-only badge
 
   const handleStatusChange = (row, newStatus) => {
-    const updatedData = ordersData.map(item =>
-      item.id === row.id ? { ...item, status: newStatus } : item
-    );
-    setOrdersData(updatedData);
-
-    const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label;
-    toast.success(`PO ${row.poNumber} status updated to ${statusLabel}`);
-    setActiveStatusDropdown(null);
+    // Status change disabled for Super Admin view-only — do nothing
+    toast.info('Status change not allowed in Super Admin view-only mode');
   };
 
   // Calculate counts for each status
@@ -564,20 +555,7 @@ const PurchaseOrders = () => {
         </div>
       )
     },
-    {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supplier',
-      headerClassName: "flex justify-start",
-
-      minWidth: '180px',
-      render: (row) => (
-        <div className='py-2 flex items-center gap-3'>
-          <SuppliersIcon width={16} height={16} stroke={'#7E6F67'} />
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
-        </div>
-      )
-    },
+    // Supplier column removed per requirement (view-only, nested under Store)
     {
       id: 'items',
       header: 'ITEMS',
@@ -609,42 +587,12 @@ const PurchaseOrders = () => {
       header: 'STATUS',
       accessor: 'status',
       headerClassName: "flex justify-start",
-
       minWidth: '140px',
       render: (row) => (
-        <div className='py-2 relative'>
-          <button
-            onClick={() => setActiveStatusDropdown(activeStatusDropdown === row.id ? null : row.id)}
-            className={`px-3 py-1.5 rounded-full flex items-center gap-1 ${getStatusStyle(row.status)} hover:opacity-80 transition-opacity`}
-          >
-            <span className='font-normal text-sm leading-4'>{getStatusText(row.status)}</span>
-            <ChevronDown size={14} className={`transition-transform ${activeStatusDropdown === row.id ? 'rotate-180' : ''}`} />
-          </button>
-
-          {/* Status Dropdown */}
-          {activeStatusDropdown === row.id && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setActiveStatusDropdown(null)}
-              />
-              <div className="absolute top-full mt-1 left-0 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
-                {statusOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    onClick={() => handleStatusChange(row, option.value)}
-                    className={`w-full px-4 py-3 text-left text-sm hover:bg-gray-50 flex items-center gap-3 first:rounded-t-lg last:rounded-b-lg ${row.status === option.value ? 'bg-gray-50' : ''
-                      }`}
-                  >
-                    <span className={`p-1.5 rounded-full ${option.bgColor}`}>
-                      {option.icon}
-                    </span>
-                    <span className={`font-medium ${option.textColor}`}>{option.label}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+        <div className='py-2'>
+          <span className={`px-3 py-1.5 rounded-full text-xs font-medium inline-block ${getStatusStyle(row.status)}`}>
+            {getStatusText(row.status)}
+          </span>
         </div>
       )
     },
@@ -677,10 +625,13 @@ const PurchaseOrders = () => {
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-      {/* Header */}
+      {/* Header — view-only for Super Admin (nested under Store), no Create PO */}
       <div className='flex justify-between items-center'>
-        <Title title={'Purchase Orders'} des={'Create and track supplier orders for restocking'} />
-
+        <Title title={'Purchase Orders'} des={'Track supplier orders for restocking (View-only, nested under Store → Purchase Orders)'} />
+        <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
+      </div>
+      <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-sm text-[#92400E]">
+        <span className="font-medium">Note:</span> Super Admin view is view-only — no Create PO or Status change. Supplier column removed. Details shown under <span className="font-medium">Store → Purchase Orders</span> (store-details tab) and at <span className="font-medium">/dashboard/purchase-order-details</span> inline.
       </div>
 
       {/* Status Cards - Updated to match reference image */}
@@ -699,12 +650,12 @@ const PurchaseOrders = () => {
         ))}
       </div>
 
-      {/* Filter with Search - Updated placeholder */}
+      {/* Filter with Search - Supplier removed */}
       <FilterWithDropDown
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
         filters={filterOptions}
-        searchPlaceholder="Search by PO number or supplier..."
+        searchPlaceholder="Search by PO number..."
         showSearch={true}
         showFilterCount={true}
       />

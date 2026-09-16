@@ -23,12 +23,13 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/edit-banner')) return 'banner';
   if (pathname.startsWith('/dashboard/add-product')) return 'products';
 
-  // Super Admin routes
+  // Super Admin routes - GRN and Purchase Orders now nested under Store (view-only, no top-level tab)
   if (pathname.startsWith('/dashboard/store')) return 'store';
+  if (pathname.startsWith('/dashboard/grn')) return 'store'; // GRN moved under Store → GRN
+  if (pathname.startsWith('/dashboard/purchase-orders')) return 'store'; // PO moved under Store → Purchase Orders (view-only)
+  if (pathname.startsWith('/dashboard/purchase-order-details')) return 'store';
   if (pathname.startsWith('/dashboard/inventory')) return 'inventory';
-  if (pathname.startsWith('/dashboard/purchase-orders')) return 'purchase-orders';
   if (pathname.startsWith('/dashboard/suppliers')) return 'suppliers';
-  if (pathname.startsWith('/dashboard/grn')) return 'grn';
   if (pathname.startsWith('/dashboard/stock-write')) return 'stock-write-off';
   if (pathname.startsWith('/dashboard/picklist-packing')) return 'picklist-packing';
   if (pathname.startsWith('/dashboard/stock-ledger')) return 'stock-ledger';
@@ -54,11 +55,14 @@ const getTabFromPath = (pathname) => {
     '/dashboard/delivery-partners': 'delivery-partners',
     '/dashboard/customers-stock': 'customers-stock',
     '/dashboard/inventory': 'inventory',
-    '/dashboard/purchase-orders': 'purchase-orders',
+    '/dashboard/purchase-orders': 'store',
+    '/dashboard/purchase-order-details': 'store',
     '/dashboard/suppliers': 'suppliers',
     '/dashboard/suppliers-details': 'suppliers',
     '/dashboard/suppliers-add-edit': 'suppliers',
-    '/dashboard/grn': 'grn',
+    '/dashboard/grn': 'store',
+    '/dashboard/grn-store': 'store',
+    '/dashboard/grn-details': 'store',
     '/dashboard/stock-writeoff': 'stock-writeoff',
     '/dashboard/picklist': 'picklist',
     '/dashboard/cycle-count': 'cycle-count',
@@ -199,7 +203,12 @@ export const DashboardProvider = ({ children }) => {
     'purchase-orders': {
       title: 'Purchase Orders',
       icon: '📋',
-      description: 'Manage purchase orders and suppliers'
+      description: 'Manage purchase orders and suppliers (now under Store → Purchase Orders, view-only)'
+    },
+    'store-purchase-orders': {
+      title: 'Purchase Orders',
+      icon: '📋',
+      description: 'Store Purchase Orders (view-only, linked under Store)'
     },
     suppliers: {
       title: 'Suppliers',
@@ -209,7 +218,12 @@ export const DashboardProvider = ({ children }) => {
     grn: {
       title: 'GRN',
       icon: '📥',
-      description: 'Goods Received Notes management'
+      description: 'Goods Received Notes management (now under Store → GRN, view-only)'
+    },
+    'store-grn': {
+      title: 'GRN',
+      icon: '📥',
+      description: 'Store Goods Received Notes (view-only, linked to PO)'
     },
     'stock-write-off': {
       title: 'Stock Write-Off',

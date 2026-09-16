@@ -6,7 +6,7 @@ import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIc
 import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
 
-const GRNDetails = () => {
+const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
 
     const getStatusColor = (status) => {
         switch (status.toLowerCase()) {
@@ -63,15 +63,21 @@ const GRNDetails = () => {
         }
     };
 
+    const displayGRN = grnData?.grnNumber || "GRN001";
+    const displayPO = grnData?.poNumber || "PO001";
+    const displayDate = grnData?.date || "15 Feb 2026";
+    const displayAmount = grnData?.amount || "₹14";
+    const displayStatus = grnData?.status || "Complete";
+
     const GRNInformation = [
         {
             title: 'GRN Number',
-            value: "GRN001",
+            value: displayGRN,
             icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'GRN Date',
-            value: "15 Feb 2026",
+            value: displayDate,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received By',
@@ -79,7 +85,7 @@ const GRNDetails = () => {
             icon: <UserIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received Date & Time',
-            value: "15 Feb 2026 10:30 AM",
+            value: `${displayDate} 10:30 AM`,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
@@ -99,6 +105,74 @@ const GRNDetails = () => {
         },
 
     ];
+
+    // Embedded mode is used when GRN Details is displayed inside StoreDetails GRN tab (view-only, no navigation)
+    if (embedded) {
+        return (
+            <div className='w-full flex flex-col gap-4 bg-white rounded-2xl border border-[#E9E9E9] p-4'>
+                {/* Embedded header - no BackButton navigation, shows GRN/PO linked */}
+                <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-3'>
+                        <Title title={grnData ? `${displayGRN} Details` : 'Koramangala Store'} />
+                        <span className='font-inter font-normal text-[14px] text-[#7E6F67] leading-6'>{displayGRN} | <span className='text-[#9810FA]'>{displayPO}</span></span>
+                    </div>
+                    <div className='flex items-center gap-2'>
+                        <div className='bg-white border border-bordrColor rounded-lg px-3 py-1 hidden md:block'>
+                            <span className='font-normal text-sm text-dark'>Supplier: <span>Fresh Farms Pvt Ltd</span></span>
+                        </div>
+                        <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor('Total Amount')} `}>
+                            <span>{displayStatus}</span>
+                        </div>
+                        {onClose && (
+                            <button onClick={onClose} className="text-xs border border-gray-200 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50">Close</button>
+                        )}
+                    </div>
+                </div>
+                <div className='grid grid-cols-4 gap-4'>
+                    {badge.map((item, index) => (
+                        <div key={index} className='bg-[#F9FAFB] flex flex-col justify-between px-6 py-6 gap-1 w-full border-2 rounded-2xl border-gray-200'>
+                            <h1 className='font-normal text-[#4A5565] text-xs leading-4'>{item?.title}</h1>
+                            <p className={`font-bold text-xl leading-7 mt-4 ${getvalueColor(item.title)}`}>
+                                {item.title === "Total Amount" ? `₹${item.value.toLocaleString()}` : item.value}
+                            </p>
+                            <p className='font-normal text-[16px] text-[#6A7282] leading-4'>{item.des}</p>
+                        </div>
+                    ))}
+                </div>
+                <div className='grid grid-cols-1 md:grid-cols-[0.8fr_2fr] gap-4'>
+                    <div className='flex flex-col gap-4'>
+                        <Card title={'GRN Information'} className={''}>
+                            <div className='mt-4'>
+                                {GRNInformation.map((item, index) => (
+                                    <div key={index}>
+                                        <div className='flex gap-3 py-2'>
+                                            {item.icon}
+                                            <div>
+                                                <p className='font-normal text-sm text-[#4A5565] leading-5'>{item.title}</p>
+                                                <p className='font-normal text-sm text-dark leading-6'>{item.value}</p>
+                                            </div>
+                                        </div>
+                                        {index < GRNInformation.length - 1 && (
+                                            <div className='border-t-2 border-bordrColor py-1' />
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </Card>
+                        <Card title={'Notes'}>
+                            <h1 className='font-normal text-dark text-sm leading-5 mt-8'>
+                                All items received in good condition. Minor damage on 2 kg tomatoes.
+                            </h1>
+                        </Card>
+                    </div>
+                    <div>
+                        <ItemsReceived />
+                    </div>
+                </div>
+                <p className="text-[11px] text-[#7E6F67] text-center border-t pt-3">Embedded view from <span className="font-medium">/dashboard/grn-details</span> — view-only inside StoreDetails → GRN tab. Supplier, invoice & vehicle shown for reference (Supplier column removed from list).</p>
+            </div>
+        );
+    }
 
     return (
         <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>

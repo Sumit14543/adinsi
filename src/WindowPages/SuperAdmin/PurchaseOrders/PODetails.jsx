@@ -2,7 +2,7 @@ import React from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { PrinterIcon, XIcon } from '../../../assets/SvgIcons/SvgIcons'
 
-const PODetails = ({ isOpen, onClose, poData }) => {
+const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
   if (!poData) return null;
 
   const formatCurrency = (amount) => {
@@ -27,15 +27,14 @@ const PODetails = ({ isOpen, onClose, poData }) => {
     ? new Date(new Date(poData.expectedDelivery).setDate(new Date(poData.expectedDelivery).getDate() + 2)).toISOString().split('T')[0]
     : null;
 
-  return (
-    <Dialog
-      isOpen={isOpen}
-      title={'Purchase Order Details'}
-      onClose={onClose}
-      size="lg"
-      showCloseButton={true}
-    >
-      <div className="p-2">
+  const content = (
+      <div className={`${embedded ? 'bg-white rounded-2xl border border-[#E9E9E9] p-4' : 'p-2'}`}>
+        {embedded && (
+          <div className="flex items-center justify-between mb-3">
+            <p className="font-inter font-medium text-[14px] text-dark">Purchase Order Details — inline view of <span className="text-[#155DFC]">/dashboard/purchase-order-details</span></p>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
+          </div>
+        )}
         {/* Header with PO Number and Supplier */}
         <div className="mb-6">
           {/* <h2 className="text-2xl font-semibold text-dark">Purchase Order Details</h2> */}
@@ -119,13 +118,15 @@ const PODetails = ({ isOpen, onClose, poData }) => {
 
         {/* Footer with buttons */}
         <div className="flex justify-end gap-3 ">
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-6 py-2.5 bg-[#8FC640] text-white rounded-xl hover:bg-green-600 transition-colors"
-          >
-            <PrinterIcon width={18} height={18} stroke={'#fff'} />
-            Print
-          </button>
+          {!embedded && (
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-6 py-2.5 bg-[#8FC640] text-white rounded-xl hover:bg-green-600 transition-colors"
+            >
+              <PrinterIcon width={18} height={18} stroke={'#fff'} />
+              Print
+            </button>
+          )}
           <button
             onClick={onClose}
             className="flex items-center gap-2 px-6 py-2.5 border border-gray-300 text-dark rounded-xl hover:bg-gray-50 transition-colors"
@@ -133,9 +134,25 @@ const PODetails = ({ isOpen, onClose, poData }) => {
             Close
           </button>
         </div>
+        {embedded && (
+          <p className="text-[11px] text-[#7E6F67] text-center mt-3 border-t pt-3">Embedded view from <span className="font-medium">/dashboard/purchase-order-details</span> — view-only inside StoreDetails → Purchase Orders tab. Supplier column removed from list, no Create PO / Status change.</p>
+        )}
       </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <Dialog
+      isOpen={isOpen}
+      title={'Purchase Order Details'}
+      onClose={onClose}
+      size="lg"
+      showCloseButton={true}
+    >
+      {content}
     </Dialog>
-  )
-}
+   )
+ }
 
 export default PODetails

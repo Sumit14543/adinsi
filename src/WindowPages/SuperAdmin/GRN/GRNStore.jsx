@@ -46,11 +46,10 @@ const GRNStore = () => {
 
   const handleSearch = (searchTerm) => {
     console.log('Search term:', searchTerm)
-    // Filter data based on search
+    // Filter data based on search (Supplier column removed - search only GRN/PO)
     const filtered = allGrnData.filter(item =>
       item.grnNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+      item.poNumber.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setGrnData(filtered);
   }
@@ -480,12 +479,11 @@ const GRNStore = () => {
     )
   }
 
-  // Filter GRNs based on search and filters
+  // Filter GRNs based on search and filters (Supplier removed)
   const filteredGrns = grnData.filter(item => {
     const matchesSearch = searchTerm === '' ||
       item.grnNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'All Status' ||
       item.status === statusFilter;
@@ -507,7 +505,7 @@ const GRNStore = () => {
     setCurrentPage(page);
   };
 
-  // Table columns configuration for GRN
+  // Table columns configuration for GRN - VIEW-ONLY, Supplier column removed, GRN linked to PO
   const columns = [
     {
       id: 'grnNumber',
@@ -534,18 +532,6 @@ const GRNStore = () => {
       cellClassName: "flex justify-start items-center",
       render: (row) => (
         <span className="text-sm text-[#155DFC]">{row.poNumber}</span>
-      )
-    },
-    {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supplier',
-      minWidth: '200px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
-
-      render: (row) => (
-        <span className="text-sm text-[#101828]">{row.supplier}</span>
       )
     },
     {
@@ -633,26 +619,21 @@ const GRNStore = () => {
     }
   ];
 
-  const handleCreateGRN = () => {
-    navigate('/dashboard/grn-craete');
-  }
+  // Note: CreateGRN removed - view-only mode. GRN auto-created when PO is created (pending until goods arrive)
+  // GRN linked to PO ID; both IDs retained for traceability but display is view-only
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-      {/* Header  */}
+      {/* Header - View-only: No Create/Update actions. GRN auto-created from PO as Pending */}
       <div className='flex items-center justify-between px-0'>
         <div className='flex items-center gap-3'> 
         <BackButton/>
-        <Title title={'Koramangala Store'} des={'Receive inventory from approved purchase orders'} />
+        <Title title={'Koramangala Store'} des={'Receive inventory from approved purchase orders (View-only)'} />
         </div>
-        <HeaderButton
-          title={'Create GRN'}
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00C900] rounded-2xl px-4'}
-          titleClass={'text-white font-normal text-sm leading-5'}
-          hoverClass='hover:bg-green-600'
-          onClick={handleCreateGRN}
-        />
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
+          <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-gray-50 text-[#6A7282] border border-gray-200 hidden md:inline">Auto-created from PO • Pending until goods arrive</span>
+        </div>
       </div>
 
       {/* Status Cards */}
@@ -673,7 +654,7 @@ const GRNStore = () => {
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         showSearch={true}
-        searchPlaceholder="Search GRN, PO or Supplier..."
+        searchPlaceholder="Search GRN or PO..."
       />
 
       {/* Data Table */}

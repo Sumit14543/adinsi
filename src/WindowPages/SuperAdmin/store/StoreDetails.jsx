@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon, ChevronDown, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
@@ -13,6 +13,8 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
 import SettlePayoutModal from './components/SettlePayoutModal';
+import GRNDetails from '../GRN/GRNDetails';
+import PODetails from '../PurchaseOrders/PODetails';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -50,7 +52,20 @@ const StoreDetails = () => {
     const [showConfirmation, setShowConfirmation] = useState(false)
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
-    const [selectedTab, setselectedTab] = useState('Details');
+    const [selectedTab, setselectedTab] = useState(() => {
+        // Allow direct landing on GRN/PO via navigation state or ?tab=grn / ?tab=purchase-orders (for Store nested shortcut)
+        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
+        const st = typeof stateTab === 'string' ? stateTab.toLowerCase() : '';
+        if (st === 'grn') return 'GRN';
+        if (st === 'purchase-orders' || st === 'po' || st === 'purchase_orders') return 'Purchase Orders';
+        try {
+            const params = new URLSearchParams(location.search || window.location.search);
+            const q = (params.get('tab') || '').toLowerCase();
+            if (q === 'grn') return 'GRN';
+            if (q === 'purchase-orders' || q === 'po' || q === 'purchase_orders') return 'Purchase Orders';
+        } catch {}
+        return 'Details';
+    });
     const [previewImage, setPreviewImage] = useState(null);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -65,6 +80,16 @@ const StoreDetails = () => {
     const [batchSearchTerm, setBatchSearchTerm] = useState('');
     const [batchStatusFilter, setBatchStatusFilter] = useState('All Status');
     const [batchSupplierFilter, setBatchSupplierFilter] = useState('All Suppliers');
+    // GRN tab state - view-only, supplier column removed, linked to PO
+    const [selectedGRN, setSelectedGRN] = useState(null);
+    const [grnSearchTerm, setGrnSearchTerm] = useState('');
+    const [grnStatusFilter, setGrnStatusFilter] = useState('All Status');
+    const grnDetailsRef = useRef(null);
+    // Purchase Orders tab state - view-only, supplier column removed, no Create PO / Status change for Super Admin
+    const [selectedPO, setSelectedPO] = useState(null);
+    const [poSearchTerm, setPoSearchTerm] = useState('');
+    const [poStatusFilter, setPoStatusFilter] = useState('All Status');
+    const poDetailsRef = useRef(null);
     const tabContentRef = useRef(null);
 
     console.log("storeData state:", storeData);
@@ -108,13 +133,41 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories', 'Batch & Expiry'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories', 'Batch & Expiry', 'GRN', 'Purchase Orders'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 100);
         }
     }, [selectedTab]);
+
+    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or navigation state {activeTab:'GRN'} to auto-open (view-only)
+    useEffect(() => {
+        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
+        const params = new URLSearchParams(location.search || window.location.search);
+        const queryTab = params.get('tab');
+        const target = typeof stateTab === 'string' ? stateTab : typeof queryTab === 'string' ? queryTab : '';
+        const t = (target || '').toLowerCase();
+        if (t === 'grn' && selectedTab !== 'GRN') setselectedTab('GRN');
+        if ((t === 'purchase-orders' || t === 'po' || t === 'purchase_orders') && selectedTab !== 'Purchase Orders') setselectedTab('Purchase Orders');
+    }, [location.search, location.state]);
+
+    // When user clicks View Details in GRN/PO tables, scroll to inline detail just below the table (not to page end)
+    useEffect(() => {
+        if (selectedGRN && selectedTab === 'GRN' && grnDetailsRef.current) {
+            setTimeout(() => {
+                grnDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
+        }
+    }, [selectedGRN, selectedTab]);
+
+    useEffect(() => {
+        if (selectedPO && selectedTab === 'Purchase Orders' && poDetailsRef.current) {
+            setTimeout(() => {
+                poDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
+        }
+    }, [selectedPO, selectedTab]);
 
     const handleEditClick = () => {
         navigate('/dashboard/store-edit', {
@@ -197,6 +250,8 @@ const StoreDetails = () => {
 
     const tabs = [
         { title: 'Details' },
+        { title: 'GRN' },
+        { title: 'Purchase Orders' },
         { title: 'Delivery Partners' },
         { title: 'Inventory' },
         { title: 'Customers' },
@@ -704,6 +759,232 @@ const StoreDetails = () => {
         }
     ];
 
+    // --- GRN (Store → GRN) : view-only, Supplier column removed, GRN linked to PO, auto-created from PO as Pending ---
+    const getGRNStatusColor = (status) => {
+        switch ((status || '').toLowerCase()) {
+            case 'completed': return 'bg-[#DCFCE7] text-[#008236] border border-[#B9F8CF]';
+            case 'pending': return 'bg-[#FEF9C3] text-[#854D0E] border border-[#FDE68A]';
+            case 'partial': return 'bg-[#DBEAFE] text-[#1447E6] border border-[#BFDBFE]';
+            case 'returned': return 'bg-[#FEE2E2] text-[#C10007] border border-[#FFC9C9]';
+            default: return 'bg-gray-100 text-gray-600 border border-gray-200';
+        }
+    };
+
+    const grnMockData = React.useMemo(() => [
+        { id: 1, grnNumber: 'GRN008', poNumber: 'PO-2024-001', date: '12 Feb 2026', items: 8, expectedQty: 190, receivedQty: 187, amount: '₹4,500', status: 'Completed' },
+        { id: 2, grnNumber: 'GRN009', poNumber: 'PO-2024-002', date: '11 Feb 2026', items: 5, expectedQty: 100, receivedQty: 0, amount: '₹5,200', status: 'Pending' },
+        { id: 3, grnNumber: 'GRN010', poNumber: 'PO-2024-003', date: '10 Feb 2026', items: 12, expectedQty: 200, receivedQty: 98, amount: '₹8,900', status: 'Partial' },
+        { id: 4, grnNumber: 'GRN011', poNumber: 'PO-2024-004', date: '09 Feb 2026', items: 10, expectedQty: 180, receivedQty: 175, amount: '₹7,200', status: 'Completed' },
+        { id: 5, grnNumber: 'GRN012', poNumber: 'PO-2024-005', date: '08 Feb 2026', items: 6, expectedQty: 120, receivedQty: 0, amount: '₹3,800', status: 'Returned' },
+        { id: 6, grnNumber: 'GRN013', poNumber: 'PO-2024-006', date: '07 Feb 2026', items: 15, expectedQty: 250, receivedQty: 0, amount: '₹12,500', status: 'Pending' },
+        { id: 7, grnNumber: 'GRN014', poNumber: 'PO-2024-007', date: '06 Feb 2026', items: 8, expectedQty: 80, receivedQty: 72, amount: '₹9,800', status: 'Partial' },
+        { id: 8, grnNumber: 'GRN015', poNumber: 'PO-2024-008', date: '05 Feb 2026', items: 7, expectedQty: 150, receivedQty: 150, amount: '₹6,700', status: 'Completed' },
+        { id: 9, grnNumber: 'GRN016', poNumber: 'PO-2024-009', date: '04 Feb 2026', items: 20, expectedQty: 300, receivedQty: 0, amount: '₹15,200', status: 'Pending' },
+        { id: 10, grnNumber: 'GRN017', poNumber: 'PO-2024-010', date: '03 Feb 2026', items: 9, expectedQty: 180, receivedQty: 165, amount: '₹5,900', status: 'Partial' },
+        { id: 11, grnNumber: 'GRN018', poNumber: 'PO-2024-011', date: '02 Feb 2026', items: 11, expectedQty: 140, receivedQty: 140, amount: '₹14,300', status: 'Completed' },
+        { id: 12, grnNumber: 'GRN019', poNumber: 'PO-2024-012', date: '01 Feb 2026', items: 16, expectedQty: 220, receivedQty: 0, amount: '₹8,400', status: 'Pending' },
+    ], []);
+
+    const grnStatusFilters = ['All Status', 'Pending', 'Partial', 'Completed', 'Returned'];
+
+    const filteredGRNData = React.useMemo(() => {
+        return grnMockData.filter(item => {
+            const matchesSearch = grnSearchTerm === '' ||
+                item.grnNumber.toLowerCase().includes(grnSearchTerm.toLowerCase()) ||
+                item.poNumber.toLowerCase().includes(grnSearchTerm.toLowerCase());
+            const matchesStatus = grnStatusFilter === 'All Status' || item.status === grnStatusFilter;
+            return matchesSearch && matchesStatus;
+        });
+    }, [grnMockData, grnSearchTerm, grnStatusFilter]);
+
+    const grnColumns = [
+        {
+            id: 'grnNumber',
+            header: 'GRN NUMBER',
+            accessor: 'grnNumber',
+            minWidth: '150px',
+            render: (row) => (
+                <div className='flex items-center gap-3 px-2'>
+                    <div className='flex items-center w-10 h-10 rounded-lg bg-[#DCFCE7] justify-center flex-shrink-0'>
+                        <FileIcon width={18} height={18} stroke={'#00A63E'} />
+                    </div>
+                    <span className="text-sm font-medium text-[#101828]">{row.grnNumber}</span>
+                </div>
+            )
+        },
+        {
+            id: 'poNumber',
+            header: 'PO NUMBER',
+            accessor: 'poNumber',
+            minWidth: '130px',
+            render: (row) => <span className="text-sm font-medium text-[#155DFC]">{row.poNumber}</span>
+        },
+        { id: 'date', header: 'DATE', accessor: 'date', minWidth: '110px', render: (row) => <span className="text-sm text-[#434241]">{row.date}</span> },
+        { id: 'items', header: 'ITEMS', accessor: 'items', minWidth: '80px', render: (row) => <span className="text-sm text-[#434241]">{row.items}</span> },
+        {
+            id: 'qty',
+            header: 'QTY (EXP/REC)',
+            accessor: 'qty',
+            minWidth: '120px',
+            render: (row) => <span className="text-sm text-[#434241]">{row.expectedQty} / {row.receivedQty}</span>
+        },
+        { id: 'amount', header: 'AMOUNT', accessor: 'amount', minWidth: '100px', headerClassName: "text-center flex justify-center", cellClassName: "flex justify-center items-center", render: (row) => <span className="text-sm font-medium text-[#101828]">{row.amount}</span> },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'status',
+            minWidth: '110px',
+            headerClassName: "text-center flex justify-center",
+            cellClassName: "flex justify-center items-center",
+            render: (row) => <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${getGRNStatusColor(row.status)}`}>{row.status}</span>
+        },
+        {
+            id: 'actions',
+            header: 'ACTION',
+            accessor: 'actions',
+            minWidth: '120px',
+            headerClassName: "text-center flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center items-center h-full'>
+                    <button onClick={(e) => { e.stopPropagation(); setSelectedGRN(row); }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                        View Details
+                    </button>
+                </div>
+            )
+        }
+    ];
+
+    // --- Purchase Orders (Store → Purchase Orders) : view-only, Supplier column removed, no Create PO / Status change for Super Admin ---
+    const getPOStatusStyle = (status) => {
+        switch ((status || '').toLowerCase()) {
+            case 'delivered': return 'bg-[#DCFCE7] text-[#008236] border border-[#B9F8CF]';
+            case 'shipped': return 'bg-[#F3E8FF] text-[#8200DB] border border-[#E9D5FF]';
+            case 'confirmed': return 'bg-[#DBEAFE] text-[#1447E6] border border-[#BFDBFE]';
+            case 'pending': return 'bg-[#FEF9C3] text-[#854D0E] border border-[#FDE68A]';
+            case 'draft': return 'bg-[#F3F4F6] text-[#374151] border border-gray-200';
+            case 'block': return 'bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA]';
+            default: return 'bg-gray-100 text-gray-600 border border-gray-200';
+        }
+    };
+    const getPOStatusText = (status) => {
+        if (!status) return '-';
+        if (status.toLowerCase() === 'in_transit') return 'Shipped';
+        return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+    const formatPODate = (dateString) => {
+        const d = new Date(dateString);
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+    const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
+
+    const poMockData = React.useMemo(() => [
+        { id: 1, poNumber: 'PO-2024-001', items: 'Mixed Vegetables, Fruits, Dairy Products', itemsCount: 4, totalAmount: 17450, status: 'delivered', createdDate: '2024-03-01', expectedDelivery: '2024-03-05', itemsList: [{ name: 'Potatoes', quantity: 50, unit: 'kg', price: 30 }, { name: 'Tomatoes', quantity: 30, unit: 'kg', price: 40 }, { name: 'Onions', quantity: 40, unit: 'kg', price: 35 }, { name: 'Milk', quantity: 20, unit: 'ltr', price: 60 }], supplier: 'Amul Distributors' },
+        { id: 2, poNumber: 'PO-2024-002', items: 'Vegetables, Fruits, Herbs', itemsCount: 3, totalAmount: 6440, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Vegetables', quantity: 30, unit: 'kg', price: 40 }, { name: 'Fruits', quantity: 20, unit: 'kg', price: 50 }], supplier: 'Fresh Farms Pvt Ltd' },
+        { id: 3, poNumber: 'PO-2024-003', items: 'Snacks, Beverages', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 20, unit: 'packet', price: 30 }], supplier: 'FMCG Wholesale' },
+        { id: 4, poNumber: 'PO-2024-004', items: 'Detergents, Cleaners', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 10, unit: 'ltr', price: 40 }], supplier: 'CleanHome Supplies' },
+        { id: 5, poNumber: 'PO-2024-005', items: 'Yogurt, Cream', itemsCount: 2, totalAmount: 6440, status: 'draft', createdDate: '2024-03-05', expectedDelivery: '2024-03-09', itemsList: [{ name: 'Yogurt', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
+        { id: 6, poNumber: 'PO-2024-015', items: 'Fresh Fruits, Vegetables, Herbs', itemsCount: 4, totalAmount: 36700, status: 'delivered', createdDate: '2024-01-08', expectedDelivery: '2024-01-15', itemsList: [{ name: 'Apples', quantity: 150, unit: 'kg', price: 160 }], supplier: 'Fresh Produce Ltd' },
+        { id: 7, poNumber: 'PO-2024-014', items: 'Utensils, Cookware, Cutlery', itemsCount: 3, totalAmount: 82750, status: 'pending', createdDate: '2024-01-09', expectedDelivery: '2024-01-16', itemsList: [{ name: 'Cooking Pots', quantity: 30, unit: 'pcs', price: 1200 }], supplier: 'Kitchen Equipment Co' },
+        { id: 8, poNumber: 'PO-2024-006', items: 'Ice Cream, Milk', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-06', expectedDelivery: '2024-03-10', itemsList: [{ name: 'Ice Cream', quantity: 20, unit: 'ltr', price: 50 }], supplier: 'Amul Distributors' },
+        { id: 9, poNumber: 'PO-2024-007', items: 'Cheese, Butter', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-07', expectedDelivery: '2024-03-11', itemsList: [{ name: 'Cheese', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
+        { id: 10, poNumber: 'PO-2024-010', items: 'Milk, Cheese, Butter', itemsCount: 3, totalAmount: 12800, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Milk', quantity: 30, unit: 'ltr', price: 40 }], supplier: 'Amul Distributors' },
+        { id: 11, poNumber: 'PO-2024-011', items: 'Snacks, Beverages, Biscuits', itemsCount: 3, totalAmount: 9620, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 10, unit: 'packet', price: 20 }], supplier: 'FMCG Wholesale' },
+        { id: 12, poNumber: 'PO-2024-012', items: 'Detergents', itemsCount: 1, totalAmount: 3250, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 5, unit: 'ltr', price: 20 }], supplier: 'CleanHome Supplies' },
+    ], []);
+
+    const poStatusFilters = ['All Status', 'pending', 'confirmed', 'shipped', 'delivered', 'draft'];
+
+    const filteredPOData = React.useMemo(() => {
+        return poMockData.filter(item => {
+            const matchesSearch = poSearchTerm === '' || item.poNumber.toLowerCase().includes(poSearchTerm.toLowerCase());
+            const matchesStatus = poStatusFilter === 'All Status' || item.status.toLowerCase() === poStatusFilter.toLowerCase();
+            return matchesSearch && matchesStatus;
+        });
+    }, [poMockData, poSearchTerm, poStatusFilter]);
+
+    const poColumns = [
+        {
+            id: 'poNumber',
+            header: 'PO NUMBER',
+            accessor: 'poNumber',
+            minWidth: '160px',
+            render: (row) => (
+                <div className='flex flex-col ml-2'>
+                    <p className='font-medium text-sm text-dark'>{row.poNumber}</p>
+                    <p className='text-xs text-[#6A7282]'>ID: {row.id}</p>
+                </div>
+            )
+        },
+        {
+            id: 'items',
+            header: 'ITEMS',
+            accessor: 'itemsCount',
+            minWidth: '100px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'>
+                    <span className='border border-bordrColor rounded-xl px-3 py-1 text-xs font-medium'>{row.itemsCount} items</span>
+                </div>
+            )
+        },
+        {
+            id: 'totalAmount',
+            header: 'AMOUNT',
+            accessor: 'totalAmount',
+            minWidth: '120px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'>
+                    <span className='font-medium text-sm'>{formatCurrency(row.totalAmount)}</span>
+                </div>
+            )
+        },
+        {
+            id: 'createdDate',
+            header: 'CREATED',
+            accessor: 'createdDate',
+            minWidth: '110px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'><span className='text-sm text-[#7E6F67]'>{formatPODate(row.createdDate)}</span></div>
+            )
+        },
+        {
+            id: 'expectedDelivery',
+            header: 'EXPECTED',
+            accessor: 'expectedDelivery',
+            minWidth: '120px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'><span className='text-sm text-dark'>{formatPODate(row.expectedDelivery)}</span></div>
+            )
+        },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'status',
+            minWidth: '120px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'>
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPOStatusStyle(row.status)}`}>{getPOStatusText(row.status)}</span>
+                </div>
+            )
+        },
+        {
+            id: 'action',
+            header: 'ACTION',
+            accessor: 'action',
+            minWidth: '120px',
+            headerClassName: "flex justify-center",
+            render: (row) => (
+                <div className='flex justify-center'>
+                    <button onClick={(e) => { e.stopPropagation(); setSelectedPO(row); }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 text-sm">View Details</button>
+                </div>
+            )
+        }
+    ];
+
     const kpiCards = React.useMemo(() => {
         switch (selectedTab) {
             case 'Details': {
@@ -822,10 +1103,35 @@ const StoreDetails = () => {
                     { title: 'Fresh', value: fresh, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
                 ];
             }
+            case 'GRN': {
+                const total = grnMockData.length;
+                const pending = grnMockData.filter(g => g.status === 'Pending').length;
+                const completed = grnMockData.filter(g => g.status === 'Completed').length;
+                const partial = grnMockData.filter(g => g.status === 'Partial').length;
+                return [
+                    { title: 'Total GRNs', value: total, icon: <FileIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Pending', value: pending, icon: <ClockIcon width={16} height={16} stroke={'#CA8A04'} /> },
+                    { title: 'Completed', value: completed, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
+                    { title: 'Partial', value: partial, icon: <GRNIcon width={16} height={16} stroke={'#155DFC'} /> },
+                ];
+            }
+            case 'Purchase Orders': {
+                const total = poMockData.length;
+                const pending = poMockData.filter(p => p.status.toLowerCase() === 'pending').length;
+                const delivered = poMockData.filter(p => p.status.toLowerCase() === 'delivered').length;
+                const shipped = poMockData.filter(p => p.status.toLowerCase() === 'shipped').length;
+                const confirmed = poMockData.filter(p => p.status.toLowerCase() === 'confirmed').length;
+                return [
+                    { title: 'Total POs', value: total, icon: <FileIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Pending', value: pending, icon: <ClockIcon width={16} height={16} stroke={'#CA8A04'} /> },
+                    { title: 'Delivered', value: delivered, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
+                    { title: 'Shipped', value: shipped, icon: <FileIcon width={16} height={16} stroke={'#9333EA'} /> },
+                ];
+            }
             default:
                 return [];
         }
-    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData]);
+    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData, grnMockData, poMockData]);
 
     if (loading) {
         return <Skeleton />;
@@ -1197,6 +1503,140 @@ const StoreDetails = () => {
                                 />
                             </div>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'GRN' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+                            <div className="flex items-center gap-3">
+                                <h1 className="font-inter font-medium text-[18px] text-dark leading-6">GRN - {storeData?.cs_name || 'Store'} <span className="text-sm font-normal text-[#7E6F67]">(Goods Receipt Notes)</span></h1>
+                                <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
+                            </div>
+                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredGRNData.length} of {grnMockData.length} records</div>
+                        </div>
+                        <div className="mb-3 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-4">
+                            <span className="font-medium">View-only:</span> GRN is auto-created when a PO is created (status: <span className="font-medium">Pending</span> until goods arrive). No create/edit/status-change here. GRN linked to PO ID — both IDs retained for traceability; <span className="font-medium">Supplier column removed</span> per requirement.
+                        </div>
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by GRN or PO number...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={grnSearchTerm}
+                                    onChange={(e) => setGrnSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select value={grnStatusFilter} onChange={(e) => setGrnStatusFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
+                                        {grnStatusFilters.map((s, i) => <option key={i} value={s}>{s}</option>)}
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(grnSearchTerm || grnStatusFilter !== 'All Status') && (
+                                    <button onClick={() => { setGrnSearchTerm(''); setGrnStatusFilter('All Status'); }} className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">Reset</button>
+                                )}
+                            </div>
+                        </div>
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredGRNData}
+                                    columns={grnColumns}
+                                    emptyMessage="No GRN records found for this store"
+                                    onRowClick={(row) => setSelectedGRN(row)}
+                                />
+                            </div>
+                        </div>
+                        <p className="font-inter text-[11px] text-[#7E6F67] mt-3">Displayed via Store → GRN (also accessible at <span className="font-medium">/dashboard/grn-store</span>). Click a row to see details below (view-only). Details are also shown inline from <span className="font-medium">/dashboard/grn-details</span> as requested.</p>
+                    </div>
+                    {/* GRN Details — displayed directly under the tab (inline embedded view of /dashboard/grn-details) as requested — scrolls to start of details, not page end */}
+                    <div ref={grnDetailsRef} className="mt-6 scroll-mt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <h2 className="font-inter font-medium text-[14px] text-dark">GRN Details — inline view of <span className="text-[#155DFC]">/dashboard/grn-details</span></h2>
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
+                            {selectedGRN && (
+                                <button onClick={() => { setSelectedGRN(null); tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="ml-auto text-xs border border-gray-200 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50">Show default GRN008</button>
+                            )}
+                        </div>
+                        <GRNDetails
+                            embedded={true}
+                            grnData={selectedGRN || filteredGRNData[0] || grnMockData[0]}
+                            onClose={selectedGRN ? () => setSelectedGRN(null) : null}
+                        />
+                        <p className="font-inter text-[11px] text-[#7E6F67] mt-2 text-center">Selecting a row above updates the detail view below (auto-scrolls to detail start). This is the same content as at <span className="font-medium">/dashboard/grn-details</span> but rendered inline under the GRN tab (view-only, no create/edit).</p>
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Purchase Orders' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+                            <div className="flex items-center gap-3">
+                                <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Purchase Orders - {storeData?.cs_name || 'Store'} <span className="text-sm font-normal text-[#7E6F67]">(Supplier orders)</span></h1>
+                                <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
+                            </div>
+                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredPOData.length} of {poMockData.length} records</div>
+                        </div>
+                        <div className="mb-3 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-4">
+                            <span className="font-medium">View-only:</span> Super Admin cannot Create PO or change Status. Supplier column removed. Details shown under <span className="font-medium">Store → Purchase Orders</span> inline from <span className="font-medium">/dashboard/purchase-order-details</span>.
+                        </div>
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by PO number...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={poSearchTerm}
+                                    onChange={(e) => setPoSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select value={poStatusFilter} onChange={(e) => setPoStatusFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
+                                        {poStatusFilters.map((s, i) => <option key={i} value={s}>{s}</option>)}
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(poSearchTerm || poStatusFilter !== 'All Status') && (
+                                    <button onClick={() => { setPoSearchTerm(''); setPoStatusFilter('All Status'); }} className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">Reset</button>
+                                )}
+                            </div>
+                        </div>
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredPOData}
+                                    columns={poColumns}
+                                    emptyMessage="No purchase orders found for this store"
+                                    onRowClick={(row) => setSelectedPO(row)}
+                                />
+                            </div>
+                        </div>
+                        <p className="font-inter text-[11px] text-[#7E6F67] mt-3">Displayed via Store → Purchase Orders (also accessible at <span className="font-medium">/dashboard/purchase-order-details</span>). Click a row to see details below (view-only, no Create/Status change).</p>
+                    </div>
+                    {/* PO Details — displayed directly under the tab (inline embedded view of /dashboard/purchase-order-details) */}
+                    <div ref={poDetailsRef} className="mt-6 scroll-mt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <h2 className="font-inter font-medium text-[14px] text-dark">Purchase Order Details — inline view of <span className="text-[#155DFC]">/dashboard/purchase-order-details</span></h2>
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
+                            {selectedPO && (
+                                <button onClick={() => { setSelectedPO(null); tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="ml-auto text-xs border border-gray-200 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50">Show default PO-2024-001</button>
+                            )}
+                        </div>
+                        <PODetails
+                            embedded={true}
+                            poData={selectedPO || filteredPOData[0] || poMockData[0]}
+                            onClose={() => setSelectedPO(null)}
+                        />
+                        <p className="font-inter text-[11px] text-[#7E6F67] mt-2 text-center">Selecting a row above updates the detail view below (auto-scrolls to detail start). This is the same content as at <span className="font-medium">/dashboard/purchase-order-details</span> but rendered inline under the Purchase Orders tab (view-only).</p>
                     </div>
                 </div>
             )}
@@ -1649,6 +2089,8 @@ const StoreDetails = () => {
                     </div>
                 </Dialog>
             )}
+
+            {/* Inline GRN detail is now shown under the GRN tab via embedded <GRNDetails embedded /> — dialog removed per request to display grn-details page directly under tab */}
 
             {selectedBatch && (
                 <Dialog
