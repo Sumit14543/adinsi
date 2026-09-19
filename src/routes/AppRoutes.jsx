@@ -116,11 +116,16 @@ const Executive_OrderSuccess = lazy(() => import('../WindowPages/Executive/Assig
 // Lazy load Inventory Manager pages
 const InventerymangerDesgboard = lazy(() => import('../WindowPages/Inventerymanger/InventerymangerDesgboard'));
 const Inventory_Deshboard = lazy(() => import('../WindowPages/Inventerymanger/DashBaord/DashBoard'));
-const Inventory_AddProduct = lazy(() => import('../WindowPages/Inventerymanger/DashBaord/AddProduct'));
+const Inventory_AddProduct = lazy(() => import('../WindowPages/Inventerymanger/Products/AddProduct'));
+const Inventory_AddCategory = lazy(() => import('../WindowPages/Inventerymanger/Categories/AddCategory'));
+const Inventory_AddSubcategory = lazy(() => import('../WindowPages/Inventerymanger/Subcategories/AddSubcategory'));
+const Inventory_AddVariation = lazy(() => import('../WindowPages/Inventerymanger/Variations/AddVariation'));
+const Inventory_AddProductTag = lazy(() => import('../WindowPages/Inventerymanger/ProductTags/AddProductTag'));
+const Inventory_AddUnit = lazy(() => import('../WindowPages/Inventerymanger/Units/AddUnit'));
 const Inventory_Products = lazy(() => import('../WindowPages/Inventerymanger/Products/Products'));
 const Inventory_Categories = lazy(() => import('../WindowPages/Inventerymanger/Categories/Categories'));
 const Inventory_Subcategories = lazy(() => import('../WindowPages/Inventerymanger/Subcategories/Subcategories'));
-const Inventory_Brands = lazy(() => import('../WindowPages/Inventerymanger/Brands/Brands'));
+const Inventory_Variations = lazy(() => import('../WindowPages/Inventerymanger/Variations/Variations'));
 const Inventory_ProductTags = lazy(() => import('../WindowPages/Inventerymanger/ProductTags/ProductTags'));
 const Inventory_Units = lazy(() => import('../WindowPages/Inventerymanger/Units/Units'));
 const Inventory_StockAlerts = lazy(() => import('../WindowPages/Inventerymanger/StockAlerts/StockAlerts'));
@@ -197,11 +202,17 @@ const AppRoutes = () => {
                             <Route path="customers-details" element={<CustomerDetails />} />
                             <Route path="customers-edit" element={<CustomerEdit />} />
                             <Route path="products" element={<Inventory_Products />} />
+                            <Route path="add-product" element={<Inventory_AddProduct />} />
                             <Route path="categories" element={<Inventory_Categories />} />
+                            <Route path="add-category" element={<Inventory_AddCategory />} />
                             <Route path="sub-categories" element={<Inventory_Subcategories />} />
-                            <Route path="variations" element={<Inventory_Brands />} />
+                            <Route path="add-subcategory" element={<Inventory_AddSubcategory />} />
+                            <Route path="variations" element={<Inventory_Variations />} />
+                            <Route path="add-variation" element={<Inventory_AddVariation />} />
                             <Route path="product-tags" element={<Inventory_ProductTags />} />
+                            <Route path="add-product-tag" element={<Inventory_AddProductTag />} />
                             <Route path="units" element={<Inventory_Units />} />
+                            <Route path="add-unit" element={<Inventory_AddUnit />} />
                             <Route path="inventory" element={<Super_Inventory />} />
                             <Route path="inventory-details" element={<Super_inventory_Details />} />
                             <Route path="purchase-orders" element={<Super_PurchaseOrders />} />
@@ -323,14 +334,21 @@ const AppRoutes = () => {
                         >
                             <Route index element={<Inventory_Deshboard />} />
                             <Route path="add-product" element={<Inventory_AddProduct />} />
+                            <Route path="add-category" element={<Inventory_AddCategory />} />
                             <Route path="add-banner" element={<Inventery_Add_Banner />} />
                             <Route path="edit-banner" element={<Inventery_Edit_Banner />} />
                             <Route path="banner" element={<Inventery_Banner />} />
                             <Route path="products" element={<Inventory_Products />} />
                             <Route path="categories" element={<Inventory_Categories />} />
                             <Route path="sub-categories" element={<Inventory_Subcategories />} />
-                            <Route path="brands" element={<Inventory_Brands />} />
+                            <Route path="add-subcategory" element={<Inventory_AddSubcategory />} />
+                            <Route path="variations" element={<Inventory_Variations />} />
+                            <Route path="add-variation" element={<Inventory_AddVariation />} />
+                            <Route path="brands" element={<Inventory_Variations />} />
+                            <Route path="product-tags" element={<Inventory_ProductTags />} />
+                            <Route path="add-product-tag" element={<Inventory_AddProductTag />} />
                             <Route path="units" element={<Inventory_Units />} />
+                            <Route path="add-unit" element={<Inventory_AddUnit />} />
                             <Route path="stock-alerts" element={<Inventory_StockAlerts />} />
                             <Route path="stock-view-details" element={<Inventory_ViewDetails />} />
                             <Route path="profile" element={<Inventory_Profile />} />

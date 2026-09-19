@@ -1,0 +1,794 @@
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
+import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import { FiX, FiLoader } from 'react-icons/fi';
+import { getApiError } from '../../../lib/error';
+import { 
+  S3_Uplaod_Photo, 
+  addProduct, 
+  updateProduct,
+  getSuggestion,
+  getProductByIdAndSlug,
+  getProductBySlug
+} from '../../../lib/dummyData';
+
+const DEFAULT_VARIATIONS = ['Standard', 'Small', 'Medium', 'Large', 'Pack of 1', 'Pack of 2', 'Pack of 6', '100g', '250g', '500g', '1kg'];
+const DEFAULT_TAGS = ['Bestseller', 'New Arrival', 'Organic', 'Featured', 'On Sale', 'Fresh', 'Popular'];
+
+const REQUIRED_FIELDS = {
+  sku: 'SKU Number',
+  name: 'Product Name',
+  category: 'Product Category',
+  subcategory: 'Sub Category',
+  variation: 'Variations',
+  price: 'Product Price',
+  unit: 'Product Unit'
+};
+
+const AddProduct = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fileInputRef = useRef(null);
+
+  const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
+  const editingProductId = location.state?.productId || location.state?.product?.id;
+  const editingProductData = location.state?.product;
+
+  const mode = editingProductSlug || editingProductId || editingProductData ? 'edit' : 'add';
+
+  // Form State
+  const [productId, setProductId] = useState('');
+  const [productSlug, setProductSlug] = useState('');
+  const [gtin, setGtin] = useState('');
+  const [sku, setSku] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [images, setImages] = useState([]);
+  const [category, setCategory] = useState('');
+  const [subcategory, setSubcategory] = useState('');
+  const [variation, setVariation] = useState('');
+  const [productTag, setProductTag] = useState('');
+  const [price, setPrice] = useState('');
+  const [unit, setUnit] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [discountAmount, setDiscountAmount] = useState('');
+  const [discountType, setDiscountType] = useState('');
+
+  // Dropdown options from API
+  const [categories, setCategories] = useState([]);
+  const [subcategoriesList, setSubcategoriesList] = useState([]);
+  const [variationsList, setVariationsList] = useState([]);
+  const [tagsList, setTagsList] = useState([]);
+  const [unitsList, setUnitsList] = useState([]);
+
+  // Validation Errors state
+  const [errors, setErrors] = useState({});
+
+  const [loading, setLoading] = useState(false);
+  const [loadingProduct, setLoadingProduct] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+
+  // Helper validation methods
+  const clearFieldError = (fieldName) => {
+    if (errors[fieldName]) {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next[fieldName];
+        return next;
+      });
+    }
+  };
+
+  const setFieldError = (fieldName, message) => {
+    setErrors(prev => ({ ...prev, [fieldName]: message }));
+  };
+
+  const validateField = (fieldName, value) => {
+    const label = REQUIRED_FIELDS[fieldName];
+    if (label && (!value || !value.toString().trim())) {
+      const msg = `${label} is required`;
+      setFieldError(fieldName, msg);
+      toast.error(msg);
+      return false;
+    }
+    clearFieldError(fieldName);
+    return true;
+  };
+
+  const getInputClass = (fieldName, extraClasses = '') => {
+    const hasError = Boolean(errors[fieldName]);
+    return `w-full border ${
+      hasError ? 'border-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#00A63E]'
+    } rounded-xl px-4 py-3 text-sm text-gray-700 outline-none transition ${extraClasses}`;
+  };
+
+  // Fetch product details for edit mode
+  useEffect(() => {
+    const fetchProductData = async () => {
+      if (mode === 'edit') {
+        setLoadingProduct(true);
+        try {
+          let response;
+          if (editingProductId && editingProductSlug) {
+            response = await getProductByIdAndSlug(editingProductId, editingProductSlug);
+          } else if (editingProductSlug) {
+            response = await getProductBySlug(editingProductSlug);
+          } else if (editingProductData) {
+            populateForm(editingProductData);
+            setLoadingProduct(false);
+            return;
+          }
+
+          if (response?.status === 200) {
+            const product = response.data?.data || response.data;
+            populateForm(product);
+          }
+        } catch (error) {
+          console.error('Error loading product:', error);
+          toast.error(getApiError(error, 'Failed to load product details'));
+        } finally {
+          setLoadingProduct(false);
+        }
+      }
+    };
+    fetchProductData();
+  }, [mode, editingProductId, editingProductSlug, editingProductData]);
+
+  // Fetch categories, subcategories, units, tags, variations
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      try {
+        const response = await getSuggestion({ params: { length: 100, page: 1 } });
+        if (response?.status === 200) {
+          const data = response.data;
+          if (data.categories) setCategories(data.categories);
+          if (data.subcategories) setSubcategoriesList(data.subcategories);
+          if (data.variations && data.variations.length > 0) {
+            setVariationsList(data.variations);
+          } else {
+            setVariationsList(DEFAULT_VARIATIONS);
+          }
+          if (data.tags && data.tags.length > 0) {
+            setTagsList(data.tags);
+          } else {
+            setTagsList(DEFAULT_TAGS);
+          }
+          if (data.units) setUnitsList(data.units);
+        }
+      } catch (error) {
+        console.error('Error loading dropdown data:', error);
+        setVariationsList(DEFAULT_VARIATIONS);
+        setTagsList(DEFAULT_TAGS);
+      }
+    };
+    fetchSuggestions();
+  }, []);
+
+  const populateForm = (product) => {
+    setProductId(product.id || '');
+    setProductSlug(product.slug || '');
+    setGtin(product.gtin_number || product.gtin || product.barcode || '');
+    setSku(product.product_sku || product.sku || '');
+    setName(product.name || '');
+    setDescription(product.description || '');
+    setCategory(product.category?.toString() || '');
+    setSubcategory(product.subcategory?.toString() || '');
+    setVariation(product.variation?.toString() || '');
+    setProductTag(product.tag?.toString() || '');
+    setPrice(product.selling_price || product.price || '');
+    setUnit(product.unit?.toString() || '');
+    
+    // Parse date range if present
+    const rawDateRange = product.date_range || '';
+    if (rawDateRange.includes('to')) {
+      const parts = rawDateRange.split('to').map(p => p.trim());
+      setStartDate(parts[0] || '');
+      setEndDate(parts[1] || '');
+    } else if (rawDateRange.includes(' - ')) {
+      const parts = rawDateRange.split(' - ').map(p => p.trim());
+      setStartDate(parts[0] || '');
+      setEndDate(parts[1] || '');
+    } else {
+      setStartDate(rawDateRange);
+    }
+
+    setDiscountAmount(product.discount_amount || '');
+    setDiscountType(product.discount_type || '');
+
+    if (product.image_urls && product.image_urls.length > 0) {
+      setImages(product.image_urls.map((url, index) => ({
+        uploaded: true,
+        key: product.images?.[index] || null,
+        url,
+        loading: false
+      })));
+    }
+  };
+
+  const filteredSubcategories = category
+    ? subcategoriesList.filter(sub => sub.category__id === parseInt(category))
+    : subcategoriesList;
+
+  // GTIN Details Instant Auto-fill Handler
+  const handleGtinChange = (e) => {
+    const val = e.target.value;
+    setGtin(val);
+
+    const trimmed = val.trim();
+    if (!trimmed) return;
+
+    const sampleCatalog = {
+      '8901234567890': {
+        name: 'Amul Cheese Cubes 200g',
+        sku: 'AMUL-CHS-200',
+        description: 'Delicious processed cheese cubes made from wholesome milk.',
+        price: '135',
+        category: '1',
+        subcategory: '1',
+        variation: '200g',
+        tag: 'Bestseller',
+        unit: '1'
+      },
+      '8909876543210': {
+        name: 'Fresh Dairy Milk 1L',
+        sku: 'MLK-1L-001',
+        description: 'Fresh pasteurized double toned milk, rich in calcium.',
+        price: '68',
+        category: '1',
+        subcategory: '1',
+        variation: '1L',
+        tag: 'Fresh',
+        unit: '1'
+      }
+    };
+
+    const found = sampleCatalog[trimmed];
+    if (found) {
+      if (found.name) { setName(found.name); clearFieldError('name'); }
+      if (found.sku) { setSku(found.sku); clearFieldError('sku'); }
+      if (found.description) setDescription(found.description);
+      if (found.price) { setPrice(found.price); clearFieldError('price'); }
+      if (found.category) { setCategory(found.category); clearFieldError('category'); }
+      if (found.subcategory) { setSubcategory(found.subcategory); clearFieldError('subcategory'); }
+      if (found.variation) { setVariation(found.variation); clearFieldError('variation'); }
+      if (found.tag) setProductTag(found.tag);
+      if (found.unit) { setUnit(found.unit); clearFieldError('unit'); }
+      toast.success(`Details auto-filled for GTIN ${trimmed}`);
+    }
+  };
+
+  // Enter key press: Focus next form input/select field with validation check
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+
+      const fieldName = e.target.name || e.target.getAttribute('data-field');
+      if (fieldName && REQUIRED_FIELDS[fieldName]) {
+        const isValid = validateField(fieldName, e.target.value);
+        if (!isValid) return; // Prevent focus transition if required field is invalid
+      }
+
+      const form = e.target.form;
+      if (!form) return;
+      const focusable = Array.from(
+        form.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
+      );
+      const index = focusable.indexOf(e.target);
+      if (index > -1 && index < focusable.length - 1) {
+        focusable[index + 1].focus();
+      }
+    }
+  };
+
+  // Image upload handling
+  const uploadFile = async (file, index) => {
+    setImages(prev => prev.map((img, i) => i === index ? { ...img, loading: true } : img));
+    try {
+      const response = await S3_Uplaod_Photo(file);
+      const { key, presigned_url } = response.data;
+      setImages(prev => prev.map((img, i) => i === index ? { file, uploaded: true, key, url: presigned_url, loading: false } : img));
+      toast.success('Image uploaded successfully');
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error('Failed to upload image');
+      setImages(prev => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+    const newImages = files.map(file => ({ file, uploaded: false, key: null, url: null, loading: false }));
+    setImages(prev => [...prev, ...newImages]);
+    newImages.forEach((img) => {
+      setTimeout(() => {
+        setImages(prev => {
+          const idx = prev.findIndex(i => i.file === img.file);
+          if (idx !== -1) uploadFile(img.file, idx);
+          return prev;
+        });
+      }, 0);
+    });
+  };
+
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true);
+    else if (e.type === 'dragleave') setDragActive(false);
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+      const newImages = files.map(file => ({ file, uploaded: false, key: null, url: null, loading: false }));
+      setImages(prev => [...prev, ...newImages]);
+      newImages.forEach((img) => {
+        setTimeout(() => {
+          setImages(prev => {
+            const idx = prev.findIndex(i => i.file === img.file);
+            if (idx !== -1) uploadFile(img.file, idx);
+            return prev;
+          });
+        }, 0);
+      });
+    }
+  }, []);
+
+  const removeImage = (index, e) => {
+    e.stopPropagation();
+    setImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Validate all required fields
+    const newErrors = {};
+    let firstInvalidField = null;
+
+    const values = { sku, name, category, subcategory, variation, price, unit };
+    Object.entries(REQUIRED_FIELDS).forEach(([fieldName, label]) => {
+      const val = values[fieldName];
+      if (!val || !val.toString().trim()) {
+        newErrors[fieldName] = `${label} is required`;
+        if (!firstInvalidField) firstInvalidField = fieldName;
+      }
+    });
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      const firstErrorMsg = Object.values(newErrors)[0];
+      toast.error(firstErrorMsg);
+      const el = document.querySelector(`[name="${firstInvalidField}"]`);
+      if (el) el.focus();
+      return;
+    }
+
+    setLoading(true);
+    const imageKeys = images.filter(img => img.uploaded && img.key).map(img => img.key);
+    
+    const formattedDateRange = startDate && endDate ? `${startDate} to ${endDate}` : (startDate || endDate || '');
+
+    const payload = {
+      gtin_number: gtin.trim(),
+      product_sku: sku.trim(),
+      name: name.trim(),
+      description: description.trim(),
+      category: category ? parseInt(category) : null,
+      subcategory: subcategory ? parseInt(subcategory) : null,
+      variation: variation || null,
+      tag: productTag || null,
+      selling_price: price ? parseFloat(price) : 0,
+      unit: unit ? parseInt(unit) : null,
+      date_range: formattedDateRange,
+      start_date: startDate || null,
+      end_date: endDate || null,
+      discount_amount: discountAmount ? parseFloat(discountAmount) : 0,
+      discount_type: discountType,
+      images: imageKeys
+    };
+
+    try {
+      if (mode === 'edit') {
+        await updateProduct(productId, payload, productSlug);
+        toast.success('Product updated successfully');
+      } else {
+        await addProduct(payload);
+        toast.success('Product added successfully');
+      }
+      navigate(-1);
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error(getApiError(error, 'Failed to save product'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loadingProduct) {
+    return (
+      <div className="w-full h-64 flex items-center justify-center">
+        <FiLoader className="w-8 h-8 animate-spin text-[#00A63E]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4 md:px-8 py-6 w-full h-full overflow-y-auto bg-[#F8F9FA] text-[#1A1D1F]">
+      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="w-full space-y-6">
+        {/* Header Bar */}
+        <div className="flex items-center gap-3 mb-6">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {mode === 'add' ? 'Add Product' : 'Edit Product'}
+            </h1>
+            <p className="text-sm text-gray-500 mt-0.5">
+              {mode === 'add' ? 'Add a new product to your inventory' : 'Update product details'}
+            </p>
+          </div>
+        </div>
+
+        {/* Basic Information */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <h2 className="text-lg font-semibold text-gray-900 mb-5">Basic Information</h2>
+          
+          <div className="space-y-5">
+            {/* GTIN Number */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                GTIN Number <span className="text-xs text-gray-400 font-normal ml-1">(Enter GTIN to auto-fill details)</span>
+              </label>
+              <input
+                type="text"
+                name="gtin"
+                placeholder="Enter GTIN Number"
+                value={gtin}
+                onChange={handleGtinChange}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
+              />
+            </div>
+
+            {/* SKU Number & Product Name Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+              {/* SKU Number */}
+              <div className="md:col-span-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  SKU Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="sku"
+                  placeholder="Enter SKU Number"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value);
+                    if (e.target.value.trim()) clearFieldError('sku');
+                  }}
+                  className={getInputClass('sku')}
+                />
+              </div>
+
+              {/* Product Name */}
+              <div className="md:col-span-8">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Product Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Enter Product Name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (e.target.value.trim()) clearFieldError('name');
+                  }}
+                  className={getInputClass('name')}
+                />
+              </div>
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+              <textarea
+                rows={4}
+                name="description"
+                placeholder="Enter Product Description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition resize-none"
+              />
+            </div>
+
+            {/* Product Image */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Product Image <span className="text-red-500">*</span>
+              </label>
+              <div
+                onDragEnter={handleDrag}
+                onDragOver={handleDrag}
+                onDragLeave={handleDrag}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
+                  dragActive ? 'border-[#00A63E] bg-green-50/50' : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+                <p className="text-sm text-gray-400 cursor-pointer">Drop or Select File</p>
+              </div>
+
+              {/* Uploaded Images Preview */}
+              {images.length > 0 && (
+                <div className="flex flex-wrap gap-3 mt-4">
+                  {images.map((img, idx) => (
+                    <div key={idx} className="relative w-20 h-20 rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+                      {img.url ? (
+                        <img src={img.url} alt="preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <FiLoader className="w-5 h-5 animate-spin text-gray-400" />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => removeImage(idx, e)}
+                        className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition cursor-pointer"
+                      >
+                        <FiX className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Category & Sub Category */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Product Category */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Product Category <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="category"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setSubcategory('');
+                  if (e.target.value) clearFieldError('category');
+                }}
+                className={getInputClass('category', 'bg-white cursor-pointer')}
+              >
+                <option value="">Select Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.category_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Sub Category */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Sub Category <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="subcategory"
+                value={subcategory}
+                onChange={(e) => {
+                  setSubcategory(e.target.value);
+                  if (e.target.value) clearFieldError('subcategory');
+                }}
+                className={getInputClass('subcategory', 'bg-white cursor-pointer')}
+              >
+                <option value="">Select Sub Categories</option>
+                {filteredSubcategories.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.sub_category_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Variations & Product Tags */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Variations */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Variations <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="variation"
+                value={variation}
+                onChange={(e) => {
+                  setVariation(e.target.value);
+                  if (e.target.value) clearFieldError('variation');
+                }}
+                className={getInputClass('variation', 'bg-white cursor-pointer')}
+              >
+                <option value="">Select Variations</option>
+                {variationsList.map((v, i) => {
+                  const val = typeof v === 'object' ? (v.id || v.name || v.variation_name) : v;
+                  const label = typeof v === 'object' ? (v.name || v.variation_name || v.title) : v;
+                  return (
+                    <option key={val || i} value={val}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Product Tags */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Product Tags</label>
+              <select
+                name="productTag"
+                value={productTag}
+                onChange={(e) => setProductTag(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
+              >
+                <option value="">Select Tags</option>
+                {tagsList.map((t, i) => {
+                  const val = typeof t === 'object' ? (t.id || t.name || t.tag_name) : t;
+                  const label = typeof t === 'object' ? (t.name || t.tag_name || t.title) : t;
+                  return (
+                    <option key={val || i} value={val}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Pricing & Unit */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Product Price <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="price"
+                placeholder="Enter Price"
+                value={price}
+                onChange={(e) => {
+                  setPrice(e.target.value);
+                  if (e.target.value.trim()) clearFieldError('price');
+                }}
+                className={getInputClass('price')}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Product Unit <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="unit"
+                value={unit}
+                onChange={(e) => {
+                  setUnit(e.target.value);
+                  if (e.target.value) clearFieldError('unit');
+                }}
+                className={getInputClass('unit', 'bg-white cursor-pointer')}
+              >
+                <option value="">Select Unit</option>
+                {unitsList.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.unit_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Product Discount */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <h2 className="text-lg font-semibold text-gray-900 mb-5">Product Discount</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {/* Start Date Calendar Picker */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+              <input
+                type="date"
+                name="startDate"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
+              />
+            </div>
+
+            {/* End Date Calendar Picker */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+              <input
+                type="date"
+                name="endDate"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
+              />
+            </div>
+
+            {/* Discount Amount */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Discount Amount</label>
+              <input
+                type="number"
+                name="discountAmount"
+                placeholder="Enter Amount"
+                value={discountAmount}
+                onChange={(e) => setDiscountAmount(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
+              />
+            </div>
+
+            {/* Discount Type (Percent or Fixed) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Percent or Fixed</label>
+              <select
+                name="discountType"
+                value={discountType}
+                onChange={(e) => setDiscountType(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
+              >
+                <option value="">Percent or Fixed</option>
+                <option value="Percent">Percent</option>
+                <option value="Fixed">Fixed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Action Buttons */}
+        <div className="flex items-center justify-end gap-4 pt-2 pb-6">
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-8 py-3.5 bg-[#00A63E] hover:bg-[#008f35] text-white text-sm font-medium rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm"
+          >
+            {loading && <FiLoader className="w-4 h-4 animate-spin" />}
+            {mode === 'add' ? 'Save Product' : 'Update Product'}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            disabled={loading}
+            className="px-6 py-3.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default AddProduct;

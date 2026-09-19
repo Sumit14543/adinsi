@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -6,11 +7,12 @@ import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { getBrands, addBrand, updateBrand, deleteBrand } from '../../../lib/dummyData';
+import { getBrands, deleteBrand } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
-const Brands = () => {
-  const [brands, setBrands] = useState([]);
+const Variations = () => {
+  const navigate = useNavigate();
+  const [variations, setVariations] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Filters
@@ -28,17 +30,8 @@ const Brands = () => {
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [brandToDelete, setBrandToDelete] = useState(null);
+  const [variationToDelete, setVariationToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Add/Edit dialog
-  const [isBrandDialogOpen, setIsBrandDialogOpen] = useState(false);
-  const [editingBrand, setEditingBrand] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-  });
-  const [isSaving, setIsSaving] = useState(false);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -60,7 +53,7 @@ const Brands = () => {
   }, [searchTerm]);
 
   // Fetch variations with pagination and search
-  const fetchBrands = useCallback(async () => {
+  const fetchVariations = useCallback(async () => {
     setLoading(true);
     try {
       const params = {
@@ -73,7 +66,7 @@ const Brands = () => {
         const responseData = response.data;
         const data = responseData.data || [];
         const total = responseData.recordsTotal || 0;
-        setBrands(data);
+        setVariations(data);
         setTotalResults(total);
         setTotalPages(Math.ceil(total / rowsPerPage));
       } else {
@@ -82,110 +75,55 @@ const Brands = () => {
     } catch (error) {
       console.error('Error fetching variations:', error);
       toast.error(getApiError(error, 'An error occurred while fetching variations'));
-      setBrands([]);
+      setVariations([]);
     } finally {
       setLoading(false);
     }
   }, [currentPage, rowsPerPage, debouncedSearchTerm]);
 
   useEffect(() => {
-    fetchBrands();
-  }, [fetchBrands]);
+    fetchVariations();
+  }, [fetchVariations]);
 
   // Reset to page 1 when search term changes
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearchTerm]);
 
-  // Toggle active status
-  const handleToggleActive = async (brand) => {
-    const newStatus = !(brand.is_active ?? true);
-    setBrands((prev) =>
-      prev.map((b) => (b.id === brand.id ? { ...b, is_active: newStatus } : b))
-    );
-    try {
-      await updateBrand(brand.id, { is_active: newStatus });
-      toast.success(`Variation ${newStatus ? 'activated' : 'deactivated'}`);
-    } catch (error) {
-      setBrands((prev) =>
-        prev.map((b) => (b.id === brand.id ? { ...b, is_active: !newStatus } : b))
-      );
-      toast.error(getApiError(error, 'Failed to update active status'));
-    }
-  };
-
   // Handlers for edit/delete
-  const handleEditClick = (brand) => {
-    setEditingBrand(brand);
-    setFormData({
-      name: brand.brand_name || brand.name || '',
-      description: brand.description || '',
-    });
-    setIsBrandDialogOpen(true);
+  const handleEditClick = (variation) => {
+    navigate('/dashboard/add-variation', { state: { variation } });
   };
 
-  const handleDeleteClick = (brand) => {
-    setBrandToDelete(brand);
+  const handleDeleteClick = (variation) => {
+    setVariationToDelete(variation);
     setIsDeleteDialogOpen(true);
   };
 
   const confirmDelete = async () => {
-    if (!brandToDelete) return;
+    if (!variationToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteBrand(brandToDelete.id);
-      toast.success(`${brandToDelete.brand_name || brandToDelete.name} variation deleted.`);
-      await fetchBrands();
+      await deleteBrand(variationToDelete.id);
+      toast.success(`${variationToDelete.brand_name || variationToDelete.name} variation deleted.`);
+      await fetchVariations();
     } catch (error) {
       console.error('Delete error:', error);
       toast.error(getApiError(error, 'Failed to delete variation'));
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
-      setBrandToDelete(null);
+      setVariationToDelete(null);
     }
   };
 
   const cancelDelete = () => {
     setIsDeleteDialogOpen(false);
-    setBrandToDelete(null);
-  };
-
-  const handleSaveBrand = async () => {
-    if (!formData.name.trim()) {
-      toast.error('Variation name is required');
-      return;
-    }
-
-    const payload = {
-      brand_name: formData.name,
-      description: formData.description,
-      is_active: editingBrand ? (editingBrand.is_active ?? true) : true,
-    };
-
-    setIsSaving(true);
-    try {
-      if (editingBrand) {
-        await updateBrand(editingBrand.id, payload);
-        toast.success('Variation updated');
-      } else {
-        await addBrand(payload);
-        toast.success('Variation added');
-      }
-      await fetchBrands();
-      setIsBrandDialogOpen(false);
-      setEditingBrand(null);
-      setFormData({ name: '', description: '' });
-    } catch (error) {
-      console.error('Save error:', error);
-      toast.error(getApiError(error, 'Failed to save variation'));
-    } finally {
-      setIsSaving(false);
-    }
+    setVariationToDelete(null);
   };
 
   // Sorting logic
-  const sortedBrands = [...brands].sort((a, b) => {
+  const sortedVariations = [...variations].sort((a, b) => {
     const nameA = a.brand_name || a.name || '';
     const nameB = b.brand_name || b.name || '';
     if (sortFilter === 'Oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
@@ -194,7 +132,7 @@ const Brands = () => {
     return new Date(b.created_at || 0) - new Date(a.created_at || 0);
   });
 
-  // Table columns: S/L, Name, Active, Action
+  // Table columns: S/L, Name, Action
   const columns = [
     {
       id: 'sl',
@@ -219,31 +157,6 @@ const Brands = () => {
           {row.brand_name || row.name}
         </span>
       ),
-    },
-    {
-      id: 'active',
-      header: 'Active',
-      accessor: 'is_active',
-      minWidth: '100px',
-      render: (row) => {
-        const isActive = row.is_active ?? true;
-        return (
-          <button
-            type="button"
-            onClick={() => handleToggleActive(row)}
-            title={isActive ? 'Deactivate' : 'Activate'}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-              isActive ? 'bg-[#00A63E]' : 'bg-gray-300'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                isActive ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
-        );
-      },
     },
     {
       id: 'action',
@@ -278,10 +191,9 @@ const Brands = () => {
         <Title title="Variations" des="Manage product variations and attributes" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
-          hoverClass=""
+          className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
           title="Add Variation"
-          disabled={true}
+          onClick={() => navigate('/dashboard/add-variation')}
         />
       </div>
 
@@ -330,7 +242,7 @@ const Brands = () => {
       <div className="mt-4">
         <DataTable
           title="Variations Inventory"
-          data={sortedBrands}
+          data={sortedVariations}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
@@ -371,67 +283,12 @@ const Brands = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{brandToDelete?.brand_name || brandToDelete?.name}</span>? This action cannot be
+          <span className="font-semibold">{variationToDelete?.brand_name || variationToDelete?.name}</span>? This action cannot be
           undone.
         </p>
-      </Dialog>
-
-      {/* Add/Edit Variation Dialog */}
-      <Dialog
-        isOpen={isBrandDialogOpen}
-        onClose={() => setIsBrandDialogOpen(false)}
-        title={editingBrand ? 'Edit Variation' : 'Add Variation'}
-        size="full"
-        footer={
-          <div className="flex justify-end gap-3">
-            <button
-              onClick={() => setIsBrandDialogOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
-              disabled={isSaving}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSaveBrand}
-              disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
-            >
-              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSaving ? 'Saving...' : 'Save Variation'}
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Variation Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. Size, Color, Pack Size"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Description (optional)
-            </label>
-            <textarea
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Brief description..."
-              rows="3"
-            />
-          </div>
-        </div>
       </Dialog>
     </div>
   );
 };
 
-export default Brands;
+export default Variations;

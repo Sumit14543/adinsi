@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -10,6 +11,7 @@ import { getProductTags, addProductTag, updateProductTag, deleteProductTag } fro
 import { getApiError } from '../../../lib/error';
 
 const ProductTags = () => {
+  const navigate = useNavigate();
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -96,9 +98,7 @@ const ProductTags = () => {
 
   // Handlers for Edit/Delete
   const handleEditClick = (tag) => {
-    setEditingTag(tag);
-    setFormData({ name: tag.name || '' });
-    setIsDialogOpen(true);
+    navigate('/dashboard/add-product-tag', { state: { tag } });
   };
 
   const handleDeleteClick = (tag) => {
@@ -228,10 +228,9 @@ const ProductTags = () => {
         <Title title="Product Tags" des="Manage tags for product organization" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
-          hoverClass=""
+          className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
           title="Add Tag"
-          disabled={true}
+          onClick={() => navigate('/dashboard/add-product-tag')}
         />
       </div>
 

@@ -1,0 +1,361 @@
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
+import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import { FiX, FiLoader } from 'react-icons/fi';
+import { getApiError } from '../../../lib/error';
+import { 
+  S3_Uplaod_Photo, 
+  addSubcategory, 
+  updateSubcategory
+} from '../../../lib/dummyData';
+
+const REQUIRED_FIELDS = {
+  name: 'Sub Category Name',
+  description: 'Description'
+};
+
+const AddSubcategory = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fileInputRef = useRef(null);
+
+  const editingSubcategory = location.state?.subcategory;
+  const mode = editingSubcategory ? 'edit' : 'add';
+
+  // Form State
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [images, setImages] = useState([]);
+
+  // Validation Errors state
+  const [errors, setErrors] = useState({});
+
+  const [loading, setLoading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+
+  // Helper validation methods
+  const clearFieldError = (fieldName) => {
+    if (errors[fieldName]) {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next[fieldName];
+        return next;
+      });
+    }
+  };
+
+  const setFieldError = (fieldName, message) => {
+    setErrors(prev => ({ ...prev, [fieldName]: message }));
+  };
+
+  const validateField = (fieldName, value) => {
+    const label = REQUIRED_FIELDS[fieldName];
+    if (label && (!value || !value.toString().trim())) {
+      const msg = `${label} is required`;
+      setFieldError(fieldName, msg);
+      toast.error(msg);
+      return false;
+    }
+    clearFieldError(fieldName);
+    return true;
+  };
+
+  const getInputClass = (fieldName, extraClasses = '') => {
+    const hasError = Boolean(errors[fieldName]);
+    return `w-full border ${
+      hasError ? 'border-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#00A63E]'
+    } rounded-xl px-4 py-3 text-sm text-gray-700 outline-none transition ${extraClasses}`;
+  };
+
+  // Populate form if edit mode
+  useEffect(() => {
+    if (editingSubcategory) {
+      setName(editingSubcategory.sub_category_name || editingSubcategory.name || '');
+      setDescription(editingSubcategory.description || '');
+      if (editingSubcategory.image || editingSubcategory.image_url) {
+        setImages([{
+          uploaded: true,
+          key: editingSubcategory.image || null,
+          url: editingSubcategory.image_url || null,
+          loading: false
+        }]);
+      }
+    }
+  }, [editingSubcategory]);
+
+  // Enter key press: Focus next form input/select field with validation check
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+
+      const fieldName = e.target.name || e.target.getAttribute('data-field');
+      if (fieldName && REQUIRED_FIELDS[fieldName]) {
+        const isValid = validateField(fieldName, e.target.value);
+        if (!isValid) return; // Prevent focus transition if required field is invalid
+      }
+
+      const form = e.target.form;
+      if (!form) return;
+      const focusable = Array.from(
+        form.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
+      );
+      const index = focusable.indexOf(e.target);
+      if (index > -1 && index < focusable.length - 1) {
+        focusable[index + 1].focus();
+      }
+    }
+  };
+
+  // Image upload handling
+  const uploadFile = async (file, index) => {
+    setImages(prev => prev.map((img, i) => i === index ? { ...img, loading: true } : img));
+    try {
+      const response = await S3_Uplaod_Photo(file);
+      const { key, presigned_url } = response.data;
+      setImages(prev => prev.map((img, i) => i === index ? { file, uploaded: true, key, url: presigned_url, loading: false } : img));
+      toast.success('Image uploaded successfully');
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error('Failed to upload image');
+      setImages(prev => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+    const newImages = files.map(file => ({ file, uploaded: false, key: null, url: URL.createObjectURL(file), loading: false }));
+    setImages(prev => [...prev, ...newImages]);
+    newImages.forEach((img) => {
+      setTimeout(() => {
+        setImages(prev => {
+          const idx = prev.findIndex(i => i.file === img.file);
+          if (idx !== -1) uploadFile(img.file, idx);
+          return prev;
+        });
+      }, 0);
+    });
+  };
+
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true);
+    else if (e.type === 'dragleave') setDragActive(false);
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const files = Array.from(e.dataTransfer.files);
+      const newImages = files.map(file => ({ file, uploaded: false, key: null, url: URL.createObjectURL(file), loading: false }));
+      setImages(prev => [...prev, ...newImages]);
+      newImages.forEach((img) => {
+        setTimeout(() => {
+          setImages(prev => {
+            const idx = prev.findIndex(i => i.file === img.file);
+            if (idx !== -1) uploadFile(img.file, idx);
+            return prev;
+          });
+        }, 0);
+      });
+    }
+  }, []);
+
+  const removeImage = (index, e) => {
+    e.stopPropagation();
+    setImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Validate all required fields
+    const newErrors = {};
+    let firstInvalidField = null;
+
+    const values = { name, description };
+    Object.entries(REQUIRED_FIELDS).forEach(([fieldName, label]) => {
+      const val = values[fieldName];
+      if (!val || !val.toString().trim()) {
+        newErrors[fieldName] = `${label} is required`;
+        if (!firstInvalidField) firstInvalidField = fieldName;
+      }
+    });
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      const firstErrorMsg = Object.values(newErrors)[0];
+      toast.error(firstErrorMsg);
+      const el = document.querySelector(`[name="${firstInvalidField}"]`);
+      if (el) el.focus();
+      return;
+    }
+
+    setLoading(true);
+    const imageKeys = images.filter(img => img.uploaded && img.key).map(img => img.key);
+    
+    const payload = {
+      sub_category_name: name.trim(),
+      description: description.trim(),
+      image: imageKeys[0] || null
+    };
+
+    try {
+      if (mode === 'edit' && editingSubcategory?.id) {
+        await updateSubcategory(editingSubcategory.id, payload);
+        toast.success('Subcategory updated successfully');
+      } else {
+        await addSubcategory(payload);
+        toast.success('Subcategory added successfully');
+      }
+      navigate(-1);
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error(getApiError(error, 'Failed to save subcategory'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="px-4 md:px-8 py-6 w-full h-full overflow-y-auto bg-[#F8F9FA] text-[#1A1D1F]">
+      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="w-full space-y-6">
+        {/* Header Bar */}
+        <div className="flex items-center gap-3 mb-6">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {mode === 'add' ? 'Add Sub Categories' : 'Edit Sub Category'}
+            </h1>
+            <p className="text-sm text-gray-500 mt-0.5">
+              {mode === 'add' ? 'Add a new subcategory to your inventory' : 'Update subcategory details'}
+            </p>
+          </div>
+        </div>
+
+        {/* Basic Information Card */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+          <h2 className="text-lg font-semibold text-gray-900 mb-5">Basic Information</h2>
+          
+          <div className="space-y-5">
+            {/* Sub Category Name */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Sub Category Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="name"
+                placeholder="Enter Sub Category Name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (e.target.value.trim()) clearFieldError('name');
+                }}
+                className={getInputClass('name')}
+              />
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Description <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows={4}
+                name="description"
+                placeholder="Enter Description"
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  if (e.target.value.trim()) clearFieldError('description');
+                }}
+                className={getInputClass('description', 'resize-none')}
+              />
+            </div>
+
+            {/* Image Upload Area */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Image <span className="text-red-500">*</span>
+              </label>
+              <div
+                onDragEnter={handleDrag}
+                onDragOver={handleDrag}
+                onDragLeave={handleDrag}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
+                  dragActive ? 'border-[#00A63E] bg-green-50/50' : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  multiple
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+                <p className="text-sm text-gray-400 cursor-pointer">Drop or Select File</p>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                Please upload a file of type JPG, PNG, or PDF and size less than 10MB.
+              </p>
+
+              {/* Uploaded Images Preview */}
+              {images.length > 0 && (
+                <div className="flex flex-wrap gap-3 mt-4">
+                  {images.map((img, idx) => (
+                    <div key={idx} className="relative w-20 h-20 rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+                      {img.url ? (
+                        <img src={img.url} alt="preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <FiLoader className="w-5 h-5 animate-spin text-gray-400" />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => removeImage(idx, e)}
+                        className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition cursor-pointer"
+                      >
+                        <FiX className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Action Buttons */}
+        <div className="flex items-center justify-end gap-4 pt-2 pb-6">
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-8 py-3.5 bg-[#00A63E] hover:bg-[#008f35] text-white text-sm font-medium rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm"
+          >
+            {loading && <FiLoader className="w-4 h-4 animate-spin" />}
+            {mode === 'add' ? 'Save Sub Category' : 'Update Sub Category'}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            disabled={loading}
+            className="px-6 py-3.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default AddSubcategory;

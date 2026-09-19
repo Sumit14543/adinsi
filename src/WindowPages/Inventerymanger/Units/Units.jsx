@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -10,6 +11,7 @@ import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/dummyDat
 import { getApiError } from '../../../lib/error';
 
 const Units = () => {
+  const navigate = useNavigate();
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -116,12 +118,7 @@ const Units = () => {
 
   // Handlers for Edit/Delete
   const handleEditClick = (unit) => {
-    setEditingUnit(unit);
-    setFormData({
-      unit_name: unit.unit_name || unit.name || '',
-      description: unit.description || '',
-    });
-    setIsUnitDialogOpen(true);
+    navigate('/dashboard/add-unit', { state: { unit } });
   };
 
   const handleDeleteClick = (unit) => {
@@ -278,10 +275,9 @@ const Units = () => {
         <Title title="Units" des="Measurement units for products" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
-          hoverClass=""
+          className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
           title="Add Unit"
-          disabled={true}
+          onClick={() => navigate('/dashboard/add-unit')}
         />
       </div>
 

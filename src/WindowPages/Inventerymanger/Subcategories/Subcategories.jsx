@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -41,6 +42,7 @@ const inputClass = (hasError) =>
   }`;
 
 const Subcategories = () => {
+  const navigate = useNavigate();
   const [subcategories, setSubcategories] = useState([]);
   const [parentCategories, setParentCategories] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -259,21 +261,7 @@ const Subcategories = () => {
 
   // Handlers for edit/delete
   const handleEditClick = (subcategory) => {
-    setEditingSubcategory(subcategory);
-    setFormData({
-      name: subcategory.sub_category_name,
-      category: subcategory.category,
-      description: subcategory.description || '',
-    });
-    setErrors({ name: '', category: '', description: '' });
-    setImage({
-      file: null,
-      uploaded: !!subcategory.image,
-      key: subcategory.image || null,
-      url: subcategory.image_url || null,
-      loading: false,
-    });
-    setIsDialogOpen(true);
+    navigate('/dashboard/add-subcategory', { state: { subcategory } });
   };
 
   const handleDeleteClick = (subcategory) => {
@@ -489,10 +477,9 @@ const Subcategories = () => {
         <Title title="Sub Categories" des="Organize subcategories under parent categories" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
-          hoverClass=""
+          className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
           title="Add Sub Category"
-          disabled={true}
+          onClick={() => navigate('/dashboard/add-subcategory')}
         />
       </div>
 

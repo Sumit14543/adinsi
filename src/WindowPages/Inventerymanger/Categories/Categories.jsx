@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -12,6 +13,7 @@ import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path a
 import { getApiError } from '../../../lib/error';
 
 const Categories = () => {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -218,18 +220,7 @@ const Categories = () => {
 
   // Handlers
   const handleEditClick = (category) => {
-    setEditingCategory(category);
-    setFormData({ name: category.category_name, description: category.description || '' });
-    setFormErrors({ name: '', description: '' });
-    // Load existing image if any
-    setImage({
-      file: null,
-      uploaded: !!category.image,
-      key: category.image || null,
-      url: category.image_url || null,
-      loading: false,
-    });
-    setIsCategoryDialogOpen(true);
+    navigate('/dashboard/add-category', { state: { category } });
   };
 
   const handleDeleteClick = (category) => {
@@ -401,10 +392,9 @@ const Categories = () => {
         <Title title="Categories" des="Organize products into groups" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
-          hoverClass=""
+          className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
           title="Add Category"
-          disabled={true}
+          onClick={() => navigate('/dashboard/add-category')}
         />
       </div>
 
