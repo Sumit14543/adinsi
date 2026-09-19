@@ -1,9 +1,8 @@
-import React from 'react'
+import React from 'react';
+import StoreAdminCustomers from '../../StoreAdmin/Customers/Customers';
 
 const Customers = () => {
-  return (
-    <div>Customers super admin</div>
-  )
-}
+  return <StoreAdminCustomers />;
+};
 
-export default Customers
+export default Customers;

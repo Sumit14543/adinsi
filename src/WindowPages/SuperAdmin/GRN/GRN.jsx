@@ -653,12 +653,7 @@ const GRN = () => {
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header - View-only: GRN now nested under Store → GRN (no create/edit) */}
       <div className='flex items-center justify-between px-4'>
-        <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders (View-only, nested under Store → GRN)'} />
-        <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
-      </div>
-      <div className="mx-4 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-sm text-[#92400E]">
-        <span className="font-medium">Note:</span> GRN is auto-created when a PO is created (status: Pending). Details remain pending until goods arrive; no manual create/edit from this view.
-        <span className="hidden md:inline"> • Supplier column removed; GRN linked to PO ID for traceability (both IDs retained).</span>
+        <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
       </div>
 
       {/* Status Cards */}

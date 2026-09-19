@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import {
     AnalyticsIcon,
+    BagIcon,
     BatchExpiryIcon,
     ComplianceIcon,
     CubeIcon,
@@ -46,6 +48,19 @@ const SuperAdminSideBar = () => {
     const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER'].includes(normalizedRole);
     const shouldHideRestricted = isOperationsManager || isInventoryManager;
 
+    const [isProductsOpen, setIsProductsOpen] = useState(() => {
+        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+        return productPaths.some(p => location.pathname.startsWith(p));
+    });
+
+    // Auto open products dropdown if navigating to a products sub-path
+    useEffect(() => {
+        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+        if (productPaths.some(p => location.pathname.startsWith(p))) {
+            setIsProductsOpen(true);
+        }
+    }, [location.pathname]);
+
     // Match a menu path to the current location, including detail/edit sub-paths
     const isPathMatching = (menuPath, currentPath) => {
         if (menuPath === '/dashboard') {
@@ -59,6 +74,23 @@ const SuperAdminSideBar = () => {
     const menuItems = useMemo(() => [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
+        { id: 'customers', label: 'Customers', icon: <CustomersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/customers' },
+        {
+            id: 'products-menu',
+            label: 'Products',
+            icon: <BagIcon stroke={'currentColor'} width={20} height={20} />,
+            notification: 0,
+            path: '/dashboard/products',
+            hasSubmenu: true,
+            subItems: [
+                { id: 'all-products', label: 'All Products', path: '/dashboard/products' },
+                { id: 'all-categories', label: 'All Categories', path: '/dashboard/categories' },
+                { id: 'sub-categories', label: 'Sub Categories', path: '/dashboard/sub-categories' },
+                { id: 'all-variations', label: 'All Variations', path: '/dashboard/variations' },
+                { id: 'product-tags', label: 'Product Tags', path: '/dashboard/product-tags' },
+                { id: 'all-units', label: 'All Units', path: '/dashboard/units' }
+            ]
+        },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory' },
         { id: 'suppliers', label: 'Suppliers', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
         { id: 'stock-write-off', label: 'Stock Write-Off', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-write-off' },
@@ -153,47 +185,114 @@ const SuperAdminSideBar = () => {
             {/* Menu Items */}
             <div className="flex-1 py-3 overflow-y-auto hide-scrollbar">
                 <nav className="space-y-1 px-4">
-                    {displayMenuItems.map((item) => (
-                        <div key={item.id} className="relative flex items-center w-full">
-                            <button
-                                onClick={() => handleNavigation(item.path, item.id)}
-                                className={`
-                                    w-full flex items-center rounded-2xl
-                                    transition-all duration-300 ease-in-out font-inter 
-                                    font-medium text-sm
-                                    ${isItemActive(item.id)
-                                        ? 'bg-green text-white hover:bg-green/90'
-                                        : 'text-[#030201] hover:bg-gray-100'
-                                    }
-                                    ${sidebarExpanded ? 'px-4 py-2.5 justify-start' : 'px-4 py-2.5 justify-center'}
-                                `}
-                                title={!sidebarExpanded ? item.label : ''}
-                            >
-                                <div className={isItemActive(item.id) ? 'text-white' : 'text-[#251D18]'}>
-                                    {item.icon}
-                                </div>
-                                {sidebarExpanded && (
-                                    <span className="ml-3 font-medium truncate">{item.label}</span>
-                                )}
-                            </button>
+                    {displayMenuItems.map((item) => {
+                        if (item.hasSubmenu) {
+                            const isProductsActive = item.subItems.some(sub => isPathMatching(sub.path, location.pathname));
+                            const isHeaderActive = isProductsActive;
 
-                            {/* Notification Badge */}
-                            {item.notification > 0 && (
-                                <div
-                                    className={`
-                                        absolute flex items-center justify-center
-                                        bg-red-600 rounded-full text-light text-xs font-medium
-                                        ${sidebarExpanded
-                                            ? 'w-5 h-5 right-2'
-                                            : 'w-4 h-4 -top-1 -right-1'
-                                        }
-                                    `}
-                                >
-                                    {item.notification > 9 ? '9+' : item.notification}
+                            return (
+                                <div key={item.id} className="flex flex-col w-full">
+                                    <button
+                                        onClick={() => {
+                                            if (!sidebarExpanded) toggleSidebar();
+                                            setIsProductsOpen(!isProductsOpen);
+                                        }}
+                                        className={`
+                                            w-full flex items-center justify-between rounded-2xl
+                                            transition-all duration-300 ease-in-out font-inter 
+                                            font-medium text-sm cursor-pointer
+                                            ${isHeaderActive
+                                                ? 'bg-green text-white hover:bg-green/90'
+                                                : 'text-[#030201] hover:bg-gray-100'
+                                            }
+                                            ${sidebarExpanded ? 'px-4 py-2.5' : 'px-4 py-2.5 justify-center'}
+                                        `}
+                                        title={!sidebarExpanded ? item.label : ''}
+                                    >
+                                        <div className="flex items-center">
+                                            <div className={isHeaderActive ? 'text-white' : 'text-[#251D18]'}>
+                                                {item.icon}
+                                            </div>
+                                            {sidebarExpanded && (
+                                                <span className="ml-3 font-medium truncate">{item.label}</span>
+                                            )}
+                                        </div>
+                                        {sidebarExpanded && (
+                                            <div>
+                                                {isProductsOpen ? <ChevronUp width={16} height={16} /> : <ChevronDown width={16} height={16} />}
+                                            </div>
+                                        )}
+                                    </button>
+
+                                    {/* Submenu Dropdown List */}
+                                    {sidebarExpanded && isProductsOpen && (
+                                        <div className="flex flex-col pl-9 py-1.5 space-y-1 transition-all duration-200">
+                                            {item.subItems.map((sub) => {
+                                                const isSubActive = isPathMatching(sub.path, location.pathname);
+                                                return (
+                                                    <button
+                                                        key={sub.id}
+                                                        onClick={() => handleNavigation(sub.path, sub.id)}
+                                                        className={`
+                                                            w-full text-left font-inter text-[13px] transition-colors duration-150 py-1 px-2 rounded-lg cursor-pointer
+                                                            ${isSubActive
+                                                                ? 'text-green font-semibold'
+                                                                : 'text-[#4A5565] hover:text-green font-medium'
+                                                            }
+                                                        `}
+                                                    >
+                                                        {sub.label}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </div>
-                    ))}
+                            );
+                        }
+
+                        return (
+                            <div key={item.id} className="relative flex items-center w-full">
+                                <button
+                                    onClick={() => handleNavigation(item.path, item.id)}
+                                    className={`
+                                        w-full flex items-center rounded-2xl
+                                        transition-all duration-300 ease-in-out font-inter 
+                                        font-medium text-sm
+                                        ${isItemActive(item.id)
+                                            ? 'bg-green text-white hover:bg-green/90'
+                                            : 'text-[#030201] hover:bg-gray-100'
+                                        }
+                                        ${sidebarExpanded ? 'px-4 py-2.5 justify-start' : 'px-4 py-2.5 justify-center'}
+                                    `}
+                                    title={!sidebarExpanded ? item.label : ''}
+                                >
+                                    <div className={isItemActive(item.id) ? 'text-white' : 'text-[#251D18]'}>
+                                        {item.icon}
+                                    </div>
+                                    {sidebarExpanded && (
+                                        <span className="ml-3 font-medium truncate">{item.label}</span>
+                                    )}
+                                </button>
+
+                                {/* Notification Badge */}
+                                {item.notification > 0 && (
+                                    <div
+                                        className={`
+                                            absolute flex items-center justify-center
+                                            bg-red-600 rounded-full text-light text-xs font-medium
+                                            ${sidebarExpanded
+                                                ? 'w-5 h-5 right-2'
+                                                : 'w-4 h-4 -top-1 -right-1'
+                                            }
+                                        `}
+                                    >
+                                        {item.notification > 9 ? '9+' : item.notification}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                 </nav>
             </div>
 

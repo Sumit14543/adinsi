@@ -245,14 +245,27 @@ const Products = () => {
     setImageModalOpen(true);
   };
 
-  // Stats
+  // Stats with dynamic colors
+  const getValueColor = (title) => {
+    switch (title) {
+      case 'Total Products':
+        return 'text-gray-900';
+      case 'In-Stock Products':
+        return 'text-green-600';
+      case 'Out of Stock':
+        return 'text-red-600';
+      case 'Low Stock':
+        return 'text-orange-500';
+      default:
+        return 'text-gray-900';
+    }
+  };
+
   const stats = [
     { title: 'Total Products', value: totalResults },
     { title: 'In-Stock Products', value: products.filter(p => getStatus(p) === 'In Stock').length },
     { title: 'Out of Stock', value: products.filter(p => getStatus(p) === 'Out of Stock').length },
     { title: 'Low Stock', value: products.filter(p => getStatus(p) === 'Low Stock').length },
-    { title: 'Total Categories', value: new Set(products.map(p => p.category__category_name)).size },
-    { title: 'Total Brands', value: new Set(products.map(p => p.brand__brand_name)).size },
   ];
 
   // Product Image Component (clickable)
@@ -286,113 +299,95 @@ const Products = () => {
   // Table columns
   const columns = [
     {
-      id: 'product',
-      header: 'PRODUCT',
-      accessor: 'name',
-      minWidth: '250px',
-      headerClassName: 'pl-5',
+      id: 'sl',
+      header: 'S/L',
+      minWidth: '60px',
+      headerClassName: 'pl-4',
+      render: (_, index) => (
+        <div className="flex justify-start items-center h-full pl-4">
+          <span className="font-normal text-sm text-dark">
+            {((currentPage - 1) * rowsPerPage) + index + 1}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'sku',
+      header: 'SKU',
+      accessor: 'product_sku',
+      minWidth: '120px',
       render: (row) => (
-        <div className="flex items-center gap-3 ml-3">
+        <div className="flex justify-start items-center h-full">
+          <span className="font-normal text-sm text-dark">{row.product_sku || '-'}</span>
+        </div>
+      ),
+    },
+    {
+      id: 'product',
+      header: 'Product Name',
+      accessor: 'name',
+      minWidth: '220px',
+      render: (row) => (
+        <div className="flex items-center gap-3">
           <ProductImage product={row} />
           <div>
-            <h1 className="font-normal text-[16px] text-dark leading-6">{row.name}</h1>
-            <h1 className="font-normal text-sm text-[#6A7282] leading-5">{row.product_sku}</h1>
+            <h1 className="font-normal text-[15px] text-dark leading-6">{row.name}</h1>
           </div>
         </div>
       ),
     },
+    
     {
-      id: 'category_sub',
-      header: 'CATEGORY / SUB',
-      accessor: 'category__category_name',
-      minWidth: '150px',
-      render: (row) => (
-        <div className="flex-col justify-start items-center h-full">
-          <span className="font-normal text-[14px] text-dark">{row.category__category_name || '-'}</span>
-          <h1 className="font-normal text-sm text-[#6A7282] leading-5">{row.subcategory__sub_category_name || '-'}</h1>
-        </div>
-      ),
-    },
-    {
-      id: 'brand',
-      header: 'BRAND',
-      accessor: 'brand__brand_name',
+      id: 'unit',
+      header: 'Unit',
+      accessor: 'unit__unit_name',
+      minWidth: '100px',
       render: (row) => (
         <div className="flex justify-start items-center h-full">
-          <span className="font-normal text-[14px] text-dark">{row.brand__brand_name || '-'}</span>
+          <span className="font-normal text-sm text-dark">{row.unit__unit_name || '-'}</span>
         </div>
       ),
     },
-    {
-      id: 'qty_unit',
-      header: 'QTY/ UNIT',
-      accessor: 'stock',
-      render: (row) => (
-        <div className="flex justify-start items-center h-full">
-          <p className="font-normal text-[16px] leading-6 text-dark">
-            {row.stock} / {row.unit__unit_name || '-'}
-          </p>
-        </div>
-      ),
-    },
+
+    
     {
       id: 'price',
-      header: 'PRICE',
+      header: 'Price',
       accessor: 'selling_price',
+      minWidth: '110px',
       render: (row) => (
         <div className="flex justify-start items-center h-full">
-          <p className="font-normal text-[16px] leading-6 text-dark">
+          <span className="font-normal text-sm text-dark">
             {formatIndianPrice(row.selling_price)}
-          </p>
+          </span>
         </div>
       ),
     },
     {
-      id: 'tags',
-      header: 'TAGS',
-      accessor: 'tags',
-      render: (row) => {
-        if (row.tags && row.tags.length > 0) {
-          return (
-            <div className="flex flex-wrap gap-1">
-              {row.tags.slice(0, 2).map((tag, idx) => (
-                <span key={idx} className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-600">
-                  {tag}
-                </span>
-              ))}
-              {row.tags.length > 2 && (
-                <span className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-600">
-                  +{row.tags.length - 2}
-                </span>
-              )}
-            </div>
-          );
-        }
-        return <span className="text-gray-400 text-xs">No tags</span>;
-      },
+      id: 'category',
+      header: 'Category',
+      accessor: 'category__category_name',
+      minWidth: '140px',
+      render: (row) => (
+        <div className="flex justify-start items-center h-full">
+          <span className="font-normal text-sm text-dark">{row.category__category_name || '-'}</span>
+        </div>
+      ),
     },
     {
-      id: 'status',
-      header: 'STATUS',
-      accessor: 'status',
-      headerClassName: 'flex justify-start',
-      render: (row) => {
-        const status = getStatus(row);
-        const statusColor = status === 'In Stock' ? 'text-[#008236] bg-[#DCFCE7]' :
-          status === 'Low Stock' ? 'text-[#F54900] bg-[#FEF3C7]' :
-            'text-[#6B7280] bg-[#F3F4F6]';
-        return (
-          <div className="flex justify-start items-center h-full">
-            <span className={`px-4 py-2 rounded-full flex justify-center items-center ${statusColor}`}>
-              <p className="font-normal text-sm leading-4">{status}</p>
-            </span>
-          </div>
-        );
-      },
+      id: 'sub_category',
+      header: 'Sub Category',
+      accessor: 'subcategory__sub_category_name',
+      minWidth: '140px',
+      render: (row) => (
+        <div className="flex justify-start items-center h-full">
+          <span className="font-normal text-sm text-dark">{row.subcategory__sub_category_name || '-'}</span>
+        </div>
+      ),
     },
     {
       id: 'action',
-      header: 'ACTION',
+      header: 'Action',
       accessor: 'action',
       headerClassName: 'flex justify-center',
       render: (row) => (
@@ -415,10 +410,6 @@ const Products = () => {
       ),
     },
   ];
-
-  const handleAddClick = () => {
-    navigate('/dashboard/add-product');
-  };
 
   const handleEditProduct = (row) => {
     console.log("id and slug:", row);
@@ -521,20 +512,6 @@ const Products = () => {
 
   const categoryOptions = ['All Categories', ...categories.map(cat => cat.category_name)];
 
-  const getFilteredSubcategories = () => {
-    if (categoryFilter === 'All Categories') {
-      return ['All Subcategories', ...subcategories.map(sub => sub.sub_category_name)];
-    }
-    const selectedCategory = categories.find(c => c.category_name === categoryFilter);
-    if (selectedCategory) {
-      const filtered = subcategories.filter(sub => sub.category__id === selectedCategory.id);
-      return ['All Subcategories', ...filtered.map(sub => sub.sub_category_name)];
-    }
-    return ['All Subcategories'];
-  };
-
-  const subcategoryOptions = getFilteredSubcategories();
-
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       <div className="flex items-center justify-between">
@@ -542,10 +519,10 @@ const Products = () => {
         <div className="flex items-center gap-4">
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}
-            className="bg-[#00A63E] rounded-lg"
-            hoverClass="hover:bg-green-700"
+            className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
+            hoverClass=""
             title="Add Product"
-            onClick={handleAddClick}
+            disabled={true}
           />
         </div>
       </div>
@@ -557,7 +534,7 @@ const Products = () => {
             className="min-w-37.5 flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
           >
             <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
-            <p className="font-bold text-2xl leading-8 text-gray-900">
+            <p className={`font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
               {item.value}
             </p>
           </div>
@@ -592,39 +569,11 @@ const Products = () => {
                   className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
                   onClick={() => {
                     setCategoryFilter(cat);
-                    setSubcategoryFilter('All Subcategories');
                     setCurrentPage(1);
                     setOpenDropdown(null);
                   }}
                 >
                   {cat}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="relative">
-          <div
-            onClick={() => setOpenDropdown(openDropdown === 'subcategory' ? null : 'subcategory')}
-            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-          >
-            <h1>{subcategoryFilter}</h1>
-            <ChevronDown width={16} height={16} stroke="#000" />
-          </div>
-          {openDropdown === 'subcategory' && (
-            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-              {subcategoryOptions.map((sub, idx) => (
-                <div
-                  key={idx}
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                  onClick={() => {
-                    setSubcategoryFilter(sub);
-                    setCurrentPage(1);
-                    setOpenDropdown(null);
-                  }}
-                >
-                  {sub}
                 </div>
               ))}
             </div>
@@ -658,25 +607,10 @@ const Products = () => {
           )}
         </div>
 
-        <div
-          onClick={handleOpenFilterDialog}
-          className="relative border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor cursor-pointer hover:bg-gray-50"
-        >
-          <Filter className="text-gray-800 w-4 h-4" />
-          <h1>Filter</h1>
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
-              {activeFilterCount}
-            </span>
-          )}
-        </div>
-
-        {activeFilterCount > 0 && (
+        {(categoryFilter !== 'All Categories' || statusFilter !== 'All Status' || searchTerm !== '') && (
           <div
             onClick={() => {
-              setAdvancedFilters({});
               setCategoryFilter('All Categories');
-              setSubcategoryFilter('All Subcategories');
               setStatusFilter('All Status');
               setSearchTerm('');
               setDebouncedSearchTerm('');

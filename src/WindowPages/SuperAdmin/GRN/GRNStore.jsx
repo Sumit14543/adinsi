@@ -628,11 +628,7 @@ const GRNStore = () => {
       <div className='flex items-center justify-between px-0'>
         <div className='flex items-center gap-3'> 
         <BackButton/>
-        <Title title={'Koramangala Store'} des={'Receive inventory from approved purchase orders (View-only)'} />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
-          <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-gray-50 text-[#6A7282] border border-gray-200 hidden md:inline">Auto-created from PO • Pending until goods arrive</span>
+        <Title title={'Koramangala Store'} des={'Receive inventory from approved purchase orders'} />
         </div>
       </div>
 

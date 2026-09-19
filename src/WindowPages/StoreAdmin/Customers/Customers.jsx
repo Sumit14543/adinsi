@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -17,42 +17,47 @@ const Customers = () => {
   const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
   const rowsPerPage = 10;
 
-  // Define tabs array
-  const tabs = [
-    { id: 'all', label: 'All', count: 6 },
-    { id: 'active', label: 'Active', count: 4 },
-    { id: 'inactive', label: 'Inactive', count: 1 },
-    { id: 'blocked', label: 'Blocked', count: 1 }
-  ]
+  // Define dynamic tabs array based on customersData
+  const tabs = useMemo(() => [
+    { id: 'all', label: 'All', count: customersData.length },
+    { id: 'active', label: 'Active', count: customersData.filter(c => c.status === 'active').length },
+    { id: 'inactive', label: 'Inactive', count: customersData.filter(c => c.status === 'inactive').length },
+    { id: 'blocked', label: 'Blocked', count: customersData.filter(c => c.status === 'blocked').length }
+  ], [customersData]);
 
-  const badge = [
+  // Define dynamic badge metrics array
+  const badge = useMemo(() => [
     {
       title: "Total Customers",
-      value: 20,
+      value: customersData.length,
     },
     {
       title: "Active Customers",
-      value: 16,
+      value: customersData.filter(c => c.status === 'active').length,
     },
     {
       title: "Total Orders",
-      value: 156,
+      value: customersData.reduce((acc, c) => acc + (c.totalOrders || 0), 0),
     },
     {
       title: "Total Revenue",
-      value: 24580,
+      value: customersData.reduce((acc, c) => acc + (c.totalSpent || 0), 0),
     },
-  ];
+  ], [customersData]);
 
   const handleFilterChange = (filters) => {
-    setFilterState(filters)
-    console.log('Filters changed:', filters)
-    // Here you can fetch filtered data from API
+    setFilterState(filters);
+    if (filters?.search !== undefined) setSearchTerm(filters.search);
+    if (filters?.tab !== undefined) {
+      if (filters.tab === 'all') setStatusFilter('All Status');
+      else setStatusFilter(filters.tab);
+    }
+    setCurrentPage(1);
   }
 
-  const handleSearch = (searchTerm) => {
-    console.log('Search term:', searchTerm)
-    // Here you can implement search logic
+  const handleSearch = (term) => {
+    setSearchTerm(term || '');
+    setCurrentPage(1);
   }
 
   const getvalueColor = (title) => {
@@ -348,18 +353,24 @@ const Customers = () => {
   };
 
   // Filter customers based on search and filters
-  const filteredCustomers = customersData.filter(item => {
-    const matchesSearch = searchTerm === '' ||
-      item.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.contact?.includes(searchTerm);
+  const filteredCustomers = useMemo(() => {
+    return customersData.filter(item => {
+      const term = (searchTerm || '').trim().toLowerCase();
+      const matchesSearch = !term ||
+        item.name?.toLowerCase().includes(term) ||
+        item.email?.toLowerCase().includes(term) ||
+        item.id?.toLowerCase().includes(term) ||
+        item.contact?.toLowerCase().includes(term) ||
+        item.address?.toLowerCase().includes(term);
 
-    const matchesStatus = statusFilter === 'All Status' ||
-      getStatusText(item.status) === statusFilter;
+      const statusF = (statusFilter || 'All Status').toLowerCase();
+      const matchesStatus = statusF === 'all status' || statusF === 'all' ||
+        item.status?.toLowerCase() === statusF ||
+        getStatusText(item.status).toLowerCase() === statusF;
 
-    return matchesSearch && matchesStatus;
-  });
+      return matchesSearch && matchesStatus;
+    });
+  }, [customersData, searchTerm, statusFilter]);
 
   // Paginate data
   const paginatedData = filteredCustomers.slice(
@@ -420,6 +431,19 @@ const Customers = () => {
       )
     },
     {
+      id: 'store',
+      header: 'Store',
+      accessor: 'store',
+      minWidth: '160px',
+      headerClassName: "text-center flex items-center justify-center",
+      render: (row) => (
+        <div className="flex flex-row items-center gap-2">
+          <StoreIcon width={16} height={16} stroke={'#99A1AF'} />
+          <span className="text-sm text-gray-900">{row.store || 'Noida Cloud Store'}</span>
+        </div>
+      )
+    },
+    {
       id: 'contact',
       header: 'Contact',
       accessor: 'contact',
@@ -470,17 +494,6 @@ const Customers = () => {
       cellClassName: "flex justify-center items-center ",
       render: (row) => (
         <span className="font-normal text-sm leading-5 text-dark">{formatCurrency(row.totalSpent)}</span>
-      )
-    },
-    {
-      id: 'lastOrder',
-      header: 'Last Order',
-      accessor: 'lastOrder',
-      minWidth: '120px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: " flex justify-center items-center ",
-      render: (row) => (
-        <span className="text-sm text-[#4A5565] leading-5">{formatDate(row.lastOrder)}</span>
       )
     },
     {
@@ -542,47 +555,17 @@ const Customers = () => {
         ))}
       </div>
 
-      {/* <Filter /> */}
+      {/* Filter Tabs Bar */}
       <Filter
         tabs={tabs}
         defaultTab="all"
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         showSearch={true}
-        searchPlaceholder="Search suppliers..."
+        searchPlaceholder="Search customer by name, email, ID or phone..."
       />
 
-      {/* Filters Section - Matching Inventory style */}
-      {/* <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-3 flex items-center gap-3'>
-        <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-gray-200'>
-          <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
-          <input
-            type='text'
-            placeholder='Search by name, email, ID or contact...'
-            className='w-full outline-none bg-transparent'
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
 
-        <div className='relative group'>
-          <div className='flex items-center border min-w-40 justify-between border-gray-200 rounded-xl px-4 py-2 cursor-pointer bg-white'>
-            <h1 className="text-sm text-gray-700">{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
-          </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-10'>
-            {statuses.map((status, index) => (
-              <div
-                key={index}
-                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm text-gray-700'
-                onClick={() => setStatusFilter(status)}
-              >
-                {status}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div> */}
 
       {/* Data Table */}
       <div className='mt-2'>

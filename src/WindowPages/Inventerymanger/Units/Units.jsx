@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -12,20 +12,19 @@ import { getApiError } from '../../../lib/error';
 const Units = () => {
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
-  const [usageFilter, setUsageFilter] = useState('All Units');
+  const [sortFilter, setSortFilter] = useState('Newest');
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const dropdownRef = useRef(null);
+
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
-  const rowsPerPage = 5;
-
-  // Unit type choices
-  const UNIT_CHOICES = [
-    { value: 'gm', label: 'Gram' },
-    { value: 'ml', label: 'Milliliter' },
-    { value: 'nos', label: 'Number/Count' },
-  ];
+  const rowsPerPage = 10;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -37,11 +36,20 @@ const Units = () => {
   const [editingUnit, setEditingUnit] = useState(null);
   const [formData, setFormData] = useState({
     unit_name: '',
-    unit_value: '',
-    unit_type: '',
     description: '',
   });
   const [isSaving, setIsSaving] = useState(false);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Debounce search term
   useEffect(() => {
@@ -51,7 +59,7 @@ const Units = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch units with pagination and search
+  // Fetch units
   const fetchUnits = useCallback(async () => {
     setLoading(true);
     try {
@@ -63,7 +71,6 @@ const Units = () => {
       const response = await getUnits(params);
       if (response?.status === 200) {
         const responseData = response.data;
-        // API returns { page, recordsTotal, recordsFiltered, data: [...] }
         const data = responseData.data || [];
         const total = responseData.recordsTotal || 0;
         setUnits(data);
@@ -90,35 +97,29 @@ const Units = () => {
     setCurrentPage(1);
   }, [debouncedSearchTerm]);
 
-  // Client‑side filter for usage (on fetched page)
-  const filteredUnits = units.filter((unit) => {
-    const matchesUsage =
-      usageFilter === 'All Units' ||
-      (usageFilter === 'Used' && (unit.used || false)) ||
-      (usageFilter === 'Unused' && !(unit.used || false));
-    return matchesUsage;
-  });
-
-  // Helper function to get unit type display label
-  const getUnitTypeLabel = (typeValue) => {
-    const choice = UNIT_CHOICES.find(choice => choice.value === typeValue);
-    return choice ? choice.label : typeValue;
+  // Toggle active status
+  const handleToggleActive = async (unit) => {
+    const newStatus = !(unit.is_active ?? true);
+    setUnits((prev) =>
+      prev.map((u) => (u.id === unit.id ? { ...u, is_active: newStatus } : u))
+    );
+    try {
+      await updateUnit(unit.id, { is_active: newStatus });
+      toast.success(`Unit ${newStatus ? 'activated' : 'deactivated'}`);
+    } catch (error) {
+      setUnits((prev) =>
+        prev.map((u) => (u.id === unit.id ? { ...u, is_active: !newStatus } : u))
+      );
+      toast.error(getApiError(error, 'Failed to update unit active status'));
+    }
   };
 
-  // Handlers
-  const handleAddClick = () => {
-    setEditingUnit(null);
-    setFormData({ unit_name: '', unit_value: '', unit_type: '', description: '' });
-    setIsUnitDialogOpen(true);
-  };
-
+  // Handlers for Edit/Delete
   const handleEditClick = (unit) => {
     setEditingUnit(unit);
     setFormData({
-      unit_name: unit.unit_name,
-      unit_value: unit.unit_value,
-      unit_type: unit.unit_type,
-      description: unit.description,
+      unit_name: unit.unit_name || unit.name || '',
+      description: unit.description || '',
     });
     setIsUnitDialogOpen(true);
   };
@@ -133,8 +134,8 @@ const Units = () => {
     setIsDeleting(true);
     try {
       await deleteUnit(unitToDelete.id);
-      toast.success(`${unitToDelete.unit_name} unit deleted.`);
-      await fetchUnits(); // refresh current page
+      toast.success(`${unitToDelete.unit_name || unitToDelete.name} unit deleted.`);
+      await fetchUnits();
     } catch (error) {
       console.error('Delete error:', error);
       toast.error(getApiError(error, 'Failed to delete unit'));
@@ -155,33 +156,26 @@ const Units = () => {
       toast.error('Unit name is required');
       return;
     }
-    if (!formData.unit_value) {
-      toast.error('Unit value is required');
-      return;
-    }
-    if (!formData.unit_type.trim()) {
-      toast.error('Unit type is required');
-      return;
-    }
+
+    const payload = {
+      unit_name: formData.unit_name.trim(),
+      description: formData.description,
+      is_active: editingUnit ? (editingUnit.is_active ?? true) : true,
+    };
 
     setIsSaving(true);
     try {
       if (editingUnit) {
-        await updateUnit(editingUnit.id, formData);
+        await updateUnit(editingUnit.id, payload);
         toast.success('Unit updated');
       } else {
-        await addUnit(
-          formData.unit_name,
-          formData.unit_value,
-          formData.unit_type,
-          formData.description
-        );
+        await addUnit(payload.unit_name, 1, 'gm', payload.description);
         toast.success('Unit added');
       }
       await fetchUnits();
       setIsUnitDialogOpen(false);
       setEditingUnit(null);
-      setFormData({ unit_name: '', unit_value: '', unit_type: '', description: '' });
+      setFormData({ unit_name: '', description: '' });
     } catch (error) {
       console.error('Save error:', error);
       toast.error(getApiError(error, 'Failed to save unit'));
@@ -190,58 +184,83 @@ const Units = () => {
     }
   };
 
+  // Sorting logic
+  const sortedUnits = [...units].sort((a, b) => {
+    const nameA = a.unit_name || a.name || '';
+    const nameB = b.unit_name || b.name || '';
+    if (sortFilter === 'Oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    if (sortFilter === 'A-Z') return nameA.localeCompare(nameB);
+    if (sortFilter === 'Z-A') return nameB.localeCompare(nameA);
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
+
+  // Table columns: S/L, Name, Active, Action
   const columns = [
     {
-      id: 'name',
-      header: 'UNIT NAME',
-      accessor: 'unit_name',
-      headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium">{row.unit_name}</span>,
-    },
-    {
-      id: 'value',
-      header: 'UNIT VALUE',
-      accessor: 'unit_value',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{row.unit_value}</span>,
-    },
-    {
-      id: 'type',
-      header: 'UNIT TYPE',
-      accessor: 'unit_type',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600">{getUnitTypeLabel(row.unit_type)}</span>,
-    },
-    {
-      id: 'description',
-      header: 'DESCRIPTION',
-      accessor: 'description',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      render: (row) => (
-        <span className="text-gray-500 text-sm">{row.description || '—'}</span>
+      id: 'sl',
+      header: 'S/L',
+      minWidth: '60px',
+      headerClassName: 'pl-4',
+      render: (_, index) => (
+        <div className="flex justify-start items-center h-full pl-4">
+          <span className="font-normal text-sm text-dark">
+            {((currentPage - 1) * rowsPerPage) + index + 1}
+          </span>
+        </div>
       ),
     },
     {
-      id: 'action',
-      header: 'ACTION',
-      accessor: 'action',
-      headerClassName: 'flex justify-center bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
+      id: 'name',
+      header: 'Name',
+      accessor: 'unit_name',
+      minWidth: '220px',
       render: (row) => (
-        <div className="flex gap-2">
+        <span className="font-normal text-[15px] text-dark leading-6 truncate">
+          {row.unit_name || row.name}
+        </span>
+      ),
+    },
+    {
+      id: 'active',
+      header: 'Active',
+      accessor: 'is_active',
+      minWidth: '100px',
+      render: (row) => {
+        const isActive = row.is_active ?? true;
+        return (
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            type="button"
+            onClick={() => handleToggleActive(row)}
+            title={isActive ? 'Deactivate' : 'Activate'}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+              isActive ? 'bg-[#00A63E]' : 'bg-gray-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                isActive ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        );
+      },
+    },
+    {
+      id: 'action',
+      header: 'Action',
+      accessor: 'action',
+      headerClassName: 'flex justify-center',
+      render: (row) => (
+        <div className="flex justify-center items-center h-full gap-2">
+          <button
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >
@@ -252,8 +271,6 @@ const Units = () => {
     },
   ];
 
-  const filterOptions = ['All Units', 'Used', 'Unused'];
-
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
@@ -261,53 +278,59 @@ const Units = () => {
         <Title title="Units" des="Measurement units for products" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E] rounded-lg"
-          hoverClass="hover:bg-green-700"
+          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
+          hoverClass=""
           title="Add Unit"
-          onClick={handleAddClick}
+          disabled={true}
         />
       </div>
 
-      {/* Search + Filter */}
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
+      {/* Search + Filter Bar */}
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder="Search unit name or type..."
+            placeholder="Search..."
             className="w-full outline-none bg-transparent"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
-        <div className="relative group">
-          <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
-            <h1>{usageFilter}</h1>
+        {/* Sort Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+            className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{sortFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-            {filterOptions.map((option, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setUsageFilter(option);
-                  setCurrentPage(1);
-                }}
-              >
-                {option}
-              </div>
-            ))}
-          </div>
+          {openDropdown === 'sort' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setSortFilter(option);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Data Table */}
       <div className="mt-4">
         <DataTable
-          title="Units"
-          data={filteredUnits}
+          title="Units Inventory"
+          data={sortedUnits}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
@@ -330,7 +353,7 @@ const Units = () => {
           <div className="flex justify-end gap-3">
             <button
               onClick={cancelDelete}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
               disabled={isDeleting}
             >
               Cancel
@@ -338,7 +361,7 @@ const Units = () => {
             <button
               onClick={confirmDelete}
               disabled={isDeleting}
-              className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
             >
               {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
               {isDeleting ? 'Deleting...' : 'Delete'}
@@ -348,7 +371,7 @@ const Units = () => {
       >
         <p className="text-gray-600">
           Are you sure you want to delete{' '}
-          <span className="font-semibold">{unitToDelete?.unit_name}</span>? This action cannot be
+          <span className="font-semibold">{unitToDelete?.unit_name || unitToDelete?.name}</span>? This action cannot be
           undone.
         </p>
       </Dialog>
@@ -358,12 +381,12 @@ const Units = () => {
         isOpen={isUnitDialogOpen}
         onClose={() => setIsUnitDialogOpen(false)}
         title={editingUnit ? 'Edit Unit' : 'Add Unit'}
-        size="md"
+        size="full"
         footer={
           <div className="flex justify-end gap-3">
             <button
               onClick={() => setIsUnitDialogOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
               disabled={isSaving}
             >
               Cancel
@@ -371,15 +394,15 @@ const Units = () => {
             <button
               onClick={handleSaveUnit}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
             >
               {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? 'Saving...' : 'Save Unit'}
             </button>
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Unit Name <span className="text-red-500">*</span>
@@ -389,56 +412,20 @@ const Units = () => {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               value={formData.unit_name}
               onChange={(e) => setFormData({ ...formData, unit_name: e.target.value })}
-              placeholder="e.g., Gram"
+              placeholder="e.g. Kg, Pcs, Gram"
             />
           </div>
-          
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Unit Value <span className="text-red-500">*</span>
+              Description (optional)
             </label>
-            <input
-              type="number"
-              step="any"
-              disabled={!!editingUnit}
-              className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${editingUnit ? 'bg-gray-100' : ''}`}
-              value={formData.unit_value}
-              onChange={(e) => setFormData({ ...formData, unit_value: e.target.value })}
-              placeholder="e.g., 1000"
-            />
-            <p className="text-xs text-gray-500 mt-1">Numeric value representing the unit in base unit</p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Unit Type <span className="text-red-500">*</span>
-            </label>
-            <select
-              disabled={!!editingUnit}
-              className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${editingUnit ? 'bg-gray-100' : ''}`}
-              value={formData.unit_type}
-              onChange={(e) => setFormData({ ...formData, unit_type: e.target.value })}
-            >
-              <option value="">Select Unit Type</option>
-              {UNIT_CHOICES.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label} ({choice.value})
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-gray-500 mt-1">
-              Select the type of unit measurement
-            </p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea
-              rows="2"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="e.g., 1000 gram pack"
+              placeholder="Brief description..."
+              rows="3"
             />
           </div>
         </div>

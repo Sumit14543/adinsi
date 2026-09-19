@@ -407,10 +407,19 @@ export const dummyBanners = [
 let _units = [...dummyUnits];
 let _brands = [...dummyBrands];
 let _categories = [...dummyCategories];
+export const dummyProductTags = [
+    { id: 1, name: 'Food' },
+    { id: 2, name: 'Grocery' },
+    { id: 3, name: 'Organic Food' },
+    { id: 4, name: 'Healthy Diet' },
+    { id: 5, name: 'Utensils' },
+];
+
 let _subcategories = [...dummySubcategories];
 let _products = [...dummyProducts];
 let _banners = [...dummyBanners];
-let _idSeq = { unit: 100, brand: 100, category: 100, subcategory: 100, product: 100, banner: 100 };
+let _productTags = [...dummyProductTags];
+let _idSeq = { unit: 100, brand: 100, category: 100, subcategory: 100, product: 100, banner: 100, tag: 100 };
 
 const ok = (data = {}, status = 200) => ({ status, data });
 const delay = () => new Promise(r => setTimeout(r, 150));
@@ -490,6 +499,16 @@ export const updateSubcategory = async (id, data) => {
     return ok({ message: 'Subcategory updated' });
 };
 export const deleteSubcategory = async (id) => { await delay(); _subcategories = _subcategories.filter(s => s.id !== id); return ok({ message: 'Subcategory deleted' }); };
+
+// --- Product Tags ---------------------------------------------------------
+export const getProductTags = async (params = {}) => { await delay(); return ok(paginate(_productTags, params)); };
+export const addProductTag = async (payload) => {
+    await delay();
+    _productTags.unshift({ id: _idSeq.tag++, ...payload });
+    return ok({ message: 'Product tag added' }, 201);
+};
+export const updateProductTag = async (id, data) => { await delay(); _productTags = _productTags.map(t => t.id === id ? { ...t, ...data } : t); return ok({ message: 'Product tag updated' }); };
+export const deleteProductTag = async (id) => { await delay(); _productTags = _productTags.filter(t => t.id !== id); return ok({ message: 'Product tag deleted' }); };
 
 // --- Suggestion -----------------------------------------------------------
 export const getSuggestion = async (payload = {}) => {

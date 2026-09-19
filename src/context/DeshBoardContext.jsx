@@ -191,9 +191,9 @@ export const DashboardProvider = ({ children }) => {
       description: 'Manage delivery partners and tracking'
     },
     'customers-stock': {
-      title: 'Customers Stock',
+      title: 'Customers',
       icon: '📦',
-      description: 'View and manage customer stock'
+      description: 'Manage customer database'
     },
     inventory: {
       title: 'Inventory',

@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
-import { Trash2, Loader2, ChevronDown, Filter, ImageIcon } from 'lucide-react';
+import { Trash2, Loader2, ChevronDown, ImageIcon } from 'lucide-react';
 import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
@@ -46,15 +46,18 @@ const Subcategories = () => {
   const [loading, setLoading] = useState(false);
 
   // Filters
-  const [filterCategory, setFilterCategory] = useState('');      // category ID as string
-  const [filterSubcategoryName, setFilterSubcategoryName] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('Select Category');
+  const [sortFilter, setSortFilter] = useState('Newest');
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const dropdownRef = useRef(null);
   const [localSearchTerm, setLocalSearchTerm] = useState('');    // for debounced input
+  const [filterSubcategoryName, setFilterSubcategoryName] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
-  const rowsPerPage = 5;
+  const rowsPerPage = 10;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -72,10 +75,7 @@ const Subcategories = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState({ name: '', category: '', description: '' });
 
-  // Filter dialog
-  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
-  const [dialogCategory, setDialogCategory] = useState('');
-  const [dialogSubcategoryName, setDialogSubcategoryName] = useState('');
+  // Filter dialog state removed - using inline search & dropdowns
 
   // Image upload state – single image
   const [image, setImage] = useState({ file: null, uploaded: false, key: null, url: null, loading: false });
@@ -86,6 +86,17 @@ const Subcategories = () => {
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [modalImageUrl, setModalImageUrl] = useState('');
   const [modalSubcategoryName, setModalSubcategoryName] = useState('');
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Debounce local search term to filterSubcategoryName
   useEffect(() => {
@@ -131,7 +142,6 @@ const Subcategories = () => {
         page: currentPage,
         length: rowsPerPage,
         sub_category_name: filterSubcategoryName || undefined,
-        category: filterCategory || undefined,
       };
       const response = await getSubcategories(params);
       if (response?.status === 200) {
@@ -151,7 +161,7 @@ const Subcategories = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, rowsPerPage, filterSubcategoryName, filterCategory]);
+  }, [currentPage, rowsPerPage, filterSubcategoryName]);
 
   useEffect(() => {
     fetchSubcategories();
@@ -160,37 +170,7 @@ const Subcategories = () => {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterSubcategoryName, filterCategory]);
-
-  // Open filter dialog with current filter values
-  const openFilterDialog = () => {
-    setDialogCategory(filterCategory);
-    setDialogSubcategoryName(filterSubcategoryName);
-    setIsFilterDialogOpen(true);
-  };
-
-  // Apply filters from dialog
-  const applyFilters = () => {
-    setFilterCategory(dialogCategory);
-    setFilterSubcategoryName(dialogSubcategoryName);
-    setLocalSearchTerm(dialogSubcategoryName);   // sync search input
-    setIsFilterDialogOpen(false);
-  };
-
-  // Reset all filters
-  const resetFilters = () => {
-    setFilterCategory('');
-    setFilterSubcategoryName('');
-    setLocalSearchTerm('');
-    setDialogCategory('');
-    setDialogSubcategoryName('');
-    setIsFilterDialogOpen(false);
-  };
-
-  // Cancel filter dialog
-  const cancelFilter = () => {
-    setIsFilterDialogOpen(false);
-  };
+  }, [filterSubcategoryName, categoryFilter]);
 
   // Upload image to S3
   const uploadImage = async (file) => {
@@ -277,15 +257,7 @@ const Subcategories = () => {
     fileInputRef.current?.click();
   };
 
-  // Handlers for add/edit/delete
-  const handleAddClick = () => {
-    setEditingSubcategory(null);
-    setFormData({ name: '', category: '', description: '' });
-    setErrors({ name: '', category: '', description: '' });
-    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
-    setIsDialogOpen(true);
-  };
-
+  // Handlers for edit/delete
   const handleEditClick = (subcategory) => {
     setEditingSubcategory(subcategory);
     setFormData({
@@ -403,11 +375,6 @@ const Subcategories = () => {
     }
   };
 
-  const activeFilterCount = [
-    filterCategory || null,
-    filterSubcategoryName || null,
-  ].filter(Boolean).length;
-
   // Get category name by ID
   const getCategoryName = (categoryId) => {
     const category = parentCategories.find(cat => cat.id === categoryId);
@@ -422,48 +389,48 @@ const Subcategories = () => {
     setImageModalOpen(true);
   };
 
-  // Table columns – image column clickable
+  const filteredSubcategories = subcategories.filter((sub) => {
+    if (categoryFilter !== 'Select Category' && categoryFilter !== 'All Categories') {
+      const catName = getCategoryName(sub.category);
+      return catName === categoryFilter;
+    }
+    return true;
+  }).sort((a, b) => {
+    if (sortFilter === 'Oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    if (sortFilter === 'A-Z') return (a.sub_category_name || '').localeCompare(b.sub_category_name || '');
+    if (sortFilter === 'Z-A') return (b.sub_category_name || '').localeCompare(a.sub_category_name || '');
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
+
+  // Table columns
   const columns = [
     {
-      id: 'name',
-      header: 'SUB-CATEGORY',
+      id: 'sl',
+      header: 'S/L',
+      minWidth: '60px',
+      headerClassName: 'pl-4',
+      render: (_, index) => (
+        <div className="flex justify-start items-center h-full pl-4">
+          <span className="font-normal text-sm text-dark">
+            {((currentPage - 1) * rowsPerPage) + index + 1}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'sub_category_name',
+      header: 'Sub Category Name',
       accessor: 'sub_category_name',
-      headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start pl-5',
-      headerStyle: { flex: '1.5', minWidth: '180px' },
-      cellStyle: { flex: '1.5', minWidth: '180px' },
-      render: (row) => <span className="font-medium truncate block w-full">{row.sub_category_name}</span>,
-    },
-    {
-      id: 'category',
-      header: 'CATEGORY',
-      accessor: 'category',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      headerStyle: { flex: '1.2', minWidth: '150px' },
-      cellStyle: { flex: '1.2', minWidth: '150px' },
-      render: (row) => {
-        return <span className="text-gray-600 truncate block w-full">{getCategoryName(row.category)}</span>;
-      },
-    },
-    {
-      id: 'description',
-      header: 'DESCRIPTION',
-      accessor: 'description',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      headerStyle: { flex: '2', minWidth: '250px' },
-      cellStyle: { flex: '2', minWidth: '250px' },
-      render: (row) => <span className="text-gray-600 truncate block w-full">{row.description || '—'}</span>,
+      minWidth: '220px',
+      render: (row) => (
+        <span className="font-normal text-[15px] text-dark leading-6 truncate">{row.sub_category_name}</span>
+      ),
     },
     {
       id: 'image',
-      header: 'IMAGE',
+      header: 'Image',
       accessor: 'image_url',
-      headerClassName: 'flex justify-center bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
-      headerStyle: { flex: '0.8', minWidth: '100px' },
-      cellStyle: { flex: '0.8', minWidth: '100px' },
+      minWidth: '100px',
       render: (row) => {
         const imageUrl = row.image_url;
         return imageUrl ? (
@@ -474,31 +441,37 @@ const Subcategories = () => {
             onClick={() => handleImageClick(imageUrl, row.sub_category_name)}
           />
         ) : (
-          <div className="w-10 h-10 rounded bg-gray-200 flex items-center justify-center">
-            <ImageIcon className="w-5 h-5 text-gray-500" />
+          <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+            <ImageIcon className="w-5 h-5 text-gray-400" />
           </div>
         );
       },
     },
     {
-      id: 'action',
-      header: 'ACTION',
-      accessor: 'action',
-      headerClassName: 'flex justify-center bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
-      headerStyle: { flex: '0.7', minWidth: '100px' },
-      cellStyle: { flex: '0.7', minWidth: '100px' },
+      id: 'description',
+      header: 'Description',
+      accessor: 'description',
+      minWidth: '220px',
       render: (row) => (
-        <div className="flex gap-2 justify-center">
+        <span className="font-normal text-sm text-dark line-clamp-2 block">{row.description || '—'}</span>
+      ),
+    },
+    {
+      id: 'action',
+      header: 'Action',
+      accessor: 'action',
+      headerClassName: 'flex justify-center',
+      render: (row) => (
+        <div className="flex justify-center items-center h-full gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >
@@ -513,59 +486,90 @@ const Subcategories = () => {
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <Title title="Sub-categories" des="Organize subcategories under parent categories" />
+        <Title title="Sub Categories" des="Organize subcategories under parent categories" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E] rounded-lg"
-          hoverClass="hover:bg-green-700"
-          title="Add Subcategory"
-          onClick={handleAddClick}
+          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
+          hoverClass=""
+          title="Add Sub Category"
+          disabled={true}
         />
       </div>
 
-      {/* Search + Filter */}
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
-        {/* Search Input */}
-        <div className="flex-1 min-w-[200px] px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
+      {/* Search + Filter Bar */}
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
+        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder="Search subcategories..."
+            placeholder="Search..."
             className="w-full outline-none bg-transparent"
             value={localSearchTerm}
             onChange={(e) => setLocalSearchTerm(e.target.value)}
           />
         </div>
 
-        {/* Filter Button */}
-        <button
-          className="relative border px-5 py-2 flex items-center gap-3 rounded-lg border-bordrColor hover:bg-gray-50"
-          onClick={openFilterDialog}
-        >
-          <Filter className="text-gray-800 w-4 h-4" />
-          <h1>Filter</h1>
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-
-        {activeFilterCount > 0 && (
-          <button
-            className="border px-5 py-2 flex items-center gap-3 rounded-lg border-red-300 text-red-600 hover:bg-red-50"
-            onClick={resetFilters}
+        {/* Category Filter Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+            className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
           >
-            <h1>Reset</h1>
-          </button>
-        )}
+            <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'category' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {['Select Category', ...parentCategories.map(c => c.category_name)].map((cat, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setCategoryFilter(cat);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {cat}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+            className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{sortFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'sort' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setSortFilter(option);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Data Table */}
       <div className="mt-4">
         <DataTable
-          title="Sub-categories"
-          data={subcategories}
+          title="Sub Categories Inventory"
+          data={filteredSubcategories}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
@@ -611,11 +615,11 @@ const Subcategories = () => {
         </p>
       </Dialog>
 
-      {/* Add/Edit Subcategory Dialog */}
+      {/* Edit Subcategory Dialog */}
       <Dialog
         isOpen={isDialogOpen}
         onClose={() => { setIsDialogOpen(false); setErrors({ name: '', category: '', description: '' }); }}
-        title={editingSubcategory ? 'Edit Subcategory' : 'Add Subcategory'}
+        title="Edit Subcategory"
         size="full"
         footer={
           <div className="flex justify-end gap-3">
@@ -727,7 +731,8 @@ const Subcategories = () => {
                   <img
                     src={image.url}
                     alt="subcategory preview"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={() => handleImageClick(image.url, formData.name || 'Subcategory Image')}
                   />
                   {image.loading && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -745,70 +750,6 @@ const Subcategories = () => {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      </Dialog>
-
-      {/* Filter Dialog */}
-      <Dialog
-        isOpen={isFilterDialogOpen}
-        onClose={cancelFilter}
-        title="Filter Subcategories"
-        size="sm"
-        footer={
-          <div className="flex justify-between gap-3">
-            <button
-              onClick={resetFilters}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              Reset
-            </button>
-            <div className="flex gap-3">
-              <button
-                onClick={cancelFilter}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={applyFilters}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700"
-              >
-                Search
-              </button>
-            </div>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category
-            </label>
-            <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={dialogCategory}
-              onChange={(e) => setDialogCategory(e.target.value)}
-            >
-              <option value="">All Categories</option>
-              {parentCategories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.category_name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Subcategory Name
-            </label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              value={dialogSubcategoryName}
-              onChange={(e) => setDialogSubcategoryName(e.target.value)}
-              placeholder="Enter subcategory name..."
-            />
           </div>
         </div>
       </Dialog>

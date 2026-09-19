@@ -121,6 +121,7 @@ const Inventory_Products = lazy(() => import('../WindowPages/Inventerymanger/Pro
 const Inventory_Categories = lazy(() => import('../WindowPages/Inventerymanger/Categories/Categories'));
 const Inventory_Subcategories = lazy(() => import('../WindowPages/Inventerymanger/Subcategories/Subcategories'));
 const Inventory_Brands = lazy(() => import('../WindowPages/Inventerymanger/Brands/Brands'));
+const Inventory_ProductTags = lazy(() => import('../WindowPages/Inventerymanger/ProductTags/ProductTags'));
 const Inventory_Units = lazy(() => import('../WindowPages/Inventerymanger/Units/Units'));
 const Inventory_StockAlerts = lazy(() => import('../WindowPages/Inventerymanger/StockAlerts/StockAlerts'));
 const Inventory_ViewDetails = lazy(() => import('../WindowPages/Inventerymanger/StockAlerts/ViewDetails'));
@@ -193,6 +194,14 @@ const AppRoutes = () => {
                             <Route path="delivery-partners-details" element={<Super_DeliveryPartnerDetails />} />
                             <Route path="delivery-panding-approval" element={<Super_Pendingapproval />} />
                             <Route path="customers" element={<Super_Customers />} />
+                            <Route path="customers-details" element={<CustomerDetails />} />
+                            <Route path="customers-edit" element={<CustomerEdit />} />
+                            <Route path="products" element={<Inventory_Products />} />
+                            <Route path="categories" element={<Inventory_Categories />} />
+                            <Route path="sub-categories" element={<Inventory_Subcategories />} />
+                            <Route path="variations" element={<Inventory_Brands />} />
+                            <Route path="product-tags" element={<Inventory_ProductTags />} />
+                            <Route path="units" element={<Inventory_Units />} />
                             <Route path="inventory" element={<Super_Inventory />} />
                             <Route path="inventory-details" element={<Super_inventory_Details />} />
                             <Route path="purchase-orders" element={<Super_PurchaseOrders />} />

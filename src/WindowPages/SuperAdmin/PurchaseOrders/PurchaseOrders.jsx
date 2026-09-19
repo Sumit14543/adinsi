@@ -627,11 +627,7 @@ const PurchaseOrders = () => {
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header — view-only for Super Admin (nested under Store), no Create PO */}
       <div className='flex justify-between items-center'>
-        <Title title={'Purchase Orders'} des={'Track supplier orders for restocking (View-only, nested under Store → Purchase Orders)'} />
-        <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
-      </div>
-      <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-sm text-[#92400E]">
-        <span className="font-medium">Note:</span> Super Admin view is view-only — no Create PO or Status change. Supplier column removed. Details shown under <span className="font-medium">Store → Purchase Orders</span> (store-details tab) and at <span className="font-medium">/dashboard/purchase-order-details</span> inline.
+        <Title title={'Purchase Orders'} des={'Track supplier orders for restocking'} />
       </div>
 
       {/* Status Cards - Updated to match reference image */}

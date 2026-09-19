@@ -133,7 +133,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Categories', 'Subcategories', 'Batch & Expiry', 'GRN', 'Purchase Orders'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -258,8 +258,6 @@ const StoreDetails = () => {
         { title: 'Members' },
         { title: 'Payout' },
         { title: 'Revenue' },
-        { title: 'Categories' },
-        { title: 'Subcategories' },
         { title: 'Batch & Expiry' }
     ];
 
@@ -277,6 +275,45 @@ const StoreDetails = () => {
         { id: '011', product: 'Green Tea 100g', category: 'Beverages', sku: 'GRN-011', stock: 0, price: 250, status: 'Out of Stock', image: 'https://picsum.photos/seed/tea/80/80' },
         { id: '012', product: 'Instant Noodles Pack', category: 'Snacks', sku: 'NDL-012', stock: 140, price: 25, status: 'In Stock', image: 'https://picsum.photos/seed/noodles/80/80' },
     ];
+
+    // Store Inventory Search, Category & Status Filter State
+    const [inventorySearchTerm, setInventorySearchTerm] = useState('');
+    const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('All Categories');
+    const [inventoryStatusFilter, setInventoryStatusFilter] = useState('All Status');
+
+    // Extract unique categories dynamically from inventory items
+    const inventoryCategories = React.useMemo(() => {
+        const cats = Array.from(new Set(inventoryData.map(i => i.category).filter(Boolean)));
+        return ['All Categories', ...cats];
+    }, [inventoryData]);
+
+    // Real-time filtering logic based on Search Term, Category, and Status
+    const filteredInventoryData = React.useMemo(() => {
+        return inventoryData.filter(item => {
+            if (inventorySearchTerm.trim()) {
+                const term = inventorySearchTerm.toLowerCase();
+                const matchesSearch =
+                    item.product?.toLowerCase().includes(term) ||
+                    item.category?.toLowerCase().includes(term) ||
+                    item.sku?.toLowerCase().includes(term);
+                if (!matchesSearch) return false;
+            }
+            if (inventoryCategoryFilter !== 'All Categories' && item.category !== inventoryCategoryFilter) {
+                return false;
+            }
+            if (inventoryStatusFilter !== 'All Status' && item.status !== inventoryStatusFilter) {
+                return false;
+            }
+            return true;
+        });
+    }, [inventoryData, inventorySearchTerm, inventoryCategoryFilter, inventoryStatusFilter]);
+
+    // Reset all inventory filters to default
+    const clearInventoryFilters = () => {
+        setInventorySearchTerm('');
+        setInventoryCategoryFilter('All Categories');
+        setInventoryStatusFilter('All Status');
+    };
 
     const inventoryColumns = [
         {
@@ -328,6 +365,32 @@ const StoreDetails = () => {
         { id: '112', name: 'Ananya Bose', email: 'ananya.bose@gmail.com', phone: '+91 90987 65432', city: 'Kolkata', orders: 22, totalSpent: 16900, status: 'Active', image: 'https://picsum.photos/seed/ananya/80/80' },
     ];
 
+    // Store Customers Search & Filter State
+    const [customerSearchTerm, setCustomerSearchTerm] = useState('');
+    const [customerStatusFilter, setCustomerStatusFilter] = useState('All Status');
+
+    const filteredCustomersData = React.useMemo(() => {
+        return customersData.filter(item => {
+            if (customerSearchTerm.trim()) {
+                const term = customerSearchTerm.toLowerCase();
+                const matchesSearch =
+                    item.name?.toLowerCase().includes(term) ||
+                    item.email?.toLowerCase().includes(term) ||
+                    item.phone?.toLowerCase().includes(term);
+                if (!matchesSearch) return false;
+            }
+            if (customerStatusFilter !== 'All Status' && item.status !== customerStatusFilter) {
+                return false;
+            }
+            return true;
+        });
+    }, [customersData, customerSearchTerm, customerStatusFilter]);
+
+    const clearCustomerFilters = () => {
+        setCustomerSearchTerm('');
+        setCustomerStatusFilter('All Status');
+    };
+
     const customersColumns = [
         {
             header: 'CUSTOMER',
@@ -347,7 +410,6 @@ const StoreDetails = () => {
         },
         { header: 'EMAIL', accessor: 'email', render: (row) => <span className="text-[#7E6F67]">{row.email}</span> },
         { header: 'PHONE', accessor: 'phone', render: (row) => <span className="text-[#7E6F67]">{row.phone}</span> },
-        { header: 'CITY', accessor: 'city' },
         { header: 'ORDERS', accessor: 'orders', render: (row) => <span className="font-medium">{row.orders}</span> },
         { header: 'TOTAL SPENT', accessor: 'totalSpent', render: (row) => <span className="font-medium">₹{row.totalSpent.toLocaleString()}</span> },
         {
@@ -395,13 +457,14 @@ const StoreDetails = () => {
                 </div>
             )
         },
-        { header: 'ROLE', accessor: 'role', render: (row) => <span className="text-[#7E6F67]">{row.role}</span> },
-        { header: 'EMAIL', accessor: 'email', render: (row) => <span className="text-[#7E6F67]">{row.email}</span> },
-        { header: 'PHONE', accessor: 'phone', render: (row) => <span className="text-[#7E6F67]">{row.phone}</span> },
-        { header: 'JOINED', accessor: 'joined' },
+        { header: 'ROLE', accessor: 'role', minWidth: '150px', render: (row) => <span className="text-[#7E6F67]">{row.role}</span> },
+        { header: 'EMAIL', accessor: 'email', minWidth: '220px', render: (row) => <span className="text-[#7E6F67]">{row.email}</span> },
+        { header: 'PHONE', accessor: 'phone', minWidth: '150px', render: (row) => <span className="text-[#7E6F67]">{row.phone}</span> },
+        { header: 'JOINED', accessor: 'joined', minWidth: '120px' },
         {
             header: 'STATUS',
             accessor: 'status',
+            minWidth: '100px',
             render: (row) => {
                 const statusColors = {
                     'Active': 'text-[#00A63E] bg-[#E3FFF3]',
@@ -1067,30 +1130,6 @@ const StoreDetails = () => {
                     { title: 'Discounts', value: `-₹${totalDiscount.toLocaleString()}`, icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
                 ];
             }
-            case 'Categories': {
-                const total = categoriesData.length;
-                const active = categoriesData.filter(c => c.status === 'Active').length;
-                const inactive = total - active;
-                const totalProducts = categoriesData.reduce((s, c) => s + c.products, 0);
-                return [
-                    { title: 'Total Categories', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Active', value: active, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Total Products', value: totalProducts, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                ];
-            }
-            case 'Subcategories': {
-                const total = subcategoriesData.length;
-                const active = subcategoriesData.filter(c => c.status === 'Active').length;
-                const inactive = total - active;
-                const totalProducts = subcategoriesData.reduce((s, c) => s + c.products, 0);
-                return [
-                    { title: 'Total Subcategories', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Active', value: active, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Inactive', value: inactive, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Total Products', value: totalProducts, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                ];
-            }
             case 'Batch & Expiry': {
                 const total = batchExpiryData.length;
                 const expired = batchExpiryData.filter(b => b.daysToExpiry < 0).length;
@@ -1178,15 +1217,15 @@ const StoreDetails = () => {
                 </div>
             </div>
 
-            {/* Tabs - Fixed overflow: flex with horizontal scroll, prevents "Delivery Partners" text spilling out */}
-            <div className="w-full overflow-x-auto hide-scrollbar -mx-1 px-1">
-                <div className='flex gap-2 bg-[#E1E2E080] p-1 rounded-2xl w-max min-w-full'>
+            {/* Tabs - Full width matching cards below */}
+            <div className="w-full bg-[#E1E2E080] p-1 rounded-2xl overflow-x-auto hide-scrollbar">
+                <div className='w-full flex items-center justify-between gap-1 min-w-[800px]'>
                     {tabs.map((item, index) => (
                         <button
                             key={index}
                             onClick={() => setselectedTab(item.title)}
                             title={item.title}
-                            className={`px-4 py-2.5 rounded-xl text-center whitespace-nowrap flex-shrink-0 transition-colors duration-200 text-[13px] ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
+                            className={`flex-1 px-3 py-2.5 rounded-xl text-center whitespace-nowrap transition-colors duration-200 text-[13px] cursor-pointer ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
                         >
                             {item.title}
                         </button>
@@ -1328,7 +1367,6 @@ const StoreDetails = () => {
             {selectedTab === 'Delivery Partners' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Delivery Partners</h1>
                         <div className="w-full overflow-x-auto">
                             <div className="min-w-[760px]">
                                 <DemoPagedTable
@@ -1344,43 +1382,139 @@ const StoreDetails = () => {
             )}
 
             {selectedTab === 'Inventory' && (
-                <div className="mt-4">
-                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Inventory</h1>
-                        <DemoPagedTable
-                            data={inventoryData}
-                            columns={inventoryColumns}
-                            emptyMessage="No inventory found"
-                            onRowClick={(row) => setSelectedProduct(row)}
-                        />
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by product, category, or SKU...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={inventorySearchTerm}
+                                    onChange={(e) => setInventorySearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={inventoryStatusFilter}
+                                        onChange={(e) => setInventoryStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="In Stock">In Stock</option>
+                                        <option value="Low Stock">Low Stock</option>
+                                        <option value="Out of Stock">Out of Stock</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        value={inventoryCategoryFilter}
+                                        onChange={(e) => setInventoryCategoryFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        {inventoryCategories.map((cat, i) => (
+                                            <option key={i} value={cat}>{cat}</option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(inventorySearchTerm || inventoryStatusFilter !== 'All Status' || inventoryCategoryFilter !== 'All Categories') && (
+                                    <button
+                                        onClick={clearInventoryFilters}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Inventory Table Container */}
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredInventoryData}
+                                    columns={inventoryColumns}
+                                    emptyMessage="No inventory products found matching filters"
+                                    onRowClick={(row) => setSelectedProduct(row)}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
             {selectedTab === 'Customers' && (
-                <div className="mt-4">
-                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Customers</h1>
-                        <DemoPagedTable
-                            data={customersData}
-                            columns={customersColumns}
-                            emptyMessage="No customers found"
-                            onRowClick={(row) => setSelectedCustomer(row)}
-                        />
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by customer name, email, or phone...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={customerSearchTerm}
+                                    onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={customerStatusFilter}
+                                        onChange={(e) => setCustomerStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(customerSearchTerm || customerStatusFilter !== 'All Status') && (
+                                    <button
+                                        onClick={clearCustomerFilters}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Customers Table Container */}
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredCustomersData}
+                                    columns={customersColumns}
+                                    emptyMessage="No customers found matching filters"
+                                    onRowClick={(row) => setSelectedCustomer(row)}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
             {selectedTab === 'Members' && (
-                <div className="mt-4">
-                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Members</h1>
-                        <DemoPagedTable
-                            data={membersData}
-                            columns={membersColumns}
-                            emptyMessage="No members found"
-                            onRowClick={(row) => setSelectedMember(row)}
-                        />
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[850px]">
+                                <DemoPagedTable
+                                    data={membersData}
+                                    columns={membersColumns}
+                                    emptyMessage="No members found"
+                                    onRowClick={(row) => setSelectedMember(row)}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
@@ -1388,8 +1522,7 @@ const StoreDetails = () => {
             {selectedTab === 'Payout' && (
                 <div className="mt-4">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
-                            <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Store Payouts</h1>
+                        <div className="flex flex-col md:flex-row md:items-center justify-end gap-3 mb-3">
                             <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-[11px] font-medium text-[#7E6F67] uppercase tracking-wide">From</span>
@@ -1418,7 +1551,6 @@ const StoreDetails = () => {
             {selectedTab === 'Revenue' && (
                 <div className="mt-4">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Revenue</h1>
                         <DemoPagedTable
                             data={revenueData}
                             columns={revenueColumns}
@@ -1429,41 +1561,11 @@ const StoreDetails = () => {
                 </div>
             )}
 
-            {selectedTab === 'Categories' && (
-                <div className="mt-4">
-                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Categories</h1>
-                        <DemoPagedTable
-                            data={categoriesData}
-                            columns={categoriesColumns}
-                            emptyMessage="No categories found"
-                            onRowClick={(row) => setSelectedCategory(row)}
-                        />
-                    </div>
-                </div>
-            )}
 
-            {selectedTab === 'Subcategories' && (
-                <div className="mt-4">
-                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4">
-                        <h1 className="font-inter font-medium text-[18px] text-dark leading-6 mb-4">Store Subcategories</h1>
-                        <DemoPagedTable
-                            data={subcategoriesData}
-                            columns={subcategoriesColumns}
-                            emptyMessage="No subcategories found"
-                            onRowClick={(row) => setSelectedSubcategory(row)}
-                        />
-                    </div>
-                </div>
-            )}
 
             {selectedTab === 'Batch & Expiry' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                            <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Batch & Expiry - {storeData?.cs_name || 'Store'}</h1>
-                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredBatchData.length} of {batchExpiryData.length} batches</div>
-                        </div>
                         <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
                             <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
                                 <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
@@ -1510,16 +1612,6 @@ const StoreDetails = () => {
             {selectedTab === 'GRN' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
-                            <div className="flex items-center gap-3">
-                                <h1 className="font-inter font-medium text-[18px] text-dark leading-6">GRN - {storeData?.cs_name || 'Store'} <span className="text-sm font-normal text-[#7E6F67]">(Goods Receipt Notes)</span></h1>
-                                <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
-                            </div>
-                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredGRNData.length} of {grnMockData.length} records</div>
-                        </div>
-                        <div className="mb-3 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-4">
-                            <span className="font-medium">View-only:</span> GRN is auto-created when a PO is created (status: <span className="font-medium">Pending</span> until goods arrive). No create/edit/status-change here. GRN linked to PO ID — both IDs retained for traceability; <span className="font-medium">Supplier column removed</span> per requirement.
-                        </div>
                         <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
                             <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
                                 <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
@@ -1577,16 +1669,6 @@ const StoreDetails = () => {
             {selectedTab === 'Purchase Orders' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
-                            <div className="flex items-center gap-3">
-                                <h1 className="font-inter font-medium text-[18px] text-dark leading-6">Purchase Orders - {storeData?.cs_name || 'Store'} <span className="text-sm font-normal text-[#7E6F67]">(Supplier orders)</span></h1>
-                                <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]">View only</span>
-                            </div>
-                            <div className="text-xs font-medium text-[#7E6F67] bg-[#F7F7F7] px-3 py-1.5 rounded-xl border border-bordrColor">{filteredPOData.length} of {poMockData.length} records</div>
-                        </div>
-                        <div className="mb-3 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-4">
-                            <span className="font-medium">View-only:</span> Super Admin cannot Create PO or change Status. Supplier column removed. Details shown under <span className="font-medium">Store → Purchase Orders</span> inline from <span className="font-medium">/dashboard/purchase-order-details</span>.
-                        </div>
                         <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
                             <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
                                 <SearchIcon width={16} height={16} stroke={'#99A1AF'} />

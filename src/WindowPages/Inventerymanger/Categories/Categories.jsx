@@ -5,7 +5,7 @@ import { PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcon
 import { toast } from 'sonner';
 import { Trash2, Loader2, ChevronDown } from 'lucide-react';
 import { FiUploadCloud, FiX, FiLoader } from 'react-icons/fi';
-import TanStackTable from '../../../components/DeshBoardComponents/TanStackTable';
+import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getCategories, addCategory, updateCategory, deleteCategory, S3_Uplaod_Photo } from '../../../lib/dummyData';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
@@ -16,11 +16,14 @@ const Categories = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
-  const [productFilter, setProductFilter] = useState('All'); // 'All', 'Has Products', 'Empty'
+  const [categoryFilter, setCategoryFilter] = useState('Select Category Name');
+  const [sortFilter, setSortFilter] = useState('Newest');
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const dropdownRef = useRef(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
-  const rowsPerPage = 5;
+  const rowsPerPage = 10;
 
   // Delete dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -114,13 +117,17 @@ const Categories = () => {
     setCurrentPage(1);
   }, [debouncedSearchTerm]);
 
-  // Client-side filter for product count (on fetched page)
+  // Client-side filter & sort for categories
   const filteredCategories = categories.filter((cat) => {
-    const matchesProductFilter =
-      productFilter === 'All' ||
-      (productFilter === 'Has Products' && (cat.products > 0)) ||
-      (productFilter === 'Empty' && cat.products === 0);
-    return matchesProductFilter;
+    if (categoryFilter !== 'Select Category Name' && categoryFilter !== 'All Categories') {
+      return cat.category_name === categoryFilter;
+    }
+    return true;
+  }).sort((a, b) => {
+    if (sortFilter === 'Oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    if (sortFilter === 'A-Z') return (a.category_name || '').localeCompare(b.category_name || '');
+    if (sortFilter === 'Z-A') return (b.category_name || '').localeCompare(a.category_name || '');
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
   });
 
   // Upload image to S3
@@ -210,14 +217,6 @@ const Categories = () => {
   };
 
   // Handlers
-  const handleAddClick = () => {
-    setEditingCategory(null);
-    setFormData({ name: '', description: '' });
-    setFormErrors({ name: '', description: '' });
-    setImage({ file: null, uploaded: false, key: null, url: null, loading: false });
-    setIsCategoryDialogOpen(true);
-  };
-
   const handleEditClick = (category) => {
     setEditingCategory(category);
     setFormData({ name: category.category_name, description: category.description || '' });
@@ -305,85 +304,86 @@ const Categories = () => {
     setImageModalOpen(true);
   };
 
-  // Table columns – image column now clickable
+  // Table columns
   const columns = [
     {
-      id: 'name',
-      header: 'CATEGORY NAME',
+      id: 'sl',
+      header: 'S/L',
+      minWidth: '60px',
+      headerClassName: 'pl-4',
+      render: (_, index) => (
+        <div className="flex justify-start items-center h-full pl-4">
+          <span className="font-normal text-sm text-dark">
+            {((currentPage - 1) * rowsPerPage) + index + 1}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'category_name',
+      header: 'Category Name',
       accessor: 'category_name',
-      minWidth: '150px',
-      maxWidth: '200px',
-      headerClassName: 'flex justify-start pl-5 bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start pl-5',
-      render: (row) => <span className="font-medium truncate block">{row.category_name}</span>,
-    },
-    {
-      id: 'description',
-      header: 'DESCRIPTION',
-      accessor: 'description',
-
-      minWidth: '150px',
-      maxWidth: '270px',
-      headerClassName: 'flex justify-start bg-[#EFF6FF]',
-      cellClassName: 'flex justify-start',
-      render: (row) => <span className="text-gray-600 truncate block">{row.description || '—'}</span>,
-    },
-    {
-      id: 'image',
-      header: 'IMAGE',
-      accessor: 'image_url',
-      minWidth: '80px',
-      headerClassName: 'flex justify-center  bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
+      minWidth: '220px',
       render: (row) => {
         const imageUrl = row.image_url;
-        return imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={row.category_name}
-            className="w-10 h-10 rounded object-cover  border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
-            onClick={() => handleImageClick(imageUrl, row.category_name)}
-          />
-        ) : (
-          <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="1.5" />
-            <circle cx="8.5" cy="8.5" r="1.5" strokeWidth="1.5" />
-            <path d="m21 15-5-5L5 21" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        return (
+          <div className="flex items-center gap-3">
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={row.category_name}
+                className="w-10 h-10 rounded object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
+                onClick={() => handleImageClick(imageUrl, row.category_name)}
+              />
+            ) : (
+              <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center flex-shrink-0 border border-gray-200">
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="1.5" />
+                  <circle cx="8.5" cy="8.5" r="1.5" strokeWidth="1.5" />
+                  <path d="m21 15-5-5L5 21" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+            )}
+            <span className="font-normal text-[15px] text-dark leading-6 truncate">{row.category_name}</span>
+          </div>
         );
       },
     },
+   
     {
-      id: 'products',
-      header: 'PRODUCTS',
-      accessor: 'products',
-      minWidth: '100px',
-      headerClassName: 'flex justify-center bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
+      id: 'description',
+      header: 'Description',
+      accessor: 'description',
+      minWidth: '220px',
       render: (row) => (
-        <span className="bg-[#E3E6F9] rounded-full w-8 h-8 flex justify-center items-center">
-          {row.products || 0}
-        </span>
+        <span className="font-normal text-sm text-dark line-clamp-2 block">{row.description || '—'}</span>
+      ),
+    },
+    {
+      id: 'priority',
+      header: 'Priority',
+      accessor: 'priority',
+      minWidth: '80px',
+      render: (row, index) => (
+        <span className="font-normal text-sm text-dark">{row.priority ?? (((currentPage - 1) * rowsPerPage) + index + 1)}</span>
       ),
     },
     {
       id: 'action',
-      header: 'ACTION',
+      header: 'Action',
       accessor: 'action',
-      minWidth: '120px',
-      headerClassName: 'flex justify-center bg-[#EFF6FF]',
-      cellClassName: 'flex justify-center',
+      headerClassName: 'flex justify-center',
       render: (row) => (
-        <div className="flex gap-2">
+        <div className="flex justify-center items-center h-full gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >
@@ -394,8 +394,6 @@ const Categories = () => {
     },
   ];
 
-  const filterOptions = ['All', 'Has Products', 'Empty'];
-
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
@@ -403,53 +401,86 @@ const Categories = () => {
         <Title title="Categories" des="Organize products into groups" />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className="bg-[#00A63E] rounded-lg"
-          hoverClass="hover:bg-green-700"
+          className="bg-[#00A63E]/50 opacity-60 cursor-not-allowed rounded-lg"
+          hoverClass=""
           title="Add Category"
-          onClick={handleAddClick}
+          disabled={true}
         />
       </div>
 
-      {/* Search + Filter */}
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
+      {/* Search + Filter Bar */}
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder="Search categories..."
+            placeholder="Search..."
             className="w-full outline-none bg-transparent"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
-        {/* Product Filter Dropdown */}
-        <div className="relative group">
-          <div className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white">
-            <h1>{productFilter}</h1>
+        {/* Category Name Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+            className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke="#000" />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-            {filterOptions.map((option, idx) => (
-              <div
-                key={idx}
-                className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                onClick={() => {
-                  setProductFilter(option);
-                  setCurrentPage(1);
-                }}
-              >
-                {option}
-              </div>
-            ))}
+          {openDropdown === 'category' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {['Select Category Name', ...categories.map(c => c.category_name)].map((cat, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setCategoryFilter(cat);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {cat}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+            className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{sortFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
           </div>
+          {openDropdown === 'sort' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setSortFilter(option);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Data Table */}
       <div className="mt-4">
-        <TanStackTable
-          title="Categories"
+        <DataTable
+          title="Categories Inventory"
           data={filteredCategories}
           columns={columns}
           showPagination={true}
@@ -496,11 +527,11 @@ const Categories = () => {
         </p>
       </Dialog>
 
-      {/* Add/Edit Category Dialog */}
+      {/* Edit Category Dialog */}
       <Dialog
         isOpen={isCategoryDialogOpen}
         onClose={() => setIsCategoryDialogOpen(false)}
-        title={editingCategory ? 'Edit Category' : 'Add Category'}
+        title="Edit Category"
         size="full"
         footer={
           <div className="flex justify-end gap-3">
