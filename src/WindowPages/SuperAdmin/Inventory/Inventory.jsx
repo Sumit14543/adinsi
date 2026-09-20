@@ -257,11 +257,11 @@ const Inventory = () => {
   // Badge data - updated with calculated values from 20 entries
   const badge = [
     {
-      title: "Total Stores",
-      value: 7, // 7 unique stores
+      title: "Total Central Hubs",
+      value: 7, // 7 unique hubs
     },
     {
-      title: "Total SKUs",
+      title: "Total Products",
       value: sampleInventoryData.reduce((sum, item) => sum + item.totalSku, 0),
     },
     {
@@ -298,10 +298,10 @@ const Inventory = () => {
 
   const getvalueColor = (title) => {
     switch (title) {
-      case "Total Stores":
+      case "Total Central Hubs":
         return "text-dark";
-      case "Total SKUs":
-        return "text-dark";
+      case "Total Products":
+        return "text-[#155DFC]";
       case "Low Stock Warning":
         return "text-[#F54900]";
       case "Total Inventory Value":
@@ -397,7 +397,7 @@ const Inventory = () => {
   const columns = [
     {
       id: 'store',
-      header: 'STORE',
+      header: 'CENTRAL HUB NAME',
       accessor: 'store',
       headerClassName: "text-left text-[#6A7282] font-medium text-sm pl-5",
       minWidth: '250px',
@@ -406,18 +406,20 @@ const Inventory = () => {
           <h1 className='font-medium text-[16px] text-dark leading-6'>
             {row.store}
           </h1>
-          <h1 className='font-normal text-sm text-[#6A7282] leading-5'>ID: {row.storeId}</h1>
+          <h1 className='font-normal text-sm text-[#6A7282] leading-5'>SKU: {row.sku || `SKU-${1000 + Number(row.id || 1)}`}</h1>
         </div>
       )
     },
     {
       id: 'total_sku',
-      header: 'TOTAL SKU',
+      header: 'TOTAL PRODUCTS',
       accessor: 'totalSku',
       headerClassName: "text-center text-[#6A7282] font-medium text-sm",
       render: (row) => (
         <div className='flex justify-start items-center h-full'>
-          <p className='font-normal text-[16px] leading-6 text-dark'>{row.totalSku}</p>
+          <span className='font-semibold text-sm leading-6 text-[#155DFC] bg-[#EFF6FF] px-3 py-1 rounded-lg border border-[#DBEAFE]'>
+            {row.totalSku}
+          </span>
         </div>
       )
     },

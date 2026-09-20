@@ -15,7 +15,7 @@ import CreatePOModal from './CreatePO'
 const dummyPOData = [
   {
     id: 1,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-001',
     supplier: 'Amul Distributors',
     items: ['Milk', 'Cheese', 'Butter', 'Paneer'],
@@ -27,7 +27,7 @@ const dummyPOData = [
   },
   {
     id: 2,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-002',
     supplier: 'Fresh Farms Pvt Ltd',
     items: ['Vegetables', 'Fruits', 'Herbs'],
@@ -39,7 +39,7 @@ const dummyPOData = [
   },
   {
     id: 3,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-003',
     supplier: 'FMCG Wholesale',
     items: ['Snacks', 'Beverages'],
@@ -51,7 +51,7 @@ const dummyPOData = [
   },
   {
     id: 4,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-004',
     supplier: 'CleanHome Supplies',
     items: ['Detergents', 'Cleaners'],
@@ -63,7 +63,7 @@ const dummyPOData = [
   },
   {
     id: 5,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-005',
     supplier: 'Amul Distributors',
     items: ['Yogurt', 'Cream'],
@@ -75,7 +75,7 @@ const dummyPOData = [
   },
   {
     id: 6,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-006',
     supplier: 'Amul Distributors',
     items: ['Ice Cream', 'Milk'],
@@ -87,7 +87,7 @@ const dummyPOData = [
   },
   {
     id: 7,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-007',
     supplier: 'Amul Distributors',
     items: ['Cheese', 'Butter'],
@@ -99,7 +99,7 @@ const dummyPOData = [
   },
   {
     id: 8,
-    store: 'Koramangala Store',
+    store: 'Koramangala Warehouse',
     poNumber: 'PO-2024-008',
     supplier: 'Amul Distributors',
     items: ['Milk', 'Paneer'],
@@ -111,7 +111,7 @@ const dummyPOData = [
   },
   {
     id: 9,
-    store: 'Indiranagar Store',
+    store: 'Indiranagar Warehouse',
     poNumber: 'PO-2024-009',
     supplier: 'Fresh Farms Pvt Ltd',
     items: ['Vegetables', 'Fruits'],
@@ -123,7 +123,7 @@ const dummyPOData = [
   },
   {
     id: 10,
-    store: 'Indiranagar Store',
+    store: 'Indiranagar Warehouse',
     poNumber: 'PO-2024-010',
     supplier: 'Amul Distributors',
     items: ['Milk', 'Cheese', 'Butter'],
@@ -135,7 +135,7 @@ const dummyPOData = [
   },
   {
     id: 11,
-    store: 'HSR Layout Store',
+    store: 'HSR Layout Warehouse',
     poNumber: 'PO-2024-011',
     supplier: 'FMCG Wholesale',
     items: ['Snacks', 'Beverages', 'Biscuits'],
@@ -147,7 +147,7 @@ const dummyPOData = [
   },
   {
     id: 12,
-    store: 'HSR Layout Store',
+    store: 'HSR Layout Warehouse',
     poNumber: 'PO-2024-012',
     supplier: 'CleanHome Supplies',
     items: ['Detergents'],
@@ -159,7 +159,7 @@ const dummyPOData = [
   },
   {
     id: 13,
-    store: 'Whitefield Store',
+    store: 'Whitefield Warehouse',
     poNumber: 'PO-2024-013',
     supplier: 'Amul Distributors',
     items: ['Milk', 'Curd'],
@@ -171,7 +171,7 @@ const dummyPOData = [
   },
   {
     id: 14,
-    store: 'Whitefield Store',
+    store: 'Whitefield Warehouse',
     poNumber: 'PO-2024-014',
     supplier: 'Fresh Farms Pvt Ltd',
     items: ['Vegetables', 'Fruits', 'Herbs', 'Exotics'],
@@ -183,7 +183,7 @@ const dummyPOData = [
   },
   {
     id: 15,
-    store: 'Electronic City Store',
+    store: 'Electronic City Warehouse',
     poNumber: 'PO-2024-015',
     supplier: 'FMCG Wholesale',
     items: ['Snacks', 'Beverages'],
@@ -195,7 +195,7 @@ const dummyPOData = [
   },
   {
     id: 16,
-    store: 'Electronic City Store',
+    store: 'Electronic City Warehouse',
     poNumber: 'PO-2024-016',
     supplier: 'Amul Distributors',
     items: ['Milk', 'Cheese'],
@@ -207,7 +207,7 @@ const dummyPOData = [
   },
   {
     id: 17,
-    store: 'Marathahalli Store',
+    store: 'Marathahalli Warehouse',
     poNumber: 'PO-2024-017',
     supplier: 'CleanHome Supplies',
     items: ['Cleaners', 'Detergents', 'Soaps'],
@@ -219,7 +219,7 @@ const dummyPOData = [
   },
   {
     id: 18,
-    store: 'Marathahalli Store',
+    store: 'Marathahalli Warehouse',
     poNumber: 'PO-2024-018',
     supplier: 'Fresh Farms Pvt Ltd',
     items: ['Fruits'],
@@ -231,7 +231,7 @@ const dummyPOData = [
   },
   {
     id: 19,
-    store: 'Jayanagar Store',
+    store: 'Jayanagar Warehouse',
     poNumber: 'PO-2024-019',
     supplier: 'Amul Distributors',
     items: ['Butter', 'Paneer', 'Cream'],
@@ -243,7 +243,7 @@ const dummyPOData = [
   },
   {
     id: 20,
-    store: 'Jayanagar Store',
+    store: 'Jayanagar Warehouse',
     poNumber: 'PO-2024-020',
     supplier: 'FMCG Wholesale',
     items: ['Beverages', 'Snacks'],
@@ -420,7 +420,7 @@ const PurchaseOrders = () => {
   // Badge data matching reference image
   const badge = [
     {
-      title: 'Total POs',
+      title: 'Total Orders',
       value: dummyPOData.length,
       icon: <FileIcon width={24} height={24} stroke={'#2563EB'} />
     },
@@ -430,9 +430,14 @@ const PurchaseOrders = () => {
       icon: <Clock width={24} height={24} stroke={'#CA8A04'} />
     },
     {
-      title: 'In Transit',
+      title: 'Shipped',
       value: getStatusCount('shipped'),
       icon: <TruckIcon width={24} height={24} stroke={'#9333EA'} />
+    },
+    {
+      title: 'Confirmed',
+      value: getStatusCount('confirmed'),
+      icon: <CheckCircleIcon width={24} height={24} stroke={'#2563EB'} />
     },
     {
       title: 'Delivered',
@@ -440,7 +445,7 @@ const PurchaseOrders = () => {
       icon: <DeliveredIcon width={24} height={24} stroke={'#16A34A'} />
     },
     {
-      title: 'Order Value',
+      title: 'Total Value',
       value: getTotalOrderValue(),
       icon: <RupeeIcon width={24} height={24} stroke={'#B84F0A'} />
     }
@@ -448,14 +453,19 @@ const PurchaseOrders = () => {
 
   const getValueColor = (title) => {
     switch (title) {
+      case 'Total Orders':
       case 'Total POs':
         return 'text-[#2563EB]';
       case 'Pending':
         return 'text-[#CA8A04]';
+      case 'Shipped':
       case 'In Transit':
         return 'text-[#9333EA]';
+      case 'Confirmed':
+        return 'text-[#2563EB]';
       case 'Delivered':
         return 'text-[#16A34A]';
+      case 'Total Value':
       case 'Order Value':
         return 'text-[#B84F0A]';
       default:
@@ -531,7 +541,7 @@ const PurchaseOrders = () => {
   const columns = [
     {
       id: 'store',
-      header: 'STORE',
+      header: 'WAREHOUSE',
       accessor: 'store',
       headerClassName: "flex justify-start pl-5",
 
@@ -606,7 +616,7 @@ const PurchaseOrders = () => {
         return (
           <div className='py-2 flex justify-center'>
             <button
-              className="text-dark px-3 py-1.5 flex items-center gap-1 rounded-lg border border-bordrColor  transition-colors"
+              className="text-dark px-3 py-1.5 flex items-center gap-1 rounded-lg border border-bordrColor transition-colors hover:bg-gray-50 cursor-pointer"
               onClick={() => handleViewStore(row)}
             >
               <Eye width={16} height={16} />
@@ -631,7 +641,7 @@ const PurchaseOrders = () => {
       </div>
 
       {/* Status Cards - Updated to match reference image */}
-      <div className='grid grid-cols-5 gap-4'>
+      <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4'>
         {badge.map((item, index) => (
           <Card key={index} className='flex flex-col p-4'>
             <div className='flex items-center justify-between mb-2'>
@@ -639,8 +649,7 @@ const PurchaseOrders = () => {
               {item.icon}
             </div>
             <span className={`font-inter font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
-              {item.title === "Order Value" ? `₹${formatIndianNumber(item.value)}` : item.value}
-              {item.title === "Order Value" && 'K'}
+              {item.title === "Total Value" || item.title === "Order Value" ? `₹${formatIndianNumber(item.value)}` : item.value}
             </span>
           </Card>
         ))}

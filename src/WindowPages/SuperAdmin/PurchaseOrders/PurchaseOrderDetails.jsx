@@ -7,7 +7,7 @@ import Card from '../DeliveryPartners/components/Card'
 import { Clock, Eye, Printer, ChevronDown } from 'lucide-react'
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import PODetails from './PODetails'
 import CreatePOModal from './CreatePO'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
@@ -535,6 +535,10 @@ const dummyPOData = [
 ];
 
 const PurchaseOrderDetails = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const poFromState = location.state?.store;
+
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
@@ -544,16 +548,9 @@ const PurchaseOrderDetails = () => {
   const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All Status' });
   const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const [activeStatusDropdown, setActiveStatusDropdown] = useState(null);
-  // Add these state variables inside the PurchaseOrders component
   const [isPODetailsOpen, setIsPODetailsOpen] = useState(false);
   const [selectedPOData, setSelectedPOData] = useState(null);
   const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(false);
-
-
-  // Update the handleViewDetails function
-
-
-  const navigate = useNavigate();
 
   const handleCreatePO = () => {
     setIsCreatePOModalOpen(true);
@@ -911,41 +908,9 @@ const PurchaseOrderDetails = () => {
       minWidth: '140px',
       render: (row) => (
         <div className='flex justify-center items-center h-full relative'>
-          <button
-            onClick={() => setActiveStatusDropdown(activeStatusDropdown === row.id ? null : row.id)}
-            className={`px-4 py-2 rounded-full flex items-center gap-2 ${getStatusStyle(row.status)} hover:opacity-80 transition-opacity`}
-          >
-            <span className='font-normal text-xs leading-4'>{getStatusText(row.status)}</span>
-            <ChevronDown size={14} className={`transition-transform ${activeStatusDropdown === row.id ? 'rotate-180' : ''}`} />
-          </button>
-
-          {/* Status Dropdown */}
-          {activeStatusDropdown === row.id && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setActiveStatusDropdown(null)}
-              />
-              <div className="absolute top-full mt-1 right-0 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
-                {statusOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    onClick={() => handleStatusChange(row, option.value)}
-                    className={`w-full px-4 py-3 text-left text-sm hover:bg-gray-50 flex items-center gap-3 first:rounded-t-lg last:rounded-b-lg ${row.status === option.value ? 'bg-gray-50' : ''
-                      }`}
-                  >
-                    <span className={`p-1.5 rounded-full ${option.bgColor}`}>
-                      {option.icon}
-                    </span>
-                    <span className={`font-medium ${option.textColor}`}>{option.label}</span>
-                    {row.status === option.value && (
-                      <CheckCircleIcon width={16} height={16} stroke={'#16A34A'} className="ml-auto" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+          <span className={`px-3 py-1.5 rounded-full text-xs font-medium inline-block ${getStatusStyle(row.status)}`}>
+            {getStatusText(row.status)}
+          </span>
         </div>
       )
     },
@@ -995,6 +960,20 @@ const PurchaseOrderDetails = () => {
       }
     }
   ];
+
+  const activePO = poFromState || selectedPOData;
+
+  if (activePO) {
+    return (
+      <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
+        <div className='flex items-center gap-3'>
+          <BackButton />
+          <Title title={`Purchase Order Details - ${activePO.poNumber || ''}`} des={'View purchase order details'} />
+        </div>
+        <PODetails embedded={true} poData={activePO} />
+      </div>
+    );
+  }
 
   const paginatedData = ordersData.slice(
     (currentPage - 1) * 10,

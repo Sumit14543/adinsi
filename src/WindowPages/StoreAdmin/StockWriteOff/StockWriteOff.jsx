@@ -309,6 +309,19 @@ const StockWriteOff = () => {
       )
     },
     {
+      id: 'source',
+      header: 'SOURCE AUDIT',
+      accessor: 'source',
+      headerClassName: "text-center flex justify-center",
+      cellClassName: 'text-center',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 inline-block">
+          {row.id === 'WO001' || row.id === 'WO002' ? `Cycle Audit (CC${row.id.replace('WO', '')})` : 'Manual Entry'}
+        </span>
+      )
+    },
+    {
       id: 'createdBy',
       header: 'CREATED BY',
       accessor: 'createdBy',
@@ -324,7 +337,6 @@ const StockWriteOff = () => {
       header: 'STATUS',
       accessor: 'status',
       headerClassName: "text-center flex justify-center",
-
       cellClassName: 'text-center',
       minWidth: '100px',
       render: (row) => (
@@ -342,7 +354,7 @@ const StockWriteOff = () => {
       render: (row) => {
         return (
           <button
-            className="text-dark border border-bordrColor px-4 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-gray-50 transition-colors flex items-center gap-1"
+            className="text-dark border border-bordrColor px-4 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-gray-50 transition-colors flex items-center gap-1 cursor-pointer"
             onClick={() => handleViewDetails(row)}
           >
             View Details

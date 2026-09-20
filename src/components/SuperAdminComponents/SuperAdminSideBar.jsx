@@ -61,8 +61,16 @@ const SuperAdminSideBar = () => {
         }
     }, [location.pathname]);
 
-    // Match a menu path to the current location, including detail/edit sub-paths
-    const isPathMatching = (menuPath, currentPath) => {
+    // Match a menu path or item to the current location, including detail/edit sub-paths
+    const isPathMatching = (itemOrPath, currentPath) => {
+        if (typeof itemOrPath === 'object' && itemOrPath !== null) {
+            if (itemOrPath.hasSubmenu && itemOrPath.subItems) {
+                return itemOrPath.subItems.some(sub => isPathMatching(sub.path, currentPath));
+            }
+            return isPathMatching(itemOrPath.path, currentPath);
+        }
+
+        const menuPath = itemOrPath;
         if (menuPath === '/dashboard') {
             return currentPath === '/dashboard';
         }
@@ -93,11 +101,10 @@ const SuperAdminSideBar = () => {
         },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory' },
         { id: 'suppliers', label: 'Suppliers', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
-        { id: 'stock-write-off', label: 'Stock Write-Off', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-write-off' },
+        { id: 'purchase-orders', label: 'Purchase Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-orders' },
+        { id: 'stock-control', label: 'Store Stock Control', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
         { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
-        { id: 'cycle-count', label: 'Cycle Count', icon: <CycleCountIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/cycle-count' },
         { id: 'stock-ledger', label: 'Stock Ledger', icon: <StockLedgerIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-ledger' },
-        { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/batch-expiry' },
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
         { id: 'analytics', label: 'Analytics', icon: <AnalyticsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/analytics' },
         { id: 'users-roles', label: 'Users & Roles', icon: <UserRolesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/users-roles' },
@@ -112,6 +119,7 @@ const SuperAdminSideBar = () => {
 
     // Hide specific tabs for OPERATIONS_MANAGER and INVENTORY_MANAGER (same set)
     const hiddenForRestricted = useMemo(() => [
+        'products-menu',
         'store',
         'analytics',
         'users-roles',
@@ -134,8 +142,12 @@ const SuperAdminSideBar = () => {
         const path = location.pathname;
 
         const match = [...displayMenuItems]
-            .sort((a, b) => b.path.length - a.path.length)
-            .find((item) => isPathMatching(item.path, path));
+            .sort((a, b) => {
+                const lenA = a.hasSubmenu ? Math.max(...a.subItems.map(s => s.path.length)) : a.path.length;
+                const lenB = b.hasSubmenu ? Math.max(...b.subItems.map(s => s.path.length)) : b.path.length;
+                return lenB - lenA;
+            })
+            .find((item) => isPathMatching(item, path));
 
         if (match && match.id !== selectedTab) {
             setSelectedTab(match.id);
@@ -151,8 +163,12 @@ const SuperAdminSideBar = () => {
     const getActiveId = () => {
         const path = location.pathname;
         const match = [...displayMenuItems]
-            .sort((a, b) => b.path.length - a.path.length)
-            .find((item) => isPathMatching(item.path, path));
+            .sort((a, b) => {
+                const lenA = a.hasSubmenu ? Math.max(...a.subItems.map(s => s.path.length)) : a.path.length;
+                const lenB = b.hasSubmenu ? Math.max(...b.subItems.map(s => s.path.length)) : b.path.length;
+                return lenB - lenA;
+            })
+            .find((item) => isPathMatching(item, path));
         return match ? match.id : selectedTab;
     };
 
@@ -187,15 +203,15 @@ const SuperAdminSideBar = () => {
                 <nav className="space-y-1 px-4">
                     {displayMenuItems.map((item) => {
                         if (item.hasSubmenu) {
-                            const isProductsActive = item.subItems.some(sub => isPathMatching(sub.path, location.pathname));
-                            const isHeaderActive = isProductsActive;
+                            const isHeaderActive = isPathMatching(item, location.pathname);
 
                             return (
                                 <div key={item.id} className="flex flex-col w-full">
                                     <button
                                         onClick={() => {
                                             if (!sidebarExpanded) toggleSidebar();
-                                            setIsProductsOpen(!isProductsOpen);
+                                            setIsProductsOpen(prev => !prev);
+                                            handleNavigation(item.path, item.id);
                                         }}
                                         className={`
                                             w-full flex items-center justify-between rounded-2xl
@@ -218,7 +234,7 @@ const SuperAdminSideBar = () => {
                                             )}
                                         </div>
                                         {sidebarExpanded && (
-                                            <div>
+                                            <div className="p-1 hover:bg-black/10 rounded-md transition">
                                                 {isProductsOpen ? <ChevronUp width={16} height={16} /> : <ChevronDown width={16} height={16} />}
                                             </div>
                                         )}

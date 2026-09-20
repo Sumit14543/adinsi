@@ -1,4 +1,5 @@
 import React from 'react'
+import { useLocation } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Card from '../DeliveryPartners/components/Card';
@@ -7,6 +8,9 @@ import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
 
 const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
+    const location = useLocation();
+    const effectiveGrnData = grnData || location?.state?.grnData;
+    const store_id = location?.state?.store_id;
 
     const getStatusColor = (status) => {
         switch (status.toLowerCase()) {
@@ -63,11 +67,12 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
         }
     };
 
-    const displayGRN = grnData?.grnNumber || "GRN001";
-    const displayPO = grnData?.poNumber || "PO001";
-    const displayDate = grnData?.date || "15 Feb 2026";
-    const displayAmount = grnData?.amount || "₹14";
-    const displayStatus = grnData?.status || "Complete";
+    const displayGRN = effectiveGrnData?.grnNumber || "GRN001";
+    const displayPO = effectiveGrnData?.poNumber || "PO001";
+    const displayDate = effectiveGrnData?.date || "15 Feb 2026";
+    const displayAmount = effectiveGrnData?.amount || "₹14";
+    const displayStatus = effectiveGrnData?.status || "Complete";
+    const storeTitle = location?.state?.storeName || effectiveGrnData?.store || 'GRN Details';
 
     const GRNInformation = [
         {
@@ -169,7 +174,6 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                         <ItemsReceived />
                     </div>
                 </div>
-                <p className="text-[11px] text-[#7E6F67] text-center border-t pt-3">Embedded view from <span className="font-medium">/dashboard/grn-details</span> — view-only inside StoreDetails → GRN tab. Supplier, invoice & vehicle shown for reference (Supplier column removed from list).</p>
             </div>
         );
     }
@@ -178,13 +182,13 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
         <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
 
 
-            {/* Hedaer  */}
+            {/* Header  */}
             <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-4'>
                     <BackButton fallbackPath='/dashboard/grn' />
                     <div className='flex items-center gap-3'>
-                        <Title title={'Koramangala Store'} />
-                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>GRN008 | <span className='text-[#9810FA]'>PO001</span></span>
+                        <Title title={storeTitle} />
+                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>{displayGRN} | <span className='text-[#9810FA]'>{displayPO}</span></span>
                     </div>
                 </div>
 
@@ -194,7 +198,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                         <span className='font-normal text-[16px] text-dark'>Supplier: <span>Fresh Farms Pvt Ltd</span></span>
                     </div>
                     <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor('Total Amount')} `}>
-                        <span>Complete</span>
+                        <span>{displayStatus}</span>
                     </div>
                 </div>
 

@@ -77,6 +77,7 @@ const Super_GRN_Store = lazy(() => import('../WindowPages/SuperAdmin/GRN/GRNStor
 const Super_Stock_WriteOff = lazy(() => import('../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOff'));
 const Super_Stcock_Write_Off_Details = lazy(() => import('../WindowPages/SuperAdmin/StockWrite-Off/WriteOffDetails'));
 const Super_Stock_writeOff_Stores = lazy(() => import('../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOffStores'));
+const Super_Stock_Control = lazy(() => import('../WindowPages/SuperAdmin/StockControl/StockControl'));
 const Super_Picklist_Packing = lazy(() => import('../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking'));
 const Super_Cycle_Count = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCount'));
 const Super_Cycle_Count_Details = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCountDetails'));
@@ -224,11 +225,12 @@ const AppRoutes = () => {
                             <Route path="grn" element={<Super_GRN />} />
                             <Route path="grn-details" element={<Super_GRN_Details />} />
                             <Route path="grn-store" element={<Super_GRN_Store />} />
-                            <Route path="stock-Write-Off" element={<Super_Stock_WriteOff />} />
+                            <Route path="stock-control" element={<Super_Stock_Control />} />
+                            <Route path="stock-Write-Off" element={<Super_Stock_Control />} />
                             <Route path="stock-writeoff-details" element={<Super_Stcock_Write_Off_Details />} />
                             <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
                             <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
-                            <Route path="Cycle-Count" element={<Super_Cycle_Count />} />
+                            <Route path="Cycle-Count" element={<Super_Stock_Control />} />
                             <Route path="cycle-count-details" element={<Super_Cycle_Count_Details />} />
                             <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
                             <Route path="Batch-Expiry" element={<Super_Batch_Expiry />} />

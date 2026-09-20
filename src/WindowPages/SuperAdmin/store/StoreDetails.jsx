@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Calendar1Icon, ChevronDown, Filter } from 'lucide-react';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Calendar1Icon, ChevronDown, Filter, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -12,9 +12,11 @@ import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import ImageModal from '../../../components/DeshBoardComponents/common/ImageModal';
+import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
 import SettlePayoutModal from './components/SettlePayoutModal';
 import GRNDetails from '../GRN/GRNDetails';
 import PODetails from '../PurchaseOrders/PODetails';
+import StockControl from '../StockControl/StockControl';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -133,7 +135,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Store Stock Control'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -141,7 +143,7 @@ const StoreDetails = () => {
         }
     }, [selectedTab]);
 
-    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or navigation state {activeTab:'GRN'} to auto-open (view-only)
+    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or ?tab=stock-control to auto-open (view-only)
     useEffect(() => {
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const params = new URLSearchParams(location.search || window.location.search);
@@ -150,6 +152,7 @@ const StoreDetails = () => {
         const t = (target || '').toLowerCase();
         if (t === 'grn' && selectedTab !== 'GRN') setselectedTab('GRN');
         if ((t === 'purchase-orders' || t === 'po' || t === 'purchase_orders') && selectedTab !== 'Purchase Orders') setselectedTab('Purchase Orders');
+        if ((t === 'stock-control' || t === 'stock_control' || t === 'stock-write-off' || t === 'cycle-count') && selectedTab !== 'Store Stock Control') setselectedTab('Store Stock Control');
     }, [location.search, location.state]);
 
     // When user clicks View Details in GRN/PO tables, scroll to inline detail just below the table (not to page end)
@@ -254,6 +257,7 @@ const StoreDetails = () => {
         { title: 'Purchase Orders' },
         { title: 'Delivery Partners' },
         { title: 'Inventory' },
+        { title: 'Store Stock Control' },
         { title: 'Customers' },
         { title: 'Members' },
         { title: 'Payout' },
@@ -262,18 +266,18 @@ const StoreDetails = () => {
     ];
 
     const inventoryData = [
-        { id: '001', product: 'Fresh Milk', category: 'Dairy', sku: 'FRM-001', stock: 120, price: 65, status: 'In Stock', image: 'https://picsum.photos/seed/milk/80/80' },
-        { id: '002', product: 'Whole Wheat Bread', category: 'Bakery', sku: 'WWB-002', stock: 45, price: 40, status: 'In Stock', image: 'https://picsum.photos/seed/bread/80/80' },
-        { id: '003', product: 'Basmati Rice 5kg', category: 'Grains', sku: 'BMR-003', stock: 8, price: 550, status: 'Low Stock', image: 'https://picsum.photos/seed/rice/80/80' },
-        { id: '004', product: 'Olive Oil 1L', category: 'Oils', sku: 'OLV-004', stock: 60, price: 320, status: 'In Stock', image: 'https://picsum.photos/seed/oil/80/80' },
-        { id: '005', product: 'Greek Yogurt', category: 'Dairy', sku: 'GRY-005', stock: 0, price: 95, status: 'Out of Stock', image: 'https://picsum.photos/seed/yogurt/80/80' },
-        { id: '006', product: 'Pasta 500g', category: 'Pantry', sku: 'PST-006', stock: 90, price: 85, status: 'In Stock', image: 'https://picsum.photos/seed/pasta/80/80' },
-        { id: '007', product: 'Cheddar Cheese', category: 'Dairy', sku: 'CHD-007', stock: 30, price: 210, status: 'In Stock', image: 'https://picsum.photos/seed/cheese/80/80' },
-        { id: '008', product: 'Brown Eggs (12)', category: 'Dairy', sku: 'EGG-008', stock: 75, price: 120, status: 'In Stock', image: 'https://picsum.photos/seed/eggs/80/80' },
-        { id: '009', product: 'Almonds 250g', category: 'Dry Fruits', sku: 'ALM-009', stock: 12, price: 310, status: 'Low Stock', image: 'https://picsum.photos/seed/almonds/80/80' },
-        { id: '010', product: 'Tomato Ketchup', category: 'Condiments', sku: 'TOM-010', stock: 55, price: 95, status: 'In Stock', image: 'https://picsum.photos/seed/ketchup/80/80' },
-        { id: '011', product: 'Green Tea 100g', category: 'Beverages', sku: 'GRN-011', stock: 0, price: 250, status: 'Out of Stock', image: 'https://picsum.photos/seed/tea/80/80' },
-        { id: '012', product: 'Instant Noodles Pack', category: 'Snacks', sku: 'NDL-012', stock: 140, price: 25, status: 'In Stock', image: 'https://picsum.photos/seed/noodles/80/80' },
+        { id: '001', product: 'Fresh Whole Milk 1L', category: 'Dairy', subcategory: 'Milk & Cream', sku: 'MLK-001', stock: 120, price: 65, status: 'In Stock', image: 'https://picsum.photos/seed/milk/80/80' },
+        { id: '002', product: 'Organic White Bread', category: 'Bakery', subcategory: 'Breads & Buns', sku: 'BRD-002', stock: 45, price: 40, status: 'In Stock', image: 'https://picsum.photos/seed/bread/80/80' },
+        { id: '003', product: 'Basmati Rice 5kg', category: 'Grains', subcategory: 'Rice & Pulses', sku: 'RCE-003', stock: 15, price: 450, status: 'Low Stock', image: 'https://picsum.photos/seed/rice/80/80' },
+        { id: '004', product: 'Refined Sunflower Oil 1L', category: 'Oils', subcategory: 'Edible Oils', sku: 'OIL-004', stock: 0, price: 160, status: 'Out of Stock', image: 'https://picsum.photos/seed/oil/80/80' },
+        { id: '005', product: 'Dark Roast Coffee 250g', category: 'Beverages', subcategory: 'Tea & Coffee', sku: 'COF-005', stock: 60, price: 320, status: 'In Stock', image: 'https://picsum.photos/seed/coffee/80/80' },
+        { id: '006', product: 'Pasta 500g', category: 'Pantry', subcategory: 'Pasta & Noodles', sku: 'PST-006', stock: 90, price: 85, status: 'In Stock', image: 'https://picsum.photos/seed/pasta/80/80' },
+        { id: '007', product: 'Cheddar Cheese', category: 'Dairy', subcategory: 'Cheese & Butter', sku: 'CHD-007', stock: 30, price: 210, status: 'In Stock', image: 'https://picsum.photos/seed/cheese/80/80' },
+        { id: '008', product: 'Brown Eggs (12)', category: 'Dairy', subcategory: 'Eggs & Poultry', sku: 'EGG-008', stock: 75, price: 120, status: 'In Stock', image: 'https://picsum.photos/seed/eggs/80/80' },
+        { id: '009', product: 'Almonds 250g', category: 'Dry Fruits', subcategory: 'Nuts & Seeds', sku: 'ALM-009', stock: 12, price: 310, status: 'Low Stock', image: 'https://picsum.photos/seed/almonds/80/80' },
+        { id: '010', product: 'Tomato Ketchup', category: 'Condiments', subcategory: 'Sauces & Spreads', sku: 'TOM-010', stock: 55, price: 95, status: 'In Stock', image: 'https://picsum.photos/seed/ketchup/80/80' },
+        { id: '011', product: 'Green Tea 100g', category: 'Beverages', subcategory: 'Tea & Coffee', sku: 'GRN-011', stock: 0, price: 250, status: 'Out of Stock', image: 'https://picsum.photos/seed/tea/80/80' },
+        { id: '012', product: 'Instant Noodles Pack', category: 'Snacks', subcategory: 'Packaged Food', sku: 'NDL-012', stock: 140, price: 25, status: 'In Stock', image: 'https://picsum.photos/seed/noodles/80/80' },
     ];
 
     // Store Inventory Search, Category & Status Filter State
@@ -333,6 +337,7 @@ const StoreDetails = () => {
             )
         },
         { header: 'CATEGORY', accessor: 'category' },
+        { header: 'SUBCATEGORY', accessor: 'subcategory', render: (row) => <span className="text-[#7E6F67]">{row.subcategory || '-'}</span> },
         { header: 'SKU', accessor: 'sku' },
         { header: 'STOCK', accessor: 'stock' },
         { header: 'PRICE', accessor: 'price', render: (row) => <span>₹{row.price}</span> },
@@ -815,7 +820,7 @@ const StoreDetails = () => {
             accessor: 'action',
             minWidth: '120px',
             render: (row) => (
-                <button className="text-dark border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-50 hover:border-blue-200 transition-colors" onClick={(e) => { e.stopPropagation(); setSelectedBatch(row); }}>
+                <button className="text-dark border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-50 hover:border-blue-200 transition-colors cursor-pointer" onClick={(e) => { e.stopPropagation(); setSelectedBatch(row); }}>
                     View Details
                 </button>
             )
@@ -909,7 +914,10 @@ const StoreDetails = () => {
             headerClassName: "text-center flex justify-center",
             render: (row) => (
                 <div className='flex justify-center items-center h-full'>
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedGRN(row); }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                    <button onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/dashboard/grn-details', { state: { grnData: row, store_id: id, activeTab: 'GRN', storeName: storeData?.cs_name || 'Store Details' } });
+                    }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm cursor-pointer">
                         View Details
                     </button>
                 </div>
@@ -955,12 +963,21 @@ const StoreDetails = () => {
         { id: 12, poNumber: 'PO-2024-012', items: 'Detergents', itemsCount: 1, totalAmount: 3250, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 5, unit: 'ltr', price: 20 }], supplier: 'CleanHome Supplies' },
     ], []);
 
-    const poStatusFilters = ['All Status', 'pending', 'confirmed', 'shipped', 'delivered', 'draft'];
+    const poStatusFilters = ['All Status', 'pending', 'shipped', 'confirmed', 'delivered', 'draft'];
+
+    const poFilterOptions = React.useMemo(() => [
+        { value: 'All Status', label: 'All Status', count: poMockData.length, icon: <FileIcon width={16} height={16} stroke={'#6B7280'} /> },
+        { value: 'pending', label: 'Pending', count: poMockData.filter(p => p.status.toLowerCase() === 'pending').length, icon: <Clock width={16} height={16} stroke={'#CA8A04'} /> },
+        { value: 'shipped', label: 'Shipped', count: poMockData.filter(p => p.status.toLowerCase() === 'shipped').length, icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} /> },
+        { value: 'confirmed', label: 'Confirmed', count: poMockData.filter(p => p.status.toLowerCase() === 'confirmed').length, icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} /> },
+        { value: 'delivered', label: 'Delivered', count: poMockData.filter(p => p.status.toLowerCase() === 'delivered').length, icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} /> },
+        { value: 'draft', label: 'Draft', count: poMockData.filter(p => p.status.toLowerCase() === 'draft').length, icon: <FileIcon width={16} height={16} stroke={'#6B7280'} /> },
+    ], [poMockData]);
 
     const filteredPOData = React.useMemo(() => {
         return poMockData.filter(item => {
             const matchesSearch = poSearchTerm === '' || item.poNumber.toLowerCase().includes(poSearchTerm.toLowerCase());
-            const matchesStatus = poStatusFilter === 'All Status' || item.status.toLowerCase() === poStatusFilter.toLowerCase();
+            const matchesStatus = poStatusFilter === 'All Status' || poStatusFilter === 'all' || item.status.toLowerCase() === poStatusFilter.toLowerCase();
             return matchesSearch && matchesStatus;
         });
     }, [poMockData, poSearchTerm, poStatusFilter]);
@@ -1042,7 +1059,7 @@ const StoreDetails = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div className='flex justify-center'>
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedPO(row); }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 text-sm">View Details</button>
+                    <button onClick={(e) => { e.stopPropagation(); setSelectedPO(row); }} className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 text-sm cursor-pointer">View Details</button>
                 </div>
             )
         }
@@ -1076,10 +1093,10 @@ const StoreDetails = () => {
                 const lowStock = inventoryData.filter(i => i.status === 'Low Stock').length;
                 const outStock = inventoryData.filter(i => i.status === 'Out of Stock').length;
                 return [
-                    { title: 'Total Products', value: total, icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'In Stock', value: inStock, icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Low Stock', value: lowStock, icon: <ClockIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Out of Stock', value: outStock, icon: <DusterbeenIcon width={16} height={16} fill={'#7E6F67'} /> },
+                    { title: 'Total Products', value: total, colorClass: 'text-[#155DFC]', icon: <CubeIcon width={16} height={16} stroke={'#155DFC'} /> },
+                    { title: 'In Stock', value: inStock, colorClass: 'text-[#00A63E]', icon: <GrowIcon width={16} height={16} stroke={'#00A63E'} /> },
+                    { title: 'Low Stock', value: lowStock, colorClass: 'text-[#D97706]', icon: <ClockIcon width={16} height={16} stroke={'#D97706'} /> },
+                    { title: 'Out of Stock', value: outStock, colorClass: 'text-[#E7000B]', icon: <DusterbeenIcon width={16} height={16} fill={'#E7000B'} /> },
                 ];
             }
             case 'Customers': {
@@ -1157,14 +1174,17 @@ const StoreDetails = () => {
             case 'Purchase Orders': {
                 const total = poMockData.length;
                 const pending = poMockData.filter(p => p.status.toLowerCase() === 'pending').length;
-                const delivered = poMockData.filter(p => p.status.toLowerCase() === 'delivered').length;
                 const shipped = poMockData.filter(p => p.status.toLowerCase() === 'shipped').length;
                 const confirmed = poMockData.filter(p => p.status.toLowerCase() === 'confirmed').length;
+                const delivered = poMockData.filter(p => p.status.toLowerCase() === 'delivered').length;
+                const totalValue = poMockData.reduce((acc, p) => acc + (p.totalAmount || 0), 0);
                 return [
-                    { title: 'Total POs', value: total, icon: <FileIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Pending', value: pending, icon: <ClockIcon width={16} height={16} stroke={'#CA8A04'} /> },
-                    { title: 'Delivered', value: delivered, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
-                    { title: 'Shipped', value: shipped, icon: <FileIcon width={16} height={16} stroke={'#9333EA'} /> },
+                    { title: 'Total Orders', value: total, colorClass: 'text-[#2563EB]', icon: <FileIcon width={18} height={18} stroke={'#2563EB'} /> },
+                    { title: 'Pending', value: pending, colorClass: 'text-[#CA8A04]', icon: <ClockIcon width={18} height={18} stroke={'#CA8A04'} /> },
+                    { title: 'Shipped', value: shipped, colorClass: 'text-[#9333EA]', icon: <TruckIcon width={18} height={18} stroke={'#9333EA'} /> },
+                    { title: 'Confirmed', value: confirmed, colorClass: 'text-[#2563EB]', icon: <CheckCircleIcon width={18} height={18} stroke={'#2563EB'} /> },
+                    { title: 'Delivered', value: delivered, colorClass: 'text-[#16A34A]', icon: <DeliveredIcon width={18} height={18} stroke={'#16A34A'} /> },
+                    { title: 'Total Value', value: `₹${totalValue.toLocaleString('en-IN')}`, colorClass: 'text-[#B84F0A]', icon: <RupeeIcon width={18} height={18} stroke={'#B84F0A'} /> },
                 ];
             }
             default:
@@ -1234,13 +1254,13 @@ const StoreDetails = () => {
             </div>
 
             {/* KPI Cards - Dynamic per tab */}
-            <div className='grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4'>
+            <div className={`grid grid-cols-2 ${kpiCards.length === 6 ? 'md:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'} gap-4 mt-4`}>
                 {kpiCards.map((item, index) => (
                     <div
                         key={index}
                         className='flex flex-col bg-light w-full border border-bordrColor rounded-xl justify-center items-center px-3 py-3'
                     >
-                        <p className='font-inter font-bold text-xl text-dark leading-7'>
+                        <p className={`font-inter font-bold text-xl leading-7 ${item.colorClass || 'text-dark'}`}>
                             {item.value}
                         </p>
                         <div className='flex items-center gap-1.5'>
@@ -1601,7 +1621,6 @@ const StoreDetails = () => {
                                     data={filteredBatchData}
                                     columns={batchColumns}
                                     emptyMessage="No batch records found"
-                                    onRowClick={(row) => setSelectedBatch(row)}
                                 />
                             </div>
                         </div>
@@ -1641,27 +1660,9 @@ const StoreDetails = () => {
                                     data={filteredGRNData}
                                     columns={grnColumns}
                                     emptyMessage="No GRN records found for this store"
-                                    onRowClick={(row) => setSelectedGRN(row)}
                                 />
                             </div>
                         </div>
-                        <p className="font-inter text-[11px] text-[#7E6F67] mt-3">Displayed via Store → GRN (also accessible at <span className="font-medium">/dashboard/grn-store</span>). Click a row to see details below (view-only). Details are also shown inline from <span className="font-medium">/dashboard/grn-details</span> as requested.</p>
-                    </div>
-                    {/* GRN Details — displayed directly under the tab (inline embedded view of /dashboard/grn-details) as requested — scrolls to start of details, not page end */}
-                    <div ref={grnDetailsRef} className="mt-6 scroll-mt-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <h2 className="font-inter font-medium text-[14px] text-dark">GRN Details — inline view of <span className="text-[#155DFC]">/dashboard/grn-details</span></h2>
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
-                            {selectedGRN && (
-                                <button onClick={() => { setSelectedGRN(null); tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="ml-auto text-xs border border-gray-200 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50">Show default GRN008</button>
-                            )}
-                        </div>
-                        <GRNDetails
-                            embedded={true}
-                            grnData={selectedGRN || filteredGRNData[0] || grnMockData[0]}
-                            onClose={selectedGRN ? () => setSelectedGRN(null) : null}
-                        />
-                        <p className="font-inter text-[11px] text-[#7E6F67] mt-2 text-center">Selecting a row above updates the detail view below (auto-scrolls to detail start). This is the same content as at <span className="font-medium">/dashboard/grn-details</span> but rendered inline under the GRN tab (view-only, no create/edit).</p>
                     </div>
                 </div>
             )}
@@ -1669,60 +1670,44 @@ const StoreDetails = () => {
             {selectedTab === 'Purchase Orders' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
-                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
-                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
-                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
-                                <input
-                                    type='text'
-                                    placeholder='Search by PO number...'
-                                    className='w-full outline-none bg-transparent text-sm'
-                                    value={poSearchTerm}
-                                    onChange={(e) => setPoSearchTerm(e.target.value)}
-                                />
-                            </div>
-                            <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select value={poStatusFilter} onChange={(e) => setPoStatusFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
-                                        {poStatusFilters.map((s, i) => <option key={i} value={s}>{s}</option>)}
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                {(poSearchTerm || poStatusFilter !== 'All Status') && (
-                                    <button onClick={() => { setPoSearchTerm(''); setPoStatusFilter('All Status'); }} className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">Reset</button>
-                                )}
-                            </div>
-                        </div>
-                        <div className="w-full overflow-x-auto">
+                        <FilterWithDropDown
+                            onSearch={(query) => setPoSearchTerm(query)}
+                            onFilterChange={(filter) => setPoStatusFilter(filter.value)}
+                            filters={poFilterOptions}
+                            searchPlaceholder="Search by PO number..."
+                            showSearch={true}
+                            showFilterCount={true}
+                        />
+                        <div className="w-full overflow-x-auto mt-4">
                             <div className="min-w-[900px]">
                                 <DemoPagedTable
                                     data={filteredPOData}
                                     columns={poColumns}
                                     emptyMessage="No purchase orders found for this store"
-                                    onRowClick={(row) => setSelectedPO(row)}
                                 />
                             </div>
                         </div>
-                        <p className="font-inter text-[11px] text-[#7E6F67] mt-3">Displayed via Store → Purchase Orders (also accessible at <span className="font-medium">/dashboard/purchase-order-details</span>). Click a row to see details below (view-only, no Create/Status change).</p>
                     </div>
-                    {/* PO Details — displayed directly under the tab (inline embedded view of /dashboard/purchase-order-details) */}
-                    <div ref={poDetailsRef} className="mt-6 scroll-mt-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <h2 className="font-inter font-medium text-[14px] text-dark">Purchase Order Details — inline view of <span className="text-[#155DFC]">/dashboard/purchase-order-details</span></h2>
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
-                            {selectedPO && (
-                                <button onClick={() => { setSelectedPO(null); tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="ml-auto text-xs border border-gray-200 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50">Show default PO-2024-001</button>
-                            )}
-                        </div>
-                        <PODetails
-                            embedded={true}
-                            poData={selectedPO || filteredPOData[0] || poMockData[0]}
-                            onClose={() => setSelectedPO(null)}
-                        />
-                        <p className="font-inter text-[11px] text-[#7E6F67] mt-2 text-center">Selecting a row above updates the detail view below (auto-scrolls to detail start). This is the same content as at <span className="font-medium">/dashboard/purchase-order-details</span> but rendered inline under the Purchase Orders tab (view-only).</p>
+                </div>
+            )}
+
+            {selectedTab === 'Store Stock Control' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
+                        <StockControl embedded={true} />
                     </div>
                 </div>
             )}
             </div>
+
+            {selectedPO && (
+                <PODetails
+                    isOpen={!!selectedPO}
+                    embedded={false}
+                    poData={selectedPO}
+                    onClose={() => setSelectedPO(null)}
+                />
+            )}
 
             {selectedProduct && (
                 <Dialog

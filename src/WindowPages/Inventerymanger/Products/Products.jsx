@@ -520,7 +520,7 @@ const Products = () => {
         <div className="flex items-center gap-4">
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}
-            className="bg-[#00A63E] rounded-lg"
+            className="bg-[#00A63E] rounded-lg cursor-pointer"
             hoverClass="hover:bg-green-700"
             title="Add Product"
             onClick={() => navigate('/dashboard/add-product')}

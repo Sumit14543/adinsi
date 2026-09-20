@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import { FiX, FiLoader } from 'react-icons/fi';
+import { XIcon, SaveIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { getApiError } from '../../../lib/error';
 import { 
   S3_Uplaod_Photo, 
@@ -768,22 +769,29 @@ const AddProduct = () => {
         </div>
 
         {/* Bottom Action Buttons */}
-        <div className="flex items-center justify-end gap-4 pt-2 pb-6">
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-8 py-3.5 bg-[#00A63E] hover:bg-[#008f35] text-white text-sm font-medium rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm"
-          >
-            {loading && <FiLoader className="w-4 h-4 animate-spin" />}
-            {mode === 'add' ? 'Save Product' : 'Update Product'}
-          </button>
+        <div className="flex items-center justify-end gap-3 pt-4 pb-6">
           <button
             type="button"
             onClick={() => navigate(-1)}
             disabled={loading}
-            className="px-6 py-3.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition cursor-pointer"
+            className="px-6 py-2.5 border bg-white border-gray-300 rounded-lg text-sm text-gray-700 font-medium hover:bg-gray-50 flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
           >
+            <XIcon width={16} height={16} stroke={'#4B5563'} />
             Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white text-sm font-medium rounded-lg transition flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50 min-w-[140px] justify-center"
+          >
+            {loading ? (
+              <FiLoader className="w-4 h-4 animate-spin text-white" />
+            ) : (
+              <>
+                <SaveIcon width={16} height={16} stroke={'#fff'} />
+                {mode === 'add' ? 'Add Product' : 'Update Product'}
+              </>
+            )}
           </button>
         </div>
       </form>

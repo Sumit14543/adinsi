@@ -411,13 +411,40 @@ const CycleCount = () => {
       header: 'VARIANCE',
       accessor: 'variance',
       headerClassName: "text-center flex justify-center",
-
       cellClassName: `text-sm text-center font-medium`,
       minWidth: '100px',
       render: (row) => (
         <span className={getVarianceColor(row.variance)}>
           {row.variance}
         </span>
+      )
+    },
+    {
+      id: 'damagedQty',
+      header: 'DAMAGED QTY',
+      accessor: 'damagedQty',
+      headerClassName: "text-center flex justify-center",
+      cellClassName: 'text-sm text-center font-medium text-red-600',
+      minWidth: '110px',
+      render: (row) => (
+        <span>{row.status === 'Completed' || row.status === 'Partial' ? (row.variance === 'No Variance' ? '0' : '2 units') : '-'}</span>
+      )
+    },
+    {
+      id: 'writeOff',
+      header: 'WRITE-OFF',
+      accessor: 'writeOff',
+      headerClassName: "text-center flex justify-center",
+      cellClassName: 'text-center',
+      minWidth: '130px',
+      render: (row) => (
+        row.status === 'Completed' ? (
+          <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 inline-block cursor-pointer" onClick={() => navigate('/dashboard/stock-writeoff')}>
+            WO-{row.countId}
+          </span>
+        ) : (
+          <span className="text-xs text-gray-400">-</span>
+        )
       )
     },
     {
@@ -452,11 +479,11 @@ const CycleCount = () => {
       headerClassName: "text-center flex justify-center ",
       cellClassName: " flex -items-center justify-center",
       accessor: 'action',
-      minWidth: '100px',
+      minWidth: '110px',
       render: (row) => {
         return (
           <button
-            className="text-dark border border-bordrColor px-4 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-blue-50 transition-colors"
+            className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-blue-50 transition-colors cursor-pointer"
             onClick={() => handleViewDetails(row)}
           >
             View Details

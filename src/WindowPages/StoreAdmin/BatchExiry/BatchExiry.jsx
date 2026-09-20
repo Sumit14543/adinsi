@@ -412,17 +412,6 @@ const BatchExpiry = () => {
       }
     },
     {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supplier',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '100px',
-      render: (row) => (
-        <span>{row.supplier}</span>
-      )
-    },
-    {
       id: 'action',
       header: 'ACTION',
       headerClassName: "text-center flex items-center justify-center",

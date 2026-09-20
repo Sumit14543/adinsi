@@ -50,12 +50,6 @@ const InvanterySideBar = () => {
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'banner', label: 'Banner', icon: <BannerIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/banner' },
-
-        { id: 'products', label: 'Products', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/products' },
-        { id: 'categories', label: 'Categories', icon: <FolderIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/categories' },
-        { id: 'sub-categories', label: 'Sub Categories', icon: <FolderIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/sub-categories' },
-        { id: 'brands', label: 'Brands', icon: <BrandIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/brands' },
-        { id: 'units', label: 'Units', icon: <TruckIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/units' },
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
     ];

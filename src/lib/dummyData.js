@@ -472,11 +472,232 @@ export const updateBrand = async (id, data) => {
 };
 export const deleteBrand = async (id) => { await delay(); _brands = _brands.filter(b => b.id !== id); return ok({ message: 'Brand deleted' }); };
 
+// --- Category Requests (Store Admin -> Super Admin Approval Workflow) ---
+let _categoryRequests = [
+    {
+        id: 101,
+        type: 'Category',
+        requested_by_store: 'Store #101 - Downtown',
+        category_name: 'Organic & Herbal',
+        sub_category_name: null,
+        description: 'Certified organic food items, herbal teas, and natural spices.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-20T09:15:00Z'
+    },
+    {
+        id: 103,
+        type: 'Category',
+        requested_by_store: 'Store #102 - Uptown Hub',
+        category_name: 'Pet Care & Food',
+        sub_category_name: null,
+        description: 'Complete pet care products including food, treats, grooming, and toys.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-20T14:30:00Z'
+    },
+    {
+        id: 104,
+        type: 'Category',
+        requested_by_store: 'Store #105 - Metro Plaza',
+        category_name: 'Baby & Kids Essentials',
+        sub_category_name: null,
+        description: 'Baby food, diapers, skincare, and kids nutritional supplements.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-21T08:10:00Z'
+    },
+    {
+        id: 105,
+        type: 'Category',
+        requested_by_store: 'Store #103 - Central Market',
+        category_name: 'Gourmet & Imported',
+        sub_category_name: null,
+        description: 'Imported cheeses, dark chocolates, and specialty artisan sauces.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=300',
+        status: 'APPROVED',
+        rejection_reason: null,
+        created_at: '2026-09-18T10:00:00Z'
+    },
+    {
+        id: 106,
+        type: 'Category',
+        requested_by_store: 'Store #101 - Downtown',
+        category_name: 'Frozen Meals & Desserts',
+        sub_category_name: null,
+        description: 'Ready-to-eat frozen meals, ice creams, and frozen appetizers.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=300',
+        status: 'REJECTED',
+        rejection_reason: 'Duplicate category request already in evaluation',
+        created_at: '2026-09-17T16:20:00Z'
+    },
+    {
+        id: 102,
+        type: 'Subcategory',
+        requested_by_store: 'Store #104 - Westside',
+        category_name: 'Beverages',
+        sub_category_name: 'Cold Pressed Juices',
+        description: 'Fresh organic cold-pressed fruit & vegetable juices.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1622597467836-f3285f2131b7?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-20T11:45:00Z'
+    },
+    {
+        id: 107,
+        type: 'Subcategory',
+        requested_by_store: 'Store #101 - Downtown',
+        category_name: 'Snacks & Munchies',
+        sub_category_name: 'Energy & Protein Bars',
+        description: 'High-protein whey bars and plant-based energy snack bars.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1622484210800-885068222649?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-20T15:20:00Z'
+    },
+    {
+        id: 108,
+        type: 'Subcategory',
+        requested_by_store: 'Store #102 - Uptown Hub',
+        category_name: 'Beverages',
+        sub_category_name: 'Sparkling Water & Sodas',
+        description: 'Zero-calorie sparkling waters and artisanal craft sodas.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=300',
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: '2026-09-21T09:00:00Z'
+    },
+    {
+        id: 109,
+        type: 'Subcategory',
+        requested_by_store: 'Store #103 - Central Market',
+        category_name: 'Fruits & Vegetables',
+        sub_category_name: 'Exotic Fruits',
+        description: 'Dragon fruit, imported avocados, passion fruit, and fresh berries.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=300',
+        status: 'APPROVED',
+        rejection_reason: null,
+        created_at: '2026-09-19T11:10:00Z'
+    },
+    {
+        id: 110,
+        type: 'Subcategory',
+        requested_by_store: 'Store #104 - Westside',
+        category_name: 'Dairy & Bakery',
+        sub_category_name: 'Plant-Based Milk',
+        description: 'Almond milk, oat milk, soy milk, and coconut milk blends.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=300',
+        status: 'APPROVED',
+        rejection_reason: null,
+        created_at: '2026-09-18T14:45:00Z'
+    },
+    {
+        id: 111,
+        type: 'Subcategory',
+        requested_by_store: 'Store #105 - Metro Plaza',
+        category_name: 'Dairy & Bakery',
+        sub_category_name: 'Gluten-Free Breads',
+        description: 'Artisanal gluten-free loaves and almond flour muffins.',
+        image: null,
+        image_url: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=300',
+        status: 'REJECTED',
+        rejection_reason: 'Already covered under existing Bakery section',
+        created_at: '2026-09-16T13:00:00Z'
+    }
+];
+
+export const getCategoryRequests = async (params = {}) => {
+    await delay();
+    return ok(paginate(_categoryRequests, params));
+};
+
+export const requestCategory = async (payload) => {
+    await delay();
+    const newReq = {
+        id: _idSeq.category++,
+        type: payload.type || (payload.sub_category_name ? 'Subcategory' : 'Category'),
+        requested_by_store: payload.requested_by_store || 'Store Admin',
+        category_name: payload.category_name,
+        sub_category_name: payload.sub_category_name || null,
+        description: payload.description || '',
+        image: payload.image || null,
+        image_url: payload.image ? placeholderImg(payload.category_name || payload.sub_category_name) : null,
+        status: 'PENDING',
+        rejection_reason: null,
+        created_at: new Date().toISOString()
+    };
+    _categoryRequests.unshift(newReq);
+    return ok({ message: 'Category request submitted to Super Admin for approval' }, 201);
+};
+
+export const approveCategoryRequest = async (id) => {
+    await delay();
+    const reqIndex = _categoryRequests.findIndex(r => r.id === id);
+    if (reqIndex !== -1) {
+        const req = _categoryRequests[reqIndex];
+        _categoryRequests[reqIndex].status = 'APPROVED';
+        _categoryRequests[reqIndex].reviewed_at = new Date().toISOString();
+
+        if (req.type === 'Subcategory') {
+            const parentCat = _categories.find(c => c.category_name?.toLowerCase() === (req.category_name || '').toLowerCase());
+            _subcategories.unshift({
+                id: _idSeq.subcategory++,
+                category__id: parentCat ? parentCat.id : 1,
+                category_name: req.category_name || 'Beverages',
+                sub_category_name: req.sub_category_name,
+                description: req.description,
+                image: req.image,
+                image_url: req.image_url,
+                products: 0,
+                is_active: true
+            });
+        } else {
+            _categories.unshift({
+                id: _idSeq.category++,
+                category_name: req.category_name,
+                description: req.description,
+                image: req.image,
+                image_url: req.image_url,
+                products: 0,
+                priority_number: 1,
+                is_active: true
+            });
+        }
+        return ok({ message: 'Request approved and added to master catalog' });
+    }
+    return ok({ message: 'Request not found' }, 404);
+};
+
+export const rejectCategoryRequest = async (id, reason = '') => {
+    await delay();
+    const reqIndex = _categoryRequests.findIndex(r => r.id === id);
+    if (reqIndex !== -1) {
+        _categoryRequests[reqIndex].status = 'REJECTED';
+        _categoryRequests[reqIndex].rejection_reason = reason;
+        _categoryRequests[reqIndex].reviewed_at = new Date().toISOString();
+        return ok({ message: 'Category request rejected' });
+    }
+    return ok({ message: 'Request not found' }, 404);
+};
+
 // --- Categories -----------------------------------------------------------
 export const getCategories = async (params = {}) => { await delay(); return ok(paginate(_categories, params)); };
 export const addCategory = async (payload) => {
     await delay();
-    _categories.unshift({ id: _idSeq.category++, image: payload.image || null, image_url: payload.image ? placeholderImg(payload.category_name) : null, products: 0, ...payload });
+    _categories.unshift({ id: _idSeq.category++, image: payload.image || null, image_url: payload.image ? placeholderImg(payload.category_name) : null, products: 0, priority_number: 1, is_active: true, ...payload });
     return ok({ message: 'Category added' }, 201);
 };
 export const updateCategory = async (id, data) => {
@@ -490,7 +711,7 @@ export const deleteCategory = async (id) => { await delay(); _categories = _cate
 export const getSubcategories = async (params = {}) => { await delay(); return ok(paginate(_subcategories, params)); };
 export const addSubcategory = async (payload) => {
     await delay();
-    _subcategories.unshift({ id: _idSeq.subcategory++, category__id: payload.category, image: payload.image || null, image_url: payload.image ? placeholderImg(payload.sub_category_name) : null, ...payload });
+    _subcategories.unshift({ id: _idSeq.subcategory++, category__id: payload.category, image: payload.image || null, image_url: payload.image ? placeholderImg(payload.sub_category_name) : null, products: 0, is_active: true, ...payload });
     return ok({ message: 'Subcategory added' }, 201);
 };
 export const updateSubcategory = async (id, data) => {

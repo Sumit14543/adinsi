@@ -16,6 +16,7 @@ const sampleInventoryData = [
     id: 'PRD-001',
     name: 'Wireless Headphones',
     category: 'Electronics',
+    subCategory: 'Audio & Sound',
     sku: 'WH-1000XM4',
     price: 299.99,
     stock: 45,
@@ -34,6 +35,7 @@ const sampleInventoryData = [
     id: 'PRD-002',
     name: 'Cotton T-Shirt',
     category: 'Apparel',
+    subCategory: "Men's Wear",
     sku: 'CT-2024-01',
     price: 24.99,
     stock: 8,
@@ -52,6 +54,7 @@ const sampleInventoryData = [
     id: 'PRD-003',
     name: 'Smart Watch',
     category: 'Electronics',
+    subCategory: 'Wearables',
     sku: 'SW-GW4',
     price: 249.99,
     stock: 3,
@@ -70,6 +73,7 @@ const sampleInventoryData = [
     id: 'PRD-004',
     name: 'Leather Wallet',
     category: 'Accessories',
+    subCategory: 'Wallets',
     sku: 'LW-BLK-001',
     price: 49.99,
     stock: 25,
@@ -682,6 +686,19 @@ const InventeryDetails = () => {
         </div>
       )
     },
+    {
+      id: 'subCategory',
+      header: 'Sub Category',
+      accessor: 'subCategory',
+      headerClassName: "flex justify-center",
+      render: (row) => (
+        <div className='flex justify-center items-center h-full'>
+          <span className='flex border border-bordrColor rounded-2xl px-3 py-2 bg-[#F3F4F6] justify-center items-center w-fit'>
+            <p className='font-normal text-[12px] leading-4 text-[#4B5563]'>{row?.subCategory || 'General'}</p>
+          </span>
+        </div>
+      )
+    },
 
     {
       id: 'current_stock',
@@ -780,26 +797,8 @@ const InventeryDetails = () => {
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3'>
-        <BackButton fallbackPath='/dashboard/inventory'/>
-        <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
-        </div>
-        <div className='flex items-center gap-4'>
-          <HeaderButton
-            icon={<CubeIcon width={16} height={16} stroke={'#000'} />}
-            className={'bg-white rounded-lg border-2 border-bordrColor'}
-            hoverClass={'hover:bg-gray-100'}
-            titleClass={'text-dark'}
-            title={'Create PO'}
-            onClick={handlePO}
-          />
-
-          <HeaderButton
-            icon={<PlusIcon width={16} height={16} />}
-            className={'bg-[#00A63E] rounded-lg'}
-            hoverClass={'hover:bg-green-700'}
-            title={'Add Product'}
-            onClick={handleAddClick}
-          />
+          <BackButton fallbackPath='/dashboard/inventory'/>
+          <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
         </div>
       </div>
 

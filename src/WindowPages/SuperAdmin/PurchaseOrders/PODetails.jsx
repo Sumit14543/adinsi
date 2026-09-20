@@ -28,32 +28,25 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
     : null;
 
   const content = (
-      <div className={`${embedded ? 'bg-white rounded-2xl border border-[#E9E9E9] p-4' : 'p-2'}`}>
-        {embedded && (
-          <div className="flex items-center justify-between mb-3">
-            <p className="font-inter font-medium text-[14px] text-dark">Purchase Order Details — inline view of <span className="text-[#155DFC]">/dashboard/purchase-order-details</span></p>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">embedded under tab</span>
-          </div>
-        )}
-        {/* Header with PO Number and Supplier */}
-        <div className="mb-6">
-          {/* <h2 className="text-2xl font-semibold text-dark">Purchase Order Details</h2> */}
-          <div className="flex items-center justify-between mt-2">
-            <div>
+      <div className={`${embedded ? 'bg-white rounded-2xl border border-[#E9E9E9] p-4 shadow-sm' : 'p-2'}`}>
+        {/* Header with PO Number, Status, Supplier, and Action Buttons */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
               <p className="text-2xl leading-8 font-bold text-dark">{poData.poNumber}</p>
-              <p className="text-sm font-normal leading-5 text-[#6B7280] mt-1">{poData.supplier}</p>
+              <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block
+                ${poData.status === 'delivered' ? 'bg-[#DCFCE7] text-[#008236]' :
+                  poData.status === 'in_transit' || poData.status === 'shipped' ? 'bg-[#F3E8FF] text-[#8200DB]' :
+                    poData.status === 'pending' ? 'bg-[#FEF9C3] text-[#854D0E]' :
+                      poData.status === 'confirmed' ? 'bg-[#DBEAFE] text-[#1447E6]' :
+                        poData.status === 'block' ? 'bg-[#FEE2E2] text-[#991B1B]' :
+                          'bg-[#F3F4F6] text-[#364153]'}`}
+              >
+                {poData.status === 'in_transit' || poData.status === 'shipped' ? 'Shipped' :
+                  poData.status.charAt(0).toUpperCase() + poData.status.slice(1)}
+              </span>
             </div>
-            <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block
-              ${poData.status === 'delivered' ? 'bg-[#DCFCE7] text-[#008236]' :
-                poData.status === 'in_transit' ? 'bg-[#F3E8FF] text-[#8200DB]' :
-                  poData.status === 'pending' ? 'bg-[#FEF9C3] text-[#854D0E]' :
-                    poData.status === 'block' ? 'bg-[#FEE2E2] text-[#991B1B]' :
-                      'bg-[#F3F4F6] text-[#364153]'}`}
-            >
-              {poData.status === 'in_transit' ? 'In Transit' :
-                poData.status.charAt(0).toUpperCase() + poData.status.slice(1)}
-            </span>
-
+            <p className="text-sm font-normal leading-5 text-[#6B7280] mt-1">{poData.supplier}</p>
           </div>
         </div>
 
@@ -73,12 +66,11 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
               {poData.status === 'delivered' ? formatDate(deliveredDate) : '-'}
             </p>
           </div>
-
         </div>
 
         <div className="mb-6 border border-bordrColor rounded-2xl overflow-hidden">
           <table className="w-full">
-            <thead className=''>
+            <thead>
               <tr className="border-gray-200">
                 <th className="text-left py-3 px-4 text-sm font-medium text-[#7E6F67]">PRODUCT</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-[#7E6F67]">SKU</th>
@@ -88,7 +80,7 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
               </tr>
             </thead>
             <tbody>
-              {poData.itemsList.map((item, index) => (
+              {(poData.itemsList || (Array.isArray(poData.items) ? poData.items.map((item, idx) => ({ name: item, quantity: 10, unit: 'pcs', price: Math.round(poData.totalAmount / (poData.items.length * 10 || 1)) })) : [])).map((item, index) => (
                 <tr key={index} className="border-b border-gray-100">
                   <td className="py-3 px-4 text-dark">{item.name}</td>
                   <td className="py-3 px-4 text-[#7E6F67]">
@@ -117,26 +109,23 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
         </div>
 
         {/* Footer with buttons */}
-        <div className="flex justify-end gap-3 ">
-          {!embedded && (
+        <div className="flex justify-end gap-3">
+          <button
+            onClick={handlePrint}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[#00A63E] text-white font-medium text-sm rounded-xl hover:bg-green-700 transition-colors"
+          >
+            <PrinterIcon width={18} height={18} stroke={'#fff'} />
+            Print
+          </button>
+          {onClose && (
             <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 px-6 py-2.5 bg-[#8FC640] text-white rounded-xl hover:bg-green-600 transition-colors"
+              onClick={onClose}
+              className="flex items-center gap-2 px-5 py-2.5 border border-gray-300 text-dark font-medium text-sm rounded-xl hover:bg-gray-50 transition-colors"
             >
-              <PrinterIcon width={18} height={18} stroke={'#fff'} />
-              Print
+              Close
             </button>
           )}
-          <button
-            onClick={onClose}
-            className="flex items-center gap-2 px-6 py-2.5 border border-gray-300 text-dark rounded-xl hover:bg-gray-50 transition-colors"
-          >
-            Close
-          </button>
         </div>
-        {embedded && (
-          <p className="text-[11px] text-[#7E6F67] text-center mt-3 border-t pt-3">Embedded view from <span className="font-medium">/dashboard/purchase-order-details</span> — view-only inside StoreDetails → Purchase Orders tab. Supplier column removed from list, no Create PO / Status change.</p>
-        )}
       </div>
   );
 
@@ -147,7 +136,7 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
       isOpen={isOpen}
       title={'Purchase Order Details'}
       onClose={onClose}
-      size="lg"
+      size="xl"
       showCloseButton={true}
     >
       {content}

@@ -58,7 +58,7 @@ const FilterWithDropDown = ({
           <div className="relative sm:w-48">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg flex items-center justify-between text-gray-700 hover:border-gray-300 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg flex items-center justify-between text-gray-700 hover:border-gray-300 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <Filter size={16} className="text-gray-500" />
@@ -90,7 +90,7 @@ const FilterWithDropDown = ({
                     <button
                       key={filter.value || index}
                       onClick={() => handleFilterSelect(filter)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-gray-50 flex items-center justify-between transition-colors"
+                      className="w-full px-4 py-2.5 text-left hover:bg-gray-50 flex items-center justify-between transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
                         {filter.icon && filter.icon}
