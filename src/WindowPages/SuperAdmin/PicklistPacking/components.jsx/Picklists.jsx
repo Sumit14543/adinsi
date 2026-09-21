@@ -284,23 +284,7 @@ const Picklists = () => {
                 )
             )
         },
-        {
-            header: 'PRIORITY',
-            accessor: 'priority',
-            minWidth: '100px',
-            render: (row) => {
-                const priorityColors = {
-                    'HIGH': 'text-[#C2410C] bg-[#FFEDD5]',
-                    'EXPRESS': 'text-[#DC2828] bg-[#DC28281A]',
-                    'NORMAL': 'text-[#7E6F67] bg-[#F6F5F4]'
-                }
-                return (
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${priorityColors[row.priority]}`}>
-                        {row.priority}
-                    </span>
-                )
-            }
-        },
+
         {
             header: 'STATUS',
             accessor: 'status',

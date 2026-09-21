@@ -445,6 +445,33 @@ const StoreDetails = () => {
         { id: '212', name: 'Pallavi Deshmukh', role: 'Inventory Staff', email: 'pallavi.deshmukh@gmail.com', phone: '+91 98991 22344', joined: '20 Apr 2026', status: 'Inactive', image: 'https://picsum.photos/seed/pallavi/80/80' },
     ];
 
+    // Store Members Search & Filter State
+    const [memberSearchTerm, setMemberSearchTerm] = useState('');
+    const [memberStatusFilter, setMemberStatusFilter] = useState('All Status');
+
+    const filteredMembersData = React.useMemo(() => {
+        return membersData.filter(item => {
+            if (memberSearchTerm.trim()) {
+                const term = memberSearchTerm.toLowerCase();
+                const matchesSearch =
+                    item.name?.toLowerCase().includes(term) ||
+                    item.email?.toLowerCase().includes(term) ||
+                    item.phone?.toLowerCase().includes(term) ||
+                    item.role?.toLowerCase().includes(term);
+                if (!matchesSearch) return false;
+            }
+            if (memberStatusFilter !== 'All Status' && item.status !== memberStatusFilter) {
+                return false;
+            }
+            return true;
+        });
+    }, [membersData, memberSearchTerm, memberStatusFilter]);
+
+    const clearMemberFilters = () => {
+        setMemberSearchTerm('');
+        setMemberStatusFilter('All Status');
+    };
+
     const membersColumns = [
         {
             header: 'MEMBER',
@@ -1525,12 +1552,49 @@ const StoreDetails = () => {
             {selectedTab === 'Members' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by member name, email, phone, or role...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={memberSearchTerm}
+                                    onChange={(e) => setMemberSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={memberStatusFilter}
+                                        onChange={(e) => setMemberStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(memberSearchTerm || memberStatusFilter !== 'All Status') && (
+                                    <button
+                                        onClick={clearMemberFilters}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Members Table Container */}
                         <div className="w-full overflow-x-auto">
                             <div className="min-w-[850px]">
                                 <DemoPagedTable
-                                    data={membersData}
+                                    data={filteredMembersData}
                                     columns={membersColumns}
-                                    emptyMessage="No members found"
+                                    emptyMessage="No members found matching filters"
                                     onRowClick={(row) => setSelectedMember(row)}
                                 />
                             </div>
