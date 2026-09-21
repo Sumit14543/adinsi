@@ -406,7 +406,6 @@ const Inventory = () => {
           <h1 className='font-medium text-[16px] text-dark leading-6'>
             {row.store}
           </h1>
-          <h1 className='font-normal text-sm text-[#6A7282] leading-5'>SKU: {row.sku || `SKU-${1000 + Number(row.id || 1)}`}</h1>
         </div>
       )
     },

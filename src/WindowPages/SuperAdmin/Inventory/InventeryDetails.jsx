@@ -668,7 +668,7 @@ const InventeryDetails = () => {
             <h1 className='font-normal text-[16px] text-dark leading-6'>
               {row.name.length > 25 ? `${row.name.slice(0, 25)}...` : row.name}
             </h1>
-            <h1 className='font-normal text-sm text-[#6A7282] leading-5'>ID: {row.id}</h1>
+            <h1 className='font-normal text-sm text-[#6A7282] leading-5'>SKU: {row.sku || row.id}</h1>
           </div>
         </div>
       )
