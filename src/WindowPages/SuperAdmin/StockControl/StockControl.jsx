@@ -6,11 +6,32 @@ import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/Sv
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+// Helper to render person (name on top, role on bottom)
+const renderPersonCell = (person) => {
+  if (!person) return <span className="text-gray-400 text-xs">-</span>;
+  let name = '';
+  let role = '';
+  if (typeof person === 'object') {
+    name = person.name;
+    role = person.role;
+  } else {
+    const match = person.match(/^(.*?)(?:\s*\((.*?)\))?$/);
+    name = match ? match[1].trim() : person;
+    role = match && match[2] ? match[2].trim() : '';
+  }
+  return (
+    <div className="flex flex-col py-0.5 justify-center">
+      <span className="font-semibold text-xs text-gray-900 leading-tight">{name}</span>
+      {role && <span className="text-[11px] text-gray-500 font-normal leading-tight mt-0.5">{role}</span>}
+    </div>
+  );
+};
+
 const mockCycleCounts = [
   {
     countId: 'AUD-2026-001',
-    requestedBy: 'Aditya Sharma (Store Admin)',
-    countedBy: 'Priya Sharma (Inventory Manager)',
+    requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
+    countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
     auditType: 'Full Count',
     schedulePattern: 'Once',
     scheduledDate: '24 Sep 2026',
@@ -29,10 +50,10 @@ const mockCycleCounts = [
   },
   {
     countId: 'AUD-2026-002',
-    requestedBy: 'Snehal Roy (Super Admin)',
-    countedBy: 'Rajesh Kumar (Inventory Manager)',
+    requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
+    countedBy: { name: 'Rajesh Kumar', role: 'Inventory Manager' },
     auditType: 'Category Count (Dairy)',
-    schedulePattern: 'Recurring (Weekly)',
+    schedulePattern: 'Weekly',
     scheduledDate: '25 Sep 2026',
     completedDate: '-',
     store: 'Adinsi Store Indiranagar',
@@ -48,8 +69,8 @@ const mockCycleCounts = [
   },
   {
     countId: 'AUD-2026-003',
-    requestedBy: 'Aditya Sharma (Store Admin)',
-    countedBy: 'Suresh Gowda (Inventory Manager)',
+    requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
+    countedBy: { name: 'Suresh Gowda', role: 'Inventory Manager' },
     auditType: 'Partial Count',
     schedulePattern: 'Once',
     scheduledDate: '26 Sep 2026',
@@ -67,10 +88,10 @@ const mockCycleCounts = [
   },
   {
     countId: 'AUD-2026-004',
-    requestedBy: 'Snehal Roy (Super Admin)',
-    countedBy: 'Priya Sharma (Inventory Manager)',
+    requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
+    countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
     auditType: 'Location Count (Zone A)',
-    schedulePattern: 'Recurring (Monthly)',
+    schedulePattern: 'Monthly',
     scheduledDate: '28 Sep 2026',
     completedDate: '-',
     store: 'Adinsi Store Whitefield',
@@ -86,10 +107,10 @@ const mockCycleCounts = [
   },
   {
     countId: 'AUD-2026-005',
-    requestedBy: 'Aditya Sharma (Store Admin)',
-    countedBy: 'Vikram Mehta (Inventory Manager)',
+    requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
+    countedBy: { name: 'Vikram Mehta', role: 'Inventory Manager' },
     auditType: 'Full Count',
-    schedulePattern: 'Recurring (Bi-Weekly)',
+    schedulePattern: 'Bi-Weekly',
     scheduledDate: '20 Sep 2026',
     completedDate: '21 Sep 2026',
     store: 'Adinsi Store HSR Layout',
@@ -161,12 +182,15 @@ const StockControl = ({ embedded = false }) => {
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
 
   const filteredCycleCounts = mockCycleCounts.filter(item => {
+    const reqStr = typeof item.requestedBy === 'object' ? `${item.requestedBy.name} ${item.requestedBy.role}` : item.requestedBy;
+    const countStr = typeof item.countedBy === 'object' ? `${item.countedBy.name} ${item.countedBy.role}` : item.countedBy;
     const matchesSearch =
       searchTerm === '' ||
       item.countId.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.store.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.requestedBy.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.countedBy.toLowerCase().includes(searchTerm.toLowerCase());
+      reqStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      countStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.auditType.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus =
       statusFilter === 'All Status' || item.status === statusFilter;
@@ -196,7 +220,7 @@ const StockControl = ({ embedded = false }) => {
       accessor: 'countId',
       headerClassName: "text-left pl-4 whitespace-nowrap",
       cellClassName: 'text-sm font-semibold text-gray-900 pl-4 whitespace-nowrap',
-      minWidth: '130px',
+      minWidth: '140px',
       render: (row) => (
         <div className='flex items-center gap-2.5'>
           <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
@@ -207,22 +231,31 @@ const StockControl = ({ embedded = false }) => {
       )
     },
     {
+      id: 'store',
+      header: 'STORE',
+      accessor: 'store',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-900 font-medium whitespace-nowrap',
+      minWidth: '180px',
+      render: (row) => <span className="font-medium text-xs text-gray-900">{row.store}</span>
+    },
+    {
       id: 'requestedBy',
       header: 'REQUESTED BY',
       accessor: 'requestedBy',
       headerClassName: "text-left whitespace-nowrap",
-      cellClassName: 'text-xs text-gray-800 font-medium whitespace-nowrap',
-      minWidth: '180px',
-      render: (row) => <span>{row.requestedBy}</span>
+      cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
+      minWidth: '190px',
+      render: (row) => renderPersonCell(row.requestedBy)
     },
     {
       id: 'countedBy',
       header: 'COUNTED BY',
       accessor: 'countedBy',
       headerClassName: "text-left whitespace-nowrap",
-      cellClassName: 'text-xs text-gray-800 font-medium whitespace-nowrap',
-      minWidth: '180px',
-      render: (row) => <span>{row.countedBy}</span>
+      cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
+      minWidth: '190px',
+      render: (row) => renderPersonCell(row.countedBy)
     },
     {
       id: 'auditType',
@@ -230,8 +263,12 @@ const StockControl = ({ embedded = false }) => {
       accessor: 'auditType',
       headerClassName: "text-left whitespace-nowrap",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '150px',
-      render: (row) => <span>{row.auditType}</span>
+      minWidth: '170px',
+      render: (row) => (
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200">
+          {row.auditType}
+        </span>
+      )
     },
     {
       id: 'schedulePattern',
@@ -241,7 +278,7 @@ const StockControl = ({ embedded = false }) => {
       cellClassName: 'text-xs text-gray-600 whitespace-nowrap',
       minWidth: '150px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
           {row.schedulePattern}
         </span>
       )
@@ -251,8 +288,8 @@ const StockControl = ({ embedded = false }) => {
       header: 'SCHEDULE DATE',
       accessor: 'scheduledDate',
       headerClassName: "text-left whitespace-nowrap",
-      cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
-      minWidth: '120px',
+      cellClassName: 'text-xs text-gray-700 font-medium whitespace-nowrap',
+      minWidth: '130px',
       render: (row) => <span>{row.scheduledDate}</span>
     },
     {
@@ -261,9 +298,9 @@ const StockControl = ({ embedded = false }) => {
       accessor: 'completedDate',
       headerClassName: "text-left whitespace-nowrap",
       cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
-      minWidth: '130px',
+      minWidth: '140px',
       render: (row) => (
-        <span className={row.completedDate === '-' ? 'text-gray-400 font-mono' : 'font-medium'}>
+        <span className={row.completedDate === '-' ? 'text-gray-400 font-medium' : 'font-medium text-gray-800'}>
           {row.completedDate}
         </span>
       )
@@ -274,13 +311,13 @@ const StockControl = ({ embedded = false }) => {
       accessor: 'status',
       headerClassName: "text-center flex justify-center whitespace-nowrap",
       cellClassName: 'text-center whitespace-nowrap',
-      minWidth: '110px',
+      minWidth: '120px',
       render: (row) => {
         let badgeClass = 'bg-gray-100 text-gray-700 border-gray-200';
-        if (row.status === 'Completed') badgeClass = 'bg-green-100 text-green-800 border-green-200';
-        if (row.status === 'In Progress') badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
-        if (row.status === 'Pending') badgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
-        if (row.status === 'Partial') badgeClass = 'bg-purple-100 text-purple-800 border-purple-200';
+        if (row.status === 'Completed') badgeClass = 'bg-[#DCFCE7] text-[#008236] border-green-300';
+        if (row.status === 'In Progress') badgeClass = 'bg-[#FFEDD4] text-[#CA3500] border-amber-300';
+        if (row.status === 'Pending') badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+        if (row.status === 'Partial') badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
 
         return (
           <span className={`px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`}>
@@ -295,7 +332,7 @@ const StockControl = ({ embedded = false }) => {
       headerClassName: "text-center flex justify-center whitespace-nowrap",
       cellClassName: "flex items-center justify-center whitespace-nowrap",
       accessor: 'action',
-      minWidth: '90px',
+      minWidth: '100px',
       render: (row) => (
         <button
           type="button"
@@ -500,6 +537,7 @@ const StockControl = ({ embedded = false }) => {
           data={filteredCycleCounts}
           columns={cycleCountColumns}
           emptyMessage="No stock audits found matching filters"
+          hideScrollBar={false}
         />
       ) : (
         <DataTable
@@ -507,6 +545,7 @@ const StockControl = ({ embedded = false }) => {
           data={filteredWriteOffs}
           columns={writeOffColumns}
           emptyMessage="No write-off logs found matching filters"
+          hideScrollBar={false}
         />
       )}
 
@@ -526,11 +565,15 @@ const StockControl = ({ embedded = false }) => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-gray-50 p-3 rounded-xl border">
                 <div>
                   <span className="text-gray-500">Requested By:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.requestedBy}</p>
+                  <p className="font-semibold text-gray-900 mt-0.5">
+                    {typeof selectedAudit.requestedBy === 'object' ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})` : selectedAudit.requestedBy}
+                  </p>
                 </div>
                 <div>
                   <span className="text-gray-500">Counted By:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.countedBy}</p>
+                  <p className="font-semibold text-gray-900 mt-0.5">
+                    {typeof selectedAudit.countedBy === 'object' ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})` : selectedAudit.countedBy}
+                  </p>
                 </div>
                 <div>
                   <span className="text-gray-500">Audit Type:</span>

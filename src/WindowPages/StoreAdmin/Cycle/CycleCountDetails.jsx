@@ -364,7 +364,9 @@ const CycleCountDetails = () => {
                                 {cycleCount.status}
                             </span>
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">Scheduled Date: {cycleCount.scheduledDate} | Assigned To: {cycleCount.countedBy}</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Scheduled Date: {cycleCount.scheduledDate} | Assigned To: {typeof cycleCount.countedBy === 'object' ? `${cycleCount.countedBy.name} (${cycleCount.countedBy.role})` : cycleCount.countedBy}
+                        </p>
                     </div>
                 </div>
 
