@@ -73,7 +73,7 @@ const TanStackTable = ({
                 return (
                   <div
                     key={header.id}
-                    className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 bg-[#BFE9F6] ${meta.headerClassName}`}
+                    className={`px-4 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 bg-[#BFE9F6] ${meta.headerClassName}`}
                     style={{ minWidth: meta.minWidth, maxWidth: meta.maxWidth || undefined, ...meta.headerStyle }}
                   >
                     {flexRender(
@@ -99,7 +99,7 @@ const TanStackTable = ({
                 return (
                   <div
                     key={cell.id}
-                    className={`px-1 py-4 flex-1 group-hover:bg-gray-50 border-b border-gray-100 ${meta.cellClassName}`}
+                    className={`px-4 py-4 flex-1 group-hover:bg-gray-50 border-b border-gray-100 ${meta.cellClassName}`}
                     style={{ minWidth: meta.minWidth, maxWidth: meta.maxWidth || undefined, ...meta.cellStyle }}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

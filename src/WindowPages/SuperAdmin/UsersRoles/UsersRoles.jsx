@@ -377,12 +377,16 @@ const UsersRoles = () => {
     switch (status.toLowerCase()) {
       case 'super admin':
         return <SuperAdminicon width={15} height={15} stroke={'#6B21A8'} />
+      case 'executive':
+        return <SupportIcon width={15} height={15} stroke={'#7E6F67'} />
+      case 'central hub inventory manager':
+        return <StoreIcon width={15} height={15} stroke={'#1E40AF'} />
+      case 'warehouse manager':
+        return <StoreIcon width={15} height={15} stroke={'#D97706'} />
       case 'store admin':
         return <StoreIcon width={15} height={15} stroke={'#1E40AF'} />
       case 'delivery partner':
         return <TruckIcon width={15} height={15} stroke={'#166534'} />
-      case 'executive':
-        return <SupportIcon width={15} height={15} stroke={'#7E6F67'} />
       default:
         return <UserIcon width={15} height={15} stroke={'#000'} />
     }
@@ -392,12 +396,16 @@ const UsersRoles = () => {
     switch (status.toLowerCase()) {
       case 'super admin':
         return 'bg-[#E9D5FF] text-[#6B21A8] border-[#E9D5FF]';
+      case 'executive':
+        return 'bg-[#F3F4F6] text-[#1F2937] border-[#E5E7EB]';
+      case 'central hub inventory manager':
+        return 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]';
+      case 'warehouse manager':
+        return 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]';
       case 'store admin':
         return 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]';
       case 'delivery partner':
         return 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]';
-      case 'executive':
-        return 'bg-[#F3F4F6] text-[#1F2937] border-[#E5E7EB]';
       default:
         return 'bg-[#E9D5FF] text-[#6B21A8] border-[#E9D5FF]';
     }

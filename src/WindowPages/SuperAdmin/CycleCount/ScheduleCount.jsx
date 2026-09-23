@@ -1,524 +1,561 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import Title from '../../../components/DeshBoardComponents/common/Title'
-import { CalenderIcon, ClockIcon, UserIcon, NotesIcon, ClipBoardIcon, IIcon, CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
-import { toast } from 'sonner'
-import BackButton from '../../../components/DeshBoardComponents/BackButton'
-import Card from '../DeliveryPartners/components/Card'
-import { ChevronDown } from 'lucide-react'
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Title from '../../../components/DeshBoardComponents/common/Title';
+import { CalenderIcon, ClockIcon, NotesIcon, ClipBoardIcon, IIcon, CubeIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { toast } from 'sonner';
+import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import Card from '../../StoreAdmin/DeliveryPartners/components/Card';
+import { ChevronDown, Calendar, Repeat, Eye, X, CheckCircle2 } from 'lucide-react';
+import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 
 const ScheduleCount = () => {
   const navigate = useNavigate();
 
-  // State for form fields
-  const [countType, setCountType] = useState('full');
+  // Form State
+  const [countType, setCountType] = useState('full'); // full | partial | category | location
+  const [scheduleType, setScheduleType] = useState('once'); // once | recurring
   const [scheduledDate, setScheduledDate] = useState('');
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [assignTo, setAssignTo] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('10:00');
+  const [repeatPattern, setRepeatPattern] = useState('weekly'); // daily | weekly | biweekly | monthly
+  const [untilDate, setUntilDate] = useState('');
+  const [assignTo, setAssignTo] = useState(['Priya Sharma (Inventory Manager)']);
   const [notes, setNotes] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
+  
+  // Preview Modal
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
 
-  // Mock data for dropdowns
-  const users = [
-    'Priya Sharma',
-    'Rajesh Kumar',
-    'Suresh Gowda',
-    'Amit Patel',
-    'Neha Singh',
-    'Vikram Mehta'
+  // Mock data for Inventory Managers associated with Store
+  const inventoryManagers = [
+    'Priya Sharma (Inventory Manager)',
+    'Rajesh Kumar (Inventory Manager)',
+    'Suresh Gowda (Inventory Manager)',
+    'Amit Patel (Inventory Manager)',
+    'Neha Singh (Inventory Manager)',
+    'Vikram Mehta (Inventory Manager)'
   ];
 
   const categories = [
-    'Vegetables',
-    'Fruits',
-    'Dairy',
-    'Bakery',
-    'Beverages',
-    'Snacks',
-    'Grains',
-    'Spices'
+    'Vegetables & Fruits',
+    'Dairy & Eggs',
+    'Bakery & Snacks',
+    'Beverages & Smoothies',
+    'Grains & Staples',
+    'Frozen Foods'
   ];
 
   const locations = [
-    'A-01-01 to A-01-10',
-    'A-02-01 to A-02-15',
-    'B-01-01 to B-01-20',
-    'B-02-01 to B-02-12',
-    'C-01-01 to C-01-08',
-    'Cold Storage - Section 1',
-    'Cold Storage - Section 2',
-    'Warehouse - Zone A'
+    'Zone A - Fresh Produce Aisle',
+    'Zone B - Dairy Cold Storage',
+    'Zone C - Dry Goods & Grains Racks',
+    'Zone D - Frozen Food Freezers',
+    'Warehouse Shelf 01-10',
+    'Warehouse Shelf 11-20'
   ];
 
   const mockItems = [
-    { id: 1, name: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', category: 'Vegetables', location: 'A-02-01' },
-    { id: 2, name: 'Capsicum (Green)', sku: 'VEG-CAP-001', category: 'Vegetables', location: 'A-02-03' },
-    { id: 3, name: 'Cucumber 500g', sku: 'VEG-CUC-001', category: 'Vegetables', location: 'A-03-01' },
-    { id: 4, name: 'Amul Paneer 200g', sku: 'DAI-PNR-001', category: 'Dairy', location: 'C-04-02' },
-    { id: 5, name: 'Tomatoes kg', sku: 'VEG-TOM-001', category: 'Vegetables', location: 'A-01-04' },
-    { id: 6, name: 'Onions kg', sku: 'VEG-ONI-001', category: 'Vegetables', location: 'A-01-05' },
-    { id: 7, name: 'Potatoes kg', sku: 'VEG-POT-001', category: 'Vegetables', location: 'A-01-06' },
-    { id: 8, name: 'Milk (1L) units', sku: 'DAI-MIL-001', category: 'Dairy', location: 'C-01-01' },
-    { id: 9, name: 'Bananas dozen', sku: 'FRT-BAN-001', category: 'Fruits', location: 'B-02-01' },
-    { id: 10, name: 'Apples kg', sku: 'FRT-APP-001', category: 'Fruits', location: 'B-02-03' },
-    { id: 11, name: 'Bread units', sku: 'BAK-BRD-001', category: 'Bakery', location: 'D-01-01' },
-    { id: 12, name: 'Rice (5kg) bags', sku: 'GRN-RIC-001', category: 'Grains', location: 'E-01-01' },
-    { id: 13, name: 'Sugar kg', sku: 'GRN-SUG-001', category: 'Grains', location: 'E-01-02' },
-    { id: 14, name: 'Tea 250g', sku: 'BEV-TEA-001', category: 'Beverages', location: 'F-01-01' },
-    { id: 15, name: 'Coffee 200g', sku: 'BEV-COF-001', category: 'Beverages', location: 'F-01-02' }
+    { id: 1, name: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 2, name: 'Capsicum (Green)', sku: 'VEG-CAP-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 3, name: 'Cucumber 500g', sku: 'VEG-CUC-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 4, name: 'Amul Paneer 200g', sku: 'DAI-PNR-001', category: 'Dairy & Eggs', location: 'Zone B' },
+    { id: 5, name: 'Tomatoes 1kg', sku: 'VEG-TOM-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 6, name: 'Onions 1kg', sku: 'VEG-ONI-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 7, name: 'Whole Milk 1L', sku: 'DAI-MIL-001', category: 'Dairy & Eggs', location: 'Zone B' },
+    { id: 8, name: 'Gluten Free Oats 1kg', sku: 'GRN-OAT-001', category: 'Grains & Staples', location: 'Zone C' }
   ];
 
-  // Calculate items to count based on count type and selections
   const getItemsToCount = () => {
     switch (countType) {
       case 'full':
-        return mockItems.length;
+        return mockItems.length * 15;
       case 'partial':
         return selectedItems.length;
       case 'category':
-        return selectedCategory
-          ? mockItems.filter(item => item.category === selectedCategory).length
-          : 0;
+        return selectedCategory ? 24 : 0;
       case 'location':
-        return selectedLocation
-          ? mockItems.filter(item => {
-            // Simple location matching logic
-            const locationPrefix = selectedLocation.split(' ')[0];
-            return item.location.startsWith(locationPrefix);
-          }).length
-          : 0;
+        return selectedLocation ? 18 : 0;
       default:
         return 0;
     }
   };
 
-  const handleAddItems = () => {
-    toast.info('Open item selection modal');
-    // In a real app, this would open a modal to select items
+  const handleToggleAssignee = (manager) => {
+    if (assignTo.includes(manager)) {
+      if (assignTo.length > 1) {
+        setAssignTo(assignTo.filter(m => m !== manager));
+      } else {
+        toast.info('At least one inventory manager must be assigned');
+      }
+    } else {
+      setAssignTo([...assignTo, manager]);
+    }
   };
 
-  const handleScheduleCount = () => {
-    // Validation
+  const generatePreviewDates = () => {
+    const dates = [];
+    const baseDate = scheduledDate ? new Date(scheduledDate) : new Date();
+    const until = untilDate ? new Date(untilDate) : new Date(baseDate.getTime() + 60 * 24 * 60 * 60 * 1000);
+
+    let currentDate = new Date(baseDate);
+    let count = 0;
+
+    while (currentDate <= until && count < 8) {
+      dates.push(new Date(currentDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'short' }));
+      count++;
+      if (repeatPattern === 'daily') {
+        currentDate.setDate(currentDate.getDate() + 1);
+      } else if (repeatPattern === 'weekly') {
+        currentDate.setDate(currentDate.getDate() + 7);
+      } else if (repeatPattern === 'biweekly') {
+        currentDate.setDate(currentDate.getDate() + 14);
+      } else if (repeatPattern === 'monthly') {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+      }
+    }
+    return dates;
+  };
+
+  const handleScheduleAuditSubmit = () => {
     if (!scheduledDate) {
-      toast.error('Please select a scheduled date');
+      toast.error('Please select a scheduled start date for the audit');
       return;
     }
-    if (!scheduledTime) {
-      toast.error('Please select a scheduled time');
+    if (scheduleType === 'recurring' && !untilDate) {
+      toast.error('Please select an "Until" end date for the recurring audit');
       return;
     }
-    if (!assignTo) {
-      toast.error('Please assign to a user');
-      return;
-    }
-
     if (countType === 'category' && !selectedCategory) {
-      toast.error('Please select a category');
+      toast.error('Please select a category for Category Count');
       return;
     }
-
     if (countType === 'location' && !selectedLocation) {
-      toast.error('Please select a location');
+      toast.error('Please select a location/zone for Location Count');
       return;
     }
-
     if (countType === 'partial' && selectedItems.length === 0) {
-      toast.error('Please select at least one item to count');
+      toast.error('Please add at least one item for Partial Count');
       return;
     }
 
-    toast.success('Cycle count scheduled successfully');
-    // navigate('/dashboard/cycle-count');
-  };
-
-  const renderCountConfiguration = () => {
-    switch (countType) {
-      case 'full':
-        return (
-          <div className="space-y-4">
-            <div className="bg-[#e4f0ff] border flex gap-2 border-[#c0d6f5] rounded-lg p-4">
-              <IIcon width={20} height={20} stroke={'#155DFC'} className={'mt-1'} />
-              <div>
-                <span className="font-bold text-[#1C398E] text-[16px]">Full Inventory Count</span>
-                <p className="text-sm text-[#193CB8] font-normal">
-
-                  This will count all {mockItems.length} items in the inventory.
-                </p>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'partial':
-        return (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="font-medium text-dark">Selected Items<span className="text-red-500"> *</span></h3>
-              <button
-                onClick={handleAddItems}
-                className="flex items-center gap-2 px-4 py-2 border-bordrColor border bg-white text-dark rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors"
-              >
-                <span>+</span> Add Items
-              </button>
-            </div>
-
-            {selectedItems.length > 0 ? (
-              <div className="border border-gray-200 rounded-lg divide-y">
-                {selectedItems.map((item, index) => (
-                  <div key={index} className="flex justify-between items-center p-3">
-                    <div>
-                      <p className="text-sm font-medium">{item.name}</p>
-                      <p className="text-xs text-gray-500">SKU: {item.sku}</p>
-                    </div>
-                    <button
-                      onClick={() => setSelectedItems(selectedItems.filter((_, i) => i !== index))}
-                      className="text-red-600 text-sm hover:text-red-700"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center flex flex-col items-center py-8 gap-3 border-2 border-dashed border-gray-200 rounded-lg">
-                <CubeIcon width={40} height={40} stroke={'#99A1AF'}/>
-                <p className="text-[#4A5565] test-sm font-normal mb-2">No items selected</p>
-                <button
-                  onClick={handleAddItems}
-                  className="text-dark text-sm font-medium hover:bg-gray-100 border border-bordrColor px-5 py-2 rounded-xl"
-                >
-                  + Add Items
-                </button>
-              </div>
-            )}
-          </div>
-        );
-
-      case 'category':
-        return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-2">
-                Select Category <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none "
-              >
-                <option value="">Choose a category</option>
-                {categories.map((category, index) => (
-                  <option key={index} value={category}>{category}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        );
-
-      case 'location':
-        return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-dark mb-2">
-                Select Location <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none"
-              >
-                <option value="">Choose a location/zone</option>
-                {locations.map((location, index) => (
-                  <option key={index} value={location}>{location}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
+    const generatedAuditId = `AUD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    toast.success(`Stock Audit ${generatedAuditId} scheduled successfully!`);
+    navigate('/dashboard/stock-control');
   };
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
+    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50 pb-20'>
       {/* Header with Back Button */}
       <div className='flex items-center gap-4 mb-6'>
-        <BackButton fallbackPath='/dashboard/cycle-count' />
+        <BackButton fallbackPath='/dashboard/stock-control' />
         <Title
-          title={'Schedule Cycle Count'}
-          des={'Set up a new inventory cycle count'}
+          title={'Create Stock Audit'}
+          des={'Set up a new inventory audit cycle for store verification'}
           titleClassName={'font-bold text-2xl text-dark'}
         />
       </div>
 
-      <div className='grid grid-cols-[2fr_0.9fr] gap-4'>
-        {/* Left Column - Count Type */}
-        <div className='col-span-1 space-y-4'>
-          <Card >
-            <h1 className='font-bold text-[20px] text-dark'>Count Type</h1>
+      <div className='grid grid-cols-1 lg:grid-cols-[2fr_0.9fr] gap-5'>
+        {/* Left Column - Configurations */}
+        <div className='space-y-5'>
+          {/* 1. Audit Type Card */}
+          <Card>
+            <h1 className='font-bold text-[18px] text-dark mb-1'>1. Audit Type</h1>
+            <p className="text-xs text-gray-500 mb-4">Select the inventory count scope for this audit</p>
 
-            <div className="grid grid-cols-2 gap-4 mt-4">
-              <label className={`flex border-2 p-5  rounded-2xl items-start gap-3 cursor-pointer ${countType === 'full' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
-                <span className="relative mt-1">
-                  <input
-                    type="radio"
-                    name="countType"
-                    value="full"
-                    checked={countType === 'full'}
-                    onChange={(e) => setCountType(e.target.value)}
-                    className="sr-only"
-                  />
-                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
-      ${countType === 'full'
-                      ? 'border-[#00C950] bg-[#00C950]'
-                      : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {/* Inner dot for checked state */}
-                    {countType === 'full' && (
-                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
-                    )}
-                  </span>
-                </span>
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Full Count */}
+              <label onClick={() => setCountType('full')} className={`flex border-2 p-4 rounded-2xl items-start gap-3 cursor-pointer transition ${countType === 'full' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="countType"
+                  value="full"
+                  checked={countType === 'full'}
+                  onChange={() => setCountType('full')}
+                  className="mt-1 accent-[#00C950]"
+                />
                 <div>
-                  <span className="block font-bold text-[16px] text-dark">Full Count</span>
-                  <span className="block font-normal text-sm text-[#4A5565]">Count all inventory items</span>
+                  <span className="block font-bold text-[15px] text-gray-900">Full Count</span>
+                  <span className="block font-normal text-xs text-gray-500 mt-0.5">Count all inventory items across the store</span>
                 </div>
               </label>
 
-              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'partial' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
-                {/* Custom styled radio button */}
-                <span className="relative mt-1">
-                  <input
-                    type="radio"
-                    name="countType"
-                    value="partial"
-                    checked={countType === 'partial'}
-                    onChange={(e) => setCountType(e.target.value)}
-                    className="sr-only" // Hide the default radio button
-                  />
-                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
-      ${countType === 'partial'
-                      ? 'border-[#00C950] bg-[#00C950]'
-                      : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {/* Inner dot for checked state */}
-                    {countType === 'partial' && (
-                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
-                    )}
-                  </span>
-                </span>
+              {/* Partial Count */}
+              <label onClick={() => setCountType('partial')} className={`flex border-2 p-4 rounded-2xl items-start gap-3 cursor-pointer transition ${countType === 'partial' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="countType"
+                  value="partial"
+                  checked={countType === 'partial'}
+                  onChange={() => setCountType('partial')}
+                  className="mt-1 accent-[#00C950]"
+                />
                 <div>
-                  <span className="block font-bold text-[16px] text-dark">Partial Count</span>
-                  <span className="block font-normal text-sm text-[#4A5565]">Count selected items only</span>
+                  <span className="block font-bold text-[15px] text-gray-900">Partial Count</span>
+                  <span className="block font-normal text-xs text-gray-500 mt-0.5">Count only selected inventory items</span>
                 </div>
               </label>
 
-
-              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'category' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
-                {/* Custom styled radio button */}
-                <span className="relative mt-1">
-                  <input
-                    type="radio"
-                    name="countType"
-                    value="category"
-                    checked={countType === 'category'}
-                    onChange={(e) => setCountType(e.target.value)}
-                    className="sr-only" // Hide the default radio button
-                  />
-                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
-      ${countType === 'category'
-                      ? 'border-[#00C950] bg-[#00C950]'
-                      : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {/* Inner dot for checked state */}
-                    {countType === 'category' && (
-                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
-                    )}
-                  </span>
-                </span>
+              {/* Category Count */}
+              <label onClick={() => setCountType('category')} className={`flex border-2 p-4 rounded-2xl items-start gap-3 cursor-pointer transition ${countType === 'category' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="countType"
+                  value="category"
+                  checked={countType === 'category'}
+                  onChange={() => setCountType('category')}
+                  className="mt-1 accent-[#00C950]"
+                />
                 <div>
-                  <span className="block font-bold text-[16px] text-dark">Category Count</span>
-                  <span className="block font-normal text-sm text-[#4A5565]">Count by category</span>
+                  <span className="block font-bold text-[15px] text-gray-900">Category Count</span>
+                  <span className="block font-normal text-xs text-gray-500 mt-0.5">Count inventory items by category</span>
                 </div>
               </label>
 
-              <label className={`flex border-2 p-5 rounded-2xl items-start gap-3 cursor-pointer ${countType === 'location' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-bordrColor'}`}>
-                {/* Custom styled radio button */}
-                <span className="relative mt-1">
-                  <input
-                    type="radio"
-                    name="countType"
-                    value="location"
-                    checked={countType === 'location'}
-                    onChange={(e) => setCountType(e.target.value)}
-                    className="sr-only" // Hide the default radio button
-                  />
-                  <span className={` w-5 h-5 flex justify-between items-center rounded-full border-2 transition-all duration-200
-      ${countType === 'location'
-                      ? 'border-[#00C950] bg-[#00C950]'
-                      : 'border-gray-300 bg-white'
-                    }`}
-                  >
-                    {/* Inner dot for checked state */}
-                    {countType === 'location' && (
-                      <span className=" w-2 h-2 m-auto  rounded-full bg-white"></span>
-                    )}
-                  </span>
-                </span>
+              {/* Location Count */}
+              <label onClick={() => setCountType('location')} className={`flex border-2 p-4 rounded-2xl items-start gap-3 cursor-pointer transition ${countType === 'location' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="countType"
+                  value="location"
+                  checked={countType === 'location'}
+                  onChange={() => setCountType('location')}
+                  className="mt-1 accent-[#00C950]"
+                />
                 <div>
-                  <span className="block font-bold text-[16px] text-dark">Location Count</span>
-                  <span className="block font-normal text-sm text-[#4A5565]">Count by location/zone</span>
+                  <span className="block font-bold text-[15px] text-gray-900">Location Count</span>
+                  <span className="block font-normal text-xs text-gray-500 mt-0.5">Count inventory items by location/zone</span>
                 </div>
               </label>
+            </div>
 
+            {/* Scope Details depending on Audit Type */}
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              {countType === 'full' && (
+                <div className="bg-[#e4f0ff] border flex gap-3 border-[#c0d6f5] rounded-xl p-3.5 items-center">
+                  <IIcon width={20} height={20} stroke={'#155DFC'} />
+                  <p className="text-xs text-[#193CB8] font-medium">
+                    This will schedule a full count covering all SKUs and stock batches in the store.
+                  </p>
+                </div>
+              )}
 
+              {countType === 'category' && (
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Select Category <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
+                  >
+                    <option value="">Choose a category to audit...</option>
+                    {categories.map((cat, idx) => (
+                      <option key={idx} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
+              {countType === 'location' && (
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Select Location / Zone <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
+                  >
+                    <option value="">Choose a location / zone to audit...</option>
+                    {locations.map((loc, idx) => (
+                      <option key={idx} value={loc}>{loc}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
-
+              {countType === 'partial' && (
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-semibold text-gray-700">Selected Specific Items ({selectedItems.length})</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItems(mockItems.slice(0, 4))}
+                      className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-xs font-medium transition"
+                    >
+                      + Select Sample Items
+                    </button>
+                  </div>
+                  {selectedItems.length > 0 ? (
+                    <div className="border border-gray-200 rounded-xl divide-y text-xs">
+                      {selectedItems.map((item, idx) => (
+                        <div key={idx} className="p-2.5 flex justify-between items-center">
+                          <div>
+                            <span className="font-semibold text-gray-900">{item.name}</span>
+                            <span className="text-gray-500 ml-2">SKU: {item.sku}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedItems(selectedItems.filter((_, i) => i !== idx))}
+                            className="text-red-600 hover:text-red-700 text-xs font-medium"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-xs text-gray-500">
+                      No items added yet. Click "+ Select Sample Items" to pick items for partial audit.
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </Card>
-          {/* Count Configuration Card */}
-          <Card  >
-            <h1 className='font-bold text-[20px] text-dark leading-7 mb-5'>Count Configuration </h1>
 
-            {renderCountConfiguration()}
+          {/* 2. Schedule Type & Repeat Pattern Card */}
+          <Card>
+            <h1 className='font-bold text-[18px] text-dark mb-1'>2. Schedule Type</h1>
+            <p className="text-xs text-gray-500 mb-4">Choose whether this audit is a one-time count or recurring cycle</p>
 
-
-
-            <div className="grid grid-cols-2 gap-4 mt-6">
-              <div>
-                <label className="block text-[16px] font-bold text-dark mb-2">
-                  Scheduled Date <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={scheduledDate}
-                    onChange={(e) => setScheduledDate(e.target.value)}
-                    onFocus={(e) => e.target.showPicker()}
-                    onClick={(e) => e.target.showPicker()}
-                    className="w-full p-3 pl-15 border border-gray-200 rounded-xl bg-[#F3F3F5] focus:bg-white focus:outline-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-inner-spin-button]:hidden"
-                    placeholder="dd-mm-yyyy"
-                  />
-                  <CalenderIcon
-                    className="absolute left-5 top-1/4 pointer-events-none"
-                    width={24}
-                    height={24}
-                    stroke="#000"
-                  />
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <label onClick={() => setScheduleType('once')} className={`flex border-2 p-3.5 rounded-xl items-center gap-3 cursor-pointer transition ${scheduleType === 'once' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="scheduleType"
+                  value="once"
+                  checked={scheduleType === 'once'}
+                  onChange={() => setScheduleType('once')}
+                  className="accent-[#00C950]"
+                />
+                <div>
+                  <span className="block font-bold text-sm text-gray-900">Once</span>
+                  <span className="block font-normal text-xs text-gray-500">One-time audit run</span>
                 </div>
+              </label>
+
+              <label onClick={() => setScheduleType('recurring')} className={`flex border-2 p-3.5 rounded-xl items-center gap-3 cursor-pointer transition ${scheduleType === 'recurring' ? 'bg-[#F0FDF4] border-[#00C950]' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="scheduleType"
+                  value="recurring"
+                  checked={scheduleType === 'recurring'}
+                  onChange={() => setScheduleType('recurring')}
+                  className="accent-[#00C950]"
+                />
+                <div>
+                  <span className="block font-bold text-sm text-gray-900">Recurring Schedule</span>
+                  <span className="block font-normal text-xs text-gray-500">Repeats automatically</span>
+                </div>
+              </label>
+            </div>
+
+            {/* Date & Time Fields */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Scheduled Start Date <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
+                />
               </div>
 
               <div>
-                <label className="block text-[16px] font-bold text-dark mb-2">
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                   Scheduled Time <span className="text-red-500">*</span>
                 </label>
-                <div className="relative">
+                <input
+                  type="time"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
+                />
+              </div>
+            </div>
+
+            {/* Recurring Options Fields */}
+            {scheduleType === 'recurring' && (
+              <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Repeat Pattern <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={repeatPattern}
+                    onChange={(e) => setRepeatPattern(e.target.value)}
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly (Every 7 Days)</option>
+                    <option value="biweekly">Bi-Weekly (Every 14 Days)</option>
+                    <option value="monthly">Monthly (1st of Month)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Until (End Date) <span className="text-red-500">*</span>
+                  </label>
                   <input
-                    type="time"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    onFocus={(e) => e.target.showPicker()}
-                    onClick={(e) => e.target.showPicker()}
-                    className="w-full p-3 pl-15 border border-gray-200 rounded-lg bg-[#F3F3F5] focus:bg-white focus:outline-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-inner-spin-button]:hidden"
-                  />
-                  <ClockIcon
-                    className="absolute left-5 top-1/4 pointer-events-none"
-                    width={24}
-                    height={24}
-                    stroke="#000"
+                    type="date"
+                    value={untilDate}
+                    onChange={(e) => setUntilDate(e.target.value)}
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
                   />
                 </div>
-              </div>
-            </div>
 
-            <div className="mt-4">
-              <label className="block text-[16px] font-bold text-dark mb-2">
-                Assign To <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  value={assignTo}
-                  onChange={(e) => setAssignTo(e.target.value)}
-                  className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none appearance-none"
-                >
-                  <option value="">Select user</option>
-                  {users.map((user, index) => (
-                    <option key={index} value={user}>{user}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/3 2 text-gray-400" width={18} height={18} stroke={'gray'} />
+                <div className="md:col-span-2 pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!scheduledDate) {
+                        toast.error('Please set start date first');
+                        return;
+                      }
+                      setPreviewModalOpen(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition"
+                  >
+                    <Eye className="w-4 h-4 text-blue-600" />
+                    Preview Schedule Dates
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+          </Card>
 
-            <div className="mt-4">
-              <label className="block text-[16px] font-bold text-dark mb-2">
-                Notes (Optional)
-              </label>
-              <div className="relative">
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add any special instructions or notes..."
-                  className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 min-h-[100px]"
-                />
-                <NotesIcon className="absolute right-3 top-3 text-gray-400" width={18} height={18} />
-              </div>
+          {/* 3. Assign To Card */}
+          <Card>
+            <h1 className='font-bold text-[18px] text-dark mb-1'>3. Assign To</h1>
+            <p className="text-xs text-gray-500 mb-4">Select relevant Inventory Manager(s) for the audit</p>
+
+            <div className="space-y-2">
+              {inventoryManagers.map((manager, idx) => {
+                const isSelected = assignTo.includes(manager);
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => handleToggleAssignee(manager)}
+                    className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition ${isSelected ? 'bg-green-50/60 border-green-300' : 'bg-white border-gray-200 hover:border-gray-300'}`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-[#00C950] border-[#00C950]' : 'border-gray-300 bg-white'}`}>
+                        {isSelected && <CheckCircle2 className="w-3 h-3 text-white" />}
+                      </div>
+                      <span className="text-sm font-medium text-gray-800">{manager}</span>
+                    </div>
+                    {isSelected && <span className="text-xs text-green-700 font-semibold bg-green-100 px-2 py-0.5 rounded-md">Assigned</span>}
+                  </div>
+                );
+              })}
             </div>
+          </Card>
+
+          {/* 4. Note Field Card */}
+          <Card>
+            <h1 className='font-bold text-[18px] text-dark mb-1'>4. Additional Instructions (Note)</h1>
+            <p className="text-xs text-gray-500 mb-3">Add any special notes or comments for the assigned Inventory Manager</p>
+
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Enter special instructions or notes for this audit (e.g. check shelf rear side, verify expiry batch numbers)..."
+              rows={3}
+              className="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-gray-400"
+            />
           </Card>
         </div>
 
-        {/* Right Column - Count Summary and Configuration */}
-        <div className=''>
-          {/* Count Summary Card */}
-          <Card >
-            <h1 className='font-bold text-[20px] text-dark leading-7'>Count Summary</h1>
+        {/* Right Column - Summary & Schedule Audit Button */}
+        <div>
+          <div className="sticky top-4 space-y-4">
+            <Card>
+              <h1 className='font-bold text-[18px] text-dark border-b pb-3 mb-4'>Audit Summary</h1>
 
-            <div className="space-y-3">
-              <div className="flex flex-col border-b pb-7 mt-3 border-bordrColor">
-                <span className="text-[#4A5565] text-xs font-normal">Count Type</span>
-                <span className="font-bold text-[18px] text-dark">
-                  {countType === 'full' && 'Full Count'}
-                  {countType === 'partial' && 'Partial Count'}
-                  {countType === 'category' && 'Category Count'}
-                  {countType === 'location' && 'Location Count'}
-                </span>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between items-center border-b pb-2">
+                  <span className="text-xs text-gray-500">Audit Scope:</span>
+                  <span className="font-semibold text-gray-900 capitalize">{countType} Count</span>
+                </div>
+
+                <div className="flex justify-between items-center border-b pb-2">
+                  <span className="text-xs text-gray-500">Schedule Pattern:</span>
+                  <span className="font-semibold text-gray-900 capitalize">{scheduleType === 'once' ? 'Once' : `Recurring (${repeatPattern})`}</span>
+                </div>
+
+                <div className="flex justify-between items-center border-b pb-2">
+                  <span className="text-xs text-gray-500">Assigned To:</span>
+                  <span className="font-semibold text-gray-900 text-xs text-right max-w-44 truncate">{assignTo.join(', ')}</span>
+                </div>
+
+                <div className="pt-2">
+                  <span className="text-xs text-gray-500 block mb-1">Estimated Items to Count</span>
+                  <span className="text-3xl font-bold text-[#00A63E]">{getItemsToCount()}</span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="text-[#4A5565] text-xs font-normal">Items to Count</span>
-                <span className="font-bold text-[#00A63E] text-[30px] ">{getItemsToCount()}</span>
+
+              <div className="mt-6 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleScheduleAuditSubmit}
+                  className="w-full py-3 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                >
+                  <ClipBoardIcon width={18} height={18} stroke={'#fff'} />
+                  Schedule Audit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard/stock-control')}
+                  className="w-full py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
-            </div>
-
-            <div className="flex gap-3 mt-6 flex-col">
-              <button
-                onClick={handleScheduleCount}
-                className="flex justify-center gap-3 px-4 py-3 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-              >
-                <ClipBoardIcon width={20} height={20} stroke={'#fff'} />
-
-                <p className='font-bold text-[16px] text-white'> Schedule Count</p>
-              </button>
-              <button
-                onClick={() => navigate('/dashboard/cycle-count')}
-                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          </Card>
-
-
+            </Card>
+          </div>
         </div>
       </div>
+
+      {/* Preview Schedule Modal */}
+      <Dialog
+        isOpen={previewModalOpen}
+        onClose={() => setPreviewModalOpen(false)}
+        title="Generated Schedule Dates Preview"
+        className="max-w-md"
+      >
+        <div className="p-4 space-y-4">
+          <p className="text-xs text-gray-600">
+            Preview of upcoming audit execution dates based on <span className="font-semibold">{repeatPattern}</span> pattern:
+          </p>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2 max-h-60 overflow-y-auto text-xs">
+            {generatePreviewDates().map((d, i) => (
+              <div key={i} className="flex justify-between items-center p-2 bg-white rounded-lg border border-gray-100">
+                <span className="font-medium text-gray-800">Run #{i + 1}</span>
+                <span className="font-bold text-gray-900">{d}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => setPreviewModalOpen(false)}
+              className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800"
+            >
+              Close Preview
+            </button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 };

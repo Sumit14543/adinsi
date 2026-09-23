@@ -1,87 +1,104 @@
 import React, { useState } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { SearchIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const mockCycleCounts = [
   {
-    countId: 'CC-1001',
-    store: 'Main Street Store',
-    scheduledDate: '10 Feb 2026',
-    countedBy: 'Priya Sharma',
+    countId: 'AUD-2026-001',
+    requestedBy: 'Aditya Sharma (Store Admin)',
+    countedBy: 'Priya Sharma (Inventory Manager)',
+    auditType: 'Full Count',
+    schedulePattern: 'Once',
+    scheduledDate: '24 Sep 2026',
+    completedDate: '24 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
     systemItems: 50,
     physicalItems: 47,
     varianceQty: -3,
     damageQty: 2,
     writeOffGenerated: true,
     status: 'Completed',
-    completedDate: '10 Feb 2026',
     itemsList: [
       { product: 'Fresh Whole Milk 1L', sku: 'MLK-001', systemCount: 20, physicalCount: 18, variance: -2, reason: 'Damaged (Leaking)' },
       { product: 'Organic White Bread', sku: 'BRD-002', systemCount: 30, physicalCount: 29, variance: -1, reason: 'Expired' },
     ]
   },
   {
-    countId: 'CC-1002',
-    store: 'Downtown Market',
-    scheduledDate: '08 Feb 2026',
-    countedBy: 'Rajesh Kumar',
+    countId: 'AUD-2026-002',
+    requestedBy: 'Snehal Roy (Super Admin)',
+    countedBy: 'Rajesh Kumar (Inventory Manager)',
+    auditType: 'Category Count (Dairy)',
+    schedulePattern: 'Recurring (Weekly)',
+    scheduledDate: '25 Sep 2026',
+    completedDate: '-',
+    store: 'Adinsi Store Indiranagar',
     systemItems: 80,
     physicalItems: 80,
     varianceQty: 0,
     damageQty: 0,
     writeOffGenerated: false,
-    status: 'Completed',
-    completedDate: '08 Feb 2026',
+    status: 'In Progress',
     itemsList: [
       { product: 'Basmati Rice 5kg', sku: 'RCE-003', systemCount: 80, physicalCount: 80, variance: 0, reason: 'Matched' }
     ]
   },
   {
-    countId: 'CC-1003',
-    store: 'Westside Mall',
-    scheduledDate: '08 Feb 2026',
-    countedBy: 'Suresh Gowda',
+    countId: 'AUD-2026-003',
+    requestedBy: 'Aditya Sharma (Store Admin)',
+    countedBy: 'Suresh Gowda (Inventory Manager)',
+    auditType: 'Partial Count',
+    schedulePattern: 'Once',
+    scheduledDate: '26 Sep 2026',
+    completedDate: '-',
+    store: 'Adinsi Store Koramangala',
     systemItems: 40,
     physicalItems: 35,
     varianceQty: -5,
     damageQty: 5,
     writeOffGenerated: true,
     status: 'Pending',
-    completedDate: '-',
     itemsList: [
       { product: 'Refined Sunflower Oil 1L', sku: 'OIL-004', systemCount: 40, physicalCount: 35, variance: -5, reason: 'Damaged Packaging' }
     ]
   },
   {
-    countId: 'CC-1004',
-    store: 'Eastside Plaza',
-    scheduledDate: '06 Feb 2026',
-    countedBy: 'Anand Verma',
+    countId: 'AUD-2026-004',
+    requestedBy: 'Snehal Roy (Super Admin)',
+    countedBy: 'Priya Sharma (Inventory Manager)',
+    auditType: 'Location Count (Zone A)',
+    schedulePattern: 'Recurring (Monthly)',
+    scheduledDate: '28 Sep 2026',
+    completedDate: '-',
+    store: 'Adinsi Store Whitefield',
     systemItems: 65,
     physicalItems: 62,
     varianceQty: -3,
     damageQty: 3,
     writeOffGenerated: true,
-    status: 'Completed',
-    completedDate: '06 Feb 2026',
+    status: 'Partial',
     itemsList: [
       { product: 'Dark Roast Coffee 250g', sku: 'COF-005', systemCount: 65, physicalCount: 62, variance: -3, reason: 'Quality Issue / Seal Broken' }
     ]
   },
   {
-    countId: 'CC-1005',
-    store: 'Northgate Center',
-    scheduledDate: '04 Feb 2026',
-    countedBy: 'Pooja Hegde',
+    countId: 'AUD-2026-005',
+    requestedBy: 'Aditya Sharma (Store Admin)',
+    countedBy: 'Vikram Mehta (Inventory Manager)',
+    auditType: 'Full Count',
+    schedulePattern: 'Recurring (Bi-Weekly)',
+    scheduledDate: '20 Sep 2026',
+    completedDate: '21 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
     systemItems: 100,
     physicalItems: 90,
     varianceQty: -10,
     damageQty: 8,
     writeOffGenerated: true,
-    status: 'Returned',
-    completedDate: '05 Feb 2026',
+    status: 'Completed',
     itemsList: [
       { product: 'Instant Noodles Pack', sku: 'NDL-012', systemCount: 100, physicalCount: 90, variance: -10, reason: 'Carton Damaged & Lost' }
     ]
@@ -91,193 +108,203 @@ const mockCycleCounts = [
 const mockWriteOffs = [
   {
     id: 'WO-1001',
-    countId: 'CC-1001',
-    date: '10 Feb 2026',
-    store: 'Main Street Store',
+    countId: 'AUD-2026-001',
+    date: '24 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
     product: 'Fresh Whole Milk 1L',
     sku: 'MLK-001',
     reason: 'Damaged',
     qty: 2,
-    valueLost: 130,
-    status: 'Approved',
-    approvedBy: 'Super Admin'
+    unitPrice: 60,
+    valueLost: 120,
+    approvedBy: 'Super Admin',
+    status: 'Approved'
   },
   {
     id: 'WO-1002',
-    countId: 'CC-1001',
-    date: '10 Feb 2026',
-    store: 'Main Street Store',
-    product: 'Organic White Bread',
-    sku: 'BRD-002',
-    reason: 'Expired',
-    qty: 1,
-    valueLost: 40,
-    status: 'Approved',
-    approvedBy: 'Super Admin'
+    countId: 'AUD-2026-003',
+    date: '26 Sep 2026',
+    store: 'Adinsi Store Koramangala',
+    product: 'Refined Sunflower Oil 1L',
+    sku: 'OIL-004',
+    reason: 'Leakage',
+    qty: 5,
+    unitPrice: 140,
+    valueLost: 700,
+    approvedBy: 'Pending Review',
+    status: 'Pending'
   },
   {
     id: 'WO-1003',
-    countId: 'CC-1003',
-    date: '08 Feb 2026',
-    store: 'Westside Mall',
-    product: 'Refined Sunflower Oil 1L',
-    sku: 'OIL-004',
-    reason: 'Damaged',
-    qty: 5,
-    valueLost: 800,
-    status: 'Pending',
-    approvedBy: '-'
-  },
-  {
-    id: 'WO-1004',
-    countId: 'CC-1004',
-    date: '06 Feb 2026',
-    store: 'Eastside Plaza',
-    product: 'Dark Roast Coffee 250g',
-    sku: 'COF-005',
-    reason: 'Quality Issue',
-    qty: 3,
-    valueLost: 960,
-    status: 'Approved',
-    approvedBy: 'Super Admin'
-  },
-  {
-    id: 'WO-1005',
-    countId: 'CC-1005',
-    date: '05 Feb 2026',
-    store: 'Northgate Center',
+    countId: 'AUD-2026-005',
+    date: '21 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
     product: 'Instant Noodles Pack',
     sku: 'NDL-012',
-    reason: 'Lost',
-    qty: 10,
-    valueLost: 250,
-    status: 'Approved',
-    approvedBy: 'Super Admin'
+    reason: 'Lost in Transit',
+    qty: 8,
+    unitPrice: 25,
+    valueLost: 200,
+    approvedBy: 'Super Admin',
+    status: 'Approved'
   }
 ];
 
 const StockControl = ({ embedded = false }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('cycle_counts');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+
+  // Modal State
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
 
-  // Filter Cycle Counts
   const filteredCycleCounts = mockCycleCounts.filter(item => {
-    const q = searchTerm.toLowerCase();
-    const matchesSearch = !searchTerm || item.countId.toLowerCase().includes(q) || item.store.toLowerCase().includes(q) || item.countedBy.toLowerCase().includes(q);
-    const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
+    const matchesSearch =
+      searchTerm === '' ||
+      item.countId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.store.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.requestedBy.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.countedBy.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === 'All Status' || item.status === statusFilter;
+
     return matchesSearch && matchesStatus;
   });
 
-  // Filter Write Offs
   const filteredWriteOffs = mockWriteOffs.filter(item => {
-    const q = searchTerm.toLowerCase();
-    const matchesSearch = !searchTerm || item.id.toLowerCase().includes(q) || item.product.toLowerCase().includes(q) || item.sku.toLowerCase().includes(q) || item.store.toLowerCase().includes(q);
-    const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
+    const matchesSearch =
+      searchTerm === '' ||
+      item.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.countId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.product.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.store.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === 'All Status' || item.status === statusFilter;
+
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'Completed':
-      case 'Approved':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'Pending':
-        return 'bg-amber-100 text-amber-800 border-amber-200';
-      case 'Returned':
-      case 'Rejected':
-        return 'bg-red-100 text-red-800 border-red-200';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
-
-  const getReasonBadge = (reason) => {
-    switch (reason) {
-      case 'Damaged':
-        return 'bg-red-50 text-red-700 border-red-200';
-      case 'Expired':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'Quality Issue':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      default:
-        return 'bg-gray-50 text-gray-700 border-gray-200';
-    }
-  };
-
+  // Table Columns for Stock Audit Records (Matching requested specification)
   const cycleCountColumns = [
     {
       id: 'countId',
       header: 'AUDIT ID',
       accessor: 'countId',
+      headerClassName: "text-left pl-4 whitespace-nowrap",
+      cellClassName: 'text-sm font-semibold text-gray-900 pl-4 whitespace-nowrap',
+      minWidth: '130px',
       render: (row) => (
-        <div>
-          <span className="font-semibold text-sm text-gray-900">{row.countId}</span>
-          <div className="text-xs text-gray-500">{row.scheduledDate}</div>
+        <div className='flex items-center gap-2.5'>
+          <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
+            <ClipBoardIcon width={16} height={16} stroke={'#155DFC'} />
+          </div>
+          <span className="font-mono text-xs font-bold text-blue-600">{row.countId}</span>
         </div>
       )
     },
     {
-      id: 'store',
-      header: 'STORE NAME',
-      accessor: 'store',
-      render: (row) => <span className="font-medium text-sm text-gray-900">{row.store}</span>
+      id: 'requestedBy',
+      header: 'REQUESTED BY',
+      accessor: 'requestedBy',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-800 font-medium whitespace-nowrap',
+      minWidth: '180px',
+      render: (row) => <span>{row.requestedBy}</span>
     },
     {
       id: 'countedBy',
       header: 'COUNTED BY',
       accessor: 'countedBy',
-      render: (row) => <span className="text-sm text-gray-700">{row.countedBy}</span>
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-800 font-medium whitespace-nowrap',
+      minWidth: '180px',
+      render: (row) => <span>{row.countedBy}</span>
     },
     {
-      id: 'systemVsPhysical',
-      header: 'SYSTEM / PHYSICAL',
+      id: 'auditType',
+      header: 'AUDIT TYPE',
+      accessor: 'auditType',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
+      minWidth: '150px',
+      render: (row) => <span>{row.auditType}</span>
+    },
+    {
+      id: 'schedulePattern',
+      header: 'SCHEDULE PATTERN',
+      accessor: 'schedulePattern',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-600 whitespace-nowrap',
+      minWidth: '150px',
       render: (row) => (
-        <span className="text-sm font-medium text-gray-900">
-          {row.systemItems} / <span className="text-blue-600">{row.physicalItems}</span>
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200">
+          {row.schedulePattern}
         </span>
       )
     },
     {
-      id: 'variance',
-      header: 'VARIANCE / DAMAGE',
+      id: 'scheduledDate',
+      header: 'SCHEDULE DATE',
+      accessor: 'scheduledDate',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
+      minWidth: '120px',
+      render: (row) => <span>{row.scheduledDate}</span>
+    },
+    {
+      id: 'completedDate',
+      header: 'COMPLETED DATE',
+      accessor: 'completedDate',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
+      minWidth: '130px',
       render: (row) => (
-        <div>
-          <span className={`text-sm font-semibold ${row.varianceQty < 0 ? 'text-red-600' : 'text-green-600'}`}>
-            {row.varianceQty === 0 ? 'No Variance' : `${row.varianceQty} items`}
-          </span>
-          {row.damageQty > 0 && (
-            <div className="text-xs text-amber-700 font-medium">({row.damageQty} Damaged & Written off)</div>
-          )}
-        </div>
+        <span className={row.completedDate === '-' ? 'text-gray-400 font-mono' : 'font-medium'}>
+          {row.completedDate}
+        </span>
       )
     },
     {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
-      render: (row) => (
-        <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${getStatusBadge(row.status)}`}>
-          {row.status}
-        </span>
-      )
+      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      cellClassName: 'text-center whitespace-nowrap',
+      minWidth: '110px',
+      render: (row) => {
+        let badgeClass = 'bg-gray-100 text-gray-700 border-gray-200';
+        if (row.status === 'Completed') badgeClass = 'bg-green-100 text-green-800 border-green-200';
+        if (row.status === 'In Progress') badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+        if (row.status === 'Pending') badgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
+        if (row.status === 'Partial') badgeClass = 'bg-purple-100 text-purple-800 border-purple-200';
+
+        return (
+          <span className={`px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`}>
+            {row.status}
+          </span>
+        );
+      }
     },
     {
       id: 'action',
-      header: 'ACTION',
-      headerClassName: 'flex justify-center',
+      header: 'VIEW',
+      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      cellClassName: "flex items-center justify-center whitespace-nowrap",
+      accessor: 'action',
+      minWidth: '90px',
       render: (row) => (
-        <div className="flex justify-center">
-          <button
-            onClick={() => setSelectedAudit(row)}
-            className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600 transition cursor-pointer"
-            title="View Audit & Write-off Details"
-          >
-            <Eye className="w-4 h-4 text-[#155DFC]" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSelectedAudit(row)}
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          View
+        </button>
       )
     }
   ];
@@ -287,75 +314,80 @@ const StockControl = ({ embedded = false }) => {
       id: 'id',
       header: 'WRITE-OFF ID',
       accessor: 'id',
-      render: (row) => (
-        <div>
-          <span className="font-semibold text-sm text-gray-900">{row.id}</span>
-          <div className="text-xs text-gray-500">Ref: {row.countId}</div>
-        </div>
-      )
+      minWidth: '120px',
+      render: (row) => <span className="font-mono text-xs font-bold text-red-600">{row.id}</span>
+    },
+    {
+      id: 'countId',
+      header: 'AUDIT ID',
+      accessor: 'countId',
+      minWidth: '120px',
+      render: (row) => <span className="font-mono text-xs text-blue-600 font-bold">{row.countId}</span>
     },
     {
       id: 'store',
-      header: 'STORE NAME',
+      header: 'STORE',
       accessor: 'store',
-      render: (row) => <span className="font-medium text-sm text-gray-900">{row.store}</span>
+      minWidth: '180px',
+      render: (row) => <span className="text-sm font-medium text-gray-900">{row.store}</span>
     },
     {
       id: 'product',
       header: 'PRODUCT & SKU',
+      accessor: 'product',
+      minWidth: '200px',
       render: (row) => (
         <div>
-          <div className="font-medium text-sm text-gray-900">{row.product}</div>
-          <div className="text-xs text-gray-500">SKU: {row.sku}</div>
+          <p className="text-sm font-semibold text-gray-900">{row.product}</p>
+          <p className="text-xs text-gray-500 font-mono">SKU: {row.sku}</p>
         </div>
-      )
-    },
-    {
-      id: 'reason',
-      header: 'REASON',
-      accessor: 'reason',
-      render: (row) => (
-        <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${getReasonBadge(row.reason)}`}>
-          {row.reason}
-        </span>
       )
     },
     {
       id: 'qty',
       header: 'QTY LOST',
       accessor: 'qty',
-      render: (row) => <span className="font-semibold text-sm text-red-600">-{row.qty} pcs</span>
+      minWidth: '100px',
+      render: (row) => <span className="text-sm font-bold text-red-600">{row.qty} pcs</span>
     },
     {
       id: 'valueLost',
-      header: 'VALUE LOST',
+      header: 'TOTAL VALUE',
       accessor: 'valueLost',
-      render: (row) => <span className="font-bold text-sm text-gray-900">₹{row.valueLost.toLocaleString()}</span>
+      minWidth: '120px',
+      render: (row) => <span className="text-sm font-bold text-gray-900">₹{row.valueLost}</span>
+    },
+    {
+      id: 'reason',
+      header: 'REASON',
+      accessor: 'reason',
+      minWidth: '140px',
+      render: (row) => <span className="text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{row.reason}</span>
     },
     {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
+      minWidth: '110px',
       render: (row) => (
-        <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${getStatusBadge(row.status)}`}>
+        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${row.status === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
           {row.status}
         </span>
       )
     },
     {
       id: 'action',
-      header: 'ACTION',
-      headerClassName: 'flex justify-center',
+      header: 'VIEW',
+      minWidth: '90px',
       render: (row) => (
-        <div className="flex justify-center">
-          <button
-            onClick={() => setSelectedWriteOff(row)}
-            className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600 transition cursor-pointer"
-            title="View Details"
-          >
-            <Eye className="w-4 h-4 text-[#155DFC]" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSelectedWriteOff(row)}
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          View
+        </button>
       )
     }
   ];
@@ -366,22 +398,30 @@ const StockControl = ({ embedded = false }) => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
         <div>
           <Title
-            title="Store Stock Control"
-            des="Unified Super Admin view for store cycle counts, stock audits, variances, and write-off records"
+            title="Stock Audit"
+            des="Unified Super Admin view for store stock audits, cycle counts, variances, and write-off records"
           />
         </div>
+        {!embedded && (
+          <HeaderButton
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer'}
+            title={'Schedule Audit'}
+            onClick={() => navigate('/dashboard/stock-control/schedule')}
+          />
+        )}
       </div>
 
       {/* KPI Cards Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
-          <span className="text-xs font-medium text-gray-500">Total Cycle Counts</span>
+          <span className="text-xs font-medium text-gray-500">Total Audits</span>
           <div className="text-2xl font-bold text-gray-900 mt-1">{mockCycleCounts.length}</div>
         </div>
         <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
           <span className="text-xs font-medium text-gray-500">Pending Audits</span>
           <div className="text-2xl font-bold text-amber-600 mt-1">
-            {mockCycleCounts.filter(c => c.status === 'Pending').length}
+            {mockCycleCounts.filter(c => c.status === 'Pending' || c.status === 'In Progress').length}
           </div>
         </div>
         <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
@@ -409,7 +449,7 @@ const StockControl = ({ embedded = false }) => {
               : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          Cycle Counts & Audits ({filteredCycleCounts.length})
+          Stock Audits ({filteredCycleCounts.length})
         </button>
         <button
           type="button"
@@ -430,7 +470,7 @@ const StockControl = ({ embedded = false }) => {
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder={activeTab === 'cycle_counts' ? "Search by Audit ID, Store, or Counted By..." : "Search by Write-off ID, SKU, Product, or Store..."}
+            placeholder={activeTab === 'cycle_counts' ? "Search by Audit ID, Store, requester, or assignee..." : "Search by Write-off ID, SKU, Product, or Store..."}
             className="w-full outline-none bg-transparent text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -444,9 +484,10 @@ const StockControl = ({ embedded = false }) => {
             className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-8 text-sm font-medium text-gray-700 outline-none cursor-pointer"
           >
             <option value="All Status">All Status</option>
-            <option value="Completed">Completed / Approved</option>
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
             <option value="Pending">Pending</option>
-            <option value="Returned">Returned / Rejected</option>
+            <option value="Partial">Partial</option>
           </select>
           <ChevronDown width={16} height={16} stroke="#000" className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
@@ -455,10 +496,10 @@ const StockControl = ({ embedded = false }) => {
       {/* Data Tables */}
       {activeTab === 'cycle_counts' ? (
         <DataTable
-          title="Store Cycle Counts & Audit Records"
+          title="Store Stock Audit Records"
           data={filteredCycleCounts}
           columns={cycleCountColumns}
-          emptyMessage="No cycle counts found matching filters"
+          emptyMessage="No stock audits found matching filters"
         />
       ) : (
         <DataTable
@@ -472,80 +513,57 @@ const StockControl = ({ embedded = false }) => {
       {/* Audit Detail Modal */}
       {selectedAudit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-150">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl overflow-hidden">
             <div className="flex justify-between items-center border-b pb-3 mb-4">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Cycle Count Audit Details</h3>
-                <p className="text-xs text-gray-500">ID: {selectedAudit.countId} • {selectedAudit.store}</p>
+                <h3 className="text-lg font-bold text-gray-900">Stock Audit Details</h3>
+                <p className="text-xs text-gray-500">Audit ID: {selectedAudit.countId} • {selectedAudit.store}</p>
               </div>
-              <button
-                onClick={() => setSelectedAudit(null)}
-                className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer"
-              >
-                ✕
-              </button>
+              <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 bg-gray-50 p-3 rounded-2xl">
-              <div>
-                <span className="text-xs text-gray-500">Scheduled Date</span>
-                <div className="text-sm font-semibold">{selectedAudit.scheduledDate}</div>
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-gray-50 p-3 rounded-xl border">
+                <div>
+                  <span className="text-gray-500">Requested By:</span>
+                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.requestedBy}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Counted By:</span>
+                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.countedBy}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Audit Type:</span>
+                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.auditType}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Schedule Pattern:</span>
+                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.schedulePattern}</p>
+                </div>
               </div>
-              <div>
-                <span className="text-xs text-gray-500">Counted By</span>
-                <div className="text-sm font-semibold">{selectedAudit.countedBy}</div>
-              </div>
-              <div>
-                <span className="text-xs text-gray-500">System vs Physical</span>
-                <div className="text-sm font-semibold text-blue-600">{selectedAudit.systemItems} vs {selectedAudit.physicalItems}</div>
-              </div>
-              <div>
-                <span className="text-xs text-gray-500">Total Variance</span>
-                <div className="text-sm font-semibold text-red-600">{selectedAudit.varianceQty} pcs</div>
-              </div>
-            </div>
 
-            <h4 className="text-sm font-bold text-gray-900 mb-2">Item Variance & Damage Log</h4>
-            <div className="border border-gray-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto mb-4">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-100 border-b text-gray-700">
-                  <tr>
-                    <th className="p-2.5">Product & SKU</th>
-                    <th className="p-2.5 text-center">System</th>
-                    <th className="p-2.5 text-center">Physical</th>
-                    <th className="p-2.5 text-center">Variance</th>
-                    <th className="p-2.5">Reason</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              <div>
+                <h4 className="font-bold text-gray-900 text-sm mb-2">Audited Line Items</h4>
+                <div className="border rounded-xl overflow-hidden divide-y">
                   {selectedAudit.itemsList.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                      <td className="p-2.5 font-medium text-gray-900">
-                        {item.product}
-                        <div className="text-[11px] text-gray-500">SKU: {item.sku}</div>
-                      </td>
-                      <td className="p-2.5 text-center font-semibold">{item.systemCount}</td>
-                      <td className="p-2.5 text-center font-semibold text-blue-600">{item.physicalCount}</td>
-                      <td className={`p-2.5 text-center font-bold ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>
-                        {item.variance}
-                      </td>
-                      <td className="p-2.5">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
-                          {item.reason}
-                        </span>
-                      </td>
-                    </tr>
+                    <div key={idx} className="p-3 flex justify-between items-center bg-white">
+                      <div>
+                        <p className="font-bold text-gray-900">{item.product}</p>
+                        <p className="text-gray-500">SKU: {item.sku} • Reason: {item.reason}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
+                        <p className={`font-bold ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
             </div>
 
-            <div className="flex justify-end">
-              <button
-                onClick={() => setSelectedAudit(null)}
-                className="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-black transition cursor-pointer"
-              >
-                Close View
+            <div className="mt-6 flex justify-end">
+              <button onClick={() => setSelectedAudit(null)} className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800">
+                Close
               </button>
             </div>
           </div>
@@ -555,59 +573,45 @@ const StockControl = ({ embedded = false }) => {
       {/* Write Off Detail Modal */}
       {selectedWriteOff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-in fade-in zoom-in duration-150">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl overflow-hidden">
             <div className="flex justify-between items-center border-b pb-3 mb-4">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Stock Write-Off Record</h3>
-                <p className="text-xs text-gray-500">ID: {selectedWriteOff.id} • Ref Audit: {selectedWriteOff.countId}</p>
+                <h3 className="text-lg font-bold text-gray-900">Write-Off Record Details</h3>
+                <p className="text-xs text-gray-500">ID: {selectedWriteOff.id} • Linked Audit: {selectedWriteOff.countId}</p>
               </div>
-              <button
-                onClick={() => setSelectedWriteOff(null)}
-                className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer"
-              >
-                ✕
-              </button>
+              <button onClick={() => setSelectedWriteOff(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
             </div>
 
-            <div className="space-y-3 text-xs mb-5">
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Store Name:</span>
+            <div className="space-y-3 text-xs">
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Product:</span>
+                <span className="font-bold text-gray-900">{selectedWriteOff.product} ({selectedWriteOff.sku})</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Store:</span>
                 <span className="font-semibold text-gray-900">{selectedWriteOff.store}</span>
               </div>
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Product Name:</span>
-                <span className="font-semibold text-gray-900">{selectedWriteOff.product}</span>
-              </div>
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Product SKU:</span>
-                <span className="font-mono text-gray-900">{selectedWriteOff.sku}</span>
-              </div>
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Write-off Reason:</span>
-                <span className="font-bold text-amber-700">{selectedWriteOff.reason}</span>
-              </div>
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Quantity Lost:</span>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Qty Lost / Damaged:</span>
                 <span className="font-bold text-red-600">{selectedWriteOff.qty} pcs</span>
               </div>
-              <div className="flex justify-between border-b pb-2">
+              <div className="flex justify-between py-1 border-b">
                 <span className="text-gray-500">Total Value Lost:</span>
-                <span className="font-bold text-lg text-gray-900">₹{selectedWriteOff.valueLost.toLocaleString()}</span>
+                <span className="font-bold text-gray-900">₹{selectedWriteOff.valueLost}</span>
               </div>
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-gray-500">Approval Status:</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getStatusBadge(selectedWriteOff.status)}`}>
-                  {selectedWriteOff.status}
-                </span>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Reason:</span>
+                <span className="font-semibold text-gray-800">{selectedWriteOff.reason}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Approved By:</span>
+                <span className="font-semibold text-gray-900">{selectedWriteOff.approvedBy}</span>
               </div>
             </div>
 
-            <div className="flex justify-end">
-              <button
-                onClick={() => setSelectedWriteOff(null)}
-                className="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-black transition cursor-pointer"
-              >
-                Close View
+            <div className="mt-6 flex justify-end">
+              <button onClick={() => setSelectedWriteOff(null)} className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800">
+                Close
               </button>
             </div>
           </div>

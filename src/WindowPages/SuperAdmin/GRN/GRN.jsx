@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
@@ -13,72 +13,83 @@ const GRN = () => {
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [grnData, setGrnData] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
+  const [filterState, setFilterState] = useState({ tab: 'all', search: '' });
   const rowsPerPage = 10;
 
+  // GRN Data matching the image
+  const grnData = useMemo(() => [
+    { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
+    { id: 2, store: "Indiranagar Store", grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
+    { id: 3, store: "Whitefield Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
+    { id: 4, store: "JP Nagar Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+    { id: 5, store: "HSR Layout Store", grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
+    { id: 6, store: "MG Road Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
+    { id: 7, store: "Bannerghatta Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+    { id: 8, store: "Electronic City Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+    { id: 9, store: "Marathahalli Store", grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
+    { id: 10, store: "Bellandur Store", grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
+    { id: 11, store: "Sarjapur Store", grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
+    { id: 12, store: "Hebbal Store", grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
+    { id: 13, store: "Yeshwanthpur Store", grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Partial" },
+    { id: 14, store: "Rajajinagar Store", grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
+    { id: 15, store: "Malleshwaram Store", grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
+    { id: 16, store: "Jayanagar Store", grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
+    { id: 17, store: "Basavanagudi Store", grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
+    { id: 18, store: "Vijayanagar Store", grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
+    { id: 19, store: "R T Nagar Store", grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
+    { id: 20, store: "Kammanahalli Store", grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
+    { id: 21, store: "Frazer Town Store", grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
+    { id: 22, store: "Cox Town Store", grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
+    { id: 23, store: "Richmond Town Store", grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Completed" },
+    { id: 24, store: "Langford Town Store", grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
+    { id: 25, store: "Shivajinagar Store", grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
+    { id: 26, store: "Vasanth Nagar Store", grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
+    { id: 27, store: "Seshadripuram Store", grnNumber: "GRN027", poNumber: "PO024", supplier: "Meat Masters", date: "20 Jan 2026", items: 15, expectedQty: 200, receivedQty: 190, amount: "₹17,300", status: "Partial" },
+    { id: 28, store: "Nagarbhavi Store", grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
+  ], []);
+
+  // Compute tab counts dynamically from master data with useMemo
+  const counts = useMemo(() => {
+    const res = { all: grnData.length, pending: 0, partial: 0, completed: 0, returned: 0 };
+    for (let i = 0; i < grnData.length; i++) {
+      const st = grnData[i].status?.toLowerCase();
+      if (res[st] !== undefined) res[st]++;
+    }
+    return res;
+  }, [grnData]);
+
   // Define tabs array
-  const tabs = [
-    { id: 'all', label: 'All', count: 28 },
-    { id: 'pending', label: 'Pending', count: 4 },
-    { id: 'partial', label: 'Partial', count: 5 },
-    { id: 'completed', label: 'Completed', count: 14 },
-    { id: 'returned', label: 'Returned', count: 3 }
-  ];
+  const tabs = useMemo(() => [
+    { id: 'all', label: 'All', count: counts.all },
+    { id: 'pending', label: 'Pending', count: counts.pending },
+    { id: 'partial', label: 'Partial', count: counts.partial },
+    { id: 'completed', label: 'Completed', count: counts.completed },
+    { id: 'returned', label: 'Returned', count: counts.returned }
+  ], [counts]);
 
   const handleFilterChange = (filters) => {
-    setFilterState(filters)
-    console.log('Filters changed:', filters)
-    // Filter data based on tab
-    if (filters.tab === 'all') {
-      setGrnData(grnData);
-    } else {
-      const filtered = grnData.filter(item =>
-        item.status.toLowerCase() === filters.tab.toLowerCase()
-      );
-      setGrnData(filtered);
-    }
-  }
+    setFilterState(filters);
+    setCurrentPage(1);
+  };
 
-  const handleSearch = (searchTerm) => {
-    console.log('Search term:', searchTerm)
-    // Filter data based on search (Supplier column removed)
-    const filtered = allGrnData.filter(item =>
-      item.grnNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setGrnData(filtered);
-  }
+  const handleSearch = (term) => {
+    setSearchTerm(term);
+    setCurrentPage(1);
+  };
 
-  const badge = [
-    {
-      title: "Total GRNs",
-      value: 28, // Updated from 8 to 28
-    },
-    {
-      title: "Pending",
-      value: 4, // Count of pending status
-    },
-    {
-      title: "Partial Received",
-      value: 5, // Count of partial status
-    },
-    {
-      title: "Completed",
-      value: 14, // Count of completed status
-    },
-    {
-      title: "Returned",
-      value: 3, // Count of returned status
-    },
+  const badge = useMemo(() => [
+    { title: "Total GRNs", value: counts.all },
+    { title: "Pending", value: counts.pending },
+    { title: "Partial Received", value: counts.partial },
+    { title: "Completed", value: counts.completed },
+    { title: "Returned", value: counts.returned },
     {
       title: "Total Value",
-      value: 267800, // Sum of all amounts (approx)
+      value: grnData.reduce((acc, item) => acc + (parseInt((item.amount || '').toString().replace(/[^0-9]/g, ''), 10) || 0), 0)
     },
-  ];
+  ], [grnData, counts]);
 
   const handleViewDetails = (row) => {
     toast.info("vew deaiks")
@@ -119,404 +130,23 @@ const GRN = () => {
     }
   };
 
-  // GRN Data matching the image
- const allGrnData = [
-    // Original 8 records with different stores
-    {
-      id: 1,
-      store: "Koramangala Store",
-      grnNumber: "GRN008",
-      poNumber: "PO001",
-      supplier: "Fresh Farms Pvt Ltd",
-      date: "12 Feb 2026",
-      items: 8,
-      expectedQty: 190,
-      receivedQty: 187,
-      amount: "₹4,500",
-      status: "Completed"
-    },
-    {
-      id: 2,
-      store: "Indiranagar Store",
-      grnNumber: "GRN008",
-      poNumber: "PO002",
-      supplier: "Dairy Valley Suppliers",
-      date: "11 Feb 2026",
-      items: 5,
-      expectedQty: 100,
-      receivedQty: 98,
-      amount: "₹5,200",
-      status: "Partial"
-    },
-    {
-      id: 3,
-      store: "Whitefield Store",
-      grnNumber: "GRN008",
-      poNumber: "PO003",
-      supplier: "Golden Grains Co",
-      date: "10 Feb 2026",
-      items: 12,
-      expectedQty: 200,
-      receivedQty: 200,
-      amount: "₹8,900",
-      status: "Pending"
-    },
-    {
-      id: 4,
-      store: "JP Nagar Store",
-      grnNumber: "GRN008",
-      poNumber: "PO004",
-      supplier: "Fruit Paradise",
-      date: "09 Feb 2026",
-      items: 10,
-      expectedQty: 180,
-      receivedQty: 175,
-      amount: "₹7,200",
-      status: "Completed"
-    },
-    {
-      id: 5,
-      store: "HSR Layout Store",
-      grnNumber: "GRN008",
-      poNumber: "PO005",
-      supplier: "Fresh Farms Pvt Ltd",
-      date: "08 Feb 2026",
-      items: 6,
-      expectedQty: 120,
-      receivedQty: 0,
-      amount: "₹3,800",
-      status: "Returned"
-    },
-    {
-      id: 6,
-      store: "MG Road Store",
-      grnNumber: "GRN008",
-      poNumber: "PO003",
-      supplier: "Golden Grains Co",
-      date: "10 Feb 2026",
-      items: 12,
-      expectedQty: 200,
-      receivedQty: 200,
-      amount: "₹8,900",
-      status: "Pending"
-    },
-    {
-      id: 7,
-      store: "Bannerghatta Store",
-      grnNumber: "GRN008",
-      poNumber: "PO004",
-      supplier: "Fruit Paradise",
-      date: "09 Feb 2026",
-      items: 10,
-      expectedQty: 180,
-      receivedQty: 175,
-      amount: "₹7,200",
-      status: "Completed"
-    },
-    {
-      id: 8,
-      store: "Electronic City Store",
-      grnNumber: "GRN008",
-      poNumber: "PO004",
-      supplier: "Fruit Paradise",
-      date: "09 Feb 2026",
-      items: 10,
-      expectedQty: 180,
-      receivedQty: 175,
-      amount: "₹7,200",
-      status: "Completed"
-    },
+  // Filter GRNs based on search and active tab filter with useMemo
+  const filteredGrns = useMemo(() => {
+    const activeTab = filterState.tab || 'all';
+    const currentSearch = (filterState.search || searchTerm || '').toLowerCase().trim();
 
-    // 20 Additional Records with different stores
-    {
-      id: 9,
-      store: "Marathahalli Store",
-      grnNumber: "GRN009",
-      poNumber: "PO006",
-      supplier: "Organic Harvest Farms",
-      date: "07 Feb 2026",
-      items: 15,
-      expectedQty: 250,
-      receivedQty: 245,
-      amount: "₹12,500",
-      status: "Completed"
-    },
-    {
-      id: 10,
-      store: "Bellandur Store",
-      grnNumber: "GRN010",
-      poNumber: "PO007",
-      supplier: "Fresh Catch Seafood",
-      date: "06 Feb 2026",
-      items: 8,
-      expectedQty: 80,
-      receivedQty: 72,
-      amount: "₹9,800",
-      status: "Partial"
-    },
-    {
-      id: 11,
-      store: "Sarjapur Store",
-      grnNumber: "GRN011",
-      poNumber: "PO008",
-      supplier: "Pure Dairy Products",
-      date: "05 Feb 2026",
-      items: 7,
-      expectedQty: 150,
-      receivedQty: 150,
-      amount: "₹6,700",
-      status: "Completed"
-    },
-    {
-      id: 12,
-      store: "Hebbal Store",
-      grnNumber: "GRN012",
-      poNumber: "PO009",
-      supplier: "Spice World",
-      date: "04 Feb 2026",
-      items: 20,
-      expectedQty: 300,
-      receivedQty: 0,
-      amount: "₹15,200",
-      status: "Returned"
-    },
-    {
-      id: 13,
-      store: "Yeshwanthpur Store",
-      grnNumber: "GRN013",
-      poNumber: "PO010",
-      supplier: "Bakery Essentials Co",
-      date: "03 Feb 2026",
-      items: 9,
-      expectedQty: 180,
-      receivedQty: 165,
-      amount: "₹5,900",
-      status: "Partial"
-    },
-    {
-      id: 14,
-      store: "Rajajinagar Store",
-      grnNumber: "GRN014",
-      poNumber: "PO011",
-      supplier: "Premium Meats",
-      date: "02 Feb 2026",
-      items: 11,
-      expectedQty: 140,
-      receivedQty: 140,
-      amount: "₹14,300",
-      status: "Completed"
-    },
-    {
-      id: 15,
-      store: "Malleshwaram Store",
-      grnNumber: "GRN015",
-      poNumber: "PO012",
-      supplier: "Green Valley Produce",
-      date: "01 Feb 2026",
-      items: 16,
-      expectedQty: 220,
-      receivedQty: 210,
-      amount: "₹8,400",
-      status: "Pending"
-    },
-    {
-      id: 16,
-      store: "Jayanagar Store",
-      grnNumber: "GRN016",
-      poNumber: "PO013",
-      supplier: "Herbal Life Supplements",
-      date: "31 Jan 2026",
-      items: 13,
-      expectedQty: 160,
-      receivedQty: 155,
-      amount: "₹11,200",
-      status: "Completed"
-    },
-    {
-      id: 17,
-      store: "Basavanagudi Store",
-      grnNumber: "GRN017",
-      poNumber: "PO014",
-      supplier: "Frozen Foods Ltd",
-      date: "30 Jan 2026",
-      items: 18,
-      expectedQty: 280,
-      receivedQty: 0,
-      amount: "₹16,800",
-      status: "Returned"
-    },
-    {
-      id: 18,
-      store: "Vijayanagar Store",
-      grnNumber: "GRN018",
-      poNumber: "PO015",
-      supplier: "Daily Bread Bakery",
-      date: "29 Jan 2026",
-      items: 6,
-      expectedQty: 90,
-      receivedQty: 85,
-      amount: "₹3,600",
-      status: "Partial"
-    },
-    {
-      id: 19,
-      store: "R T Nagar Store",
-      grnNumber: "GRN019",
-      poNumber: "PO016",
-      supplier: "Tropical Fruits Inc",
-      date: "28 Jan 2026",
-      items: 14,
-      expectedQty: 200,
-      receivedQty: 200,
-      amount: "₹9,500",
-      status: "Completed"
-    },
-    {
-      id: 20,
-      store: "Kammanahalli Store",
-      grnNumber: "GRN020",
-      poNumber: "PO017",
-      supplier: "Organic Grains Co",
-      date: "27 Jan 2026",
-      items: 22,
-      expectedQty: 350,
-      receivedQty: 340,
-      amount: "₹18,200",
-      status: "Pending"
-    },
-    {
-      id: 21,
-      store: "Frazer Town Store",
-      grnNumber: "GRN021",
-      poNumber: "PO018",
-      supplier: "Fresh Dairy Products",
-      date: "26 Jan 2026",
-      items: 8,
-      expectedQty: 120,
-      receivedQty: 115,
-      amount: "₹5,800",
-      status: "Completed"
-    },
-    {
-      id: 22,
-      store: "Cox Town Store",
-      grnNumber: "GRN022",
-      poNumber: "PO019",
-      supplier: "Spice Garden",
-      date: "25 Jan 2026",
-      items: 17,
-      expectedQty: 240,
-      receivedQty: 230,
-      amount: "₹13,400",
-      status: "Partial"
-    },
-    {
-      id: 23,
-      store: "Richmond Town Store",
-      grnNumber: "GRN023",
-      poNumber: "PO020",
-      supplier: "Premium Beverages",
-      date: "24 Jan 2026",
-      items: 12,
-      expectedQty: 180,
-      receivedQty: 175,
-      amount: "₹10,200",
-      status: "Completed"
-    },
-    {
-      id: 24,
-      store: "Langford Town Store",
-      grnNumber: "GRN024",
-      poNumber: "PO021",
-      supplier: "Fresh Catch Fisheries",
-      date: "23 Jan 2026",
-      items: 9,
-      expectedQty: 110,
-      receivedQty: 0,
-      amount: "₹7,900",
-      status: "Returned"
-    },
-    {
-      id: 25,
-      store: "Shivajinagar Store",
-      grnNumber: "GRN025",
-      poNumber: "PO022",
-      supplier: "Organic Valley",
-      date: "22 Jan 2026",
-      items: 19,
-      expectedQty: 290,
-      receivedQty: 285,
-      amount: "₹15,600",
-      status: "Pending"
-    },
-    {
-      id: 26,
-      store: "Vasanth Nagar Store",
-      grnNumber: "GRN026",
-      poNumber: "PO023",
-      supplier: "Bakery Fresh",
-      date: "21 Jan 2026",
-      items: 7,
-      expectedQty: 100,
-      receivedQty: 98,
-      amount: "₹4,200",
-      status: "Completed"
-    },
-    {
-      id: 27,
-      store: "Seshadripuram Store",
-      grnNumber: "GRN027",
-      poNumber: "PO024",
-      supplier: "Meat Masters",
-      date: "20 Jan 2026",
-      items: 15,
-      expectedQty: 200,
-      receivedQty: 190,
-      amount: "₹17,300",
-      status: "Partial"
-    },
-    {
-      id: 28,
-      store: "Nagarbhavi Store",
-      grnNumber: "GRN028",
-      poNumber: "PO025",
-      supplier: "Fresh Farms Pvt Ltd",
-      date: "19 Jan 2026",
-      items: 11,
-      expectedQty: 150,
-      receivedQty: 148,
-      amount: "₹6,900",
-      status: "Completed"
-    }
-  ];
+    return grnData.filter(item => {
+      const matchesTab = activeTab === 'all' || item.status?.toLowerCase() === activeTab.toLowerCase();
+      if (!matchesTab) return false;
+      if (!currentSearch) return true;
 
-  // Fetch GRN data
-  useEffect(() => {
-    setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setGrnData(allGrnData);
-      setLoading(false);
-    }, 500);
-  }, []);
-
-  if (loading) {
-    return (
-      <Skeleton />
-    )
-  }
-
-  // Filter GRNs based on search and filters (Supplier column removed)
-  const filteredGrns = grnData.filter(item => {
-    const matchesSearch = searchTerm === '' ||
-      item.grnNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.poNumber?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesStatus = statusFilter === 'All Status' ||
-      item.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
+      return (
+        item.grnNumber?.toLowerCase().includes(currentSearch) ||
+        item.poNumber?.toLowerCase().includes(currentSearch) ||
+        item.store?.toLowerCase().includes(currentSearch)
+      );
+    });
+  }, [grnData, filterState.tab, filterState.search, searchTerm]);
 
   // Paginate data
   const paginatedData = filteredGrns.slice(
@@ -536,7 +166,7 @@ const GRN = () => {
   const columns = [
     {
       id: 'store',
-      header: 'Store',
+      header: 'CENTRAL HUB NAME',
       accessor: 'store',
       minWidth: '150px',
       headerClassName: "text-left pl-4",

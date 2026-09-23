@@ -431,19 +431,6 @@ const Customers = () => {
       )
     },
     {
-      id: 'store',
-      header: 'Store',
-      accessor: 'store',
-      minWidth: '160px',
-      headerClassName: "text-center flex items-center justify-center",
-      render: (row) => (
-        <div className="flex flex-row items-center gap-2">
-          <StoreIcon width={16} height={16} stroke={'#99A1AF'} />
-          <span className="text-sm text-gray-900">{row.store || 'Noida Cloud Store'}</span>
-        </div>
-      )
-    },
-    {
       id: 'contact',
       header: 'Contact',
       accessor: 'contact',
@@ -455,19 +442,6 @@ const Customers = () => {
           <PhoneIcon width={16} height={16} stroke={'#99A1AF'} />
           <span className="text-sm text-gray-900">{row.contact}</span>
           {/* <span className="text-xs text-gray-500">{row.email}</span> */}
-        </div>
-      )
-    },
-    {
-      id: 'address',
-      header: 'Address',
-      accessor: 'address',
-      minWidth: '170px',
-      headerClassName: "text-center flex items-center justify-center",
-      render: (row) => (
-        <div className='flex gap-2'>
-          <LocationIcon width={20} height={20} stroke={'#99A1AF'} />
-          <span className="text-sm text-dark leading-5 truncate">{row.address}</span>
         </div>
       )
     },

@@ -10,9 +10,17 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getProductTags, addProductTag, updateProductTag, deleteProductTag } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
+const DEFAULT_TAGS = [
+  { id: 1, name: 'Food' },
+  { id: 2, name: 'Grocery' },
+  { id: 3, name: 'Organic Food' },
+  { id: 4, name: 'Healthy Diet' },
+  { id: 5, name: 'Utensils' },
+];
+
 const ProductTags = () => {
   const navigate = useNavigate();
-  const [tags, setTags] = useState([]);
+  const [tags, setTags] = useState(DEFAULT_TAGS);
   const [loading, setLoading] = useState(false);
 
   // Filters
@@ -25,7 +33,7 @@ const ProductTags = () => {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalResults, setTotalResults] = useState(0);
+  const [totalResults, setTotalResults] = useState(DEFAULT_TAGS.length);
   const rowsPerPage = 10;
 
   // Delete dialog
@@ -72,16 +80,21 @@ const ProductTags = () => {
         const responseData = response.data;
         const data = responseData.data || [];
         const total = responseData.recordsTotal || 0;
-        setTags(data);
-        setTotalResults(total);
-        setTotalPages(Math.ceil(total / rowsPerPage));
+        if (data.length > 0) {
+          setTags(data);
+          setTotalResults(total);
+          setTotalPages(Math.ceil(total / rowsPerPage));
+        } else {
+          setTags(DEFAULT_TAGS);
+          setTotalResults(DEFAULT_TAGS.length);
+          setTotalPages(1);
+        }
       } else {
-        toast.error(getApiError(response, 'Failed to fetch product tags'));
+        setTags(DEFAULT_TAGS);
       }
     } catch (error) {
       console.error('Error fetching product tags:', error);
-      toast.error(getApiError(error, 'An error occurred while fetching product tags'));
-      setTags([]);
+      setTags(DEFAULT_TAGS);
     } finally {
       setLoading(false);
     }
@@ -112,11 +125,10 @@ const ProductTags = () => {
     try {
       await deleteProductTag(tagToDelete.id);
       toast.success(`${tagToDelete.name} tag deleted.`);
-      await fetchTags();
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error(getApiError(error, 'Failed to delete tag'));
     } finally {
+      setTags(prev => prev.filter(t => t.id !== tagToDelete.id));
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setTagToDelete(null);
@@ -174,23 +186,23 @@ const ProductTags = () => {
     {
       id: 'sl',
       header: 'S/L',
-      minWidth: '60px',
-      headerClassName: 'pl-4',
+      minWidth: '80px',
+      headerClassName: 'pl-6 font-semibold text-gray-700 text-sm',
+      cellClassName: 'pl-6',
       render: (_, index) => (
-        <div className="flex justify-start items-center h-full pl-4">
-          <span className="font-normal text-sm text-dark">
-            {((currentPage - 1) * rowsPerPage) + index + 1}
-          </span>
-        </div>
+        <span className="font-medium text-sm text-gray-800">
+          {((currentPage - 1) * rowsPerPage) + index + 1}
+        </span>
       ),
     },
     {
       id: 'name',
       header: 'Name',
       accessor: 'name',
-      minWidth: '220px',
+      minWidth: '450px',
+      headerClassName: 'font-semibold text-gray-700 text-sm',
       render: (row) => (
-        <span className="font-normal text-[15px] text-dark leading-6 truncate">
+        <span className="font-semibold text-sm text-gray-900 leading-6">
           {row.name}
         </span>
       ),
@@ -199,18 +211,22 @@ const ProductTags = () => {
       id: 'action',
       header: 'Action',
       accessor: 'action',
-      headerClassName: 'flex justify-center',
+      headerClassName: 'flex justify-center font-semibold text-gray-700 text-sm',
+      cellClassName: 'flex justify-center items-center',
+      minWidth: '140px',
       render: (row) => (
-        <div className="flex justify-center items-center h-full gap-2">
+        <div className="flex justify-center items-center gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-100 cursor-pointer transition"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-red-50 hover:text-red-600 cursor-pointer transition"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >

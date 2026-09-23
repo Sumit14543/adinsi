@@ -541,7 +541,7 @@ const PurchaseOrders = () => {
   const columns = [
     {
       id: 'store',
-      header: 'WAREHOUSE',
+      header: 'CENTRAL HUB NAME',
       accessor: 'store',
       headerClassName: "flex justify-start pl-5",
 

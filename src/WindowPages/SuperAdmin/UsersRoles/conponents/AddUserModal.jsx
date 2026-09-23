@@ -9,7 +9,7 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
     fullName: '',
     email: '',
     phone: '+91 ',
-    role: 'Customer'
+    role: 'Super Admin'
   });
 
   const [errors, setErrors] = useState({});
@@ -17,10 +17,9 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
 
   const roles = [
     { value: 'Super Admin', label: 'Super Admin', icon: <SuperAdminicon width={18} height={18} stroke={'#6B21A8'} /> },
-    { value: 'Store Admin', label: 'Store Admin', icon: <StoreIcon width={18} height={18} stroke={'#1E40AF'} /> },
-    { value: 'Delivery Partner', label: 'Delivery Partner', icon: <TruckIcon width={18} height={18} stroke={'#166534'} /> },
-    { value: 'Customer', label: 'Customer', icon: <UserIcon width={18} height={18} stroke={'#000'} /> },
-    { value: 'Executive', label: 'Executive', icon: <SupportIcon width={18} height={18} stroke={'#7E6F67'} /> }
+    { value: 'Executive', label: 'Executive', icon: <SupportIcon width={18} height={18} stroke={'#7E6F67'} /> },
+    { value: 'Central Hub Inventory Manager', label: 'Central Hub Inventory Manager', icon: <StoreIcon width={18} height={18} stroke={'#1E40AF'} /> },
+    { value: 'Warehouse Manager', label: 'Warehouse Manager', icon: <StoreIcon width={18} height={18} stroke={'#D97706'} /> }
   ];
 
   const validateForm = () => {
@@ -123,7 +122,7 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
           fullName: '',
           email: '',
           phone: '+91 ',
-          role: 'Customer'
+          role: 'Super Admin'
         });
         
         // Reset submitting state
@@ -139,12 +138,12 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
     switch(roleValue) {
       case 'Super Admin':
         return 'bg-[#E9D5FF] text-[#6B21A8]';
-      case 'Store Admin':
-        return 'bg-[#DBEAFE] text-[#1E40AF]';
-      case 'Delivery Partner':
-        return 'bg-[#DCFCE7] text-[#166534]';
       case 'Executive':
         return 'bg-[#F3F4F6] text-[#1F2937]';
+      case 'Central Hub Inventory Manager':
+        return 'bg-[#DBEAFE] text-[#1E40AF]';
+      case 'Warehouse Manager':
+        return 'bg-[#FEF3C7] text-[#D97706]';
       default:
         return 'bg-gray-100 text-gray-700';
     }

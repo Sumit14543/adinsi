@@ -8,7 +8,7 @@ import InventoryThresholds from './InventoryThresholds'
 import Notifications from './Notifications'
 import AutoGeneratePO from './AutoGereatePO'
 
-const StockAlerts = () => {
+const StockAlerts = ({ embedded = false }) => {
   const [selectedTab, setselectedTab] = useState('Inventory Thresholds')
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
 
@@ -63,33 +63,16 @@ const StockAlerts = () => {
   ];
 
   return (
-    <div className='w-full h-full px-6 py-4 overflow-y-auto hide-scrollbar flex flex-col bg-gray-50'>
+    <div className={embedded ? 'w-full max-w-full' : 'w-full h-full px-6 py-4 overflow-y-auto hide-scrollbar flex flex-col bg-gray-50'}>
       {/* Header */}
-      <div className='flex justify-between items-center mb-6'>
-        <Title
-          title={'Stock Alerts'}
-          des={'Monitor stock levels and manage reorder thresholds'}
-        />
-
-        {/* <div className='flex items-center gap-3'>
-          <HeaderButton
-            onClick={handleAutoGeneratePO}
-            icon={<FlashIcon width={20} height={20} stroke={'#fff'} />}
-            title={'Auto Generate POs'}
-            titleClass={'text-white'}
-            hoverClass={'hover:bg-green-600'}
-            className={'bg-green-600 rounded-lg px-4 py-2'}
+      {!embedded && (
+        <div className='flex justify-between items-center mb-6'>
+          <Title
+            title={'Stock Alerts'}
+            des={'Monitor stock levels and manage reorder thresholds'}
           />
-          <HeaderButton
-            onClick={() => handleAlertseeting()}
-            icon={<SettingIcon width={20} height={20} stroke={'#374151'} />}
-            title={'Alert Settings'}
-            titleClass={'text-gray-700'}
-            hoverClass={'hover:bg-gray-100'}
-            className={'bg-white border border-gray-200 rounded-lg px-4 py-2'}
-          />
-        </div> */}
-      </div>
+        </div>
+      )}
 
       {/* Status Cards - Clickable for filtering */}
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4'>

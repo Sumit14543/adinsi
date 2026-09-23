@@ -43,12 +43,12 @@ const DataTable = ({
         style={{ maxHeight: maxHeight, overflow: 'auto' }}
       >
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 border-b border-gray-200">
-          <div className="flex w-full">
+        <div className="sticky top-0 z-10 border-b border-gray-200 min-w-full w-max bg-[#BFE9F6]">
+          <div className="flex min-w-full w-max bg-[#BFE9F6]">
             {columns.map((column, index) => (
               <div
                 key={column.id || index}
-                className={`px-1 py-4 font-inter text-left text-xs font-medium text-gray-700 uppercase tracking-wider flex-1 bg-[#BFE9F6] ${column.headerClassName || ''}`}
+                className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
                 style={{ minWidth: column.minWidth || '100px', ...column.headerStyle }}
               >
                 {column.header}
@@ -62,13 +62,13 @@ const DataTable = ({
           data.map((row, rowIndex) => (
             <div
               key={row.id || rowIndex}
-              className={`group flex w-full ${onRowClick ? 'cursor-pointer' : ''}`}
+              className={`group flex min-w-full w-max ${onRowClick ? 'cursor-pointer' : ''}`}
               onClick={() => onRowClick?.(row, rowIndex)}
             >
               {columns.map((column, colIndex) => (
                 <div
                   key={`${rowIndex}-${colIndex}`}
-                  className={`px-1 py-4 flex-1 group-hover:bg-gray-50 border-b border-gray-100 ${column.cellClassName || ''}`}
+                  className={`px-4 py-3.5 flex-1 flex items-center group-hover:bg-gray-50 border-b border-gray-100 ${column.cellClassName || ''}`}
                   style={{ minWidth: column.minWidth || '100px', ...column.cellStyle }}
                 >
                   {column.render ? (

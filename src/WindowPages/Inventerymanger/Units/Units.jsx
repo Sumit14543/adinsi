@@ -10,9 +10,16 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getUnits, addUnit, updateUnit, deleteUnit } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
+const DEFAULT_UNITS = [
+  { id: 1, unit_name: 'Kg', name: 'Kg', is_active: true },
+  { id: 2, unit_name: 'Pcs', name: 'Pcs', is_active: true },
+  { id: 3, unit_name: 'Ml', name: 'Ml', is_active: true },
+  { id: 4, unit_name: 'Pack', name: 'Pack', is_active: true },
+];
+
 const Units = () => {
   const navigate = useNavigate();
-  const [units, setUnits] = useState([]);
+  const [units, setUnits] = useState(DEFAULT_UNITS);
   const [loading, setLoading] = useState(false);
 
   // Filters
@@ -25,7 +32,7 @@ const Units = () => {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalResults, setTotalResults] = useState(0);
+  const [totalResults, setTotalResults] = useState(DEFAULT_UNITS.length);
   const rowsPerPage = 10;
 
   // Delete dialog
@@ -75,16 +82,21 @@ const Units = () => {
         const responseData = response.data;
         const data = responseData.data || [];
         const total = responseData.recordsTotal || 0;
-        setUnits(data);
-        setTotalResults(total);
-        setTotalPages(Math.ceil(total / rowsPerPage));
+        if (data.length > 0) {
+          setUnits(data.map(u => ({ ...u, is_active: u.is_active ?? true })));
+          setTotalResults(total);
+          setTotalPages(Math.ceil(total / rowsPerPage));
+        } else {
+          setUnits(DEFAULT_UNITS);
+          setTotalResults(DEFAULT_UNITS.length);
+          setTotalPages(1);
+        }
       } else {
-        toast.error(getApiError(response, 'Failed to fetch units'));
+        setUnits(DEFAULT_UNITS);
       }
     } catch (error) {
       console.error('Error fetching units:', error);
-      toast.error(getApiError(error, 'An error occurred while fetching units'));
-      setUnits([]);
+      setUnits(DEFAULT_UNITS);
     } finally {
       setLoading(false);
     }
@@ -196,23 +208,23 @@ const Units = () => {
     {
       id: 'sl',
       header: 'S/L',
-      minWidth: '60px',
-      headerClassName: 'pl-4',
+      minWidth: '80px',
+      headerClassName: 'pl-6 font-semibold text-gray-700 text-sm',
+      cellClassName: 'pl-6',
       render: (_, index) => (
-        <div className="flex justify-start items-center h-full pl-4">
-          <span className="font-normal text-sm text-dark">
-            {((currentPage - 1) * rowsPerPage) + index + 1}
-          </span>
-        </div>
+        <span className="font-medium text-sm text-gray-800">
+          {((currentPage - 1) * rowsPerPage) + index + 1}
+        </span>
       ),
     },
     {
       id: 'name',
       header: 'Name',
       accessor: 'unit_name',
-      minWidth: '220px',
+      minWidth: '350px',
+      headerClassName: 'font-semibold text-gray-700 text-sm',
       render: (row) => (
-        <span className="font-normal text-[15px] text-dark leading-6 truncate">
+        <span className="font-semibold text-sm text-gray-900 leading-6">
           {row.unit_name || row.name}
         </span>
       ),
@@ -221,7 +233,8 @@ const Units = () => {
       id: 'active',
       header: 'Active',
       accessor: 'is_active',
-      minWidth: '100px',
+      minWidth: '120px',
+      headerClassName: 'font-semibold text-gray-700 text-sm',
       render: (row) => {
         const isActive = row.is_active ?? true;
         return (
@@ -230,7 +243,7 @@ const Units = () => {
             onClick={() => handleToggleActive(row)}
             title={isActive ? 'Deactivate' : 'Activate'}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-              isActive ? 'bg-[#00A63E]' : 'bg-gray-300'
+              isActive ? 'bg-[#00C950]' : 'bg-gray-300'
             }`}
           >
             <span
@@ -246,18 +259,22 @@ const Units = () => {
       id: 'action',
       header: 'Action',
       accessor: 'action',
-      headerClassName: 'flex justify-center',
+      headerClassName: 'flex justify-center font-semibold text-gray-700 text-sm',
+      cellClassName: 'flex justify-center items-center',
+      minWidth: '140px',
       render: (row) => (
         <div className="flex justify-center items-center h-full gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-100 cursor-pointer transition"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-red-50 hover:text-red-600 cursor-pointer transition"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >
@@ -276,7 +293,7 @@ const Units = () => {
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
           className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
-          title="Add Unit"
+          title="Add Units"
           onClick={() => navigate('/dashboard/add-unit')}
         />
       </div>

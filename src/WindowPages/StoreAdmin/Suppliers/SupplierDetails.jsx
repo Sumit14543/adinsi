@@ -222,14 +222,6 @@ const SupplierDetails = () => {
             className={'bg-[white] border border-[#FFC9C9] rounded-xl'}
             disabled={isDeleting}
           />
-          <HeaderButton
-            onClick={handleCPO}
-            icon={<CrocryIcon width={20} height={20} stroke={'#fff'} />}
-            title={'Create Purchase Order'}
-            titleClass={'text-[#fff]'}
-            hoverClass={'hover:bg-green-700'}
-            className={'bg-[#00A63E] rounded-xl'}
-          />
         </div>
       </div>
 

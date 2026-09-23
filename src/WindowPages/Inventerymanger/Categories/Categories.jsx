@@ -436,7 +436,7 @@ const Categories = () => {
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <Title title="Categories" des="Organize products into groups & approve store requests" />
+        <Title title="Categories" des="Organize products into groups" />
         <div className="flex items-center gap-3">
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}
@@ -447,142 +447,91 @@ const Categories = () => {
         </div>
       </div>
 
-      {/* Top Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-gray-200 mt-5 mb-4">
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalog')}
-          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer ${
-            activeTab === 'catalog'
-              ? 'border-[#00A63E] text-[#00A63E]'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Categories ({totalResults})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('requests')}
-          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer flex items-center gap-2 ${
-            activeTab === 'requests'
-              ? 'border-[#00A63E] text-[#00A63E]'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Category Requests
-          {pendingCount > 0 && (
-            <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 font-bold rounded-full">
-              {pendingCount} Pending
-            </span>
-          )}
-        </button>
-      </div>
-
-      {activeTab === 'catalog' ? (
-        <>
-          {/* Search + Filter Bar */}
-          <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl p-3 flex items-center gap-3 flex-wrap relative z-20">
-            <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
-              <SearchIcon width={16} height={16} stroke="#99A1AF" />
-              <input
-                type="text"
-                placeholder="Search categories..."
-                className="w-full outline-none bg-transparent"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-
-            {/* Category Name Dropdown */}
-            <div className="relative">
-              <div
-                onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
-                className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-              >
-                <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
-                <ChevronDown width={16} height={16} stroke="#000" />
-              </div>
-              {openDropdown === 'category' && (
-                <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-                  {['Select Category', ...categories.map(c => c.category_name)].map((cat, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
-                      onClick={() => {
-                        setCategoryFilter(cat);
-                        setCurrentPage(1);
-                        setOpenDropdown(null);
-                      }}
-                    >
-                      {cat}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Sort Dropdown */}
-            <div className="relative">
-              <div
-                onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
-                className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-              >
-                <h1 className="text-sm text-gray-700">{sortFilter}</h1>
-                <ChevronDown width={16} height={16} stroke="#000" />
-              </div>
-              {openDropdown === 'sort' && (
-                <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-                  {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
-                      onClick={() => {
-                        setSortFilter(option);
-                        setOpenDropdown(null);
-                      }}
-                    >
-                      {option}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Master Catalog Data Table */}
-          <div className="mt-4">
-            <DataTable
-              title="Categories"
-              data={filteredCategories}
-              columns={catalogColumns}
-              showPagination={true}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalResults={totalResults}
-              onPageChange={(page) => setCurrentPage(page)}
-              isLoading={loading}
-              emptyMessage="No categories found"
-              rowsPerPage={rowsPerPage}
-            />
-          </div>
-        </>
-      ) : (
-        /* Requests Data Table */
-        <div className="mt-4">
-          <DataTable
-            title="Store Category Requests"
-            data={categoryOnlyRequests}
-            columns={requestColumns}
-            showPagination={true}
-            currentPage={1}
-            totalPages={1}
-            totalResults={categoryOnlyRequests.length}
-            isLoading={loadingRequests}
-            emptyMessage="No category requests submitted"
-            rowsPerPage={10}
+      {/* Search + Filter Bar */}
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl p-3 flex items-center gap-3 flex-wrap relative z-20 mt-5">
+        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
+          <SearchIcon width={16} height={16} stroke="#99A1AF" />
+          <input
+            type="text"
+            placeholder="Search categories..."
+            className="w-full outline-none bg-transparent"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-      )}
+
+        {/* Category Name Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+            className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'category' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {['Select Category', ...categories.map(c => c.category_name)].map((cat, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setCategoryFilter(cat);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {cat}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+            className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{sortFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'sort' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setSortFilter(option);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Master Catalog Data Table */}
+      <div className="mt-4">
+        <DataTable
+          title="Categories"
+          data={filteredCategories}
+          columns={catalogColumns}
+          showPagination={true}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalResults={totalResults}
+          onPageChange={(page) => setCurrentPage(page)}
+          isLoading={loading}
+          emptyMessage="No categories found"
+          rowsPerPage={rowsPerPage}
+        />
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <Dialog

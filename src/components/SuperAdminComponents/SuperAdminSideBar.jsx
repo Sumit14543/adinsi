@@ -14,6 +14,7 @@ import {
     DeliveryPartnersIcon,
     DeshboardIcon,
     FileIcon,
+    GRNIcon,
     InventryIcon,
     OrdersIcon,
     PhoneIcon,
@@ -49,13 +50,13 @@ const SuperAdminSideBar = () => {
     const shouldHideRestricted = isOperationsManager || isInventoryManager;
 
     const [isProductsOpen, setIsProductsOpen] = useState(() => {
-        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
         return productPaths.some(p => location.pathname.startsWith(p));
     });
 
     // Auto open products dropdown if navigating to a products sub-path
     useEffect(() => {
-        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
         if (productPaths.some(p => location.pathname.startsWith(p))) {
             setIsProductsOpen(true);
         }
@@ -94,6 +95,7 @@ const SuperAdminSideBar = () => {
                 { id: 'all-products', label: 'All Products', path: '/dashboard/products' },
                 { id: 'all-categories', label: 'All Categories', path: '/dashboard/categories' },
                 { id: 'sub-categories', label: 'Sub Categories', path: '/dashboard/sub-categories' },
+                { id: 'product-requests', label: 'Product Requests', path: '/dashboard/product-requests' },
                 { id: 'all-variations', label: 'All Variations', path: '/dashboard/variations' },
                 { id: 'product-tags', label: 'Product Tags', path: '/dashboard/product-tags' },
                 { id: 'all-units', label: 'All Units', path: '/dashboard/units' }
@@ -102,13 +104,14 @@ const SuperAdminSideBar = () => {
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory' },
         { id: 'suppliers', label: 'Suppliers', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
         { id: 'purchase-orders', label: 'Purchase Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-orders' },
-        { id: 'stock-control', label: 'Store Stock Control', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
-        { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
+        { id: 'grn', label: 'GRN', icon: <GRNIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/grn' },
+        { id: 'stock-control', label: 'Stock Audit', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
         { id: 'stock-ledger', label: 'Stock Ledger', icon: <StockLedgerIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-ledger' },
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
+        { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
+        { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/Batch-Expiry' },
         { id: 'analytics', label: 'Analytics', icon: <AnalyticsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/analytics' },
         { id: 'users-roles', label: 'Users & Roles', icon: <UserRolesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/users-roles' },
-        { id: 'warehouse-member', label: 'Warehouse Member', icon: <UserManagementIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/warehouse-member' },
         { id: 'promotions', label: 'Promotions', icon: <PromotionsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/promotions' },
         { id: 'wallet-rules', label: 'Wallet Rules', icon: <WalletIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/wallet-rules' },
         { id: 'compliance', label: 'Compliance', icon: <ComplianceIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/compliance' },
@@ -123,7 +126,6 @@ const SuperAdminSideBar = () => {
         'store',
         'analytics',
         'users-roles',
-        'warehouse-member',
         'promotions',
         'wallet-rules',
         'compliance',

@@ -124,6 +124,7 @@ const Inventory_AddVariation = lazy(() => import('../WindowPages/Inventerymanger
 const Inventory_AddProductTag = lazy(() => import('../WindowPages/Inventerymanger/ProductTags/AddProductTag'));
 const Inventory_AddUnit = lazy(() => import('../WindowPages/Inventerymanger/Units/AddUnit'));
 const Inventory_Products = lazy(() => import('../WindowPages/Inventerymanger/Products/Products'));
+const Inventory_ProductRequests = lazy(() => import('../WindowPages/Inventerymanger/Products/ProductRequests'));
 const Inventory_Categories = lazy(() => import('../WindowPages/Inventerymanger/Categories/Categories'));
 const Inventory_Subcategories = lazy(() => import('../WindowPages/Inventerymanger/Subcategories/Subcategories'));
 const Inventory_Variations = lazy(() => import('../WindowPages/Inventerymanger/Variations/Variations'));
@@ -203,6 +204,7 @@ const AppRoutes = () => {
                             <Route path="customers-details" element={<CustomerDetails />} />
                             <Route path="customers-edit" element={<CustomerEdit />} />
                             <Route path="products" element={<Inventory_Products />} />
+                            <Route path="product-requests" element={<Inventory_ProductRequests />} />
                             <Route path="add-product" element={<Inventory_AddProduct />} />
                             <Route path="categories" element={<Inventory_Categories />} />
                             <Route path="add-category" element={<Inventory_AddCategory />} />
@@ -341,6 +343,7 @@ const AppRoutes = () => {
                             <Route path="edit-banner" element={<Inventery_Edit_Banner />} />
                             <Route path="banner" element={<Inventery_Banner />} />
                             <Route path="products" element={<Inventory_Products />} />
+                            <Route path="product-requests" element={<Inventory_ProductRequests />} />
                             <Route path="categories" element={<Inventory_Categories />} />
                             <Route path="sub-categories" element={<Inventory_Subcategories />} />
                             <Route path="add-subcategory" element={<Inventory_AddSubcategory />} />

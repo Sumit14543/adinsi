@@ -213,13 +213,12 @@ const Picklists = () => {
     // Table columns definition
     const columns = [
         {
-            header: 'Store',
+            header: 'CENTRAL HUB NAME',
             accessor: 'store',
             minWidth: '200px',
-            headerClassName: "flex justify-center",
             render: (row) => (
-                <div className=' flex ml-4 items-center gap-2'>
-                    <div className='w-12 h-12 bg-[#d8e7fb] flex justify-center items-center rounded-xl'>
+                <div className='flex items-center gap-2'>
+                    <div className='w-12 h-12 bg-[#d8e7fb] flex justify-center items-center rounded-xl flex-shrink-0'>
                         <ClipBoardIcon />
                     </div>
                     <span className="text-sm font-medium text-[#1A1C1E]">{row.store}</span>
@@ -230,10 +229,8 @@ const Picklists = () => {
             header: 'PICKLIST',
             accessor: 'picklist',
             minWidth: '200px',
-            headerClassName: "flex justify-center",
             render: (row) => (
-                <div className=' flex ml-4 items-center gap-2'>
-
+                <div className='flex items-center gap-2'>
                     <span className="text-sm font-medium text-[#1A1C1E]">{row.picklist}</span>
                 </div>
             )

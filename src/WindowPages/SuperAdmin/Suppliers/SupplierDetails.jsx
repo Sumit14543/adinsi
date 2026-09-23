@@ -186,14 +186,6 @@ const CustomerDetails = () => {
             tooltip={'Coming Soon'}
             disabled
           />
-          <HeaderButton
-            onClick={handleCPO}
-            icon={<CrocryIcon width={20} height={20} stroke={'#fff'} />}
-            title={'Create Purchase Order'}
-            titleClass={'text-[#fff]'}
-            hoverClass={'hover:bg-green-700'}
-            className={'bg-[#00A63E] rounded-xl'}
-          />
         </div>
       </div>
 

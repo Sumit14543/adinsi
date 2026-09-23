@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Calendar1Icon, ChevronDown, Filter, Clock } from 'lucide-react';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -17,6 +17,9 @@ import SettlePayoutModal from './components/SettlePayoutModal';
 import GRNDetails from '../GRN/GRNDetails';
 import PODetails from '../PurchaseOrders/PODetails';
 import StockControl from '../StockControl/StockControl';
+import StockLedger from '../StockLedger/StockLedger';
+import StockAlerts from '../StockAlerts/StockAlerts';
+import PackingStatus from '../PicklistPacking/components.jsx/Status';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -92,6 +95,19 @@ const StoreDetails = () => {
     const [poSearchTerm, setPoSearchTerm] = useState('');
     const [poStatusFilter, setPoStatusFilter] = useState('All Status');
     const poDetailsRef = useRef(null);
+    // Picklist tab state
+    const [selectedPicklist, setSelectedPicklist] = useState(null);
+    const [picklistSearchTerm, setPicklistSearchTerm] = useState('');
+    const [picklistStatusFilter, setPicklistStatusFilter] = useState('All Status');
+    const [picklistSubTab, setPicklistSubTab] = useState('Picklists');
+    const [packingOrders, setPackingOrders] = useState([
+        { id: 1, orderId: 'ORD-2024-1241', picklistId: 'PL-2024-008', customerName: 'Karthik Reddy', customerPhone: '+91 98765 43210', items: 4, priority: 'EXPRESS', note: 'Call before delivery', estimatedTime: '10 min' },
+        { id: 2, orderId: 'ORD-2024-1242', picklistId: 'PL-2024-009', customerName: 'Priya Sharma', customerPhone: '+91 98765 43211', items: 2, priority: 'HIGH', note: 'Fragile items', estimatedTime: '15 min' },
+        { id: 3, orderId: 'ORD-2024-1243', picklistId: 'PL-2024-010', customerName: 'Amit Patel', customerPhone: '+91 98765 43212', items: 6, priority: 'NORMAL', note: null, estimatedTime: '20 min' },
+        { id: 4, orderId: 'ORD-2024-1244', picklistId: 'PL-2024-011', customerName: 'Sneha Reddy', customerPhone: '+91 98765 43213', items: 3, priority: 'EXPRESS', note: 'Call before delivery', estimatedTime: '12 min' },
+        { id: 5, orderId: 'ORD-2024-1245', picklistId: 'PL-2024-012', customerName: 'Rahul Kumar', customerPhone: '+91 98765 43214', items: 5, priority: 'HIGH', note: 'Contains glass items', estimatedTime: '18 min' }
+    ]);
+    const [selectedPackingOrder, setSelectedPackingOrder] = useState(null);
     const tabContentRef = useRef(null);
 
     console.log("storeData state:", storeData);
@@ -109,18 +125,31 @@ const StoreDetails = () => {
             const data = response.data?.data || {};
             setStoreData({
                 ...data,
-                id: data.cs__id,
-                cs_name: data.cs__cs_name,
-                cs_code: data.cs__cs_code,
-                cs_email: data.cs__cs_email,
-                cs_addr: data.cs__cs_addr,
-                cs_city: data.cs__cs_city,
-                cs_state: data.cs__cs_state,
-                cs_pin: data.cs__cs_pin,
-                cs_country: data.cs__cs_country,
-                cs_radius: data.cs__cs_radius,
-                cs_is_active: data.cs__is_active,
-                is_active: data.cs__is_active,
+                id: data.cs__id || data.id,
+                cs_name: data.cs__cs_name || data.cs_name,
+                cs_code: data.cs__cs_code || data.cs_code,
+                cs_email: data.cs__cs_email || data.cs_email,
+                cs_addr: data.cs__cs_addr || data.cs_addr,
+                cs_city: data.cs__cs_city || data.cs_city,
+                cs_state: data.cs__cs_state || data.cs_state,
+                cs_pin: data.cs__cs_pin || data.cs_pin,
+                cs_country: data.cs__cs_country || data.cs_country || 'India',
+                cs_radius: data.cs__cs_radius || data.cs_radius,
+                cs_is_active: data.cs__is_active ?? data.is_active,
+                is_active: data.cs__is_active ?? data.is_active,
+                cs_lat: data.cs__cs_lat || data.cs_lat || data.latitude,
+                cs_lon: data.cs__cs_lon || data.cs_lon || data.longitude,
+                first_name: data.first_name || data.manager_first_name || data.managerFirstName,
+                last_name: data.last_name || data.manager_last_name || data.managerLastName,
+                mobile: data.mobile || data.phone,
+                cs_gst: data.cs_gst || data.cs__cs_gst || data.gstNumber || data.gst_number,
+                cs_pan: data.cs_pan || data.cs__cs_pan || data.panNumber || data.pan_number,
+                cs_aadhaar: data.cs_aadhaar || data.cs__cs_aadhaar || data.aadhaarNumber || data.aadhaar_number,
+                cs_company_reg: data.cs_company_reg || data.cs__cs_company_reg || data.companyRegistrationNumber || data.company_registration_number,
+                cs_gst_document: data.cs_gst_document || data.cs__cs_gst_document || data.gst_document,
+                cs_pan_document: data.cs_pan_document || data.cs__cs_pan_document || data.pan_document,
+                cs_aadhaar_document: data.cs_aadhaar_document || data.cs__cs_aadhaar_document || data.aadhaar_document,
+                cs_company_reg_document: data.cs_company_reg_document || data.cs__cs_company_reg_document || data.company_reg_document,
             });
         } catch (error) {
             console.error('Failed to fetch store details:', error);
@@ -135,7 +164,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Store Stock Control'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -152,7 +181,9 @@ const StoreDetails = () => {
         const t = (target || '').toLowerCase();
         if (t === 'grn' && selectedTab !== 'GRN') setselectedTab('GRN');
         if ((t === 'purchase-orders' || t === 'po' || t === 'purchase_orders') && selectedTab !== 'Purchase Orders') setselectedTab('Purchase Orders');
-        if ((t === 'stock-control' || t === 'stock_control' || t === 'stock-write-off' || t === 'cycle-count') && selectedTab !== 'Store Stock Control') setselectedTab('Store Stock Control');
+        if ((t === 'stock-control' || t === 'stock_control' || t === 'stock-write-off' || t === 'cycle-count' || t === 'stock-audit') && selectedTab !== 'Stock Audit') setselectedTab('Stock Audit');
+        if ((t === 'stock-ledger' || t === 'stock_ledger' || t === 'ledger') && selectedTab !== 'Stock Ledger') setselectedTab('Stock Ledger');
+        if ((t === 'stock-alerts' || t === 'stock_alerts' || t === 'alerts') && selectedTab !== 'Stock Alerts') setselectedTab('Stock Alerts');
     }, [location.search, location.state]);
 
     // When user clicks View Details in GRN/PO tables, scroll to inline detail just below the table (not to page end)
@@ -255,9 +286,12 @@ const StoreDetails = () => {
         { title: 'Details' },
         { title: 'GRN' },
         { title: 'Purchase Orders' },
+        { title: 'Picklist & Packing Station' },
         { title: 'Delivery Partners' },
         { title: 'Inventory' },
-        { title: 'Store Stock Control' },
+        { title: 'Stock Audit' },
+        { title: 'Stock Ledger' },
+        { title: 'Stock Alerts' },
         { title: 'Customers' },
         { title: 'Members' },
         { title: 'Payout' },
@@ -755,6 +789,38 @@ const StoreDetails = () => {
         { header: 'VEHICLE', accessor: 'vehicle', render: (row) => <span className="text-xs font-medium px-2 py-1 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">{row.vehicle}</span> },
     ];
 
+    // Store Delivery Partners Search & Filter State
+    const [dpSearchTerm, setDpSearchTerm] = useState('');
+    const [dpStatusFilter, setDpStatusFilter] = useState('All Status');
+    const [dpAvailabilityFilter, setDpAvailabilityFilter] = useState('All Availability');
+
+    const filteredDeliveryPartnersData = React.useMemo(() => {
+        return deliveryPartnersData.filter(item => {
+            if (dpSearchTerm.trim()) {
+                const term = dpSearchTerm.toLowerCase();
+                const matchesSearch =
+                    item.partnerName?.toLowerCase().includes(term) ||
+                    item.email?.toLowerCase().includes(term) ||
+                    item.phone?.toLowerCase().includes(term) ||
+                    item.id?.toLowerCase().includes(term);
+                if (!matchesSearch) return false;
+            }
+            if (dpStatusFilter !== 'All Status' && item.status.toLowerCase() !== dpStatusFilter.toLowerCase()) {
+                return false;
+            }
+            if (dpAvailabilityFilter !== 'All Availability' && item.availability.toLowerCase() !== dpAvailabilityFilter.toLowerCase()) {
+                return false;
+            }
+            return true;
+        });
+    }, [deliveryPartnersData, dpSearchTerm, dpStatusFilter, dpAvailabilityFilter]);
+
+    const clearDpFilters = () => {
+        setDpSearchTerm('');
+        setDpStatusFilter('All Status');
+        setDpAvailabilityFilter('All Availability');
+    };
+
     // Batch & Expiry - moved inside StoreDetails
     const calculateDaysToExpiry = (expiryDate) => {
         const today = new Date();
@@ -1092,6 +1158,183 @@ const StoreDetails = () => {
         }
     ];
 
+    // --- Picklist (Store → Picklist) : Store Name column omitted ---
+    const picklistMockData = React.useMemo(() => [
+        { id: 1, picklist: 'PL-2024-001', order: 'ORD-2024-1234', customer: { name: 'Rahul Sharma', phone: '+91 98765 43210' }, items: { picked: 3, total: 3 }, assignedTo: 'Picker 1', priority: 'HIGH', status: 'Packing', action: 'Pick' },
+        { id: 2, picklist: 'PL-2024-002', order: 'ORD-2024-1235', customer: { name: 'Priya Patel', phone: '+91 98765 43211' }, items: { picked: 0, total: 2 }, assignedTo: null, priority: 'EXPRESS', status: 'Pending', action: null },
+        { id: 3, picklist: 'PL-2024-003', order: 'ORD-2024-1236', customer: { name: 'Amit Kumar', phone: '+91 98765 43210' }, items: { picked: 2, total: 2 }, assignedTo: 'Picker 2', priority: 'NORMAL', status: 'Packed', action: 'Dispatch' },
+        { id: 4, picklist: 'PL-2024-004', order: 'ORD-2024-1237', customer: { name: 'Sneha Reddy', phone: '+91 98765 43212' }, items: { picked: 1, total: 1 }, assignedTo: 'Picker 2', priority: 'NORMAL', status: 'Packing', action: 'Pick' },
+        { id: 5, picklist: 'PL-2024-005', order: 'ORD-2024-1238', customer: { name: 'Vikram Singh', phone: '+91 98765 43217' }, items: { picked: 0, total: 2 }, assignedTo: null, priority: 'EXPRESS', status: 'Pending', action: null },
+        { id: 6, picklist: 'PL-2024-006', order: 'ORD-2024-1239', customer: { name: 'Kavya Nair', phone: '+91 98765 43219' }, items: { picked: 1, total: 1 }, assignedTo: 'Picker 3', priority: 'HIGH', status: 'Packed', action: 'Dispatch' },
+        { id: 7, picklist: 'PL-2024-008', order: 'ORD-2024-1240', customer: { name: 'Arjun Das', phone: '+91 98765 43215' }, items: { picked: 3, total: 3 }, assignedTo: 'Picker 1', priority: 'NORMAL', status: 'Dispatched', action: null }
+    ], []);
+
+    const picklistFilterCounts = React.useMemo(() => {
+        return {
+            all: picklistMockData.length,
+            pending: picklistMockData.filter(item => item.status === 'Pending').length,
+            packing: picklistMockData.filter(item => item.status === 'Packing').length,
+            packed: picklistMockData.filter(item => item.status === 'Packed').length,
+            dispatched: picklistMockData.filter(item => item.status === 'Dispatched').length,
+            high: picklistMockData.filter(item => item.priority === 'HIGH').length,
+            express: picklistMockData.filter(item => item.priority === 'EXPRESS').length,
+            normal: picklistMockData.filter(item => item.priority === 'NORMAL').length
+        };
+    }, [picklistMockData]);
+
+    const picklistFilterOptions = React.useMemo(() => [
+        { value: 'all', label: 'All Status', count: picklistFilterCounts.all },
+        { value: 'pending', label: 'Pending', count: picklistFilterCounts.pending },
+        { value: 'packing', label: 'Packing', count: picklistFilterCounts.packing },
+        { value: 'packed', label: 'Packed', count: picklistFilterCounts.packed },
+        { value: 'dispatched', label: 'Dispatched', count: picklistFilterCounts.dispatched },
+        { value: 'high', label: 'High Priority', count: picklistFilterCounts.high },
+        { value: 'express', label: 'Express', count: picklistFilterCounts.express },
+        { value: 'normal', label: 'Normal', count: picklistFilterCounts.normal }
+    ], [picklistFilterCounts]);
+
+    const filteredPicklistData = React.useMemo(() => {
+        return picklistMockData.filter(item => {
+            const matchesSearch = picklistSearchTerm === '' ||
+                item.picklist.toLowerCase().includes(picklistSearchTerm.toLowerCase()) ||
+                item.order.toLowerCase().includes(picklistSearchTerm.toLowerCase()) ||
+                item.customer.name.toLowerCase().includes(picklistSearchTerm.toLowerCase()) ||
+                item.customer.phone.includes(picklistSearchTerm);
+
+            let matchesFilter = true;
+            if (picklistStatusFilter && picklistStatusFilter !== 'all' && picklistStatusFilter !== 'All Status') {
+                const val = picklistStatusFilter.toLowerCase();
+                switch (val) {
+                    case 'pending':
+                        matchesFilter = item.status.toLowerCase() === 'pending';
+                        break;
+                    case 'packing':
+                        matchesFilter = item.status.toLowerCase() === 'packing';
+                        break;
+                    case 'packed':
+                        matchesFilter = item.status.toLowerCase() === 'packed';
+                        break;
+                    case 'dispatched':
+                        matchesFilter = item.status.toLowerCase() === 'dispatched';
+                        break;
+                    case 'high':
+                        matchesFilter = item.priority.toLowerCase() === 'high';
+                        break;
+                    case 'express':
+                        matchesFilter = item.priority.toLowerCase() === 'express';
+                        break;
+                    case 'normal':
+                        matchesFilter = item.priority.toLowerCase() === 'normal';
+                        break;
+                    default:
+                        matchesFilter = item.status.toLowerCase() === val;
+                }
+            }
+            return matchesSearch && matchesFilter;
+        });
+    }, [picklistMockData, picklistSearchTerm, picklistStatusFilter]);
+
+    const picklistColumns = [
+        {
+            id: 'picklist',
+            header: 'PICKLIST',
+            accessor: 'picklist',
+            minWidth: '180px',
+            render: (row) => (
+                <div className='flex items-center gap-2.5 px-2'>
+                    <div className='w-9 h-9 bg-[#d8e7fb] flex justify-center items-center rounded-xl flex-shrink-0'>
+                        <ClipBoardIcon width={18} height={18} />
+                    </div>
+                    <span className="text-sm font-medium text-dark">{row.picklist}</span>
+                </div>
+            )
+        },
+        {
+            id: 'order',
+            header: 'ORDER',
+            accessor: 'order',
+            minWidth: '140px',
+            render: (row) => (
+                <span className="text-sm text-[#4A5565] font-medium">{row.order}</span>
+            )
+        },
+        {
+            id: 'customer',
+            header: 'CUSTOMER',
+            accessor: 'customer',
+            minWidth: '180px',
+            render: (row) => (
+                <div className="flex flex-col">
+                    <span className="text-sm font-medium text-dark">{row.customer.name}</span>
+                    <div className="flex items-center gap-1 text-xs text-[#5F6A7A]">
+                        <PhoneIcon width={12} height={12} stroke={'#5F6A7A'} />
+                        {row.customer.phone}
+                    </div>
+                </div>
+            )
+        },
+        {
+            id: 'items',
+            header: 'ITEMS',
+            accessor: 'items',
+            minWidth: '110px',
+            render: (row) => (
+                <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${row.items.picked === row.items.total ? 'bg-green-100 text-[#00A63E]' : 'bg-amber-100 text-[#F97316]'}`}>
+                    {row.items.picked}/{row.items.total} items
+                </span>
+            )
+        },
+        {
+            id: 'assignedTo',
+            header: 'ASSIGNED TO',
+            accessor: 'assignedTo',
+            minWidth: '130px',
+            render: (row) => (
+                row.assignedTo ? (
+                    <span className="text-sm text-dark font-medium">{row.assignedTo}</span>
+                ) : (
+                    <span className="text-xs text-gray-400 italic">Unassigned</span>
+                )
+            )
+        },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'status',
+            minWidth: '120px',
+            render: (row) => {
+                const statusColors = {
+                    'Pending': 'text-[#008236] bg-[#F5FCDC]',
+                    'Packing': 'text-[#1447E6] bg-[#DBEAFE]',
+                    'Packed': 'text-[#00A63E] bg-[#E3FFF3]',
+                    'Dispatched': 'text-[#00A63E] bg-[#E3FFF3]'
+                };
+                return (
+                    <span className={`text-xs font-medium px-2.5 py-1 rounded-lg ${statusColors[row.status] || 'bg-gray-100 text-gray-700'}`}>
+                        {row.status}
+                    </span>
+                );
+            }
+        },
+        {
+            id: 'action',
+            header: 'ACTION',
+            accessor: 'action',
+            minWidth: '120px',
+            render: (row) => (
+                row.action ? (
+                    <button onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer">
+                        {row.action}
+                    </button>
+                ) : (
+                    <button onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer">
+                        View
+                    </button>
+                )
+            )
+        }
+    ];
+
     const kpiCards = React.useMemo(() => {
         switch (selectedTab) {
             case 'Details': {
@@ -1100,6 +1343,20 @@ const StoreDetails = () => {
                     { title: 'Revenue', value: storeData?.revenue ? `₹${Number(storeData.revenue).toLocaleString()}` : '₹0', icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
                     { title: 'Avg Rating', value: storeData?.rating ?? 'n/a', icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
                     { title: 'Delivery Partners', value: storeData?.delivery_partners ?? deliveryPartnersData.length, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Picklist':
+            case 'Picklist & Packing Station': {
+                const total = picklistMockData.length;
+                const pending = picklistMockData.filter(p => p.status === 'Pending').length;
+                const packing = picklistMockData.filter(p => p.status === 'Packing').length;
+                const packed = picklistMockData.filter(p => p.status === 'Packed').length;
+                const dispatched = picklistMockData.filter(p => p.status === 'Dispatched').length;
+                return [
+                    { title: 'Total Picklists', value: total, icon: <ClipBoardIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Pending', value: pending, icon: <ClockIcon width={16} height={16} stroke={'#CA8A04'} /> },
+                    { title: 'Packing', value: packing, icon: <CubeIcon width={16} height={16} stroke={'#155DFC'} /> },
+                    { title: 'Packed / Dispatched', value: packed + dispatched, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
                 ];
             }
             case 'Delivery Partners': {
@@ -1302,124 +1559,339 @@ const StoreDetails = () => {
 
             <div ref={tabContentRef}>
             {selectedTab === 'Details' && (
-                <div className='flex flex-row gap-4 mt-4'>
-                {/* Store Information Section */}
-                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl'>
-                    <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Store Information</h1>
+                <div className='flex flex-col gap-4 mt-4'>
+                    {/* Store Information & Location Section */}
+                    <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
+                        {/* Store Information Card */}
+                        <div className='bg-light border w-full p-8 py-8 border-bordrColor rounded-2xl flex flex-col justify-between'>
+                            <div>
+                                <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Store Information</h1>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Store Name</h1>
-                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                        {storeData?.cs_name || 'Not set'}
-                    </h1>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Store Name</h1>
+                                <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-1">
+                                    {storeData?.cs_name || 'Noida Cloud Store'}
+                                </h1>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Store Code</h1>
-                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                        {storeData?.cs_code || 'Not set'}
-                    </h1>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Store Code</h1>
+                                <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-1">
+                                    {storeData?.cs_code || 'ADN32SQ0X0337'}
+                                </h1>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager</h1>
-                    <div className='flex gap-2 items-center'>
-                        <CustomersIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.first_name && storeData?.last_name
-                                ? `${storeData.first_name} ${storeData.last_name}`
-                                : storeData?.first_name || storeData?.last_name || 'Not set'}
-                            <div className={`w-1.75 h-1.75 ${storeData?.is_active ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager Name</h1>
+                                <div className='flex gap-2 items-center mt-1'>
+                                    <CustomersIcon width={14} height={14} stroke={'#7E6F67'} />
+                                    <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5">
+                                        {storeData?.first_name && storeData?.last_name
+                                            ? `${storeData.first_name} ${storeData.last_name}`
+                                            : storeData?.first_name || storeData?.last_name || 'Tom Store Manager'}
+                                        <div className={`w-2 h-2 ${storeData?.is_active ? 'bg-green-500' : 'bg-red-500'} rounded-full`}></div>
+                                    </h1>
+                                </div>
 
-                        </h1>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Operating Hours</h1>
+                                <div className='flex gap-2 items-center mt-1'>
+                                    <ClockIcon width={14} height={14} stroke={'#7E6F67'} />
+                                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5">
+                                        {formatOperatingHours(storeData?.time)}
+                                    </h1>
+                                </div>
+
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Created On</h1>
+                                <div className='flex gap-2 items-center mt-1'>
+                                    <Calendar1Icon width={14} height={14} stroke={'#7E6F67'} />
+                                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5">
+                                        {formatDate(storeData?.created_at)}
+                                    </h1>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Contact & Location Card */}
+                        <div className='bg-light border w-full p-8 py-8 border-bordrColor rounded-2xl flex flex-col justify-between'>
+                            <div>
+                                <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Contact & Location</h1>
+
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Address</h1>
+                                <div className='flex gap-2 items-start mt-1'>
+                                    <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5" />
+                                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5">
+                                        {storeData?.cs_addr ?? '123 Main Road'}
+                                    </h1>
+                                </div>
+
+                                <div className='grid grid-cols-3 gap-3 mt-4'>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">City</h1>
+                                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-1">
+                                            {storeData?.cs_city || 'Noida'}
+                                        </h1>
+                                    </div>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">State</h1>
+                                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-1">
+                                            {storeData?.cs_state || 'Uttar Pradesh'}
+                                        </h1>
+                                    </div>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Pincode</h1>
+                                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-1">
+                                            {storeData?.cs_pin || '411001'}
+                                        </h1>
+                                    </div>
+                                </div>
+
+                                <div className='grid grid-cols-2 gap-3 mt-4'>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Phone</h1>
+                                        <div className='flex gap-2 items-center mt-1'>
+                                            <PhoneIcon width={14} height={14} stroke={'#7E6F67'} />
+                                            <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5">
+                                                {storeData?.mobile ? `+91 ${storeData.mobile}` : '+91 9876543216'}
+                                                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                            </h1>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Email</h1>
+                                        <div className='flex gap-2 items-center mt-1'>
+                                            <EmailIcon width={14} height={14} stroke={'#7E6F67'} />
+                                            <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 truncate" title={storeData?.cs_email}>
+                                                {storeData?.cs_email || 'cs3@adinsi.com'}
+                                                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                            </h1>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className='grid grid-cols-3 gap-3 mt-4'>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Delivery Radius</h1>
+                                        <div className='flex gap-1.5 items-center mt-1'>
+                                            <LocationIcon width={14} height={14} stroke={'#7E6F67'} />
+                                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5">
+                                                {storeData?.cs_radius ? `${storeData?.cs_radius} km` : '25 km'}
+                                            </h1>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Latitude</h1>
+                                        <div className='flex gap-1.5 items-center mt-1'>
+                                            <LocationIcon width={14} height={14} stroke={'#7E6F67'} />
+                                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5 font-mono">
+                                                {storeData?.cs_lat || storeData?.latitude || '28.6139'}
+                                            </h1>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Longitude</h1>
+                                        <div className='flex gap-1.5 items-center mt-1'>
+                                            <LocationIcon width={14} height={14} stroke={'#7E6F67'} />
+                                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5 font-mono">
+                                                {storeData?.cs_lon || storeData?.cs_long || storeData?.longitude || '77.2090'}
+                                            </h1>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Operating Hours</h1>
-                    <div className='flex gap-2 items-center'>
-                        <ClockIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {formatOperatingHours(storeData?.time)}
-                        </h1>
-                    </div>
+                    {/* Business Documents & Compliance Section */}
+                    <div className='bg-light border w-full p-8 py-8 border-bordrColor rounded-2xl mt-2'>
+                        <div className='flex items-center justify-between mb-4'>
+                            <div className='flex items-center gap-2'>
+                                <ShieldCheck className="w-5 h-5 text-green-600" />
+                                <h1 className='font-inter font-medium text-[20px] text-dark leading-6'>Business Documents</h1>
+                            </div>
+                        </div>
 
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Created On</h1>
-                    <div className='flex gap-2 items-center'>
-                        <Calendar1Icon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {formatDate(storeData?.created_at)}
-                        </h1>
+                        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4'>
+                            {/* GST Document Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>GST Number</span>
+                                    </div>
+                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                        {storeData?.cs_gst || '27ABCDE1234F1Z5'}
+                                    </p>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        GST Certificate
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_gst_document) {
+                                                window.open(storeData.cs_gst_document, '_blank');
+                                            } else {
+                                                toast.info('GST Certificate Document: 27ABCDE1234F1Z5_gst.pdf');
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* PAN Document Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>PAN Number</span>
+                                    </div>
+                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                        {storeData?.cs_pan || 'ABCDE1234F'}
+                                    </p>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        PAN Card
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_pan_document) {
+                                                window.open(storeData.cs_pan_document, '_blank');
+                                            } else {
+                                                toast.info('PAN Card Document: ABCDE1234F_pan.pdf');
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Aadhaar Document Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>Aadhaar Number</span>
+                                    </div>
+                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                        {storeData?.cs_aadhaar ? `XXXX-XXXX-${String(storeData.cs_aadhaar).slice(-4)}` : 'XXXX-XXXX-1012'}
+                                    </p>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Aadhaar Card
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_aadhaar_document) {
+                                                window.open(storeData.cs_aadhaar_document, '_blank');
+                                            } else {
+                                                toast.info('Aadhaar Card Document: 987654321012_aadhaar.pdf');
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Company Registration Document Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>Company Reg. No.</span>
+                                    </div>
+                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3 truncate' title={storeData?.cs_company_reg || 'U12345MH2020PTC123456'}>
+                                        {storeData?.cs_company_reg || 'U12345MH2020PTC123456'}
+                                    </p>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1 truncate'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Registration Cert.
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_company_reg_document) {
+                                                window.open(storeData.cs_company_reg_document, '_blank');
+                                            } else {
+                                                toast.info('Company Registration Certificate: U12345MH2020PTC123456.pdf');
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-
-                {/* Contact & Location Section */}
-                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl'>
-                    <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Contact & Location</h1>
-
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Address</h1>
-                    <div className='flex gap-2 items-start'>
-                        <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {/* {formatAddress(storeData)} */}
-                            {storeData?.cs_addr ?? 'Not Set'}
-                        </h1>
-                    </div>
-
-                    <div className='flex gap-4 mt-4'>
-                        <div className='w-full'>
-                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">City</h1>
-                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                                {storeData?.cs_city || 'Not set'}
-                            </h1>
-                        </div>
-                        <div className='w-full'>
-                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">State</h1>
-                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                                {storeData?.cs_state || 'Not set'}
-                            </h1>
-                        </div>
-                        <div className='w-full'>
-                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Pincode</h1>
-                            <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                                {storeData?.cs_pin || 'Not set'}
-                            </h1>
-                        </div>
-                    </div>
-
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Phone</h1>
-                    <div className='flex gap-2 items-center'>
-                        <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.mobile ? `+91 ${storeData.mobile}` : 'Not set'}
-                            <div className={`w-1.75 h-1.75 ${storeData?.is_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
-
-                        </h1>
-                    </div>
-
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Email</h1>
-                    <div className='flex gap-2 items-center'>
-                        <EmailIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.cs_email || 'Not set'}
-                            <div className={`w-1.75 h-1.75 ${storeData?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
-
-                        </h1>
-                    </div>
-
-                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Delivery Radius</h1>
-                    <div className='flex gap-2 items-center'>
-                        <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1" />
-                        <h1 className="font-inter font-medium text-[14px] text-dark leading-5 mt-2">
-                            {storeData?.cs_radius ? `${storeData?.cs_radius} km` : 'Not set'}
-                        </h1>
-                    </div>
-                </div>
-            </div>
             )}
 
             {selectedTab === 'Delivery Partners' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by partner name, phone, or email...'
+                                    className='w-full outline-none bg-transparent text-sm'
+                                    value={dpSearchTerm}
+                                    onChange={(e) => setDpSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={dpStatusFilter}
+                                        onChange={(e) => setDpStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                        <option value="Suspended">Suspended</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        value={dpAvailabilityFilter}
+                                        onChange={(e) => setDpAvailabilityFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
+                                    >
+                                        <option value="All Availability">All Availability</option>
+                                        <option value="Online">Online</option>
+                                        <option value="Offline">Offline</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(dpSearchTerm || dpStatusFilter !== 'All Status' || dpAvailabilityFilter !== 'All Availability') && (
+                                    <button
+                                        onClick={clearDpFilters}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
                         <div className="w-full overflow-x-auto">
                             <div className="min-w-[760px]">
                                 <DemoPagedTable
-                                    data={deliveryPartnersData}
+                                    data={filteredDeliveryPartnersData}
                                     columns={deliveryPartnersColumns}
-                                    emptyMessage="No delivery partners found"
+                                    emptyMessage="No delivery partners found matching filters"
                                     onRowClick={(row) => setSelectedDeliveryPartner(row)}
                                 />
                             </div>
@@ -1755,10 +2227,167 @@ const StoreDetails = () => {
                 </div>
             )}
 
-            {selectedTab === 'Store Stock Control' && (
+            {(selectedTab === 'Picklist' || selectedTab === 'Picklist & Packing Station') && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Sub-tabs for Picklists / Packing Station */}
+                        <div className='inline-flex gap-2 bg-[#E1E2E080] p-1 mb-4 rounded-2xl'>
+                            <button
+                                onClick={() => setPicklistSubTab('Picklists')}
+                                className={`px-4 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer ${picklistSubTab === 'Picklists' ? 'bg-white text-dark shadow-xs' : 'text-[#7E6F67] hover:text-dark'}`}
+                            >
+                                Picklists
+                            </button>
+                            <button
+                                onClick={() => setPicklistSubTab('Packing Station')}
+                                className={`px-4 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${picklistSubTab === 'Packing Station' ? 'bg-white text-dark shadow-xs' : 'text-[#7E6F67] hover:text-dark'}`}
+                            >
+                                <span>Packing Station</span>
+                                {packingOrders.length > 0 && (
+                                    <span className="bg-[#00A63E] text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                        {packingOrders.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+
+                        {picklistSubTab === 'Picklists' ? (
+                            <>
+                                <FilterWithDropDown
+                                    onSearch={(query) => setPicklistSearchTerm(query)}
+                                    onFilterChange={(filter) => setPicklistStatusFilter(filter.value)}
+                                    filters={picklistFilterOptions}
+                                    searchPlaceholder="Search by picklist, order, or customer..."
+                                    showSearch={true}
+                                    showFilterCount={true}
+                                    className="mb-4"
+                                />
+
+                                <div className="w-full overflow-x-auto">
+                                    <div className="min-w-[850px]">
+                                        <DemoPagedTable
+                                            data={filteredPicklistData}
+                                            columns={picklistColumns}
+                                            emptyMessage="No picklists found for this store"
+                                            onRowClick={(row) => setSelectedPicklist(row)}
+                                        />
+                                    </div>
+                                </div>
+                            </>
+                        ) : selectedPackingOrder ? (
+                            <PackingStatus
+                                order={selectedPackingOrder}
+                                onClick={() => setSelectedPackingOrder(null)}
+                                onComplete={() => {
+                                    toast.success(`Completed packing order ${selectedPackingOrder.orderId}`);
+                                    setPackingOrders(prev => prev.filter(o => o.id !== selectedPackingOrder.id));
+                                    setSelectedPackingOrder(null);
+                                }}
+                            />
+                        ) : (
+                            /* Packing Station Sub-tab View */
+                            <div className='px-1 py-2'>
+                                <div className='flex items-center justify-between mb-4'>
+                                    <h1 className='font-medium text-sm text-[#64554D]'>
+                                        {packingOrders.length} order{packingOrders.length !== 1 ? 's' : ''} waiting to be packed
+                                    </h1>
+                                    <span className='text-xs text-[#9AA6B5]'>Store Packing Station</span>
+                                </div>
+
+                                <div className='flex flex-col gap-3 max-h-[500px] overflow-y-auto hide-scrollbar pr-1'>
+                                    {packingOrders.map((order) => (
+                                        <div 
+                                            key={order.id} 
+                                            onClick={() => setSelectedPackingOrder(order)}
+                                            className='flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 gap-4 bg-white border border-gray-200 rounded-2xl shadow-xs cursor-pointer hover:border-green-300 transition-all'
+                                        >
+                                            <div className='flex items-center gap-4 flex-1'>
+                                                <div className='w-10 h-10 rounded-full bg-[#E3E6E3] flex justify-center items-center text-[#7E6F67] text-sm font-bold flex-shrink-0'>
+                                                    {order.id}
+                                                </div>
+                                                <div className='flex-1'>
+                                                    <div className='flex items-center gap-2.5 flex-wrap'>
+                                                        <span className='font-semibold text-base text-dark'>
+                                                            {order.orderId}
+                                                        </span>
+                                                        <span className='text-[#9AA6B5]'>·</span>
+                                                        <span className='font-medium text-xs text-[#4A5565]'>
+                                                            {order.picklistId}
+                                                        </span>
+                                                        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                                                            order.priority === 'EXPRESS' || order.priority === 'HIGH' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+                                                        }`}>
+                                                            {order.priority}
+                                                        </span>
+                                                        {order.estimatedTime && (
+                                                            <>
+                                                                <span className='text-[#9AA6B5]'>·</span>
+                                                                <span className='text-xs text-[#5F6A7A]'>{order.estimatedTime}</span>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                    <div className='flex items-center gap-4 flex-wrap mt-2 text-xs text-[#7E6F67]'>
+                                                        <div className='flex items-center gap-1.5'>
+                                                            <User className="w-3.5 h-3.5 text-[#7E6F67]" />
+                                                            <span>{order.customerName} ({order.customerPhone})</span>
+                                                        </div>
+                                                        <div className='flex items-center gap-1.5'>
+                                                            <CubeIcon width={14} height={14} stroke={'#7E6F67'} />
+                                                            <span>{order.items} item{order.items > 1 ? 's' : ''}</span>
+                                                        </div>
+                                                        {order.note && (
+                                                            <div className='flex items-center gap-1 text-amber-700 font-medium'>
+                                                                <IIcon width={14} height={14} stroke={'#D97706'} />
+                                                                <span>{order.note}</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <button
+                                                className='w-full sm:w-auto px-4 py-2 bg-white border-2 border-green-200 hover:border-green-600 hover:bg-green-50 text-green-800 text-xs font-semibold rounded-xl transition-all cursor-pointer'
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedPackingOrder(order);
+                                                }}
+                                            >
+                                                Start Packing
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {packingOrders.length === 0 && (
+                                    <div className='text-center py-10 border-2 border-dashed border-gray-200 rounded-2xl'>
+                                        <p className='text-sm text-gray-500 font-medium'>No orders waiting to be packed for this store</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Stock Audit' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
                         <StockControl embedded={true} />
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Stock Ledger' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
+                        <StockLedger embedded={true} />
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Stock Alerts' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
+                        <StockAlerts embedded={true} />
                     </div>
                 </div>
             )}
@@ -1771,6 +2400,48 @@ const StoreDetails = () => {
                     poData={selectedPO}
                     onClose={() => setSelectedPO(null)}
                 />
+            )}
+
+            {selectedPicklist && (
+                <Dialog
+                    isOpen={true}
+                    onClose={() => setSelectedPicklist(null)}
+                    title={'Picklist Details'}
+                    size="lg"
+                >
+                    <div className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl p-4">
+                            <div>
+                                <h3 className="font-bold text-lg text-dark">{selectedPicklist.picklist}</h3>
+                                <p className="text-xs text-gray-500 mt-0.5">Order: {selectedPicklist.order}</p>
+                            </div>
+                            <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                                selectedPicklist.status === 'Packed' || selectedPicklist.status === 'Dispatched' ? 'text-[#00A63E] bg-[#E3FFF3]' :
+                                selectedPicklist.status === 'Packing' ? 'text-[#1447E6] bg-[#DBEAFE]' : 'text-[#008236] bg-[#F5FCDC]'
+                            }`}>
+                                {selectedPicklist.status}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
+                                <span className="text-gray-500 block">Customer Name</span>
+                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer.name}</span>
+                            </div>
+                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
+                                <span className="text-gray-500 block">Customer Phone</span>
+                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer.phone}</span>
+                            </div>
+                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
+                                <span className="text-gray-500 block">Items Status</span>
+                                <span className="font-semibold text-dark text-sm mt-0.5 block">{selectedPicklist.items.picked} / {selectedPicklist.items.total} items picked</span>
+                            </div>
+                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
+                                <span className="text-gray-500 block">Assigned Picker</span>
+                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.assignedTo || 'Unassigned'}</span>
+                            </div>
+                        </div>
+                    </div>
+                </Dialog>
             )}
 
             {selectedProduct && (
@@ -2078,11 +2749,11 @@ const StoreDetails = () => {
                                 className='w-32 h-32 object-cover rounded-full'
                             />
                             <p className='font-inter font-bold text-[20px] text-dark leading-8'>{selectedDeliveryPartner.partnerName}</p>
-                            <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>{selectedDeliveryPartner.vehicle} • {selectedDeliveryPartner.phone}</p>
-                            <span className={`text-xs font-medium px-2 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : selectedDeliveryPartner.status === 'Suspended' ? 'text-[#E7000B] bg-[#FEE2E2]' : 'bg-gray-100 text-gray-700'}`}>
+                            <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>{selectedDeliveryPartner.email}</p>
+                            <span className={`text-xs font-medium px-2.5 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : selectedDeliveryPartner.status === 'Suspended' ? 'text-[#E7000B] bg-[#FEE2E2]' : 'bg-gray-100 text-gray-700'}`}>
                                 {selectedDeliveryPartner.status}
                             </span>
-                            <span className={`text-xs font-medium px-2 py-1 rounded-lg flex items-center gap-1.5 ${selectedDeliveryPartner.availability === 'Online' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#6B7280] bg-gray-100'}`}>
+                            <span className={`text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${selectedDeliveryPartner.availability === 'Online' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#6B7280] bg-gray-100'}`}>
                                 <span className={`w-2 h-2 rounded-full ${selectedDeliveryPartner.availability === 'Online' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
                                 {selectedDeliveryPartner.availability}
                             </span>
@@ -2090,9 +2761,13 @@ const StoreDetails = () => {
                         <div className='md:w-1/2 flex flex-col gap-4'>
                             <div>
                                 <p className='font-inter font-medium text-[24px] text-dark leading-7'>{selectedDeliveryPartner.partnerName}</p>
-                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedDeliveryPartner.email}</p>
+                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>ID: {selectedDeliveryPartner.id}</p>
                             </div>
                             <div className='flex flex-wrap gap-3'>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Email</p>
+                                    <p className='font-inter font-medium text-[13px] text-dark mt-1 break-all'>{selectedDeliveryPartner.email}</p>
+                                </div>
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Phone</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.phone}</p>
@@ -2101,12 +2776,12 @@ const StoreDetails = () => {
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Vehicle</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.vehicle}</p>
                                 </div>
+                            </div>
+                            <div className='flex flex-wrap gap-3'>
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Rating</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>★ {selectedDeliveryPartner.rating}</p>
                                 </div>
-                            </div>
-                            <div className='flex flex-wrap gap-3'>
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Active Orders</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.activeOrders}</p>
@@ -2114,12 +2789,6 @@ const StoreDetails = () => {
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Cash In Hand</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.cashInHand}</p>
-                                </div>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Status</p>
-                                    <span className={`inline-block mt-1 text-xs font-medium px-2 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#E7000B] bg-[#FEE2E2]'}`}>
-                                        {selectedDeliveryPartner.status}
-                                    </span>
                                 </div>
                             </div>
                             <div>
@@ -2281,6 +2950,8 @@ const StoreDetails = () => {
                     </div>
                 </Dialog>
             )}
+
+
 
             {/* Delete Confirmation Dialog */}
             <Dialog

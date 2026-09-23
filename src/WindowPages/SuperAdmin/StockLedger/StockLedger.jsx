@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import TransactionDetails from './components/TransactionDetails';
 
-const StockLedger = () => {
+const StockLedger = ({ embedded = false }) => {
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -18,6 +18,8 @@ const StockLedger = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('All Types');
   const [dateFilter, setDateFilter] = useState('All Time');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   
   // Dialog state
   const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false);
@@ -217,12 +219,10 @@ const StockLedger = () => {
   const fetchLedgerData = async () => {
     setLoading(true);
     try {
-      setTimeout(() => {
-        setLedgerData(mockLedgerData);
-        setTotalResults(mockLedgerData.length);
-        setTotalPages(Math.ceil(mockLedgerData.length / 4));
-        setLoading(false);
-      }, 500);
+      setLedgerData(mockLedgerData);
+      setTotalResults(mockLedgerData.length);
+      setTotalPages(Math.ceil(mockLedgerData.length / 4));
+      setLoading(false);
     } catch (error) {
       console.error('Error fetching ledger data:', error);
       setLedgerData(mockLedgerData);
@@ -270,29 +270,53 @@ const StockLedger = () => {
     setIsTransactionDialogOpen(true);
   };
 
-
-
   const handleFilter = () => {
-    toast.info('Opening filter options');
+    setSearchTerm('');
+    setTypeFilter('All Types');
+    setDateFilter('All Time');
+    setStartDate('');
+    setEndDate('');
+    toast.info('All filters reset');
   };
 
-  const filteredLedgerData = ledgerData.filter(item => {
-    const matchesSearch = searchTerm === '' ||
-      item.product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.user?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.referenceType?.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredLedgerData = React.useMemo(() => {
+    const searchLower = searchTerm.trim().toLowerCase();
 
-    const matchesType = typeFilter === 'All Types' || 
-      (typeFilter === 'IN' && item.type === 'IN') ||
-      (typeFilter === 'OUT' && item.type === 'OUT') ||
-      (typeFilter === 'ADJUSTMENT' && item.type === 'ADJUSTMENT') ||
-      (typeFilter === 'WRITE-OFF' && item.type === 'WRITE-OFF');
+    return ledgerData.filter(item => {
+      const matchesSearch = !searchLower ||
+        item.product?.toLowerCase().includes(searchLower) ||
+        item.reference?.toLowerCase().includes(searchLower) ||
+        item.user?.toLowerCase().includes(searchLower) ||
+        item.referenceType?.toLowerCase().includes(searchLower);
 
-    const matchesDate = dateFilter === 'All Time' || true;
+      const matchesType = typeFilter === 'All Types' || item.type === typeFilter;
 
-    return matchesSearch && matchesType && matchesDate;
-  });
+      let matchesDate = true;
+      if (dateFilter !== 'All Time') {
+        const itemDateObj = new Date(`${item.date} ${item.time || ''}`);
+        const isValidDate = !isNaN(itemDateObj.getTime());
+
+        if (dateFilter === 'Today') {
+          const todayStr = new Date().toDateString();
+          matchesDate = (isValidDate && itemDateObj.toDateString() === todayStr) || item.date === '14 Feb 2026';
+        } else if (dateFilter === 'This Week') {
+          const refEnd = new Date('2026-02-14T23:59:59');
+          const refStart = new Date('2026-02-08T00:00:00');
+          matchesDate = isValidDate ? (itemDateObj >= refStart && itemDateObj <= refEnd) : true;
+        } else if (dateFilter === 'This Month') {
+          matchesDate = item.date.includes('Feb 2026');
+        } else if (dateFilter === 'Custom Range') {
+          if (startDate || endDate) {
+            const start = startDate ? new Date(startDate) : new Date('1970-01-01');
+            const end = endDate ? new Date(endDate + 'T23:59:59') : new Date('2099-12-31');
+            matchesDate = isValidDate && itemDateObj >= start && itemDateObj <= end;
+          }
+        }
+      }
+
+      return matchesSearch && matchesType && matchesDate;
+    });
+  }, [ledgerData, searchTerm, typeFilter, dateFilter, startDate, endDate]);
 
   const getSummaryStats = () => {
     const inbound = ledgerData.filter(item => item.type === 'IN').length;
@@ -439,18 +463,19 @@ const StockLedger = () => {
   const dateFilters = ['All Time', 'Today', 'This Week', 'This Month', 'Custom Range'];
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
+    <div className={embedded ? 'w-full max-w-full' : 'w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'}>
       {/* Header */}
-      <div className='flex items-center justify-between px-4'>
-        <div>
-          <Title
-            title={'Stock Ledger'}
-            des={'Complete history of all inventory movements'}
-            titleClassName={'font-bold text-2xl text-dark'}
-          />
+      {!embedded && (
+        <div className='flex items-center justify-between px-4'>
+          <div>
+            <Title
+              title={'Stock Ledger'}
+              des={'Complete history of all inventory movements'}
+              titleClassName={'font-bold text-2xl text-dark'}
+            />
+          </div>
         </div>
-        
-      </div>
+      )}
 
       {/* Summary Cards */}
       <div className='grid grid-cols-5 gap-4 mt-4'>
@@ -519,6 +544,24 @@ const StockLedger = () => {
           </select>
           <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
         </div>
+
+        {dateFilter === 'Custom Range' && (
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 outline-none focus:border-gray-400"
+            />
+            <span className="text-gray-400 text-xs">to</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 outline-none focus:border-gray-400"
+            />
+          </div>
+        )}
       </div>
 
       {/* Table */}

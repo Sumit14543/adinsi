@@ -473,144 +473,6 @@ const Subcategories = () => {
     },
   ];
 
-  // Active Tab state for Subcategories
-  const [activeTab, setActiveTab] = useState('catalog');
-  const [subcategoryRequests, setSubcategoryRequests] = useState([]);
-  const [loadingRequests, setLoadingRequests] = useState(false);
-
-  const fetchSubcategoryRequests = useCallback(async () => {
-    setLoadingRequests(true);
-    try {
-      const res = await getCategoryRequests();
-      const list = res?.data?.data || res?.data?.requests || [];
-      setSubcategoryRequests(list.filter(r => r.type === 'Subcategory'));
-    } catch (err) {
-      console.error('Error fetching subcategory requests:', err);
-    } finally {
-      setLoadingRequests(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchSubcategoryRequests();
-  }, [fetchSubcategoryRequests]);
-
-  // Columns for Subcategory Requests Table (No Image column)
-  const requestColumns = [
-    {
-      id: 'sl',
-      header: 'S/L',
-      minWidth: '60px',
-      headerClassName: 'pl-4',
-      render: (_, index) => (
-        <div className="pl-4 text-sm text-gray-700">{index + 1}</div>
-      )
-    },
-    {
-      id: 'store',
-      header: 'Store Name',
-      accessor: 'requested_by_store',
-      minWidth: '180px',
-      render: (row) => (
-        <span className="text-sm font-semibold text-gray-900">{row.requested_by_store}</span>
-      )
-    },
-    {
-      id: 'name',
-      header: 'Sub Category',
-      minWidth: '220px',
-      render: (row) => (
-        <div>
-          <div className="font-semibold text-sm text-gray-900">
-            {row.sub_category_name || row.category_name}
-          </div>
-          {row.category_name && (
-            <div className="text-xs text-gray-500">Parent: {row.category_name}</div>
-          )}
-        </div>
-      )
-    },
-    {
-      id: 'description',
-      header: 'Description',
-      accessor: 'description',
-      minWidth: '240px',
-      render: (row) => (
-        <span className="text-sm text-gray-600 truncate block max-w-xs">{row.description || '-'}</span>
-      )
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      accessor: 'status',
-      minWidth: '120px',
-      render: (row) => {
-        const statusClass = 
-          row.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
-          row.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
-          'bg-amber-100 text-amber-800';
-        return (
-          <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${statusClass}`}>
-            {row.status}
-          </span>
-        );
-      }
-    },
-    {
-      id: 'action',
-      header: 'Approval Action',
-      minWidth: '200px',
-      headerClassName: 'flex justify-center',
-      render: (row) => (
-        <div className="flex justify-center items-center gap-2">
-          {row.status === 'PENDING' ? (
-            <>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await approveCategoryRequest(row.id);
-                    toast.success('Subcategory request approved and added!');
-                    fetchSubcategories();
-                    fetchSubcategoryRequests();
-                  } catch (e) {
-                    toast.error(getApiError(e, 'Failed to approve request'));
-                  }
-                }}
-                className="px-3 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-                title="Approve and add to Master Catalog"
-              >
-                <Check className="w-3.5 h-3.5" />
-                Approve
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await rejectCategoryRequest(row.id, 'Rejected by admin');
-                    toast.success('Subcategory request rejected');
-                    fetchSubcategoryRequests();
-                  } catch (e) {
-                    toast.error(getApiError(e, 'Failed to reject request'));
-                  }
-                }}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-                title="Reject Request"
-              >
-                <FiX className="w-3.5 h-3.5" />
-                Reject
-              </button>
-            </>
-          ) : (
-            <span className="text-xs text-gray-400 italic">
-              {row.status === 'APPROVED' ? 'Approved & Added' : 'Rejected'}
-            </span>
-          )}
-        </div>
-      )
-    }
-  ];
-
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       {/* Header */}
@@ -624,142 +486,91 @@ const Subcategories = () => {
         />
       </div>
 
-      {/* Top Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-gray-200 mt-5 mb-4">
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalog')}
-          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer ${
-            activeTab === 'catalog'
-              ? 'border-[#00A63E] text-[#00A63E]'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Sub Categories ({totalResults})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('requests')}
-          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer flex items-center gap-2 ${
-            activeTab === 'requests'
-              ? 'border-[#00A63E] text-[#00A63E]'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Sub Category Requests
-          {subcategoryRequests.filter(r => r.status === 'PENDING').length > 0 && (
-            <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 font-bold rounded-full">
-              {subcategoryRequests.filter(r => r.status === 'PENDING').length} Pending
-            </span>
-          )}
-        </button>
-      </div>
-
-      {activeTab === 'catalog' ? (
-        <>
-          {/* Search + Filter Bar */}
-          <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl p-3 flex items-center gap-3 flex-wrap relative z-20">
-            <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
-              <SearchIcon width={16} height={16} stroke="#99A1AF" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="w-full outline-none bg-transparent"
-                value={localSearchTerm}
-                onChange={(e) => setLocalSearchTerm(e.target.value)}
-              />
-            </div>
-
-            {/* Category Filter Dropdown */}
-            <div className="relative">
-              <div
-                onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
-                className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-              >
-                <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
-                <ChevronDown width={16} height={16} stroke="#000" />
-              </div>
-              {openDropdown === 'category' && (
-                <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-                  {['Select Category', ...parentCategories.map(c => c.category_name)].map((cat, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
-                      onClick={() => {
-                        setCategoryFilter(cat);
-                        setCurrentPage(1);
-                        setOpenDropdown(null);
-                      }}
-                    >
-                      {cat}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Sort Dropdown */}
-            <div className="relative">
-              <div
-                onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
-                className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-              >
-                <h1 className="text-sm text-gray-700">{sortFilter}</h1>
-                <ChevronDown width={16} height={16} stroke="#000" />
-              </div>
-              {openDropdown === 'sort' && (
-                <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-                  {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
-                      onClick={() => {
-                        setSortFilter(option);
-                        setOpenDropdown(null);
-                      }}
-                    >
-                      {option}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Data Table */}
-          <div className="mt-4">
-            <DataTable
-              title="Sub Categories Inventory"
-              data={filteredSubcategories}
-              columns={columns}
-              showPagination={true}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalResults={totalResults}
-              onPageChange={(page) => setCurrentPage(page)}
-              isLoading={loading}
-              emptyMessage="No subcategories found"
-              rowsPerPage={rowsPerPage}
-            />
-          </div>
-        </>
-      ) : (
-        /* Subcategory Requests Table */
-        <div className="mt-4">
-          <DataTable
-            title="Store Subcategory Requests"
-            data={subcategoryRequests}
-            columns={requestColumns}
-            showPagination={true}
-            currentPage={1}
-            totalPages={1}
-            totalResults={subcategoryRequests.length}
-            isLoading={loadingRequests}
-            emptyMessage="No subcategory requests submitted"
-            rowsPerPage={10}
+      {/* Search + Filter Bar */}
+      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl p-3 flex items-center gap-3 flex-wrap relative z-20 mt-5">
+        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
+          <SearchIcon width={16} height={16} stroke="#99A1AF" />
+          <input
+            type="text"
+            placeholder="Search..."
+            className="w-full outline-none bg-transparent"
+            value={localSearchTerm}
+            onChange={(e) => setLocalSearchTerm(e.target.value)}
           />
         </div>
-      )}
+
+        {/* Category Filter Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+            className="flex items-center border min-w-44 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{categoryFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'category' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+              {['Select Category', ...parentCategories.map(c => c.category_name)].map((cat, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setCategoryFilter(cat);
+                    setCurrentPage(1);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {cat}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="relative">
+          <div
+            onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+            className="flex items-center border min-w-32 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+          >
+            <h1 className="text-sm text-gray-700">{sortFilter}</h1>
+            <ChevronDown width={16} height={16} stroke="#000" />
+          </div>
+          {openDropdown === 'sort' && (
+            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+              {['Newest', 'Oldest', 'A-Z', 'Z-A'].map((option, idx) => (
+                <div
+                  key={idx}
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm"
+                  onClick={() => {
+                    setSortFilter(option);
+                    setOpenDropdown(null);
+                  }}
+                >
+                  {option}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Data Table */}
+      <div className="mt-4">
+        <DataTable
+          title="Sub Categories Inventory"
+          data={filteredSubcategories}
+          columns={columns}
+          showPagination={true}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalResults={totalResults}
+          onPageChange={(page) => setCurrentPage(page)}
+          isLoading={loading}
+          emptyMessage="No subcategories found"
+          rowsPerPage={rowsPerPage}
+        />
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <Dialog

@@ -17,7 +17,7 @@ const Suppliers = () => {
   const [totalResults, setTotalResults] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Active');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const hasFetchedRef = useRef(false);
@@ -93,7 +93,7 @@ const Suppliers = () => {
   // Reset all filters and search
   const handleResetFilters = () => {
     setSearchTerm('');
-    setStatusFilter('Active');
+    setStatusFilter('All');
     setCurrentPage(1);
     setShowStatusDropdown(false);
   };

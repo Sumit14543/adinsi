@@ -406,7 +406,7 @@ const InventoryThresholds = () => {
     // Define columns based on the reference image
     const columns = [
          {
-            header: 'Store',
+            header: 'Central Hub',
             accessor: 'store',
             minWidth: '200px',
             headerClassName:"pl-4",

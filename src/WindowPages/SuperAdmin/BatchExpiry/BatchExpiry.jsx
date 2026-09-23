@@ -335,7 +335,7 @@ const mockBatchData = [
   const columns = [
      {
       id: 'store',
-      header: 'Store',
+      header: 'CENTRAL HUB NAME',
       accessor: 'store',
       headerClassName: "text-left pl-4",
       cellClassName: 'text-sm pl-4',

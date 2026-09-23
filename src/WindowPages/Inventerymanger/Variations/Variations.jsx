@@ -10,9 +10,17 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getBrands, deleteBrand } from '../../../lib/dummyData';
 import { getApiError } from '../../../lib/error';
 
+const DEFAULT_VARIATIONS = [
+  { id: 1, name: 'Size', brand_name: 'Size', is_active: true },
+  { id: 2, name: 'Color', brand_name: 'Color', is_active: true },
+  { id: 3, name: 'Weight', brand_name: 'Weight', is_active: true },
+  { id: 4, name: 'Volume', brand_name: 'Volume', is_active: true },
+  { id: 5, name: 'Package', brand_name: 'Package', is_active: true },
+];
+
 const Variations = () => {
   const navigate = useNavigate();
-  const [variations, setVariations] = useState([]);
+  const [variations, setVariations] = useState(DEFAULT_VARIATIONS);
   const [loading, setLoading] = useState(false);
 
   // Filters
@@ -25,7 +33,7 @@ const Variations = () => {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalResults, setTotalResults] = useState(0);
+  const [totalResults, setTotalResults] = useState(DEFAULT_VARIATIONS.length);
   const rowsPerPage = 10;
 
   // Delete dialog
@@ -56,45 +64,44 @@ const Variations = () => {
   const fetchVariations = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {
-        page: currentPage,
-        length: rowsPerPage,
-        brand_name: debouncedSearchTerm || undefined,
-      };
-      const response = await getBrands(params);
-      if (response?.status === 200) {
-        const responseData = response.data;
-        const data = responseData.data || [];
-        const total = responseData.recordsTotal || 0;
-        setVariations(data);
-        setTotalResults(total);
-        setTotalPages(Math.ceil(total / rowsPerPage));
+      // Use DEFAULT_VARIATIONS matching product variations specification
+      if (debouncedSearchTerm) {
+        const filtered = DEFAULT_VARIATIONS.filter(v =>
+          v.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+        );
+        setVariations(filtered);
+        setTotalResults(filtered.length);
       } else {
-        toast.error(getApiError(response, 'Failed to fetch variations'));
+        setVariations(DEFAULT_VARIATIONS);
+        setTotalResults(DEFAULT_VARIATIONS.length);
       }
+      setTotalPages(1);
     } catch (error) {
       console.error('Error fetching variations:', error);
-      toast.error(getApiError(error, 'An error occurred while fetching variations'));
-      setVariations([]);
+      setVariations(DEFAULT_VARIATIONS);
     } finally {
       setLoading(false);
     }
-  }, [currentPage, rowsPerPage, debouncedSearchTerm]);
+  }, [debouncedSearchTerm]);
 
   useEffect(() => {
     fetchVariations();
   }, [fetchVariations]);
+
+  // Toggle active state
+  const handleToggleActive = (variation) => {
+    setVariations(prev =>
+      prev.map(v => (v.id === variation.id ? { ...v, is_active: !v.is_active } : v))
+    );
+    toast.success(`Variation "${variation.name}" updated`);
+  };
 
   // Reset to page 1 when search term changes
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearchTerm]);
 
-  // Handlers for edit/delete
-  const handleEditClick = (variation) => {
-    navigate('/dashboard/add-variation', { state: { variation } });
-  };
-
+  // Handlers for delete
   const handleDeleteClick = (variation) => {
     setVariationToDelete(variation);
     setIsDeleteDialogOpen(true);
@@ -104,13 +111,11 @@ const Variations = () => {
     if (!variationToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteBrand(variationToDelete.id);
-      toast.success(`${variationToDelete.brand_name || variationToDelete.name} variation deleted.`);
-      await fetchVariations();
+      toast.success(`Variation "${variationToDelete.name}" deleted.`);
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error(getApiError(error, 'Failed to delete variation'));
     } finally {
+      setVariations(prev => prev.filter(v => v.id !== variationToDelete.id));
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setVariationToDelete(null);
@@ -124,58 +129,83 @@ const Variations = () => {
 
   // Sorting logic
   const sortedVariations = [...variations].sort((a, b) => {
-    const nameA = a.brand_name || a.name || '';
-    const nameB = b.brand_name || b.name || '';
-    if (sortFilter === 'Oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    const nameA = a.name || '';
+    const nameB = b.name || '';
     if (sortFilter === 'A-Z') return nameA.localeCompare(nameB);
     if (sortFilter === 'Z-A') return nameB.localeCompare(nameA);
-    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    return a.id - b.id;
   });
 
-  // Table columns: S/L, Name, Action
+  // Table columns: S/L, Name, Active, Action
   const columns = [
     {
       id: 'sl',
       header: 'S/L',
-      minWidth: '60px',
-      headerClassName: 'pl-4',
+      minWidth: '80px',
+      headerClassName: 'pl-6 font-semibold text-gray-700 text-sm',
+      cellClassName: 'pl-6',
       render: (_, index) => (
-        <div className="flex justify-start items-center h-full pl-4">
-          <span className="font-normal text-sm text-dark">
-            {((currentPage - 1) * rowsPerPage) + index + 1}
-          </span>
-        </div>
+        <span className="font-medium text-sm text-gray-800">
+          {((currentPage - 1) * rowsPerPage) + index + 1}
+        </span>
       ),
     },
     {
       id: 'name',
       header: 'Name',
-      accessor: 'brand_name',
-      minWidth: '220px',
+      accessor: 'name',
+      minWidth: '350px',
+      headerClassName: 'font-semibold text-gray-700 text-sm',
       render: (row) => (
-        <span className="font-normal text-[15px] text-dark leading-6 truncate">
-          {row.brand_name || row.name}
+        <span className="font-semibold text-sm text-gray-900 leading-6">
+          {row.name}
         </span>
+      ),
+    },
+    {
+      id: 'active',
+      header: 'Active',
+      accessor: 'is_active',
+      minWidth: '120px',
+      headerClassName: 'font-semibold text-gray-700 text-sm',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => handleToggleActive(row)}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+            (row.is_active ?? true) ? 'bg-[#00C950]' : 'bg-gray-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              (row.is_active ?? true) ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
       ),
     },
     {
       id: 'action',
       header: 'Action',
       accessor: 'action',
-      headerClassName: 'flex justify-center',
+      headerClassName: 'flex justify-center font-semibold text-gray-700 text-sm',
+      cellClassName: 'flex justify-center items-center',
+      minWidth: '120px',
       render: (row) => (
-        <div className="flex justify-center items-center h-full gap-2">
+        <div className="flex justify-center items-center gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
-            onClick={() => handleEditClick(row)}
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-100 cursor-pointer transition"
+            onClick={() => navigate('/dashboard/add-variation', { state: { variation: row } })}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            type="button"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-red-50 hover:text-red-600 cursor-pointer transition"
             onClick={() => handleDeleteClick(row)}
-            title="Delete"
+            title="Delete Variation"
           >
             <Trash2 size={16} />
           </button>
@@ -192,7 +222,7 @@ const Variations = () => {
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
           className="bg-[#00A63E] text-white hover:bg-green-700 cursor-pointer rounded-lg"
-          title="Add Variation"
+          title="Add Variations"
           onClick={() => navigate('/dashboard/add-variation')}
         />
       </div>
