@@ -27,10 +27,13 @@ const ProductRequests = () => {
       category: 'Fresh Produce',
       subcategory: 'Fruits',
       requestedBy: 'Noida Cloud Store',
+      applicantName: 'Rahul Sharma (Store Manager)',
+      applicantEmail: 'noida.store@adinsi.com',
+      applicantPhone: '+91 98765 43210',
       storeCode: 'ADN32SQ0X0337',
       date: '23 Sep 2026',
       status: 'PENDING',
-      description: 'High demand from customers for organic Hass avocados.',
+      description: 'High demand from customers for organic Hass avocados in fresh produce segment.',
       suggestedPrice: '₹180',
       reason: 'Missing from current catalog'
     },
@@ -41,10 +44,13 @@ const ProductRequests = () => {
       category: 'Beverages',
       subcategory: 'N/A',
       requestedBy: 'New Cloud Store Name',
+      applicantName: 'Ankit Verma (Category Lead)',
+      applicantEmail: 'cloud.store@adinsi.com',
+      applicantPhone: '+91 98123 45678',
       storeCode: 'ADN30ON9X8283',
       date: '22 Sep 2026',
       status: 'PENDING',
-      description: 'New category required to organize cold-pressed juices & smoothies.',
+      description: 'New category required to organize cold-pressed juices & organic smoothies.',
       suggestedPrice: 'N/A',
       reason: 'Expansion of beverage section'
     },
@@ -55,6 +61,9 @@ const ProductRequests = () => {
       category: 'Dairy & Eggs',
       subcategory: 'Yogurt',
       requestedBy: 'Pune Cloud Store',
+      applicantName: 'Suresh Patil (Procurement Lead)',
+      applicantEmail: 'pune.store@adinsi.com',
+      applicantPhone: '+91 97654 32109',
       storeCode: 'ADN02RZ4N6447',
       date: '21 Sep 2026',
       status: 'PENDING',
@@ -69,9 +78,15 @@ const ProductRequests = () => {
       category: 'Dairy & Eggs',
       subcategory: 'Milk Substitutes',
       requestedBy: 'Adinsi Store HSR Layout',
+      applicantName: 'Priya Nair (Store Executive)',
+      applicantEmail: 'hsr.store@adinsi.com',
+      applicantPhone: '+91 99887 76655',
       storeCode: 'ADN15HSR4921',
       date: '20 Sep 2026',
       status: 'APPROVED',
+      approvedBy: 'Inventory Master Admin',
+      approvedDate: '21 Sep 2026',
+      approvalNotes: 'Approved and added to master catalog (SKU #ALM-MILK-1L).',
       description: 'Lactose-free alternative product request.',
       suggestedPrice: '₹240',
       reason: 'Catalog gap'
@@ -83,13 +98,18 @@ const ProductRequests = () => {
       category: 'Breakfast Foods',
       subcategory: 'Cereals & Oats',
       requestedBy: 'Adinsi Store Whitefield',
+      applicantName: 'Deepak Kumar (Category Manager)',
+      applicantEmail: 'whitefield.store@adinsi.com',
+      applicantPhone: '+91 91234 56789',
       storeCode: 'ADN11WHI3049',
       date: '19 Sep 2026',
       status: 'REJECTED',
+      rejectedBy: 'Super Admin',
+      rejectedDate: '19 Sep 2026',
       description: 'Organic rolled oats requirement.',
       suggestedPrice: '₹320',
       reason: 'Duplicate request',
-      rejectionReason: 'Similar item (Item ID #PRD-882) is already available in master inventory.'
+      rejectionReason: 'Similar item (Item ID #PRD-882) is already available in master inventory catalog.'
     },
     {
       id: 'REQ-1006',
@@ -98,6 +118,9 @@ const ProductRequests = () => {
       category: 'Frozen Foods',
       subcategory: 'N/A',
       requestedBy: 'Adinsi Store Indiranagar',
+      applicantName: 'Neha Gupta (Store Manager)',
+      applicantEmail: 'indiranagar.store@adinsi.com',
+      applicantPhone: '+91 98765 11223',
       storeCode: 'ADN22IND8432',
       date: '18 Sep 2026',
       status: 'PENDING',
@@ -112,9 +135,15 @@ const ProductRequests = () => {
       category: 'Beverages',
       subcategory: 'Water',
       requestedBy: 'Adinsi Store Koramangala',
+      applicantName: 'Vikas Reddy (Supply Chain Exec)',
+      applicantEmail: 'koramangala.store@adinsi.com',
+      applicantPhone: '+91 99445 56677',
       storeCode: 'ADN08KOR9210',
       date: '17 Sep 2026',
       status: 'APPROVED',
+      approvedBy: 'Inventory Master Admin',
+      approvedDate: '18 Sep 2026',
+      approvalNotes: 'Subcategory approved and added under Beverages.',
       description: 'Subcategory for imported & domestic sparkling water.',
       suggestedPrice: 'N/A',
       reason: 'Organization under Beverages'
@@ -123,8 +152,19 @@ const ProductRequests = () => {
 
   // Handle Approve
   const handleApprove = (reqItem) => {
+    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     setRequests(prev =>
-      prev.map(r => (r.id === reqItem.id ? { ...r, status: 'APPROVED' } : r))
+      prev.map(r =>
+        r.id === reqItem.id
+          ? {
+              ...r,
+              status: 'APPROVED',
+              approvedBy: 'Inventory Master Admin',
+              approvedDate: today,
+              approvalNotes: `Request "${reqItem.name}" approved and added to catalog.`
+            }
+          : r
+      )
     );
     toast.success(`${reqItem.type} Request "${reqItem.name}" approved successfully!`);
   };
@@ -144,10 +184,17 @@ const ProductRequests = () => {
       return;
     }
 
+    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     setRequests(prev =>
       prev.map(r =>
         r.id === selectedRequest.id
-          ? { ...r, status: 'REJECTED', rejectionReason }
+          ? {
+              ...r,
+              status: 'REJECTED',
+              rejectionReason,
+              rejectedBy: 'Super Admin',
+              rejectedDate: today
+            }
           : r
       )
     );
@@ -465,41 +512,92 @@ const ProductRequests = () => {
       >
         {selectedRequest && (
           <div className="p-4 space-y-3">
-            <div className="grid grid-cols-2 gap-2 text-sm border-b pb-3">
+            <div className="grid grid-cols-2 gap-3 text-sm border-b pb-3">
               <div>
                 <span className="text-xs text-gray-500">Request ID</span>
-                <p className="font-semibold">{selectedRequest.id}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.id}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Status</span>
+                <div className="mt-0.5">
+                  {selectedRequest.status === 'APPROVED' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                      <CheckCircle2 className="w-3 h-3 text-green-600" /> Approved
+                    </span>
+                  )}
+                  {selectedRequest.status === 'REJECTED' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                      <XCircle className="w-3 h-3 text-red-600" /> Rejected
+                    </span>
+                  )}
+                  {selectedRequest.status === 'PENDING' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                      <Clock className="w-3 h-3 text-amber-600" /> Pending
+                    </span>
+                  )}
+                </div>
               </div>
               <div>
                 <span className="text-xs text-gray-500">Type</span>
-                <p className="font-semibold">{selectedRequest.type}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.type}</p>
               </div>
               <div>
                 <span className="text-xs text-gray-500">Item Name</span>
-                <p className="font-semibold">{selectedRequest.name}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.name}</p>
               </div>
               <div>
                 <span className="text-xs text-gray-500">Category</span>
-                <p className="font-semibold">{selectedRequest.category}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.category}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Subcategory</span>
+                <p className="font-semibold text-gray-900">{selectedRequest.subcategory || '-'}</p>
               </div>
               <div>
                 <span className="text-xs text-gray-500">Requested By</span>
-                <p className="font-semibold">{selectedRequest.requestedBy}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.requestedBy}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Store Code</span>
+                <p className="font-semibold text-gray-900">{selectedRequest.storeCode || '-'}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Contact / Applicant</span>
+                <p className="font-semibold text-gray-900">{selectedRequest.applicantName || 'Store Manager'}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Email / Phone</span>
+                <p className="text-xs font-medium text-gray-700">
+                  {selectedRequest.applicantEmail || 'store@adinsi.com'} | {selectedRequest.applicantPhone || '+91 98765 43210'}
+                </p>
               </div>
               <div>
                 <span className="text-xs text-gray-500">Date</span>
-                <p className="font-semibold">{selectedRequest.date}</p>
+                <p className="font-semibold text-gray-900">{selectedRequest.date}</p>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500">Suggested Price</span>
+                <p className="font-semibold text-gray-900">{selectedRequest.suggestedPrice || 'N/A'}</p>
               </div>
             </div>
 
             <div>
-              <span className="text-xs text-gray-500">Description</span>
+              <span className="text-xs text-gray-500">Description / Justification</span>
               <p className="text-sm text-gray-800 mt-0.5">{selectedRequest.description}</p>
             </div>
 
-            {selectedRequest.rejectionReason && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
-                <span className="font-semibold">Rejection Reason:</span> {selectedRequest.rejectionReason}
+            {selectedRequest.status === 'APPROVED' && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-xl text-xs text-green-800 space-y-1">
+                <p><span className="font-semibold">Approved By:</span> {selectedRequest.approvedBy || 'Inventory Master Admin'}</p>
+                <p><span className="font-semibold">Approved Date:</span> {selectedRequest.approvedDate || selectedRequest.date}</p>
+              </div>
+            )}
+
+            {selectedRequest.status === 'REJECTED' && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 space-y-1">
+                <p><span className="font-semibold">Rejected By:</span> {selectedRequest.rejectedBy || 'Super Admin'}</p>
+                <p><span className="font-semibold">Rejected Date:</span> {selectedRequest.rejectedDate || selectedRequest.date}</p>
+                <p><span className="font-semibold">Rejection Reason:</span> {selectedRequest.rejectionReason || 'No specific reason provided.'}</p>
               </div>
             )}
 
@@ -507,7 +605,7 @@ const ProductRequests = () => {
               <button
                 type="button"
                 onClick={() => setDetailModalOpen(false)}
-                className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-medium hover:bg-gray-800"
+                className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition"
               >
                 Close
               </button>
