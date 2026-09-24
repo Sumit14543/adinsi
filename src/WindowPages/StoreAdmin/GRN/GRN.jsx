@@ -170,13 +170,13 @@ const GRN = () => {
       accessor: 'grnNumber',
       minWidth: '150px',
       headerClassName: "text-left pl-4",
-      cellClassName: "pl-4 font-medium",
+      cellClassName: "pl-4 font-normal",
       render: (row) => (
         <div className='flex items-center gap-3'>
           <div className=' flex items-center w-10 h-10 rounded-lg bg-[#DCFCE7] justify-center'>
             <FileIcon width={20} height={20} stroke={'#00A63E'} />
           </div>
-          <span className="text-sm font-medium text-[#101828]">{row.grnNumber}</span>
+          <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
         </div>
       )
     },
@@ -250,7 +250,7 @@ const GRN = () => {
       cellClassName: "flex justify-center items-center",
 
       render: (row) => (
-        <span className="text-sm font-medium text-[#101828]">{row.amount}</span>
+        <span className="text-sm font-normal text-[#101828]">{row.amount}</span>
       )
     },
     {

@@ -402,7 +402,7 @@ const Subcategories = () => {
       headerClassName: 'pl-4',
       render: (_, index) => (
         <div className="flex justify-start items-center h-full pl-4">
-          <span className="font-normal text-sm text-dark">
+          <span className="font-inter font-medium text-sm text-gray-900">
             {((currentPage - 1) * rowsPerPage) + index + 1}
           </span>
         </div>
@@ -410,16 +410,16 @@ const Subcategories = () => {
     },
     {
       id: 'sub_category_name',
-      header: 'Sub Category',
+      header: 'SUBCATEGORY',
       accessor: 'sub_category_name',
       minWidth: '220px',
       render: (row) => (
-        <span className="font-normal text-[15px] text-dark leading-6 truncate">{row.sub_category_name}</span>
+        <span className="font-inter font-normal text-sm text-gray-900 leading-6 truncate">{row.sub_category_name}</span>
       ),
     },
     {
       id: 'image',
-      header: 'Image',
+      header: 'IMAGE',
       accessor: 'image_url',
       minWidth: '100px',
       render: (row) => {
@@ -440,16 +440,16 @@ const Subcategories = () => {
     },
     {
       id: 'description',
-      header: 'Description',
+      header: 'DESCRIPTION',
       accessor: 'description',
       minWidth: '220px',
       render: (row) => (
-        <span className="font-normal text-sm text-dark line-clamp-2 block">{row.description || '—'}</span>
+        <span className="font-inter font-normal text-sm text-gray-600 line-clamp-2 block">{row.description || '—'}</span>
       ),
     },
     {
       id: 'action',
-      header: 'Action',
+      header: 'ACTION',
       accessor: 'action',
       headerClassName: 'flex justify-center',
       render: (row) => (
@@ -462,7 +462,7 @@ const Subcategories = () => {
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >

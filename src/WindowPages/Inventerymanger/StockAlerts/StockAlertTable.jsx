@@ -540,7 +540,7 @@ const StockAlertTable = () => {
       accessor: 'category',
       minWidth: '120px',
       render: (row) => (
-        <span className="text-sm text-[#4A5565] font-medium font-inter">{row.category || 'N/A'}</span>
+        <span className="text-sm text-[#4A5565] font-normal font-inter">{row.category || 'N/A'}</span>
       ),
     },
     {
@@ -548,7 +548,7 @@ const StockAlertTable = () => {
       accessor: 'requestDate',
       minWidth: '120px',
       render: (row) => (
-        <span className="text-sm text-[#4A5565] font-medium font-inter">{row.requestDate}</span>
+        <span className="text-sm text-[#4A5565] font-normal font-inter">{row.requestDate}</span>
       ),
     },
     {
@@ -575,7 +575,7 @@ const StockAlertTable = () => {
       header: 'PRICE',
       accessor: 'price',
       minWidth: '100px',
-      render: (row) => <span className="text-sm font-medium">₹{row.price}</span>,
+      render: (row) => <span className="text-sm font-normal">₹{row.price}</span>,
     },
     {
       header: 'STATUS',

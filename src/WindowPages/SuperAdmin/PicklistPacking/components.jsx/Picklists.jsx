@@ -221,7 +221,7 @@ const Picklists = () => {
                     <div className='w-12 h-12 bg-[#d8e7fb] flex justify-center items-center rounded-xl flex-shrink-0'>
                         <ClipBoardIcon />
                     </div>
-                    <span className="text-sm font-medium text-[#1A1C1E]">{row.store}</span>
+                    <span className="text-sm font-normal text-[#1A1C1E]">{row.store}</span>
                 </div>
             )
         },
@@ -231,7 +231,7 @@ const Picklists = () => {
             minWidth: '200px',
             render: (row) => (
                 <div className='flex items-center gap-2'>
-                    <span className="text-sm font-medium text-[#1A1C1E]">{row.picklist}</span>
+                    <span className="text-sm font-normal text-[#1A1C1E]">{row.picklist}</span>
                 </div>
             )
         },
@@ -249,7 +249,7 @@ const Picklists = () => {
             minWidth: '200px',
             render: (row) => (
                 <div className="flex flex-col">
-                    <span className="text-sm font-medium text-[#1A1C1E]">{row.customer.name}</span>
+                    <span className="text-sm font-normal text-[#1A1C1E]">{row.customer.name}</span>
                     <div className="flex items-center gap-1 text-xs text-[#5F6A7A]">
                         <PhoneIcon width={12} height={12} stroke={'#5F6A7A'} />
                         {row.customer.phone}

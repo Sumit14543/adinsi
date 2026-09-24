@@ -342,7 +342,7 @@ const mockBatchData = [
       minWidth: '100px',
       render: (row) => (
         <div>
-          <div className="font-medium text-dark text-[16px]">{row.store}</div>
+          <div className="font-normal text-dark text-[16px]">{row.store}</div>
         </div>
       )
     },
@@ -355,7 +355,7 @@ const mockBatchData = [
       minWidth: '100px',
       render: (row) => (
         <div>
-          <div className="font-medium text-dark text-[16px]">{row.product}</div>
+          <div className="font-normal text-dark text-[16px]">{row.product}</div>
           <div className="text-xs text-gray-500 mt-1">{row.category}</div>
         </div>
       )
@@ -365,7 +365,7 @@ const mockBatchData = [
       header: 'BATCH NUMBER',
       accessor: 'batchNumber',
       headerClassName: "text-left",
-      cellClassName: 'text-sm font-medium text-dark',
+      cellClassName: 'text-sm font-normal text-dark',
       minWidth: '150px',
       render: (row) => (
         <span className='truncate'>{row.batchNumber}</span>

@@ -142,32 +142,32 @@ const Variations = () => {
       id: 'sl',
       header: 'S/L',
       minWidth: '80px',
-      headerClassName: 'pl-6 font-semibold text-gray-700 text-sm',
+      headerClassName: 'pl-6 text-left',
       cellClassName: 'pl-6',
       render: (_, index) => (
-        <span className="font-medium text-sm text-gray-800">
+        <span className="font-inter font-normal text-sm text-gray-900">
           {((currentPage - 1) * rowsPerPage) + index + 1}
         </span>
       ),
     },
     {
       id: 'name',
-      header: 'Name',
+      header: 'NAME',
       accessor: 'name',
       minWidth: '350px',
-      headerClassName: 'font-semibold text-gray-700 text-sm',
+      headerClassName: 'text-left',
       render: (row) => (
-        <span className="font-semibold text-sm text-gray-900 leading-6">
+        <span className="font-inter font-normal text-sm text-gray-900 leading-6">
           {row.name}
         </span>
       ),
     },
     {
       id: 'active',
-      header: 'Active',
+      header: 'ACTIVE',
       accessor: 'is_active',
       minWidth: '120px',
-      headerClassName: 'font-semibold text-gray-700 text-sm',
+      headerClassName: 'text-left',
       render: (row) => (
         <button
           type="button"
@@ -186,9 +186,9 @@ const Variations = () => {
     },
     {
       id: 'action',
-      header: 'Action',
+      header: 'ACTION',
       accessor: 'action',
-      headerClassName: 'flex justify-center font-semibold text-gray-700 text-sm',
+      headerClassName: 'flex justify-center text-center',
       cellClassName: 'flex justify-center items-center',
       minWidth: '120px',
       render: (row) => (

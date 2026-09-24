@@ -357,10 +357,10 @@ const StockLedger = ({ embedded = false }) => {
       header: 'PRODUCT',
       accessor: 'product',
       headerClassName: "text-left",
-      cellClassName: 'text-sm font-medium',
+      cellClassName: 'text-sm font-normal',
       minWidth: '120px',
       render: (row) => (
-        <span className="font-medium">{row.product}</span>
+        <span className="font-normal">{row.product}</span>
       )
     },
     {
@@ -382,7 +382,7 @@ const StockLedger = ({ embedded = false }) => {
       header: 'QUANTITY',
       accessor: 'quantity',
       headerClassName: "text-left",
-      cellClassName: 'text-sm text-right font-medium flex justify-start items-center',
+      cellClassName: 'text-sm text-right font-normal flex justify-start items-center',
       minWidth: '100px',
       render: (row) => (
         <span className={row.quantity.startsWith('+') ? 'text-green-600' : 'text-red-600'}>

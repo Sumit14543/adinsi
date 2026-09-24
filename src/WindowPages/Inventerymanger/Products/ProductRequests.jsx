@@ -209,7 +209,7 @@ const ProductRequests = () => {
       headerClassName: 'whitespace-nowrap',
       cellClassName: 'whitespace-nowrap',
       render: (row) => (
-        <span className="font-semibold text-sm text-gray-900 whitespace-nowrap">{row.name}</span>
+        <span className="font-normal text-sm text-gray-900 whitespace-nowrap">{row.name}</span>
       )
     },
     {
@@ -220,7 +220,7 @@ const ProductRequests = () => {
       headerClassName: 'whitespace-nowrap',
       cellClassName: 'whitespace-nowrap',
       render: (row) => (
-        <span className="text-sm font-medium text-gray-700 whitespace-nowrap">{row.category || '-'}</span>
+        <span className="text-sm font-normal text-gray-700 whitespace-nowrap">{row.category || '-'}</span>
       )
     },
     {
@@ -243,7 +243,7 @@ const ProductRequests = () => {
       cellClassName: 'whitespace-nowrap py-2',
       render: (row) => (
         <div className="flex flex-col">
-          <span className="font-semibold text-sm text-[#1A1C1E] whitespace-nowrap">{row.requestedBy}</span>
+          <span className="font-normal text-sm text-[#1A1C1E] whitespace-nowrap">{row.requestedBy}</span>
           <span className="text-[12px] font-normal text-[#7E6F67] leading-4 whitespace-nowrap">{row.storeCode || 'ADN32SQ0X0337'}</span>
         </div>
       )

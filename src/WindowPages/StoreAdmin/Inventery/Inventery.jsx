@@ -632,7 +632,7 @@ const Inventery = () => {
   const columns = [
     {
       id: 'product',
-      header: 'Product',
+      header: 'PRODUCT',
       accessor: 'name',
       headerClassName: "flex justify-center",
       minWidth: '250px',
@@ -670,7 +670,7 @@ const Inventery = () => {
     },
     {
       id: 'category',
-      header: 'Category',
+      header: 'CATEGORY',
       accessor: 'category',
       headerClassName: "flex justify-center",
       render: (row) => (
@@ -684,7 +684,7 @@ const Inventery = () => {
 
     {
       id: 'current_stock',
-      header: 'Current Stock',
+      header: 'CURRENT STOCK',
       accessor: 'stock',
       headerClassName: "flex justify-center",
       render: (row) => {
@@ -704,7 +704,7 @@ const Inventery = () => {
 
     {
       id: 'reorder_level',
-      header: 'Reorder Level',
+      header: 'REORDER LEVEL',
       accessor: 'reorderLevel',
       headerClassName: "flex justify-center",
       minWidth: '10px',
@@ -718,7 +718,7 @@ const Inventery = () => {
     },
     {
       id: 'price',
-      header: 'Price',
+      header: 'PRICE',
       accessor: 'price',
       headerClassName: "flex justify-center",
       render: (row) => (
@@ -729,7 +729,7 @@ const Inventery = () => {
     },
     {
       id: 'status',
-      header: 'Stock Status',
+      header: 'STOCK STATUS',
       accessor: 'status',
       headerClassName: "flex justify-center",
       minWidth: '120px',
@@ -743,7 +743,7 @@ const Inventery = () => {
     },
     {
       id: 'last_updated',
-      header: 'Last Updated',
+      header: 'LAST UPDATED',
       accessor: 'lastUpdated',
       headerClassName: "flex justify-center",
       render: (row) => (
@@ -754,7 +754,7 @@ const Inventery = () => {
     },
     {
       id: 'action',
-      header: 'Action',
+      header: 'ACTION',
       headerClassName: "flex justify-center",
       accessor: 'action',
       render: (row) => {

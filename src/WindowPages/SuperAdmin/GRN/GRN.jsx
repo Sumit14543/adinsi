@@ -170,11 +170,10 @@ const GRN = () => {
       accessor: 'store',
       minWidth: '150px',
       headerClassName: "text-left pl-4",
-      cellClassName: "pl-4 font-medium",
+      cellClassName: "pl-4 font-normal",
       render: (row) => (
         <div className='flex items-center gap-3'>
-         
-          <span className="text-sm font-medium text-[#101828] truncate">{row.store}</span>
+          <span className="text-sm font-normal text-[#101828] truncate">{row.store}</span>
         </div>
       )
     },
@@ -187,8 +186,8 @@ const GRN = () => {
       cellClassName: "flex justify-start items-center",
       render: (row) => (
         <div className='flex flex-col'>
-        <span className="text-sm font-medium text-[#101828]">{row.grnNumber}</span>
-        <span className="text-xs font-normal text-[#155DFC]">{row.poNumber}</span>
+          <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
+          <span className="text-xs font-normal text-[#155DFC]">{row.poNumber}</span>
         </div>
       )
     },
@@ -239,7 +238,7 @@ const GRN = () => {
       cellClassName: "flex justify-center items-center",
 
       render: (row) => (
-        <span className="text-sm font-medium text-[#101828]">{row.amount}</span>
+        <span className="text-sm font-normal text-[#101828]">{row.amount}</span>
       )
     },
     {

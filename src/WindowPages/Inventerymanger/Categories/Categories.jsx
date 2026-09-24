@@ -241,7 +241,7 @@ const Categories = () => {
       headerClassName: 'pl-4',
       render: (_, index) => (
         <div className="flex justify-start items-center h-full pl-4">
-          <span className="font-normal text-sm text-dark">
+          <span className="font-inter font-medium text-sm text-gray-900">
             {((currentPage - 1) * rowsPerPage) + index + 1}
           </span>
         </div>
@@ -249,7 +249,7 @@ const Categories = () => {
     },
     {
       id: 'image',
-      header: 'Image',
+      header: 'IMAGE',
       accessor: 'image_url',
       minWidth: '80px',
       render: (row) => (
@@ -272,53 +272,53 @@ const Categories = () => {
     },
     {
       id: 'name',
-      header: 'Category',
+      header: 'CATEGORY',
       accessor: 'category_name',
       minWidth: '200px',
       render: (row) => (
-        <span className="font-semibold text-sm text-gray-900 leading-6 truncate">
+        <span className="font-inter font-normal text-sm text-gray-900 leading-6 truncate">
           {row.category_name}
         </span>
       ),
     },
     {
       id: 'description',
-      header: 'Description',
+      header: 'DESCRIPTION',
       accessor: 'description',
       minWidth: '250px',
       render: (row) => (
-        <span className="font-normal text-sm text-gray-600 truncate block max-w-xs">
+        <span className="font-inter font-normal text-sm text-gray-600 truncate block max-w-xs">
           {row.description || '-'}
         </span>
       ),
     },
     {
       id: 'priority',
-      header: 'Priority',
+      header: 'PRIORITY',
       accessor: 'priority_number',
       minWidth: '90px',
       render: (row) => (
-        <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700">
+        <span className="font-inter px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700">
           #{row.priority_number || 1}
         </span>
       ),
     },
     {
       id: 'action',
-      header: 'Action',
+      header: 'ACTION',
       accessor: 'action',
       headerClassName: 'flex justify-center',
       render: (row) => (
         <div className="flex justify-center items-center h-full gap-2">
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer transition"
             onClick={() => handleEditClick(row)}
             title="Edit"
           >
             <EditIcon width={16} height={16} />
           </button>
           <button
-            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-dark rounded-xl border border-bordrColor hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
             onClick={() => handleDeleteClick(row)}
             title="Delete"
           >
@@ -342,20 +342,20 @@ const Categories = () => {
     },
     {
       id: 'store',
-      header: 'Store Name',
+      header: 'STORE NAME',
       accessor: 'requested_by_store',
       minWidth: '180px',
       render: (row) => (
-        <span className="text-sm font-semibold text-gray-900">{row.requested_by_store}</span>
+        <span className="text-sm font-normal text-gray-900">{row.requested_by_store}</span>
       )
     },
     {
       id: 'name',
-      header: 'Category',
+      header: 'CATEGORY',
       minWidth: '220px',
       render: (row) => (
         <div>
-          <div className="font-semibold text-sm text-gray-900">
+          <div className="font-normal text-sm text-gray-900">
             {row.category_name}
           </div>
         </div>
