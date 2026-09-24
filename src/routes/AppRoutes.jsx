@@ -81,6 +81,7 @@ const Super_Stock_Control = lazy(() => import('../WindowPages/SuperAdmin/StockCo
 const Super_Picklist_Packing = lazy(() => import('../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking'));
 const Super_Cycle_Count = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCount'));
 const Super_Cycle_Count_Details = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCountDetails'));
+const Super_Schedule_Count = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/ScheduleCount'));
 const Super_Stock_Ledger = lazy(() => import('../WindowPages/SuperAdmin/StockLedger/StockLedger'));
 const Super_Batch_Expiry = lazy(() => import('../WindowPages/SuperAdmin/BatchExpiry/BatchExpiry'));
 const Super_Batch_Expirt_Details = lazy(() => import('../WindowPages/SuperAdmin/BatchExpiry/BatchDetails'));
@@ -228,12 +229,18 @@ const AppRoutes = () => {
                             <Route path="grn-details" element={<Super_GRN_Details />} />
                             <Route path="grn-store" element={<Super_GRN_Store />} />
                             <Route path="stock-control" element={<Super_Stock_Control />} />
+                            <Route path="stock-control/schedule" element={<Super_Schedule_Count />} />
+                            <Route path="stock-control-schedule" element={<Super_Schedule_Count />} />
                             <Route path="stock-Write-Off" element={<Super_Stock_Control />} />
                             <Route path="stock-writeoff-details" element={<Super_Stcock_Write_Off_Details />} />
                             <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
                             <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
                             <Route path="Cycle-Count" element={<Super_Stock_Control />} />
+                            <Route path="cycle-count" element={<Super_Stock_Control />} />
+                            <Route path="cycle-count/schedule" element={<Super_Schedule_Count />} />
+                            <Route path="cycle-schedule-count" element={<Super_Schedule_Count />} />
                             <Route path="cycle-count-details" element={<Super_Cycle_Count_Details />} />
+                            <Route path="cycle-count-detail" element={<Super_Cycle_Count_Details />} />
                             <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
                             <Route path="Batch-Expiry" element={<Super_Batch_Expiry />} />
                             <Route path="batch-expiry-details" element={<Super_Batch_Expirt_Details />} />
@@ -291,8 +298,11 @@ const AppRoutes = () => {
                             <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
                             <Route path="picklist" element={<Picklist />} />
                             <Route path="cycle-count" element={<Cycle />} />
+                            <Route path="cycle-count/schedule" element={<ScheduleCount />} />
+                            <Route path="cycle-count-details" element={<CycleCountDetails />} />
                             <Route path="cycle-count-detail" element={<CycleCountDetails />} />
                             <Route path="cycle-schedule-count" element={<ScheduleCount />} />
+                            <Route path="stock-control/schedule" element={<ScheduleCount />} />
                             <Route path="stock-ledger" element={<StockLedger />} />
                             <Route path="stock-ledger-adjustment" element={<StockAdjustment />} />
                             <Route path="batch-expiry" element={<BatchExiry />} />

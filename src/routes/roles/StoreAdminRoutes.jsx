@@ -87,8 +87,11 @@ const StoreAdminRoutes = () => {
 
       {/* cycle Count */}
       <Route path="cycle-count" element={<Cycle />} />
+      <Route path="cycle-count/schedule" element={<ScheduleCount />} />
+      <Route path="cycle-count-details" element={<CycleCountDetails />} />
       <Route path="cycle-count-detail" element={<CycleCountDetails />} />
       <Route path="cycle-schedule-count" element={<ScheduleCount />} />
+      <Route path="stock-control/schedule" element={<ScheduleCount />} />
 
       {/* Stock Ledger */}
       <Route path="stock-ledger" element={<StockLedger />} />
