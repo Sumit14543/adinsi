@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { EditIcon, PhoneIcon, ViewIcon, SearchIcon, BagIcon, LocationIcon, UserIcon, StoreIcon, EmailIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -80,7 +80,7 @@ const Customers = () => {
     {
       id: "CUST001",
       name: "John Smith",
-      email: "john.smith@email.com",
+      email: "john.smith@gmail.com",
       avatar: "",
       contact: "+1 (555) 123-4567",
       address: "123 Main St, New York, NY 10001",
@@ -92,7 +92,7 @@ const Customers = () => {
     {
       id: "CUST002",
       name: "Sarah Johnson",
-      email: "sarah.j@email.com",
+      email: "sarah.j@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=2",
       contact: "+1 (555) 234-5678",
       address: "456 Oak Ave, Los Angeles, CA 90001",
@@ -104,7 +104,7 @@ const Customers = () => {
     {
       id: "CUST003",
       name: "Michael Brown",
-      email: "michael.b@email.com",
+      email: "michael.b@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=3",
       contact: "+1 (555) 345-6789",
       address: "789 Pine Rd, Chicago, IL 60601",
@@ -116,7 +116,7 @@ const Customers = () => {
     {
       id: "CUST004",
       name: "Emily Davis",
-      email: "emily.d@email.com",
+      email: "emily.d@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=4",
       contact: "+1 (555) 456-7890",
       address: "321 Elm St, Houston, TX 77001",
@@ -128,7 +128,7 @@ const Customers = () => {
     {
       id: "CUST005",
       name: "David Wilson",
-      email: "david.w@email.com",
+      email: "david.w@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=5",
       contact: "+1 (555) 567-8901",
       address: "654 Maple Dr, Phoenix, AZ 85001",
@@ -140,7 +140,7 @@ const Customers = () => {
     {
       id: "CUST006",
       name: "Lisa Anderson",
-      email: "lisa.a@email.com",
+      email: "lisa.a@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=6",
       contact: "+1 (555) 678-9012",
       address: "987 Cedar Ln, Philadelphia, PA 19101",
@@ -152,7 +152,7 @@ const Customers = () => {
     {
       id: "CUST007",
       name: "Robert Taylor",
-      email: "robert.t@email.com",
+      email: "robert.t@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=7",
       contact: "+1 (555) 789-0123",
       address: "147 Birch Way, San Antonio, TX 78201",
@@ -164,7 +164,7 @@ const Customers = () => {
     {
       id: "CUST008",
       name: "Jennifer Martin",
-      email: "jennifer.m@email.com",
+      email: "jennifer.m@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=8",
       contact: "+1 (555) 890-1234",
       address: "258 Spruce Ave, San Diego, CA 92101",
@@ -176,7 +176,7 @@ const Customers = () => {
     {
       id: "CUST009",
       name: "William Lee",
-      email: "william.l@email.com",
+      email: "william.l@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=9",
       contact: "+1 (555) 901-2345",
       address: "369 Willow Rd, Dallas, TX 75201",
@@ -188,7 +188,7 @@ const Customers = () => {
     {
       id: "CUST010",
       name: "Maria Garcia",
-      email: "maria.g@email.com",
+      email: "maria.g@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=10",
       contact: "+1 (555) 012-3456",
       address: "741 Ash St, San Jose, CA 95101",
@@ -200,7 +200,7 @@ const Customers = () => {
     {
       id: "CUST011",
       name: "James Rodriguez",
-      email: "james.r@email.com",
+      email: "james.r@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=11",
       contact: "+1 (555) 123-7890",
       address: "852 Poplar Ave, Austin, TX 78701",
@@ -212,7 +212,7 @@ const Customers = () => {
     {
       id: "CUST012",
       name: "Patricia Martinez",
-      email: "patricia.m@email.com",
+      email: "patricia.m@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=12",
       contact: "+1 (555) 234-8901",
       address: "963 Sycamore Dr, Jacksonville, FL 32201",
@@ -224,7 +224,7 @@ const Customers = () => {
     {
       id: "CUST013",
       name: "Thomas Anderson",
-      email: "thomas.a@email.com",
+      email: "thomas.a@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=13",
       contact: "+1 (555) 345-9012",
       address: "159 Hickory Ln, Fort Worth, TX 76101",
@@ -236,7 +236,7 @@ const Customers = () => {
     {
       id: "CUST014",
       name: "Nancy White",
-      email: "nancy.w@email.com",
+      email: "nancy.w@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=14",
       contact: "+1 (555) 456-0123",
       address: "753 Magnolia St, Columbus, OH 43201",
@@ -248,7 +248,7 @@ const Customers = () => {
     {
       id: "CUST015",
       name: "Kevin Harris",
-      email: "kevin.h@email.com",
+      email: "kevin.h@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=15",
       contact: "+1 (555) 567-1234",
       address: "246 Chestnut Ave, Charlotte, NC 28201",
@@ -260,7 +260,7 @@ const Customers = () => {
     {
       id: "CUST016",
       name: "Laura Clark",
-      email: "laura.c@email.com",
+      email: "laura.c@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=16",
       contact: "+1 (555) 678-2345",
       address: "135 Beech Rd, Indianapolis, IN 46201",
@@ -272,7 +272,7 @@ const Customers = () => {
     {
       id: "CUST017",
       name: "Daniel Lewis",
-      email: "daniel.l@email.com",
+      email: "daniel.l@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=17",
       contact: "+1 (555) 789-3456",
       address: "864 Fir Way, Seattle, WA 98101",
@@ -284,7 +284,7 @@ const Customers = () => {
     {
       id: "CUST018",
       name: "Michelle Walker",
-      email: "michelle.w@email.com",
+      email: "michelle.w@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=18",
       contact: "+1 (555) 890-4567",
       address: "297 Redwood Dr, Denver, CO 80201",
@@ -296,7 +296,7 @@ const Customers = () => {
     {
       id: "CUST019",
       name: "Christopher Hall",
-      email: "chris.h@email.com",
+      email: "chris.h@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=19",
       contact: "+1 (555) 901-5678",
       address: "468 Pine St, Washington, DC 20001",
@@ -308,7 +308,7 @@ const Customers = () => {
     {
       id: "CUST020",
       name: "Amanda Young",
-      email: "amanda.y@email.com",
+      email: "amanda.y@gmail.com",
       avatar: "https://i.pravatar.cc/150?img=20",
       contact: "+1 (555) 012-6789",
       address: "579 Cypress Ave, Boston, MA 02101",
@@ -388,9 +388,7 @@ const Customers = () => {
 
   // Handle view customer
   const handleViewCustomer = (row) => {
-    console.log('View customer:', row);
-    navigate('/dashboard/customers-details')
-    // Add your view logic here
+    navigate('/dashboard/customers-details', { state: { customer: row } });
   };
 
 
@@ -438,10 +436,23 @@ const Customers = () => {
       headerClassName: "text-center flex items-center justify-center",
 
       render: (row) => (
-        <div className="flex flex-row gap-2">
+        <div className="flex flex-row items-center gap-2">
           <PhoneIcon width={16} height={16} stroke={'#99A1AF'} />
           <span className="text-sm text-gray-900">{row.contact}</span>
-          {/* <span className="text-xs text-gray-500">{row.email}</span> */}
+        </div>
+      )
+    },
+    {
+      id: 'email',
+      header: 'Email',
+      accessor: 'email',
+      minWidth: '200px',
+      headerClassName: "text-center flex items-center justify-center",
+
+      render: (row) => (
+        <div className="flex flex-row items-center gap-2">
+          <EmailIcon width={16} height={16} stroke={'#99A1AF'} />
+          <span className="text-sm text-gray-700 truncate">{row.email}</span>
         </div>
       )
     },

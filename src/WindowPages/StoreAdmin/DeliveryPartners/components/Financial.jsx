@@ -1,22 +1,18 @@
-import React, { useState } from 'react'
-import { toast } from 'sonner'
+import React from 'react'
 import Card from './Card'
-import Settlement from './Settlement';
 
-const Financial = () => {
-    const [isSettlementOpen, setIsSettlementOpen] = useState(false);
+const Financial = ({ partnerData }) => {
+    // Read from partnerData if available, otherwise use default
+    const cashInHand = partnerData?.cashInHand !== undefined 
+        ? (typeof partnerData.cashInHand === 'number' ? partnerData.cashInHand : parseInt(String(partnerData.cashInHand).replace(/[^0-9]/g, '')) || 0)
+        : (partnerData?.cash_in_hand !== undefined ? (typeof partnerData.cash_in_hand === 'number' ? partnerData.cash_in_hand : parseInt(String(partnerData.cash_in_hand).replace(/[^0-9]/g, '')) || 0) : 5660);
+        
+    const totalEarnings = partnerData?.totalEarnings || partnerData?.total_earnings || 45000;
 
-    // Sample data - in real app, this would come from props or API
-    const cashInHand = 5660; // Change this value to test different scenarios
-    const totalEarnings = 45000;
-
-    // Check if cash in hand is 0 or null/undefined
     const isCashInHandZero = !cashInHand || cashInHand === 0;
 
-    // Function to format number with commas after 1000 (Indian numbering system)
     const formatIndianCurrency = (number) => {
         if (!number && number !== 0) return '0';
-
         const [integerPart, decimalPart] = number.toString().split('.');
         const lastThree = integerPart.slice(-3);
         const otherNumbers = integerPart.slice(0, -3);
@@ -28,7 +24,6 @@ const Financial = () => {
         return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
     };
 
-    // Function to determine warning level and styles
     const getWarningDetails = (amount) => {
         if (isCashInHandZero) {
             return {
@@ -57,91 +52,43 @@ const Financial = () => {
         }
     };
 
-    // Function to determine cash amount color
     const getCashAmountColor = (amount) => {
         if (amount >= 2000) return 'text-red-600';
         if (amount >= 1000) return 'text-[#F54900]';
         return 'text-green-600';
     };
 
-    const handleRecordSettlement = () => {
-        if (isCashInHandZero) {
-            toast.error('No cash to settle', {
-                description: 'Cash in hand is currently zero',
-                duration: 3000,
-            });
-            return;
-        }
-        setIsSettlementOpen(true);
-    };
-
-    const handleSettlementSuccess = () => {
-        // You can refresh data here or perform any other actions
-        console.log('Settlement completed successfully');
-    };
-
     const warningDetails = getWarningDetails(cashInHand);
     const cashAmountColor = getCashAmountColor(cashInHand);
 
     return (
-        <>
-            <Card title={'Financial'}>
-                <div className={`flex flex-col mt-5 ${isCashInHandZero && 'opacity-50'}`} >
-                    <h1 className='font-normal text-sm text-[#4A5565] leading-5'>Cash in Hand</h1>
-                    <p className={`font-bold text-2xl ${cashAmountColor} leading-8 transition-colors duration-200`}>
-                        ₹{formatIndianCurrency(cashInHand)}
+        <Card title={'Financial'}>
+            <div className={`flex flex-col mt-5 ${isCashInHandZero && 'opacity-50'}`} >
+                <h1 className='font-normal text-sm text-[#4A5565] leading-5'>Cash in Hand</h1>
+                <p className={`font-bold text-2xl ${cashAmountColor} leading-8 transition-colors duration-200`}>
+                    ₹{formatIndianCurrency(cashInHand)}
+                </p>
+                <div className={`${warningDetails.bgColor} px-4 py-2 rounded-full mt-2 inline-block w-fit transition-colors duration-200`}>
+                    <p className={`font-normal text-[12px] ${warningDetails.textColor} leading-4`}>
+                        {warningDetails.text}
                     </p>
-                    <div className={`${warningDetails.bgColor} px-4 py-2 rounded-full mt-2 inline-block w-fit transition-colors duration-200`}>
-                        <p className={`font-normal text-[12px] ${warningDetails.textColor} leading-4`}>
-                            {warningDetails.text}
-                        </p>
-                    </div>
-
-                    {/* Show message when cash is zero */}
-                    {isCashInHandZero && (
-                        <p className='text-xs text-gray-500 mt-2 italic'>
-                            No cash available for settlement
-                        </p>
-                    )}
                 </div>
 
-                <div className='my-4'>
-                    <h1 className='font-normal text-sm text-[#4A5565] leading-5'>Total Earnings</h1>
-                    <h1 className='font-bold text-dark text-[20px] leading-7'>
-                        ₹{formatIndianCurrency(totalEarnings)}
-                    </h1>
-                </div>
-
-                <button
-                    onClick={handleRecordSettlement}
-                    disabled={isCashInHandZero}
-                    className={`
-                        p-3 w-full rounded-lg transition-all duration-200 
-                        focus:outline-none focus:ring-2 focus:ring-offset-2
-                        ${isCashInHandZero
-                            ? 'bg-[#00A63E] cursor-not-allowed opacity-50 '
-                            : 'bg-[#00A63E] hover:bg-[#008f35] focus:ring-green-500'
-                        }
-                    `}
-                >
-                    <p className='font-normal text-white text-sm leading-5'>
-                        {isCashInHandZero ? 'No Cash to Settle' : 'Record Settlement'}
+                {isCashInHandZero && (
+                    <p className='text-xs text-gray-500 mt-2 italic'>
+                        No cash available
                     </p>
-                </button>
-            </Card>
+                )}
+            </div>
 
-            {/* Settlement Dialog - Only render if not zero */}
-            {!isCashInHandZero && (
-                <Settlement
-                    isOpen={isSettlementOpen}
-                    onClose={() => setIsSettlementOpen(false)}
-                    cashInHand={cashInHand}
-                    totalEarnings={totalEarnings}
-                    onSettlementSuccess={handleSettlementSuccess}
-                />
-            )}
-        </>
-    )
-}
+            <div className='mt-4'>
+                <h1 className='font-normal text-sm text-[#4A5565] leading-5'>Total Earnings</h1>
+                <h1 className='font-bold text-dark text-[20px] leading-7'>
+                    ₹{formatIndianCurrency(totalEarnings)}
+                </h1>
+            </div>
+        </Card>
+    );
+};
 
 export default Financial;

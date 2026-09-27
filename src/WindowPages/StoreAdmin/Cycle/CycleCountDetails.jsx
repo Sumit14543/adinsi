@@ -364,8 +364,8 @@ const CycleCountDetails = () => {
                                 {cycleCount.status}
                             </span>
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">
-                            Scheduled Date: {cycleCount.scheduledDate} | Assigned To: {typeof cycleCount.countedBy === 'object' ? `${cycleCount.countedBy.name} (${cycleCount.countedBy.role})` : cycleCount.countedBy}
+                        <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
+                            Scheduled Date: <span className="font-medium text-dark">{cycleCount.scheduledDate || '-'}</span> | Completion Date: <span className="font-medium text-dark">{cycleCount.completedDate || '-'}</span> | Assigned To: <span className="font-medium text-dark">{typeof cycleCount.countedBy === 'object' ? `${cycleCount.countedBy.name} (${cycleCount.countedBy.role})` : (cycleCount.countedBy || cycleCount.scheduledBy)}</span>
                         </p>
                     </div>
                 </div>
@@ -419,7 +419,7 @@ const CycleCountDetails = () => {
                 <div className='flex items-center justify-between mb-4'>
                     <div className='flex items-center gap-3'>
                         <CubeIcon width={20} height={20} stroke={'#000'} />
-                        <h2 className='text-base font-semibold text-gray-900'>Audit Items ({countItems.length})</h2>
+                        <h2 className='text-base font-inter font-bold text-dark'>Item Variance & Damage Log ({countItems.length})</h2>
                     </div>
                     <span className="text-xs text-gray-500 italic">* Enter actual physical count and damaged quantities. Shortages & damaged items will merge into Stock Write-Off.</span>
                 </div>

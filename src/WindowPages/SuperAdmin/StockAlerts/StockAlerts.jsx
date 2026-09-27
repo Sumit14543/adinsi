@@ -117,7 +117,7 @@ const StockAlerts = ({ embedded = false }) => {
 
       {
         selectedTab === 'Inventory Thresholds' ? (
-          <InventoryThresholds />
+          <InventoryThresholds embedded={embedded} />
         ) : (
           <Notifications />
         )

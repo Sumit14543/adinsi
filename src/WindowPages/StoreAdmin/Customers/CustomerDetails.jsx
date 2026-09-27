@@ -8,34 +8,38 @@ import Card from '../DeliveryPartners/components/Card'
 import RecentOrders from './components/RecentOrders'
 import ContectInfirmation from './components/ContectInfirmation'
 import Activity from './components/Activity'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import ConfirmationModal from './components/ConfirmationModal'
 
 const CustomerDetails = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const stateCustomer = location.state?.customer;
+
   const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
   const [blockAction, setBlockAction] = useState('block'); // 'block' or 'unblock'
-  const [customerStatus, setCustomerStatus] = useState('active'); // 'active' or 'blocked'
+  const [customerStatus, setCustomerStatus] = useState(stateCustomer?.status || 'active');
 
-  // Sample customer data - In real app, this would come from API/state
+  // Customer data matching Image 1
   const [customerData, setCustomerData] = useState({
-    id: "CUST008",
-    firstName: "Priya",
-    lastName: "Sharma",
-    fullName: "Priya Sharma",
-    email: "priya.sharma@email.com",
-    phoneNumber: "+91 98765 43210",
-    address1: "42, Lakeview Apartments",
-    address2: "Koramangala",
-    city: "Bangalore",
+    id: stateCustomer?.id || "CUST008",
+    firstName: stateCustomer?.name ? stateCustomer.name.split(' ')[0] : "Lakshmi",
+    lastName: stateCustomer?.name ? stateCustomer.name.split(' ').slice(1).join(' ') : "Devi",
+    fullName: stateCustomer?.name || "Lakshmi Devi",
+    email: stateCustomer?.email || "lakshmi.devi@example.com",
+    phoneNumber: stateCustomer?.contact || "+91 8088111111",
+    address1: stateCustomer?.address || "House No. 45, Near Bus Stand",
+    address2: "Gandhinagar Koppa",
+    city: "Karnataka",
     state: "Karnataka",
-    pincode: "560034",
-    landmark: "Near Forum Mall",
-    status: "active",
+    pincode: "577120",
+    landmark: "Near SBI Bank",
+    status: stateCustomer?.status || "active",
     customerSince: "15 Jan 2026",
-    totalOrders: 20,
-    totalSpent: 16445,
-    avgOrderValue: 1256
+    lastOrder: "09 Feb 2026",
+    totalOrders: stateCustomer?.totalOrders || 20,
+    totalSpent: stateCustomer?.totalSpent || 16445,
+    avgOrderValue: stateCustomer?.totalSpent && stateCustomer?.totalOrders ? Math.round(stateCustomer.totalSpent / stateCustomer.totalOrders) : 1256
   });
 
   const handleEdit = () => {
@@ -117,39 +121,7 @@ const CustomerDetails = () => {
                 {customerStatus === 'active' ? 'Active' : 'Blocked'}
               </p>
             </div>
-            <span className='font-normal text-sm text-[#6A7282] leading-5'>
-              Customer since {customerData.customerSince}
-            </span>
           </div>
-        </div>
-        <div className='inline-flex gap-3'>
-          <HeaderButton
-            title={'Edit'}
-            icon={<EditIcon width={16} height={16} />}
-            className={'bg-white border-2 border-bordrColor rounded-xl px-4'}
-            titleClass={'text-black font-normal text-sm leading-5'}
-            hoverClass='hover:bg-gray-200'
-            onClick={handleEdit}
-          />
-          {customerStatus === 'active' ? (
-            <HeaderButton 
-              onClick={handleBlockClick} 
-              icon={<BlockIcon />} 
-              title={'Block'} 
-              titleClass={'text-[#E7000B]'} 
-              hoverClass={'hover:bg-gray-100'} 
-              className={'bg-[white] border border-[#FFC9C9] rounded-xl'}
-            />
-          ) : (
-            <HeaderButton 
-              onClick={handleUnblockClick} 
-              icon={<CheckCircleIcon width={16} height={16} stroke={'#00A63E'}/>} 
-              title={'Unblock'} 
-              titleClass={'text-[#00A63E]'} 
-              hoverClass={'hover:bg-[#B9F8CF]'} 
-              className={'bg-[white] border border-[#B9F8CF] rounded-xl'}
-            />
-          )}
         </div>
       </div>
 
@@ -175,7 +147,7 @@ const CustomerDetails = () => {
         {/* right  */}
         <div className='flex gap-2 flex-col'>
           <ContectInfirmation customerData={customerData} />
-          <Activity customerId={customerData.id} />
+          <Activity customerData={customerData} />
         </div>
       </div>
 

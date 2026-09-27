@@ -8,7 +8,7 @@ import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2'
 import Alertseeting from './Alertseeting'
 
-const InventoryThresholds = () => {
+const InventoryThresholds = ({ embedded = false }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(true);
     const [inventoryData, setInventoryData] = useState([]);
@@ -405,7 +405,7 @@ const InventoryThresholds = () => {
 
     // Define columns based on the reference image
     const columns = [
-         {
+        ...(!embedded ? [{
             header: 'Central Hub',
             accessor: 'store',
             minWidth: '200px',
@@ -416,7 +416,7 @@ const InventoryThresholds = () => {
                     <span className="text-sm font-inter leading-5 font-medium text-gray-900">{row.store}</span>
                 </div>
             )
-        },
+        }] : []),
         {
             header: 'Product',
             accessor: 'product',

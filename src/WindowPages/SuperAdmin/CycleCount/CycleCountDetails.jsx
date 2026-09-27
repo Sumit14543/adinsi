@@ -246,7 +246,7 @@ const CycleCountDetails = () => {
                             title={`Store: Koramangala Store `}
                             titleClassName={'font-bold text-2xl text-dark 0'}
                             desClassName={'font-normal text-[16px] text-[]'}
-                            des={`CC001 | Scheduled By: ${cycleCount.scheduledBy}`}
+                            des={`Audit ID: ${cycleCount.countId || 'CC001'} | Scheduled Date: ${cycleCount.scheduledDate || '12 Feb 2026'} | Completion Date: ${cycleCount.completedDate || '-'} | Scheduled By: ${cycleCount.scheduledBy}`}
                         />
                         <span className={`px-4 py-1.5 rounded-full text-xs font-medium ${getStatusColor(cycleCount.status)}`}>
                             {cycleCount.status}
@@ -284,7 +284,7 @@ const CycleCountDetails = () => {
             <div className='bg-white border border-gray-200 rounded-xl p-4'>
                 <div className='flex items-center gap-3 mb-4'>
                     <CubeIcon width={20} height={20} stroke={'#000'} />
-                    <h2 className='text-lg font-normal '>Count Items (8)</h2>
+                    <h2 className='font-inter font-bold text-dark text-lg'>Item Variance & Damage Log ({countItems.length})</h2>
                 </div>
                 <DataTable
                     data={countItems}

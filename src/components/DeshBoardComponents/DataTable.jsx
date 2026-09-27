@@ -49,7 +49,7 @@ const DataTable = ({
               <div
                 key={column.id || index}
                 className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
-                style={{ minWidth: column.minWidth || '100px', ...column.headerStyle }}
+                style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.headerStyle }}
               >
                 {column.header}
               </div>
@@ -61,15 +61,15 @@ const DataTable = ({
         {data.length > 0 ? (
           data.map((row, rowIndex) => (
             <div
-              key={row.id || rowIndex}
-              className={`group flex min-w-full w-max ${onRowClick ? 'cursor-pointer' : ''}`}
+              key={row.id || row.countId || rowIndex}
+              className={`group flex min-w-full w-max bg-white hover:bg-gray-50/80 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
               onClick={() => onRowClick?.(row, rowIndex)}
             >
               {columns.map((column, colIndex) => (
                 <div
                   key={`${rowIndex}-${colIndex}`}
-                  className={`px-4 py-3.5 flex-1 flex items-center group-hover:bg-gray-50 border-b border-gray-100 ${column.cellClassName || ''}`}
-                  style={{ minWidth: column.minWidth || '100px', ...column.cellStyle }}
+                  className={`px-4 py-3.5 flex-1 flex items-center border-b border-gray-100 ${column.cellClassName || ''}`}
+                  style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.cellStyle }}
                 >
                   {column.render ? (
                     column.render(row, rowIndex)

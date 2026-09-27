@@ -20,6 +20,7 @@ import StockControl from '../StockControl/StockControl';
 import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
 import PackingStatus from '../PicklistPacking/components.jsx/Status';
+import DeliveryPartnerDetails from '../../StoreAdmin/DeliveryPartners/DeliveryPartnerDetails';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -1160,13 +1161,110 @@ const StoreDetails = () => {
 
     // --- Picklist (Store → Picklist) : Store Name column omitted ---
     const picklistMockData = React.useMemo(() => [
-        { id: 1, picklist: 'PL-2024-001', order: 'ORD-2024-1234', customer: { name: 'Rahul Sharma', phone: '+91 98765 43210' }, items: { picked: 3, total: 3 }, assignedTo: 'Picker 1', priority: 'HIGH', status: 'Packing', action: 'Pick' },
-        { id: 2, picklist: 'PL-2024-002', order: 'ORD-2024-1235', customer: { name: 'Priya Patel', phone: '+91 98765 43211' }, items: { picked: 0, total: 2 }, assignedTo: null, priority: 'EXPRESS', status: 'Pending', action: null },
-        { id: 3, picklist: 'PL-2024-003', order: 'ORD-2024-1236', customer: { name: 'Amit Kumar', phone: '+91 98765 43210' }, items: { picked: 2, total: 2 }, assignedTo: 'Picker 2', priority: 'NORMAL', status: 'Packed', action: 'Dispatch' },
-        { id: 4, picklist: 'PL-2024-004', order: 'ORD-2024-1237', customer: { name: 'Sneha Reddy', phone: '+91 98765 43212' }, items: { picked: 1, total: 1 }, assignedTo: 'Picker 2', priority: 'NORMAL', status: 'Packing', action: 'Pick' },
-        { id: 5, picklist: 'PL-2024-005', order: 'ORD-2024-1238', customer: { name: 'Vikram Singh', phone: '+91 98765 43217' }, items: { picked: 0, total: 2 }, assignedTo: null, priority: 'EXPRESS', status: 'Pending', action: null },
-        { id: 6, picklist: 'PL-2024-006', order: 'ORD-2024-1239', customer: { name: 'Kavya Nair', phone: '+91 98765 43219' }, items: { picked: 1, total: 1 }, assignedTo: 'Picker 3', priority: 'HIGH', status: 'Packed', action: 'Dispatch' },
-        { id: 7, picklist: 'PL-2024-008', order: 'ORD-2024-1240', customer: { name: 'Arjun Das', phone: '+91 98765 43215' }, items: { picked: 3, total: 3 }, assignedTo: 'Picker 1', priority: 'NORMAL', status: 'Dispatched', action: null }
+        {
+            id: 1,
+            picklist: 'PL-2024-001',
+            order: 'ORD-2024-1234',
+            customer: { name: 'Rahul Sharma', phone: '+91 98765 43210' },
+            items: { picked: 3, total: 3 },
+            assignedTo: 'Picker 1',
+            priority: 'HIGH',
+            status: 'Packing',
+            action: 'Pick',
+            products: [
+                { name: 'Organic Hass Avocado (500g)', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
+                { name: 'Almond Milk Unsweetened (1L)', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
+                { name: 'Greek Yogurt & Dips (250g)', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
+            ]
+        },
+        {
+            id: 2,
+            picklist: 'PL-2024-002',
+            order: 'ORD-2024-1235',
+            customer: { name: 'Priya Patel', phone: '+91 98765 43211' },
+            items: { picked: 0, total: 2 },
+            assignedTo: null,
+            priority: 'EXPRESS',
+            status: 'Pending',
+            action: null,
+            products: [
+                { name: 'Exotic Cold-Pressed Orange Juice (500ml)', sku: 'SKU-BEV-502', qty: '1 Bottle', status: 'Pending' },
+                { name: 'Whole Wheat Bread (400g)', sku: 'SKU-BRD-402', qty: '1 Pack', status: 'Pending' }
+            ]
+        },
+        {
+            id: 3,
+            picklist: 'PL-2024-003',
+            order: 'ORD-2024-1236',
+            customer: { name: 'Amit Kumar', phone: '+91 98765 43210' },
+            items: { picked: 2, total: 2 },
+            assignedTo: 'Picker 2',
+            priority: 'NORMAL',
+            status: 'Packed',
+            action: 'Dispatch',
+            products: [
+                { name: 'Gluten-Free Oats (1kg)', sku: 'SKU-OAT-301', qty: '1 Pack', status: 'Picked' },
+                { name: 'Sparkling Mineral Water (750ml)', sku: 'SKU-WAT-882', qty: '1 Bottle', status: 'Picked' }
+            ]
+        },
+        {
+            id: 4,
+            picklist: 'PL-2024-004',
+            order: 'ORD-2024-1237',
+            customer: { name: 'Sneha Reddy', phone: '+91 98765 43212' },
+            items: { picked: 1, total: 1 },
+            assignedTo: 'Picker 2',
+            priority: 'NORMAL',
+            status: 'Packing',
+            action: 'Pick',
+            products: [
+                { name: 'Cheddar Cheese Block (200g)', sku: 'SKU-CHS-204', qty: '1 Pack', status: 'Picked' }
+            ]
+        },
+        {
+            id: 5,
+            picklist: 'PL-2024-005',
+            order: 'ORD-2024-1238',
+            customer: { name: 'Vikram Singh', phone: '+91 98765 43217' },
+            items: { picked: 0, total: 2 },
+            assignedTo: null,
+            priority: 'EXPRESS',
+            status: 'Pending',
+            action: null,
+            products: [
+                { name: 'Fresh Organic Bananas (1 Dozen)', sku: 'SKU-BAN-105', qty: '1 Dozen', status: 'Pending' },
+                { name: 'Fresh Farm Eggs (12 Pcs)', sku: 'SKU-EGG-112', qty: '1 Pack', status: 'Pending' }
+            ]
+        },
+        {
+            id: 6,
+            picklist: 'PL-2024-006',
+            order: 'ORD-2024-1239',
+            customer: { name: 'Kavya Nair', phone: '+91 98765 43219' },
+            items: { picked: 1, total: 1 },
+            assignedTo: 'Picker 3',
+            priority: 'HIGH',
+            status: 'Packed',
+            action: 'Dispatch',
+            products: [
+                { name: 'Basmati Rice Premium (5kg)', sku: 'SKU-RIC-505', qty: '1 Bag', status: 'Picked' }
+            ]
+        },
+        {
+            id: 7,
+            picklist: 'PL-2024-008',
+            order: 'ORD-2024-1240',
+            customer: { name: 'Arjun Das', phone: '+91 98765 43215' },
+            items: { picked: 3, total: 3 },
+            assignedTo: 'Picker 1',
+            priority: 'NORMAL',
+            status: 'Dispatched',
+            action: null,
+            products: [
+                { name: 'Virgin Coconut Oil (500ml)', sku: 'SKU-OIL-500', qty: '2 Bottles', status: 'Picked' },
+                { name: 'Organic Raw Honey (250g)', sku: 'SKU-HNY-250', qty: '1 Jar', status: 'Picked' }
+            ]
+        }
     ], []);
 
     const picklistFilterCounts = React.useMemo(() => {
@@ -1320,17 +1418,28 @@ const StoreDetails = () => {
             id: 'action',
             header: 'ACTION',
             accessor: 'action',
-            minWidth: '120px',
+            minWidth: '160px',
             render: (row) => (
-                row.action ? (
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer">
-                        {row.action}
-                    </button>
-                ) : (
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer">
+                <div className="flex items-center gap-2">
+                    {row.action && (
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); }}
+                            className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer"
+                        >
+                            {row.action}
+                        </button>
+                    )}
+                    <button 
+                        onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} 
+                        className="text-xs text-[#00A63E] bg-[#E3FFF3] border border-[#00A63E]/20 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg hover:bg-[#00A63E] hover:text-white transition-colors cursor-pointer"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
                         View
                     </button>
-                )
+                </div>
             )
         }
     ];
@@ -1710,9 +1819,9 @@ const StoreDetails = () => {
                             <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
                                 <div>
                                     <div className='flex items-center justify-between mb-2'>
-                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>GST Number</span>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>GST Number</span>
                                     </div>
-                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-3'>
                                         {storeData?.cs_gst || '27ABCDE1234F1Z5'}
                                     </p>
                                 </div>
@@ -1741,9 +1850,9 @@ const StoreDetails = () => {
                             <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
                                 <div>
                                     <div className='flex items-center justify-between mb-2'>
-                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>PAN Number</span>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>PAN Number</span>
                                     </div>
-                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-3'>
                                         {storeData?.cs_pan || 'ABCDE1234F'}
                                     </p>
                                 </div>
@@ -1772,9 +1881,9 @@ const StoreDetails = () => {
                             <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
                                 <div>
                                     <div className='flex items-center justify-between mb-2'>
-                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>Aadhaar Number</span>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>Aadhaar Number</span>
                                     </div>
-                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3'>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-3'>
                                         {storeData?.cs_aadhaar ? `XXXX-XXXX-${String(storeData.cs_aadhaar).slice(-4)}` : 'XXXX-XXXX-1012'}
                                     </p>
                                 </div>
@@ -1803,9 +1912,9 @@ const StoreDetails = () => {
                             <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
                                 <div>
                                     <div className='flex items-center justify-between mb-2'>
-                                        <span className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>Company Reg. No.</span>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>Company Reg. No.</span>
                                     </div>
-                                    <p className='font-mono font-semibold text-sm text-gray-900 mb-3 truncate' title={storeData?.cs_company_reg || 'U12345MH2020PTC123456'}>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-3 truncate' title={storeData?.cs_company_reg || 'U12345MH2020PTC123456'}>
                                         {storeData?.cs_company_reg || 'U12345MH2020PTC123456'}
                                     </p>
                                 </div>
@@ -2425,19 +2534,55 @@ const StoreDetails = () => {
                         <div className="grid grid-cols-2 gap-3 text-xs">
                             <div className="bg-[#F7F7F7] p-3 rounded-xl">
                                 <span className="text-gray-500 block">Customer Name</span>
-                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer.name}</span>
+                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer?.name || '-'}</span>
                             </div>
                             <div className="bg-[#F7F7F7] p-3 rounded-xl">
                                 <span className="text-gray-500 block">Customer Phone</span>
-                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer.phone}</span>
+                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer?.phone || '-'}</span>
                             </div>
                             <div className="bg-[#F7F7F7] p-3 rounded-xl">
                                 <span className="text-gray-500 block">Items Status</span>
-                                <span className="font-semibold text-dark text-sm mt-0.5 block">{selectedPicklist.items.picked} / {selectedPicklist.items.total} items picked</span>
+                                <span className="font-semibold text-dark text-sm mt-0.5 block">{selectedPicklist.items?.picked ?? 0} / {selectedPicklist.items?.total ?? 0} items picked</span>
                             </div>
                             <div className="bg-[#F7F7F7] p-3 rounded-xl">
                                 <span className="text-gray-500 block">Assigned Picker</span>
                                 <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.assignedTo || 'Unassigned'}</span>
+                            </div>
+                        </div>
+
+                        {/* Picked Products List with Product Name & SKU Number */}
+                        <div className="mt-1 border-t border-gray-200 pt-3">
+                            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5">
+                                Picked Products & SKU Details
+                            </h4>
+                            <div className="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+                                {(selectedPicklist.products || [
+                                    { name: 'Organic Hass Avocado (500g)', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
+                                    { name: 'Almond Milk Unsweetened (1L)', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
+                                    { name: 'Greek Yogurt & Dips (250g)', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
+                                ]).map((prod, idx) => (
+                                    <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-green-100 text-[#00A63E] flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                                #{idx + 1}
+                                            </div>
+                                            <div>
+                                                <p className="font-semibold text-dark text-sm">{prod.name}</p>
+                                                <p className="text-xs text-gray-500 font-mono mt-0.5">
+                                                    SKU Number: <span className="font-semibold text-gray-700">{prod.sku}</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg">
+                                                Qty: {prod.qty}
+                                            </span>
+                                            <span className="text-[11px] font-semibold text-[#00A63E] bg-[#E3FFF3] px-2 py-0.5 rounded-full">
+                                                {prod.status || 'Picked'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
@@ -2735,69 +2880,15 @@ const StoreDetails = () => {
             )}
 
             {selectedDeliveryPartner && (
-                <Dialog
-                    isOpen={true}
-                    onClose={() => setSelectedDeliveryPartner(null)}
-                    title={'Delivery Partner Details'}
-                    size="xl"
-                >
-                    <div className='flex flex-col md:flex-row gap-6'>
-                        <div className='md:w-1/2 bg-[#F7F7F7] rounded-2xl flex flex-col items-center justify-center p-6 gap-3'>
-                            <img
-                                src={selectedDeliveryPartner.image}
-                                alt={selectedDeliveryPartner.partnerName}
-                                className='w-32 h-32 object-cover rounded-full'
-                            />
-                            <p className='font-inter font-bold text-[20px] text-dark leading-8'>{selectedDeliveryPartner.partnerName}</p>
-                            <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>{selectedDeliveryPartner.email}</p>
-                            <span className={`text-xs font-medium px-2.5 py-1 rounded-lg ${selectedDeliveryPartner.status === 'Active' ? 'text-[#00A63E] bg-[#E3FFF3]' : selectedDeliveryPartner.status === 'Suspended' ? 'text-[#E7000B] bg-[#FEE2E2]' : 'bg-gray-100 text-gray-700'}`}>
-                                {selectedDeliveryPartner.status}
-                            </span>
-                            <span className={`text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${selectedDeliveryPartner.availability === 'Online' ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#6B7280] bg-gray-100'}`}>
-                                <span className={`w-2 h-2 rounded-full ${selectedDeliveryPartner.availability === 'Online' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
-                                {selectedDeliveryPartner.availability}
-                            </span>
-                        </div>
-                        <div className='md:w-1/2 flex flex-col gap-4'>
-                            <div>
-                                <p className='font-inter font-medium text-[24px] text-dark leading-7'>{selectedDeliveryPartner.partnerName}</p>
-                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>ID: {selectedDeliveryPartner.id}</p>
-                            </div>
-                            <div className='flex flex-wrap gap-3'>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Email</p>
-                                    <p className='font-inter font-medium text-[13px] text-dark mt-1 break-all'>{selectedDeliveryPartner.email}</p>
-                                </div>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Phone</p>
-                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.phone}</p>
-                                </div>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Vehicle</p>
-                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.vehicle}</p>
-                                </div>
-                            </div>
-                            <div className='flex flex-wrap gap-3'>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Rating</p>
-                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>★ {selectedDeliveryPartner.rating}</p>
-                                </div>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Active Orders</p>
-                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.activeOrders}</p>
-                                </div>
-                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
-                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Cash In Hand</p>
-                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>{selectedDeliveryPartner.cashInHand}</p>
-                                </div>
-                            </div>
-                            <div>
-                                <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Store</p>
-                                <p className='font-inter font-normal text-[14px] text-dark leading-5 mt-1'>{storeData?.cs_name || 'This Store'}</p>
-                            </div>
-                        </div>
+                <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
+                        <DeliveryPartnerDetails
+                            hideActions={true}
+                            passedData={selectedDeliveryPartner}
+                            onClose={() => setSelectedDeliveryPartner(null)}
+                        />
                     </div>
-                </Dialog>
+                </div>
             )}
 
 {selectedCategory && (
@@ -2940,6 +3031,14 @@ const StoreDetails = () => {
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
                                     <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Store</p>
                                     <p className='font-inter font-medium text-[14px] text-dark mt-1'>{storeData?.cs_name || selectedBatch.store}</p>
+                                </div>
+                                <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>
+                                    <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>Returnable</p>
+                                    <p className='font-inter font-medium text-[14px] text-dark mt-1'>
+                                        {selectedBatch?.returnable !== undefined 
+                                            ? (selectedBatch.returnable ? 'Yes' : (typeof selectedBatch.returnable === 'string' ? selectedBatch.returnable : 'No'))
+                                            : (selectedBatch?.isReturnable !== undefined ? (selectedBatch.isReturnable ? 'Yes' : 'No') : 'Yes')}
+                                    </p>
                                 </div>
                             </div>
                             <div>

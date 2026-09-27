@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 
 // Helper to render person (name on top, role on bottom)
 const renderPersonCell = (person) => {
-  if (!person) return <span className="text-gray-400 text-xs">-</span>;
+  if (!person) return <span className="text-gray-400 text-xs font-inter">-</span>;
   let name = '';
   let role = '';
   if (typeof person === 'object') {
@@ -21,8 +21,8 @@ const renderPersonCell = (person) => {
   }
   return (
     <div className="flex flex-col py-0.5 justify-center">
-      <span className="font-semibold text-xs text-gray-900 leading-tight">{name}</span>
-      {role && <span className="text-[11px] text-gray-500 font-normal leading-tight mt-0.5">{role}</span>}
+      <span className="font-inter font-medium text-[13px] text-dark leading-tight">{name}</span>
+      {role && <span className="font-inter font-normal text-[11px] text-[#7E6F67] leading-tight mt-0.5">{role}</span>}
     </div>
   );
 };
@@ -181,6 +181,22 @@ const StockControl = ({ embedded = false }) => {
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
 
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'Completed':
+      case 'Approved':
+        return 'text-[#008236] bg-[#DCFCE7] border-green-300';
+      case 'In Progress':
+        return 'text-[#CA3500] bg-[#FFEDD4] border-amber-300';
+      case 'Pending':
+        return 'text-blue-700 bg-blue-50 border-blue-200';
+      case 'Partial':
+        return 'text-purple-700 bg-purple-50 border-purple-200';
+      default:
+        return 'text-gray-700 bg-gray-100 border-gray-200';
+    }
+  };
+
   const filteredCycleCounts = mockCycleCounts.filter(item => {
     const reqStr = typeof item.requestedBy === 'object' ? `${item.requestedBy.name} ${item.requestedBy.role}` : item.requestedBy;
     const countStr = typeof item.countedBy === 'object' ? `${item.countedBy.name} ${item.countedBy.role}` : item.countedBy;
@@ -218,54 +234,54 @@ const StockControl = ({ embedded = false }) => {
       id: 'countId',
       header: 'AUDIT ID',
       accessor: 'countId',
-      headerClassName: "text-left pl-4 whitespace-nowrap",
-      cellClassName: 'text-sm font-semibold text-gray-900 pl-4 whitespace-nowrap',
-      minWidth: '140px',
+      headerClassName: "text-left pl-4 whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-sm font-medium text-gray-900 pl-4 whitespace-nowrap',
+      minWidth: '200px',
       render: (row) => (
         <div className='flex items-center gap-2.5'>
           <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
             <ClipBoardIcon width={16} height={16} stroke={'#155DFC'} />
           </div>
-          <span className="font-mono text-xs font-bold text-blue-600">{row.countId}</span>
+          <span className="font-inter font-medium text-[13px] text-blue-600 tracking-wide">{row.countId}</span>
         </div>
       )
     },
     {
       id: 'store',
-      header: 'STORE',
+      header: 'CENTRAL HUB',
       accessor: 'store',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-900 font-medium whitespace-nowrap',
-      minWidth: '180px',
-      render: (row) => <span className="font-medium text-xs text-gray-900">{row.store}</span>
+      minWidth: '220px',
+      render: (row) => <span className="font-inter font-medium text-[13px] text-dark tracking-wide">{row.store}</span>
     },
     {
       id: 'requestedBy',
       header: 'REQUESTED BY',
       accessor: 'requestedBy',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '200px',
       render: (row) => renderPersonCell(row.requestedBy)
     },
     {
       id: 'countedBy',
       header: 'COUNTED BY',
       accessor: 'countedBy',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '200px',
       render: (row) => renderPersonCell(row.countedBy)
     },
     {
       id: 'auditType',
       header: 'AUDIT TYPE',
       accessor: 'auditType',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '170px',
+      minWidth: '190px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200">
           {row.auditType}
         </span>
       )
@@ -274,11 +290,11 @@ const StockControl = ({ embedded = false }) => {
       id: 'schedulePattern',
       header: 'SCHEDULE PATTERN',
       accessor: 'schedulePattern',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-600 whitespace-nowrap',
-      minWidth: '150px',
+      minWidth: '170px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-inter font-medium bg-blue-50 text-blue-700 border border-blue-200">
           {row.schedulePattern}
         </span>
       )
@@ -287,20 +303,20 @@ const StockControl = ({ embedded = false }) => {
       id: 'scheduledDate',
       header: 'SCHEDULE DATE',
       accessor: 'scheduledDate',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-700 font-medium whitespace-nowrap',
-      minWidth: '130px',
-      render: (row) => <span>{row.scheduledDate}</span>
+      minWidth: '150px',
+      render: (row) => <span className="font-inter font-medium text-xs text-dark">{row.scheduledDate}</span>
     },
     {
       id: 'completedDate',
       header: 'COMPLETED DATE',
       accessor: 'completedDate',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
-      minWidth: '140px',
+      minWidth: '160px',
       render: (row) => (
-        <span className={row.completedDate === '-' ? 'text-gray-400 font-medium' : 'font-medium text-gray-800'}>
+        <span className={row.completedDate === '-' ? 'font-inter font-medium text-xs text-gray-400' : 'font-inter font-medium text-xs text-dark'}>
           {row.completedDate}
         </span>
       )
@@ -309,9 +325,9 @@ const StockControl = ({ embedded = false }) => {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
-      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-center whitespace-nowrap',
-      minWidth: '120px',
+      minWidth: '140px',
       render: (row) => {
         let badgeClass = 'bg-gray-100 text-gray-700 border-gray-200';
         if (row.status === 'Completed') badgeClass = 'bg-[#DCFCE7] text-[#008236] border-green-300';
@@ -320,7 +336,7 @@ const StockControl = ({ embedded = false }) => {
         if (row.status === 'Partial') badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
 
         return (
-          <span className={`px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`}>
+          <span className={`px-3 py-1 rounded-full text-xs font-inter font-medium border ${badgeClass}`}>
             {row.status}
           </span>
         );
@@ -329,15 +345,18 @@ const StockControl = ({ embedded = false }) => {
     {
       id: 'action',
       header: 'VIEW',
-      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider bg-[#BFE9F6]",
       cellClassName: "flex items-center justify-center whitespace-nowrap",
       accessor: 'action',
-      minWidth: '100px',
+      minWidth: '110px',
       render: (row) => (
         <button
           type="button"
-          onClick={() => setSelectedAudit(row)}
-          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedAudit(row);
+          }}
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1 shadow-xs hover:shadow"
         >
           <Eye className="w-3.5 h-3.5" />
           View
@@ -363,7 +382,7 @@ const StockControl = ({ embedded = false }) => {
     },
     {
       id: 'store',
-      header: 'STORE',
+      header: 'CENTRAL HUB',
       accessor: 'store',
       minWidth: '180px',
       render: (row) => <span className="text-sm font-medium text-gray-900">{row.store}</span>
@@ -429,6 +448,14 @@ const StockControl = ({ embedded = false }) => {
     }
   ];
 
+  const finalCycleCountColumns = embedded 
+    ? cycleCountColumns.filter(c => c.id !== 'store') 
+    : cycleCountColumns;
+
+  const finalWriteOffColumns = embedded 
+    ? writeOffColumns.filter(c => c.id !== 'store') 
+    : writeOffColumns;
+
   return (
     <div className={`flex flex-col w-full ${embedded ? 'px-0 py-1 pb-10' : 'px-4 py-2 pb-20'}`}>
       {/* Page Header */}
@@ -436,7 +463,7 @@ const StockControl = ({ embedded = false }) => {
         <div>
           <Title
             title="Stock Audit"
-            des="Unified Super Admin view for store stock audits, cycle counts, variances, and write-off records"
+            des={embedded ? "Stock audits, cycle counts, variances, and write-off records" : "Unified Super Admin view for central hub stock audits, cycle counts, variances, and write-off records"}
           />
         </div>
         {!embedded && (
@@ -507,7 +534,7 @@ const StockControl = ({ embedded = false }) => {
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder={activeTab === 'cycle_counts' ? "Search by Audit ID, Store, requester, or assignee..." : "Search by Write-off ID, SKU, Product, or Store..."}
+            placeholder={activeTab === 'cycle_counts' ? (embedded ? "Search by Audit ID, requester, or assignee..." : "Search by Audit ID, Central Hub, requester, or assignee...") : (embedded ? "Search by Write-off ID, SKU, or Product..." : "Search by Write-off ID, SKU, Product, or Central Hub...")}
             className="w-full outline-none bg-transparent text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -533,9 +560,9 @@ const StockControl = ({ embedded = false }) => {
       {/* Data Tables */}
       {activeTab === 'cycle_counts' ? (
         <DataTable
-          title="Store Stock Audit Records"
+          title={embedded ? "Stock Audit Records" : "Central Hub Stock Audit Records"}
           data={filteredCycleCounts}
-          columns={cycleCountColumns}
+          columns={finalCycleCountColumns}
           emptyMessage="No stock audits found matching filters"
           hideScrollBar={false}
         />
@@ -543,7 +570,7 @@ const StockControl = ({ embedded = false }) => {
         <DataTable
           title="Merged Stock Write-Off & Damage Logs"
           data={filteredWriteOffs}
-          columns={writeOffColumns}
+          columns={finalWriteOffColumns}
           emptyMessage="No write-off logs found matching filters"
           hideScrollBar={false}
         />
@@ -551,52 +578,74 @@ const StockControl = ({ embedded = false }) => {
 
       {/* Audit Detail Modal */}
       {selectedAudit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl overflow-hidden">
-            <div className="flex justify-between items-center border-b pb-3 mb-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+            <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Stock Audit Details</h3>
-                <p className="text-xs text-gray-500">Audit ID: {selectedAudit.countId} • {selectedAudit.store}</p>
+                <h3 className="text-lg font-inter font-bold text-dark">
+                  Stock Audit Details
+                </h3>
+                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-0.5">
+                  Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>{!embedded && <> • Central Hub: <span className="font-medium text-dark">{selectedAudit.store}</span></>}
+                </p>
               </div>
-              <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
+              <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer p-1 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center">✕</button>
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-gray-50 p-3 rounded-xl border">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F9FAFB] p-4 rounded-xl border border-gray-100">
                 <div>
-                  <span className="text-gray-500">Requested By:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Requested By</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
                     {typeof selectedAudit.requestedBy === 'object' ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})` : selectedAudit.requestedBy}
                   </p>
                 </div>
                 <div>
-                  <span className="text-gray-500">Counted By:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Counted By</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
                     {typeof selectedAudit.countedBy === 'object' ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})` : selectedAudit.countedBy}
                   </p>
                 </div>
                 <div>
-                  <span className="text-gray-500">Audit Type:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.auditType}</p>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Audit Type</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.auditType}</p>
                 </div>
                 <div>
-                  <span className="text-gray-500">Schedule Pattern:</span>
-                  <p className="font-semibold text-gray-900 mt-0.5">{selectedAudit.schedulePattern}</p>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Schedule Pattern</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.schedulePattern}</p>
                 </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Scheduled Date</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.scheduledDate || '-'}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Completion Date</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.completedDate || '-'}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Status</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.status || '-'}</p>
+                </div>
+                {!embedded && (
+                  <div>
+                    <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Central Hub</span>
+                    <p className="font-inter font-medium text-[13px] text-dark mt-1 truncate" title={selectedAudit.store}>{selectedAudit.store}</p>
+                  </div>
+                )}
               </div>
 
               <div>
-                <h4 className="font-bold text-gray-900 text-sm mb-2">Audited Line Items</h4>
-                <div className="border rounded-xl overflow-hidden divide-y">
-                  {selectedAudit.itemsList.map((item, idx) => (
+                <h4 className="font-inter font-bold text-dark text-sm mb-2.5">Item Variance & Damage Log</h4>
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                  {selectedAudit.itemsList && selectedAudit.itemsList.map((item, idx) => (
                     <div key={idx} className="p-3 flex justify-between items-center bg-white">
                       <div>
-                        <p className="font-bold text-gray-900">{item.product}</p>
-                        <p className="text-gray-500">SKU: {item.sku} • Reason: {item.reason}</p>
+                        <p className="font-inter font-bold text-dark text-sm">{item.product}</p>
+                        <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: {item.sku} • Reason: {item.reason}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
-                        <p className={`font-bold ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
+                        <p className="font-inter font-medium text-xs text-dark">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
+                        <p className={`font-inter font-bold text-xs ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
                       </div>
                     </div>
                   ))}
@@ -605,7 +654,7 @@ const StockControl = ({ embedded = false }) => {
             </div>
 
             <div className="mt-6 flex justify-end">
-              <button onClick={() => setSelectedAudit(null)} className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800">
+              <button onClick={() => setSelectedAudit(null)} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-inter font-medium hover:bg-gray-800 cursor-pointer">
                 Close
               </button>
             </div>
@@ -616,13 +665,13 @@ const StockControl = ({ embedded = false }) => {
       {/* Write Off Detail Modal */}
       {selectedWriteOff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl overflow-hidden">
-            <div className="flex justify-between items-center border-b pb-3 mb-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+            <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Write-Off Record Details</h3>
                 <p className="text-xs text-gray-500">ID: {selectedWriteOff.id} • Linked Audit: {selectedWriteOff.countId}</p>
               </div>
-              <button onClick={() => setSelectedWriteOff(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
+              <button onClick={() => setSelectedWriteOff(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer p-1 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center">✕</button>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -630,10 +679,12 @@ const StockControl = ({ embedded = false }) => {
                 <span className="text-gray-500">Product:</span>
                 <span className="font-bold text-gray-900">{selectedWriteOff.product} ({selectedWriteOff.sku})</span>
               </div>
-              <div className="flex justify-between py-1 border-b">
-                <span className="text-gray-500">Store:</span>
-                <span className="font-semibold text-gray-900">{selectedWriteOff.store}</span>
-              </div>
+              {!embedded && (
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-gray-500">Central Hub:</span>
+                  <span className="font-semibold text-gray-900">{selectedWriteOff.store}</span>
+                </div>
+              )}
               <div className="flex justify-between py-1 border-b">
                 <span className="text-gray-500">Qty Lost / Damaged:</span>
                 <span className="font-bold text-red-600">{selectedWriteOff.qty} pcs</span>

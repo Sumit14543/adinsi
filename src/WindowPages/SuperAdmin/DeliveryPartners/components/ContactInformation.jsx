@@ -1,24 +1,23 @@
 import React from 'react'
 import Card from './Card'
 
-const ContactInformation = () => {
+const ContactInformation = ({ partnerData }) => {
     return (
         <Card title={'Contact Information'}>
-            <div className='flex flex-col gap-3 mt-5'>
-                <div>
-                    <h1 className='text-[#4A5565] text-sm font-normal leading-5'>Phone</h1>
-                    <p className='font-normal text-[16px] text-dark leading-6'>+91 9876543210</p>
+            <div className='flex flex-col gap-3 mt-4 text-xs'>
+                <div className="flex justify-between py-1 border-b border-gray-100">
+                    <span className='text-[#4A5565] font-medium'>Phone</span>
+                    <span className='font-semibold text-dark'>{partnerData?.phone || partnerData?.mobile || '+91 9876543210'}</span>
                 </div>
-                <div>
-                    <h1 className='text-[#4A5565] text-sm font-normal leading-5'>Email</h1>
-                    <p className='font-normal text-[16px] text-dark leading-6'>ravi.kumar@example.com</p>
+                <div className="flex justify-between py-1 border-b border-gray-100">
+                    <span className='text-[#4A5565] font-medium'>Email</span>
+                    <span className='font-semibold text-dark'>{partnerData?.email || 'ravi.kumar@example.com'}</span>
                 </div>
-                <div>
-                    <h1 className='text-[#4A5565] text-sm font-normal leading-5'>Address</h1>
-                    <p className='font-normal text-[16px] text-dark leading-6'>Jayanagar, Bangalore</p>
+                <div className="flex justify-between py-1">
+                    <span className='text-[#4A5565] font-medium'>Address</span>
+                    <span className='font-semibold text-dark'>{partnerData?.address || partnerData?.city || 'Jayanagar, Bangalore'}</span>
                 </div>
             </div>
-
         </Card>
     )
 }

@@ -18,7 +18,7 @@ const Store = () => {
     const [totalResults, setTotalResults] = useState(0);
     const [tableloading, setTableLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('Active');
+    const [statusFilter, setStatusFilter] = useState('All');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
     const abortControllerRef = useRef(null);

@@ -3,6 +3,10 @@ import Card from '../../DeliveryPartners/components/Card'
 import { CubeIcon } from '../../../../assets/SvgIcons/SvgIcons'
 
 const ProductInformation = ({ batch }) => {
+    const returnableStatus = batch?.returnable !== undefined 
+        ? (batch.returnable ? 'Yes' : (typeof batch.returnable === 'string' ? batch.returnable : 'No'))
+        : (batch?.isReturnable !== undefined ? (batch.isReturnable ? 'Yes' : 'No') : 'Yes');
+
     return (
         <Card>
             <h1 className='font-bold text-dark text-xl'>Product Information</h1>
@@ -15,7 +19,7 @@ const ProductInformation = ({ batch }) => {
                     <p className='font-bold text-sm mt-2 text-[#4A5565]'>Category:<span className='font-normal'> {batch.category}</span></p>
                     <p className='font-bold text-sm text-[#4A5565]'>Batch Number: <span className='font-normal font-space-mono'> {batch.batchNumber}</span></p>
                     <p className='font-bold text-sm text-[#4A5565]'>Quantity:<span className='font-normal'> {batch.quantity} {batch.unit}</span></p>
-
+                    <p className='font-bold text-sm text-[#4A5565]'>Returnable:<span className='font-normal'> {returnableStatus}</span></p>
                 </div>
             </div>
         </Card>

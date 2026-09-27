@@ -18,7 +18,7 @@ const CycleCount = () => {
 
   // Helper to render person (name on top, role on bottom)
   const renderPersonCell = (person) => {
-    if (!person) return <span className="text-gray-400 text-xs">-</span>;
+    if (!person) return <span className="text-gray-400 text-xs font-inter">-</span>;
     let name = '';
     let role = '';
     if (typeof person === 'object') {
@@ -31,8 +31,8 @@ const CycleCount = () => {
     }
     return (
       <div className="flex flex-col py-0.5 justify-center">
-        <span className="font-semibold text-xs text-gray-900 leading-tight">{name}</span>
-        {role && <span className="text-[11px] text-gray-500 font-normal leading-tight mt-0.5">{role}</span>}
+        <span className="font-inter font-medium text-[13px] text-dark leading-tight">{name}</span>
+        {role && <span className="font-inter font-normal text-[11px] text-[#7E6F67] leading-tight mt-0.5">{role}</span>}
       </div>
     );
   };
@@ -111,13 +111,14 @@ const CycleCount = () => {
     }
   ]);
 
+  const [selectedAudit, setSelectedAudit] = useState(null);
+
   const handleScheduleAudit = () => {
     navigate('/dashboard/cycle-count/schedule');
   };
 
   const handleViewDetails = (row) => {
-    // Navigate or view details modal
-    navigate('/dashboard/cycle-count-details', { state: { cycleCount: row } });
+    setSelectedAudit(row);
   };
 
   // Status Pill Styling Helper
@@ -159,15 +160,15 @@ const CycleCount = () => {
       id: 'countId',
       header: 'AUDIT ID',
       accessor: 'countId',
-      headerClassName: "text-left pl-4 whitespace-nowrap",
-      cellClassName: 'text-sm font-semibold text-gray-900 pl-4 whitespace-nowrap',
-      minWidth: '140px',
+      headerClassName: "text-left pl-4 whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-sm font-medium text-gray-900 pl-4 whitespace-nowrap',
+      minWidth: '200px',
       render: (row) => (
         <div className='flex items-center gap-2.5'>
           <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
             <ClipBoardIcon width={16} height={16} stroke={'#155DFC'} />
           </div>
-          <span className="font-mono text-xs font-bold text-blue-600">{row.countId}</span>
+          <span className="font-inter font-medium text-[13px] text-blue-600 tracking-wide">{row.countId}</span>
         </div>
       )
     },
@@ -175,29 +176,29 @@ const CycleCount = () => {
       id: 'requestedBy',
       header: 'REQUESTED BY',
       accessor: 'requestedBy',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '200px',
       render: (row) => renderPersonCell(row.requestedBy)
     },
     {
       id: 'countedBy',
       header: 'COUNTED BY',
       accessor: 'countedBy',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '200px',
       render: (row) => renderPersonCell(row.countedBy)
     },
     {
       id: 'auditType',
       header: 'AUDIT TYPE',
       accessor: 'auditType',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '170px',
+      minWidth: '190px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200">
           {row.auditType}
         </span>
       )
@@ -206,11 +207,11 @@ const CycleCount = () => {
       id: 'schedulePattern',
       header: 'SCHEDULE PATTERN',
       accessor: 'schedulePattern',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-600 whitespace-nowrap',
-      minWidth: '150px',
+      minWidth: '170px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-inter font-medium bg-blue-50 text-blue-700 border border-blue-200">
           {row.schedulePattern}
         </span>
       )
@@ -219,20 +220,20 @@ const CycleCount = () => {
       id: 'scheduledDate',
       header: 'SCHEDULE DATE',
       accessor: 'scheduledDate',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-700 font-medium whitespace-nowrap',
-      minWidth: '130px',
-      render: (row) => <span>{row.scheduledDate}</span>
+      minWidth: '150px',
+      render: (row) => <span className="font-inter font-medium text-xs text-dark">{row.scheduledDate}</span>
     },
     {
       id: 'completedDate',
       header: 'COMPLETED DATE',
       accessor: 'completedDate',
-      headerClassName: "text-left whitespace-nowrap",
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-700 whitespace-nowrap',
-      minWidth: '140px',
+      minWidth: '160px',
       render: (row) => (
-        <span className={row.completedDate === '-' ? 'text-gray-400 font-medium' : 'font-medium text-gray-800'}>
+        <span className={row.completedDate === '-' ? 'font-inter font-medium text-xs text-gray-400' : 'font-inter font-medium text-xs text-dark'}>
           {row.completedDate}
         </span>
       )
@@ -241,11 +242,11 @@ const CycleCount = () => {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
-      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-center whitespace-nowrap',
-      minWidth: '120px',
+      minWidth: '140px',
       render: (row) => (
-        <span className={`px-3 py-1 rounded-full text-xs font-bold ${getStatusColor(row.status)}`}>
+        <span className={`px-3 py-1 rounded-full text-xs font-inter font-medium ${getStatusColor(row.status)}`}>
           {row.status}
         </span>
       )
@@ -253,15 +254,18 @@ const CycleCount = () => {
     {
       id: 'action',
       header: 'VIEW',
-      headerClassName: "text-center flex justify-center whitespace-nowrap",
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider bg-[#BFE9F6]",
       cellClassName: "flex items-center justify-center whitespace-nowrap",
       accessor: 'action',
-      minWidth: '100px',
+      minWidth: '110px',
       render: (row) => (
         <button
           type="button"
-          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1"
-          onClick={() => handleViewDetails(row)}
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1 shadow-xs hover:shadow"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleViewDetails(row);
+          }}
         >
           <Eye className="w-3.5 h-3.5" />
           View
@@ -372,13 +376,107 @@ const CycleCount = () => {
           totalPages={totalPages}
           totalResults={filteredAuditData.length}
           onPageChange={setCurrentPage}
-          isLoading={loading}
-          emptyMessage="No stock audits found"
           rowsPerPage={itemsPerPage}
           maxHeight="600px"
           hideScrollBar={false}
         />
       </div>
+      {selectedAudit && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl overflow-hidden">
+            <div className="flex justify-between items-center border-b pb-3 mb-4">
+              <div>
+                <h3 className="text-lg font-inter font-bold text-dark">
+                  Stock Audit Details
+                </h3>
+                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-0.5">
+                  Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>
+                </p>
+              </div>
+              <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F9FAFB] p-4 rounded-xl border border-gray-100">
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Requested By</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
+                    {typeof selectedAudit.requestedBy === 'object' ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})` : selectedAudit.requestedBy}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Counted By</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
+                    {typeof selectedAudit.countedBy === 'object' ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})` : selectedAudit.countedBy}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Audit Type</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.auditType}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Schedule Pattern</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.schedulePattern}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Scheduled Date</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.scheduledDate || '-'}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Completion Date</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.completedDate || '-'}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Status</span>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.status || '-'}</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-inter font-bold text-dark text-sm mb-2.5">Item Variance & Damage Log</h4>
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                  <div className="p-3 flex justify-between items-center bg-white">
+                    <div>
+                      <p className="font-inter font-bold text-dark text-sm">Fresh Whole Milk 1L</p>
+                      <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: MLK-001 • Reason: Damaged (Leaking)</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-inter font-medium text-xs text-dark">Sys Qty: 20 | Physical: 18</p>
+                      <p className="font-inter font-bold text-xs text-red-600">Variance: -2</p>
+                    </div>
+                  </div>
+                  <div className="p-3 flex justify-between items-center bg-white">
+                    <div>
+                      <p className="font-inter font-bold text-dark text-sm">Organic White Bread</p>
+                      <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: BRD-002 • Reason: Expired</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-inter font-medium text-xs text-dark">Sys Qty: 30 | Physical: 29</p>
+                      <p className="font-inter font-bold text-xs text-red-600">Variance: -1</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  const currentAudit = selectedAudit;
+                  setSelectedAudit(null);
+                  navigate('/dashboard/cycle-count-details', { state: { cycleCount: currentAudit } });
+                }}
+                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-inter font-medium hover:bg-blue-700 cursor-pointer"
+              >
+                Full Details Page →
+              </button>
+              <button onClick={() => setSelectedAudit(null)} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-inter font-medium hover:bg-gray-800 cursor-pointer">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
