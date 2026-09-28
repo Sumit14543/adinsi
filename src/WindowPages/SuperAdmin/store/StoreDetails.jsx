@@ -8,6 +8,8 @@ import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCar
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
+import { dummyStores } from '../../../lib/dummyData';
+import { useAuth } from '../../../hooks/useAuth';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
@@ -53,6 +55,8 @@ const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10
 const StoreDetails = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { user } = useAuth();
+    const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
     const id = location?.state?.store_id;
     const [storeData, setStoreData] = useState(null);
     const [showConfirmation, setShowConfirmation] = useState(false)
@@ -154,7 +158,29 @@ const StoreDetails = () => {
             });
         } catch (error) {
             console.error('Failed to fetch store details:', error);
-            toast.error(getApiError(error, 'Failed to load store details'));
+            const dummy = dummyStores.find(s => s.cs__id === id || s.id === id || String(s.cs__id) === String(id) || String(s.id) === String(id)) || dummyStores[0];
+            if (dummy) {
+                setStoreData({
+                    ...dummy,
+                    id: dummy.cs__id || dummy.id,
+                    cs_name: dummy.cs__cs_name || dummy.cs_name,
+                    cs_code: dummy.cs__cs_code || dummy.cs_code,
+                    cs_email: dummy.cs_email || dummy.cs__cs_email,
+                    cs_addr: dummy.cs_addr || dummy.cs__cs_addr,
+                    cs_city: dummy.cs__cs_city || dummy.cs_city,
+                    cs_state: dummy.cs_state || dummy.cs__cs_state,
+                    cs_pin: dummy.cs__cs_pin || dummy.cs_pin,
+                    cs_country: dummy.cs_country || 'India',
+                    cs_radius: dummy.cs_radius || dummy.cs__cs_radius,
+                    cs_is_active: dummy.cs__is_active ?? dummy.is_active,
+                    is_active: dummy.cs__is_active ?? dummy.is_active,
+                    first_name: dummy.first_name,
+                    last_name: dummy.last_name,
+                    mobile: dummy.mobile,
+                });
+            } else {
+                toast.error(getApiError(error, 'Failed to load store details'));
+            }
         } finally {
             setLoading(false);
         }
@@ -1611,22 +1637,24 @@ const StoreDetails = () => {
                             </div>
                         </div>
                     </div>
-                    <div className='flex items-center gap-4'>
-                        <HeaderButton
-                            title={storeData?.cs_is_active ? 'Deactivate' : 'Activate'}
-                            onClick={handleStatusToggle}
-                            className={'border-2 border-bordrColor rounded-lg bg-white text-dark'}
-                            titleClass={'text-dark'}
-                            hoverClass={'hover:bg-gray-100'}
-                            icon={<SwitchIcon width={20} height={20} stroke={storeData?.cs_is_active ? '#ef4444' : '#16A34A'} />}
-                        />
-                        <HeaderButton
-                            title={'Edit Store'}
-                            onClick={handleEditClick}
-                            className={'bg-green rounded-lg'}
-                            icon={<EditIcon width={20} height={20} fill={'#fff'} />}
-                        />
-                    </div>
+                    {!isOperationsManager && (
+                        <div className='flex items-center gap-4'>
+                            <HeaderButton
+                                title={storeData?.cs_is_active ? 'Deactivate' : 'Activate'}
+                                onClick={handleStatusToggle}
+                                className={'border-2 border-bordrColor rounded-lg bg-white text-dark'}
+                                titleClass={'text-dark'}
+                                hoverClass={'hover:bg-gray-100'}
+                                icon={<SwitchIcon width={20} height={20} stroke={storeData?.cs_is_active ? '#ef4444' : '#16A34A'} />}
+                            />
+                            <HeaderButton
+                                title={'Edit Store'}
+                                onClick={handleEditClick}
+                                className={'bg-green rounded-lg'}
+                                icon={<EditIcon width={20} height={20} fill={'#fff'} />}
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
 

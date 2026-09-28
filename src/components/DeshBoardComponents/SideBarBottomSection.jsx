@@ -23,7 +23,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'EXECUTIVE': 'Executive',
         'CUSTOMER': 'Customer',
         'DELIVERY_MAN': 'Delivery Man',
-        'OPERATIONS_MANAGER': 'Operations Manager'
+        'OPERATIONS_MANAGER': 'Central Hub Manager'
     };
 
     const handleLogout = async (e) => {

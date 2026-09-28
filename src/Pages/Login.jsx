@@ -35,7 +35,7 @@ const Login = () => {
     {
       role: 'operations-manager',
       icon: <Briefcase width={20} height={20} stroke={'#3DA459'} />,
-      username: 'om@adinsi.com', password: 'askme123', label: 'Operations Manager',
+      username: 'om@adinsi.com', password: 'askme123', label: 'Central Hub Manager',
     },
     {
       role: 'hub-inventory-manager',

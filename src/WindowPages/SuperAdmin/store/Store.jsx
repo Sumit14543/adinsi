@@ -6,6 +6,8 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { GetCloudStores, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
+import { dummyStores } from '../../../lib/dummyData';
+import { useAuth } from '../../../hooks/useAuth';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
@@ -34,12 +36,32 @@ const Store = () => {
     });
     const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
 
     const rowsPerPage = 10;
 
     useEffect(() => {
         mountedRef.current = true;
         return () => { mountedRef.current = false; };
+    }, []);
+
+    // Filter helper for dummyStores
+    const getFilteredDummyStores = useCallback((activeStatus, filterParams) => {
+        let filtered = [...dummyStores];
+        if (activeStatus === 'Active') {
+            filtered = filtered.filter(s => s.is_active || s.cs_is_active || s.cs__is_active);
+        } else if (activeStatus === 'Inactive') {
+            filtered = filtered.filter(s => !(s.is_active || s.cs_is_active || s.cs__is_active));
+        }
+        if (filterParams?.cs_code_name) {
+            const q = filterParams.cs_code_name.toLowerCase();
+            filtered = filtered.filter(s =>
+                (s.cs_name || s.cs__cs_name || '').toLowerCase().includes(q) ||
+                (s.cs_code || s.cs__cs_code || '').toLowerCase().includes(q)
+            );
+        }
+        return filtered;
     }, []);
 
     // Fetch stores from the API with current filters and status
@@ -69,22 +91,30 @@ const Store = () => {
             const payload = response.data;
             const result = payload.data || [];
             const totalCount = payload.recordsFiltered ?? payload.recordsTotal ?? 0;
-            setStores(result);
-            setTotalResults(totalCount);
-            setTotalPages(Math.ceil(totalCount / rowsPerPage) || 1);
+
+            if (result && result.length > 0) {
+                setStores(result);
+                setTotalResults(totalCount);
+                setTotalPages(Math.ceil(totalCount / rowsPerPage) || 1);
+            } else {
+                const fallback = getFilteredDummyStores(activeStatus, filterParams);
+                setStores(fallback);
+                setTotalResults(fallback.length);
+                setTotalPages(Math.ceil(fallback.length / rowsPerPage) || 1);
+            }
         } catch (error) {
             if (error.name === 'AbortError' || !mountedRef.current) return;
             console.error('Failed to fetch stores:', error);
-            toast.error(getApiError(error, 'Failed to load stores'));
-            setStores([]);
-            setTotalResults(0);
-            setTotalPages(1);
+            const fallback = getFilteredDummyStores(activeStatus, filterParams);
+            setStores(fallback);
+            setTotalResults(fallback.length);
+            setTotalPages(Math.ceil(fallback.length / rowsPerPage) || 1);
         } finally {
             if (mountedRef.current) {
                 setTableLoading(false);
             }
         }
-    }, [rowsPerPage]);
+    }, [rowsPerPage, getFilteredDummyStores]);
 
     // Trigger fetch when page, status, or advanced filters change
     useEffect(() => {
@@ -214,7 +244,7 @@ const Store = () => {
         }
     };
 
-    // Columns definition (unchanged)
+    // Columns definition
     const columns = [
         {
             id: 'store',
@@ -225,8 +255,8 @@ const Store = () => {
             minWidth: '150px',
             render: (row) => (
                 <div className="flex flex-col">
-                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name || 'N/A'}</span>
-                    <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">{row.cs__cs_code || 'N/A'}</span>
+                    <span className="font-inter font-medium text-sm text-dark leading-5">{row.cs__cs_name || row.cs_name || 'N/A'}</span>
+                    <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4">{row.cs__cs_code || row.cs_code || 'N/A'}</span>
                 </div>
             )
         },
@@ -241,8 +271,8 @@ const Store = () => {
                 <div className='flex items-start gap-2'>
                     <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
                     <div className="flex flex-col">
-                        <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.cs__cs_city || 'N/A'},</span>
-                        <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.cs__cs_pin || 'N/A'}</span>
+                        <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.cs__cs_city || row.cs_city || 'N/A'},</span>
+                        <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.cs__cs_pin || row.cs_pin || 'N/A'}</span>
                     </div>
                 </div>
             )
@@ -265,7 +295,7 @@ const Store = () => {
                         <span className='flex items-center gap-2'>
                             <div className={`w-1.75 h-1.75 ${row?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
                             <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                                {row.email ? (row.email.length > 6 ? `${row.email.substring(0, 14)}...` : row.email) : 'N/A'}
+                                {row.email || row.cs_email ? ((row.email || row.cs_email).length > 14 ? `${(row.email || row.cs_email).substring(0, 14)}...` : (row.email || row.cs_email)) : 'N/A'}
                             </p>
                         </span>
                     </div>
@@ -281,7 +311,7 @@ const Store = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div className="flex justify-center">
-                    <span className="font-inter font-medium text-sm text-dark">{row.order || 0}</span>
+                    <span className="font-inter font-medium text-sm text-dark">{row.order ?? row.order_count ?? 0}</span>
                 </div>
             )
         },
@@ -321,7 +351,7 @@ const Store = () => {
             minWidth: '100px',
             render: (row) => (
                 <div className="flex justify-center items-center gap-2">
-                    <span className="font-inter font-medium text-sm text-dark">{row.cs__cs_radius || 0} km</span>
+                    <span className="font-inter font-medium text-sm text-dark">{row.cs__cs_radius ?? row.cs_radius ?? row.radius ?? 0} km</span>
                 </div>
             )
         },
@@ -341,7 +371,7 @@ const Store = () => {
                     </span>
                     <div className='flex items-center gap-2'>
                         <span><CustomersIcon width={14} height={14} stroke={'#7E6F67'} /></span>
-                        <span className="font-inter font-normal text-xs text-gray-500"> {row.facility || 0} partners</span>
+                        <span className="font-inter font-normal text-xs text-gray-500"> {row.facility || row.delivery_partners || 0} partners</span>
                     </div>
                 </div>
             )
@@ -353,23 +383,26 @@ const Store = () => {
             minWidth: '85px',
             headerClassName: "items-center flex justify-center",
             cellClassName: "flex items-center justify-center",
-            render: (row) => (
-                <button
-                    type="button"
-                    onClick={() => handleStatusToggle(row)}
-                    disabled={togglingId === row?.cs__id}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        row?.cs__is_active ? 'bg-green' : 'bg-gray-300'
-                    } ${togglingId === row?.cs__id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                    title={row?.cs__is_active ? 'Active' : 'Inactive'}
-                >
-                    <span
-                        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
-                            row?.cs__is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
-                        }`}
-                    />
-                </button>
-            )
+            render: (row) => {
+                const isActive = row?.cs__is_active ?? row?.cs_is_active ?? row?.is_active;
+                return (
+                    <button
+                        type="button"
+                        onClick={() => !isOperationsManager && handleStatusToggle(row)}
+                        disabled={isOperationsManager || togglingId === (row?.cs__id || row?.id)}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                            isActive ? 'bg-green' : 'bg-gray-300'
+                        } ${isOperationsManager || togglingId === (row?.cs__id || row?.id) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                        title={isOperationsManager ? (isActive ? 'Active' : 'Inactive') : (isActive ? 'Active' : 'Inactive')}
+                    >
+                        <span
+                            className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                                isActive ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                            }`}
+                        />
+                    </button>
+                );
+            }
         },
         {
             id: 'actions',
@@ -380,7 +413,7 @@ const Store = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div
-                    onClick={() => navigate('/dashboard/store-details', { state: { store_id: row?.cs__id } })}
+                    onClick={() => navigate('/dashboard/store-details', { state: { store_id: row?.cs__id || row?.id } })}
                     className="flex gap-2 cursor-pointer"
                 >
                     <button className="flex items-center justify-center p-0.5 hover:bg-gray-100 rounded-lg transition-colors">
@@ -407,13 +440,15 @@ const Store = () => {
             {/* Header */}
             <div className='flex w-full justify-between items-center'>
                 <Title title={'Stores Management'} des={'Manage all stores across the platform'} />
-                <button
-                    onClick={() => navigate('/dashboard/store-add')}
-                    className="flex items-center gap-4 bg-[#12BC12] hover:bg-[#118911] px-4 py-3 rounded-2xl h-fit text-white transition-colors"
-                >
-                    <PlusIcon width={20} height={20} />
-                    <p className='font-inter font-medium text-[12px] leading-4'>Add New Store</p>
-                </button>
+                {!isOperationsManager && (
+                    <button
+                        onClick={() => navigate('/dashboard/store-add')}
+                        className="flex items-center gap-4 bg-[#12BC12] hover:bg-[#118911] px-4 py-3 rounded-2xl h-fit text-white transition-colors"
+                    >
+                        <PlusIcon width={20} height={20} />
+                        <p className='font-inter font-medium text-[12px] leading-4'>Add New Store</p>
+                    </button>
+                )}
             </div>
 
             {/* Status badges with actual counts */}

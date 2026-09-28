@@ -7,6 +7,7 @@ import {
     AnalyticsIcon,
     BagIcon,
     BatchExpiryIcon,
+    CentralHubManagerLogo,
     ComplianceIcon,
     CubeIcon,
     CustomersIcon,
@@ -122,8 +123,7 @@ const SuperAdminSideBar = () => {
 
     // Hide specific tabs for OPERATIONS_MANAGER and INVENTORY_MANAGER (same set)
     const hiddenForRestricted = useMemo(() => [
-        'products-menu',
-        'store',
+        'customers',
         'analytics',
         'users-roles',
         'promotions',
@@ -133,11 +133,24 @@ const SuperAdminSideBar = () => {
         'subscriptions',
     ], []);
 
-    const displayMenuItems = useMemo(() => (
-        shouldHideRestricted
-            ? menuItems.filter((item) => !hiddenForRestricted.includes(item.id))
-            : menuItems
-    ), [shouldHideRestricted, menuItems, hiddenForRestricted]);
+    const displayMenuItems = useMemo(() => {
+        if (!shouldHideRestricted) return menuItems;
+        return menuItems
+            .filter((item) => !hiddenForRestricted.includes(item.id))
+            .map((item) => {
+                if (item.id === 'products-menu') {
+                    return {
+                        id: 'products-menu',
+                        label: 'Products',
+                        icon: item.icon,
+                        notification: 0,
+                        path: '/dashboard/products',
+                        hasSubmenu: false,
+                    };
+                }
+                return item;
+            });
+    }, [shouldHideRestricted, menuItems, hiddenForRestricted]);
 
     // Sync selected tab with current location
     useEffect(() => {
@@ -192,7 +205,7 @@ const SuperAdminSideBar = () => {
         >
             {/* Logo Section */}
             <div className="border-b border-gray-200">
-                <LogoSection isExpent={sidebarExpanded} icon={<SuperAdminLogo />} />
+                <LogoSection isExpent={sidebarExpanded} icon={isOperationsManager ? <CentralHubManagerLogo /> : <SuperAdminLogo />} />
             </div>
 
             {/* Toggle Button */}

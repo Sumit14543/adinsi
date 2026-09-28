@@ -22,7 +22,7 @@ const AddWarehouseMember = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const userTypes = [
-    { value: 'OPERATIONS_MANAGER', label: 'Operations Manager' },
+    { value: 'OPERATIONS_MANAGER', label: 'Central Hub Manager' },
     { value: 'INVENTORY_MANAGER', label: 'Inventory Manager' },
   ];
 

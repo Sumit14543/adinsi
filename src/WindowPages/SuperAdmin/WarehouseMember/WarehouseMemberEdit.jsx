@@ -138,7 +138,7 @@ const WarehouseMemberEdit = () => {
 
     const getUserTypeDisplay = (type) => {
         const map = {
-            OPERATIONS_MANAGER: 'Operations Manager',
+            OPERATIONS_MANAGER: 'Central Hub Manager',
             INVENTORY_MANAGER: 'Inventory Manager',
             STORE_ADMIN: 'Store Admin',
             SUPER_ADMIN: 'Super Admin',
@@ -148,7 +148,7 @@ const WarehouseMemberEdit = () => {
     };
 
     const userTypeOptions = [
-        { value: 'OPERATIONS_MANAGER', label: 'Operations Manager' },
+        { value: 'OPERATIONS_MANAGER', label: 'Central Hub Manager' },
         { value: 'INVENTORY_MANAGER', label: 'Inventory Manager' },
     ];
 

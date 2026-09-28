@@ -10,8 +10,11 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { getProducts, deleteProduct, getSuggestion } from '../../../lib/dummyData';
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
+import { useAuth } from '../../../hooks/useAuth';
 
 const Products = () => {
+  const { user } = useAuth();
+  const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState([]);
@@ -296,8 +299,8 @@ const Products = () => {
     );
   };
 
-  // Table columns
-  const columns = [
+  const columns = React.useMemo(() => {
+    const rawColumns = [
     {
       id: 'sl',
       header: 'S/L',
@@ -410,6 +413,11 @@ const Products = () => {
       ),
     },
   ];
+    if (isOperationsManager) {
+      return rawColumns.filter(c => c.id !== 'action');
+    }
+    return rawColumns;
+  }, [isOperationsManager, currentPage, rowsPerPage, failedImages]);
 
   const handleEditProduct = (row) => {
     console.log("id and slug:", row);
@@ -516,16 +524,18 @@ const Products = () => {
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       <div className="flex items-center justify-between">
-        <Title title="Products Management" des="Add, edit and delete products" />
-        <div className="flex items-center gap-4">
-          <HeaderButton
-            icon={<PlusIcon width={16} height={16} />}
-            className="bg-[#00A63E] rounded-lg cursor-pointer"
-            hoverClass="hover:bg-green-700"
-            title="Add Product"
-            onClick={() => navigate('/dashboard/add-product')}
-          />
-        </div>
+        <Title title="Products Management" des={isOperationsManager ? "View products across stores" : "Add, edit and delete products"} />
+        {!isOperationsManager && (
+          <div className="flex items-center gap-4">
+            <HeaderButton
+              icon={<PlusIcon width={16} height={16} />}
+              className="bg-[#00A63E] rounded-lg cursor-pointer"
+              hoverClass="hover:bg-green-700"
+              title="Add Product"
+              onClick={() => navigate('/dashboard/add-product')}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3 mt-4">
