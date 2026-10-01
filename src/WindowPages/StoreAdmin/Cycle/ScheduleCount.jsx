@@ -18,7 +18,7 @@ const ScheduleCount = () => {
   const [scheduledTime, setScheduledTime] = useState('10:00');
   const [repeatPattern, setRepeatPattern] = useState('weekly'); // daily | weekly | biweekly | monthly
   const [untilDate, setUntilDate] = useState('');
-  const [assignTo, setAssignTo] = useState(['Priya Sharma (Inventory Manager)']);
+  const [assignTo, setAssignTo] = useState(['Priya Sharma (CH-Inventory Manager)']);
   const [notes, setNotes] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
@@ -29,12 +29,12 @@ const ScheduleCount = () => {
 
   // Mock data for Inventory Managers associated with Store
   const inventoryManagers = [
-    'Priya Sharma (Inventory Manager)',
-    'Rajesh Kumar (Inventory Manager)',
-    'Suresh Gowda (Inventory Manager)',
-    'Amit Patel (Inventory Manager)',
-    'Neha Singh (Inventory Manager)',
-    'Vikram Mehta (Inventory Manager)'
+    'Priya Sharma (CH-Inventory Manager)',
+    'Rajesh Kumar (CH-Inventory Manager)',
+    'Suresh Gowda (CH-Inventory Manager)',
+    'Amit Patel (CH-Inventory Manager)',
+    'Neha Singh (CH-Inventory Manager)',
+    'Vikram Mehta (CH-Inventory Manager)'
   ];
 
   const categories = [

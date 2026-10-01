@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import FilterWithDropDown from '../../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import Title from '../../../../components/DeshBoardComponents/common/Title'
 import { ClipBoardIcon, CubeIcon, PhoneIcon, ScannerIcon2 } from '../../../../assets/SvgIcons/SvgIcons'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
-import Dialog from '../../../../components/DeshBoardComponents/common/Dialog'
+import { useAuth } from '../../../../hooks/useAuth'
 
 const EyeIcon = (props) => (
     <svg
@@ -146,10 +147,14 @@ const getFilterCounts = (data) => {
 }
 
 const Picklists = () => {
+    const { user } = useAuth();
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
+    const navigate = useNavigate()
     const [searchTerm, setSearchTerm] = useState('')
     const [currentPage, setCurrentPage] = useState(1)
     const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All' })
-    const [selectedPicklist, setSelectedPicklist] = useState(null)
     const rowsPerPage = 10
 
     // Get filter counts
@@ -186,7 +191,8 @@ const Picklists = () => {
             item.picklist.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.order.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.customer.phone.includes(searchTerm)
+            item.customer.phone.includes(searchTerm) ||
+            item.store.toLowerCase().includes(searchTerm.toLowerCase())
 
         // Filter by selected option
         let matchesFilter = true
@@ -231,7 +237,7 @@ const Picklists = () => {
 
     // Table columns definition
     const columns = [
-        {
+        ...(!isCentralHubAdmin ? [{
             header: 'CENTRAL HUB NAME',
             accessor: 'store',
             minWidth: '200px',
@@ -243,7 +249,7 @@ const Picklists = () => {
                     <span className="text-sm font-normal text-[#1A1C1E]">{row.store}</span>
                 </div>
             )
-        },
+        }] : []),
         {
             header: 'PICKLIST',
             accessor: 'picklist',
@@ -263,17 +269,21 @@ const Picklists = () => {
             )
         },
         {
-            header: 'CUSTOMER',
-            accessor: 'customer',
+            header: isCentralHubAdmin ? 'STORE NAME' : 'CUSTOMER',
+            accessor: isCentralHubAdmin ? 'store' : 'customer',
             minWidth: '200px',
             render: (row) => (
-                <div className="flex flex-col">
-                    <span className="text-sm font-normal text-[#1A1C1E]">{row.customer.name}</span>
-                    <div className="flex items-center gap-1 text-xs text-[#5F6A7A]">
-                        <PhoneIcon width={12} height={12} stroke={'#5F6A7A'} />
-                        {row.customer.phone}
+                isCentralHubAdmin ? (
+                    <span className="text-sm font-normal text-[#1A1C1E]">{row.store}</span>
+                ) : (
+                    <div className="flex flex-col">
+                        <span className="text-sm font-normal text-[#1A1C1E]">{row.customer.name}</span>
+                        <div className="flex items-center gap-1 text-xs text-[#5F6A7A]">
+                            <PhoneIcon width={12} height={12} stroke={'#5F6A7A'} />
+                            {row.customer.phone}
+                        </div>
                     </div>
-                </div>
+                )
             )
         },
         {
@@ -337,7 +347,7 @@ const Picklists = () => {
                     <button 
                         onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedPicklist(row);
+                            navigate('/dashboard/picklist-details', { state: { picklist: row, from: '/dashboard/picklist-packing' } });
                         }}
                         className="text-xs text-[#00A63E] bg-[#E3FFF3] border border-[#00A63E]/20 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg hover:bg-[#00A63E] hover:text-white transition-colors cursor-pointer"
                         title="View Picklist Details"
@@ -359,7 +369,7 @@ const Picklists = () => {
                 onSearch={handleSearch}
                 onFilterChange={handleFilterChange}
                 filters={filterOptions}
-                searchPlaceholder="Search by picklist, order, or customer..."
+                searchPlaceholder={isCentralHubAdmin ? "Search by picklist, order, or store..." : "Search by picklist, order, or customer..."}
                 showSearch={true}
                 showFilterCount={true}
                 className="mb-4"
@@ -378,89 +388,9 @@ const Picklists = () => {
                     rowsPerPage={rowsPerPage}
                     maxHeight="calc(100vh - 350px)"
                     emptyMessage="No picklists found"
-                    onRowClick={(row) => setSelectedPicklist(row)}
+                    onRowClick={(row) => navigate('/dashboard/picklist-details', { state: { picklist: row, from: '/dashboard/picklist-packing' } })}
                 />
             </div>
-
-            {/* Picklist Details Modal */}
-            {selectedPicklist && (
-                <Dialog
-                    isOpen={true}
-                    onClose={() => setSelectedPicklist(null)}
-                    title={'Picklist Details'}
-                    size="lg"
-                >
-                    <div className="flex flex-col gap-4">
-                        <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl p-4">
-                            <div>
-                                <h3 className="font-bold text-lg text-dark">{selectedPicklist.picklist}</h3>
-                                <p className="text-xs text-gray-500 mt-0.5">Order: {selectedPicklist.order}</p>
-                            </div>
-                            <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                                selectedPicklist.status === 'Packed' || selectedPicklist.status === 'Dispatched' ? 'text-[#00A63E] bg-[#E3FFF3]' :
-                                selectedPicklist.status === 'Packing' ? 'text-[#1447E6] bg-[#DBEAFE]' : 'text-[#008236] bg-[#F5FCDC]'
-                            }`}>
-                                {selectedPicklist.status}
-                            </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3 text-xs">
-                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
-                                <span className="text-gray-500 block">Customer Name</span>
-                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer?.name || '-'}</span>
-                            </div>
-                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
-                                <span className="text-gray-500 block">Customer Phone</span>
-                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.customer?.phone || '-'}</span>
-                            </div>
-                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
-                                <span className="text-gray-500 block">Items Status</span>
-                                <span className="font-semibold text-dark text-sm mt-0.5 block">{selectedPicklist.items?.picked ?? 0} / {selectedPicklist.items?.total ?? 0} items picked</span>
-                            </div>
-                            <div className="bg-[#F7F7F7] p-3 rounded-xl">
-                                <span className="text-gray-500 block">Assigned Picker</span>
-                                <span className="font-medium text-dark text-sm mt-0.5 block">{selectedPicklist.assignedTo || 'Unassigned'}</span>
-                            </div>
-                        </div>
-
-                        {/* Picked Products List with Product Name & SKU Number */}
-                        <div className="mt-1 border-t border-gray-200 pt-3">
-                            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5">
-                                Picked Products & SKU Details
-                            </h4>
-                            <div className="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
-                                {(selectedPicklist.products || [
-                                    { name: 'Organic Hass Avocado (500g)', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
-                                    { name: 'Almond Milk Unsweetened (1L)', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
-                                    { name: 'Greek Yogurt & Dips (250g)', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
-                                ]).map((prod, idx) => (
-                                    <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-green-100 text-[#00A63E] flex items-center justify-center font-bold text-xs flex-shrink-0">
-                                                #{idx + 1}
-                                            </div>
-                                            <div>
-                                                <p className="font-semibold text-dark text-sm">{prod.name}</p>
-                                                <p className="text-xs text-gray-500 font-mono mt-0.5">
-                                                    SKU Number: <span className="font-semibold text-gray-700">{prod.sku}</span>
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg">
-                                                Qty: {prod.qty}
-                                            </span>
-                                            <span className="text-[11px] font-semibold text-[#00A63E] bg-[#E3FFF3] px-2 py-0.5 rounded-full">
-                                                {prod.status || 'Picked'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </Dialog>
-            )}
         </div>
     )
 }

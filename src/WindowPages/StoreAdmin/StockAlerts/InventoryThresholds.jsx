@@ -418,7 +418,6 @@ const InventoryThresholds = () => {
                                 style={{ width: `${progress}%` }}
                             ></div>
                         </div>
-                        
                     </div>
                 );
             }
@@ -438,7 +437,6 @@ const InventoryThresholds = () => {
             accessor: 'reorderQty',
             minWidth: '100px',
             cellClassName: "flex  items-center",
-            
             render: (row) => (
                 <span className="text-sm font-inter font-normal  text-gray-900">{row.reorderQty}</span>
             )
@@ -447,7 +445,7 @@ const InventoryThresholds = () => {
             header: 'Days of Stock',
             accessor: 'daysOfStock',
             minWidth: '100px',
-              headerClassName: 'justify-center flex',
+            headerClassName: 'justify-center flex',
             cellClassName: "flex justify-center items-center",
             render: (row) => (
                 <span className="text-sm font-inter font-medium leading-5 text-gray-900">{row.daysOfStock}</span>
@@ -464,11 +462,11 @@ const InventoryThresholds = () => {
         {
             header: 'Alerts',
             accessor: 'alerts',
-            minWidth: '80px',
+            minWidth: '100px',
             headerClassName: 'justify-center flex',
             cellClassName: "flex justify-center items-center",
             render: (row) => (
-                <div className="flex items-center justify-center">
+                <div className="flex items-center">
                     <label className="relative inline-flex items-center cursor-pointer">
                         <input
                             type="checkbox"
@@ -476,7 +474,7 @@ const InventoryThresholds = () => {
                             checked={row.alerts}
                             onChange={() => {
                                 toggleAlert(row.id);
-                                toast.info(`${!row.alerts ? 'Enabled' : 'Disabled'} alerts for ${row.product}`, {
+                                toast.success(`Alerts ${!row.alerts ? 'enabled' : 'disabled'} for ${row.product}`, {
                                     duration: 2000,
                                 });
                             }}

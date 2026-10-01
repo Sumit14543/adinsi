@@ -28,7 +28,7 @@ const WarehouseMember = () => {
 
     const userTypeTabs = [
         { key: 'OPERATIONS_MANAGER', label: 'Central Hub Manager' },
-        { key: 'INVENTORY_MANAGER', label: 'Inventory Manager' },
+        { key: 'INVENTORY_MANAGER', label: 'CH-Inventory Manager' },
     ];
 
     const rowsPerPage = 10;
@@ -113,7 +113,7 @@ const WarehouseMember = () => {
     const getUserTypeDisplay = (type) => {
         const map = {
             OPERATIONS_MANAGER: 'Central Hub Manager',
-            INVENTORY_MANAGER: 'Inventory Manager',
+            INVENTORY_MANAGER: 'CH-Inventory Manager',
             STORE_ADMIN: 'Store Admin',
             SUPER_ADMIN: 'Super Admin',
             EXECUTIVE: 'Executive',

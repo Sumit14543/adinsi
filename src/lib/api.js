@@ -33,6 +33,10 @@ apiClient.interceptors.response.use(
             
             if (!isAuthEndpoint) {
                 Cookies.remove("access-token");
+                Cookies.remove("refresh-token");
+                localStorage.removeItem("access-token");
+                localStorage.removeItem("refresh-token");
+                localStorage.removeItem("user");
                 sessionStorage.clear();
                 if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {
                     window.location.href = "/login";

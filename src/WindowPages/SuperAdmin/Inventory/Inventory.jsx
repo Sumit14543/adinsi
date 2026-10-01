@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ChevronDown, Package, Scale, Box, Droplet, Eye } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../hooks/useAuth'
 import AddProduct from './AddProduct'
 import ImageModal from './ImageModal'
 
@@ -234,6 +235,10 @@ const sampleInventoryData = [
 ];
 
 const Inventory = () => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -395,7 +400,7 @@ const Inventory = () => {
 
   // Columns configuration matching the reference image
   const columns = [
-    {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -408,7 +413,7 @@ const Inventory = () => {
           </h1>
         </div>
       )
-    },
+    }] : []),
     {
       id: 'total_sku',
       header: 'TOTAL PRODUCTS',

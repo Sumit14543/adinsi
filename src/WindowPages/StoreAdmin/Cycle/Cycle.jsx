@@ -42,7 +42,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-001',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
       auditType: 'Full Count',
       schedulePattern: 'Once',
       scheduledDate: '24 Sep 2026',
@@ -52,7 +52,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-002',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Rajesh Kumar', role: 'Inventory Manager' },
+      countedBy: { name: 'Rajesh Kumar', role: 'CH-Inventory Manager' },
       auditType: 'Category Count (Dairy)',
       schedulePattern: 'Weekly',
       scheduledDate: '25 Sep 2026',
@@ -62,7 +62,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-003',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Suresh Gowda', role: 'Inventory Manager' },
+      countedBy: { name: 'Suresh Gowda', role: 'CH-Inventory Manager' },
       auditType: 'Partial Count',
       schedulePattern: 'Once',
       scheduledDate: '26 Sep 2026',
@@ -72,7 +72,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-004',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
       auditType: 'Location Count (Zone A)',
       schedulePattern: 'Monthly',
       scheduledDate: '28 Sep 2026',
@@ -82,7 +82,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-005',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Vikram Mehta', role: 'Inventory Manager' },
+      countedBy: { name: 'Vikram Mehta', role: 'CH-Inventory Manager' },
       auditType: 'Full Count',
       schedulePattern: 'Bi-Weekly',
       scheduledDate: '20 Sep 2026',
@@ -92,7 +92,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-006',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Amit Patel', role: 'Inventory Manager' },
+      countedBy: { name: 'Amit Patel', role: 'CH-Inventory Manager' },
       auditType: 'Category Count (Produce)',
       schedulePattern: 'Once',
       scheduledDate: '18 Sep 2026',
@@ -102,7 +102,7 @@ const CycleCount = () => {
     {
       countId: 'AUD-2026-007',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Neha Singh', role: 'Inventory Manager' },
+      countedBy: { name: 'Neha Singh', role: 'CH-Inventory Manager' },
       auditType: 'Location Count (Cold Storage)',
       schedulePattern: 'Weekly',
       scheduledDate: '15 Sep 2026',

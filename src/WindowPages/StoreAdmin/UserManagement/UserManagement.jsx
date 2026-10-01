@@ -36,7 +36,7 @@ const UserManagement = () => {
   const navigate = useNavigate();
 
   // Options for dropdowns
-  const roleOptions = ['All Roles', 'Admin', 'Inventory Manager', 'Delivery Boy']; // map to user_type codes
+  const roleOptions = ['All Roles', 'Admin', 'CH-Inventory Manager', 'Delivery Boy']; // map to user_type codes
   const statusOptions = ['All Status', 'Active', 'Inactive'];
 
   const rowsPerPage = 10;
@@ -45,7 +45,7 @@ const UserManagement = () => {
   const getRoleDisplay = (userType) => {
     switch (userType) {
       case 'AD': return 'Admin';
-      case 'IM': return 'Inventory Manager';
+      case 'IM': return 'CH-Inventory Manager';
       case 'DM': return 'Delivery Boy';
       default: return userType;
     }
@@ -177,6 +177,7 @@ const UserManagement = () => {
     const role = getRoleDisplay(userType);
     switch (role?.toLowerCase()) {
       case 'admin': return 'text-[#1447E6] bg-[#DBEAFE]';
+      case 'ch-inventory manager':
       case 'inventory manager': return 'text-[#364153] bg-[#F3F4F6]';
       case 'delivery boy': return 'text-[#8200DB] bg-[#F3E8FF]';
       default: return 'text-[#364153] bg-[#F3F4F6]';

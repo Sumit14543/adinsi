@@ -23,11 +23,35 @@ const BusinessInformation = ({ supplierData }) => {
         return <span className='font-normal text-dark text-[14px] leading-6 truncate'>{String(url)}</span>;
     };
 
+    const savedMap = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('supplier_material_types') || '{}');
+        } catch {
+            return {};
+        }
+    })();
+    const slugOrEmail = supplierData?.supp_slug || supplierData?.supp_email || supplierData?.supp_name || '';
+    const materialType = supplierData?.material_type || supplierData?.supp_material_type || supplierData?.materialType || savedMap[String(slugOrEmail).toLowerCase()] || 'FMCG';
+
     return (
         <Card
             title={'Business Information'}
             className={' border-2'}>
             <div className='flex gap-4 flex-col mt-4'>
+                <div className='flex flex-col'>
+                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Material Supplied Type</span>
+                    <div className='mt-1'>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                            materialType === 'Raw Material'
+                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${materialType === 'Raw Material' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                            {materialType}
+                        </span>
+                    </div>
+                </div>
+
                 <div className='flex flex-col'>
                     <span className='font-normal text-sm leading-5 text-[#4A5565]'>Supplier Scope</span>
                     <span className='font-normal text-dark text-[16px] leading-6'>

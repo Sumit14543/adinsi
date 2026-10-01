@@ -3,14 +3,19 @@ import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { SearchIcon, PlusIcon, IIcon, AlertIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown, Filter } from 'lucide-react';
+import { ChevronDown, Filter, Eye } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuth';
 // Remove this import if you're not using dialog
 // import BatchDetails from './BatchDetails';
 
 const BatchExpiry = () => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -38,11 +43,11 @@ const BatchExpiry = () => {
 
   // Get status based on days to expiry
   const getExpiryStatus = (days) => {
-    if (days < 0) return { label: 'Expired', color: 'text-[#B91C1C] bg-[#FEE2E2] ', icon: <IIcon width={16} height={16} stroke={'#C10007'} /> };
-    if (days === 0) return { label: 'Expires Today', color: 'text-[#B91C1C] bg-[#FEE2E2]', icon: <IIcon width={16} height={16} stroke={'#C10007'} /> };
-    if (days <= 3) return { label: 'Critical', color: 'text-[#F97316] bg-[#FFEDD5]', icon: <AlertIcon width={16} height={16} stroke={'#CA3500'} /> };
-    if (days <= 7) return { label: 'Warning', color: 'text-[#EAB308] bg-[#FEF9C3]', icon: <AlertIcon width={16} height={16} stroke={'#A65F00'} /> };
-    return { label: 'Fresh', color: 'text-[#008236] bg-[#DCFCE7]', icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> };
+    if (days < 0) return { label: 'Expired', color: 'text-[#B91C1C] bg-[#FEE2E2] border-[#FCA5A5]', icon: <IIcon width={14} height={14} stroke={'#C10007'} /> };
+    if (days === 0) return { label: 'Expires Today', color: 'text-[#B91C1C] bg-[#FEE2E2] border-[#FCA5A5]', icon: <IIcon width={14} height={14} stroke={'#C10007'} /> };
+    if (days <= 3) return { label: 'Critical', color: 'text-[#CA3500] bg-[#FFEDD5] border-[#FED7AA]', icon: <AlertIcon width={14} height={14} stroke={'#CA3500'} /> };
+    if (days <= 7) return { label: 'Warning', color: 'text-[#A65F00] bg-[#FEF9C3] border-[#FDE047]', icon: <AlertIcon width={14} height={14} stroke={'#A65F00'} /> };
+    return { label: 'Fresh', color: 'text-[#008236] bg-[#DCFCE7] border-[#BBF7D0]', icon: <CheckCircleIcon width={14} height={14} stroke={'#008236'} /> };
   };
 
   // Format expiry display text
@@ -82,149 +87,296 @@ const BatchExpiry = () => {
     },
   ];
 
-  // Mock data for batch expiry based on the image
-const mockBatchData = [
+  // Helper for realistic relative dates so all status categories are represented
+  const getRelativeDate = (offsetDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().split('T')[0];
+  };
+
+  // Mock data for batch expiry (20 realistic entries)
+  const mockBatchData = [
     {
-        id: 1,
-        store: 'Mumbai Central Store',
-        product: 'Whole Milk (1L)',
-        category: 'Dairy',
-        batchNumber: 'MILK-2026-0210',
-        quantity: 15,
-        unit: 'units',
-        expiryDate: '2026-03-18',
-        supplier: 'Amul Dairy',
-        supplierLocation: 'Gujarat',
-        manufacturedDate: '2026-02-01',
-        notes: 'Store at 4°C'
+      id: 1,
+      store: 'Mumbai Central Store',
+      product: 'Whole Milk (1L)',
+      category: 'Dairy',
+      batchNumber: 'MILK-2026-0210',
+      quantity: 15,
+      unit: 'units',
+      expiryDate: getRelativeDate(2),
+      supplier: 'Amul Dairy',
+      supplierLocation: 'Gujarat',
+      manufacturedDate: getRelativeDate(-10),
+      notes: 'Store at 4°C'
     },
     {
-        id: 2,
-        store: 'Delhi South Store',
-        product: 'White Bread Loaf',
-        category: 'Bakery',
-        batchNumber: 'BREAD-2026-0213',
-        quantity: 8,
-        unit: 'units',
-        expiryDate: '2026-03-10',
-        supplier: 'Modern Bakery',
-        supplierLocation: 'Mumbai',
-        manufacturedDate: '2026-02-10',
-        notes: 'Ambient storage'
+      id: 2,
+      store: 'Delhi South Store',
+      product: 'White Bread Loaf',
+      category: 'Bakery',
+      batchNumber: 'BREAD-2026-0213',
+      quantity: 8,
+      unit: 'units',
+      expiryDate: getRelativeDate(0),
+      supplier: 'Modern Bakery',
+      supplierLocation: 'Mumbai',
+      manufacturedDate: getRelativeDate(-4),
+      notes: 'Ambient storage'
     },
     {
-        id: 3,
-        store: 'Bangalore East Store',
-        product: 'Fresh Apples',
-        category: 'Fruits',
-        batchNumber: 'APPLE-2026-0201',
-        quantity: 20,
-        unit: 'kg',
-        expiryDate: '2026-03-08',
-        supplier: 'Kashmir Fruits Ltd',
-        supplierLocation: 'Kashmir',
-        manufacturedDate: '2026-02-01',
-        notes: 'Cold storage required'
+      id: 3,
+      store: 'Bangalore East Store',
+      product: 'Fresh Apples',
+      category: 'Fruits',
+      batchNumber: 'APPLE-2026-0201',
+      quantity: 20,
+      unit: 'kg',
+      expiryDate: getRelativeDate(5),
+      supplier: 'Kashmir Fruits Ltd',
+      supplierLocation: 'Kashmir',
+      manufacturedDate: getRelativeDate(-15),
+      notes: 'Cold storage required'
     },
     {
-        id: 4,
-        store: 'Pune City Store',
-        product: 'Organic Tomatoes',
-        category: 'Vegetables',
-        batchNumber: 'TOMATO-2026-0214',
-        quantity: 30,
-        unit: 'kg',
-        expiryDate: '2026-02-28',
-        supplier: 'Green Valley Farms',
-        supplierLocation: 'Pune',
-        manufacturedDate: '2026-02-14',
-        notes: 'Farm fresh'
+      id: 4,
+      store: 'Pune City Store',
+      product: 'Organic Tomatoes',
+      category: 'Vegetables',
+      batchNumber: 'TOMATO-2026-0214',
+      quantity: 30,
+      unit: 'kg',
+      expiryDate: getRelativeDate(-2),
+      supplier: 'Green Valley Farms',
+      supplierLocation: 'Pune',
+      manufacturedDate: getRelativeDate(-8),
+      notes: 'Farm fresh'
     },
     {
-        id: 5,
-        store: 'Mumbai Central Store',
-        product: 'Greek Yogurt (500g)',
-        category: 'Dairy',
-        batchNumber: 'YOGURT-2026-0209',
-        quantity: 12,
-        unit: 'units',
-        expiryDate: '2026-02-16',
-        supplier: 'Amul Dairy',
-        supplierLocation: 'Gujarat',
-        manufacturedDate: '2026-02-09',
-        notes: 'Refrigerated section'
+      id: 5,
+      store: 'Mumbai Central Store',
+      product: 'Greek Yogurt (500g)',
+      category: 'Dairy',
+      batchNumber: 'YOGURT-2026-0209',
+      quantity: 12,
+      unit: 'units',
+      expiryDate: getRelativeDate(1),
+      supplier: 'Amul Dairy',
+      supplierLocation: 'Gujarat',
+      manufacturedDate: getRelativeDate(-12),
+      notes: 'Refrigerated section'
     },
     {
-        id: 6,
-        store: 'Bangalore East Store',
-        product: 'Cheddar Cheese',
-        category: 'Dairy',
-        batchNumber: 'CHEESE-2026-0205',
-        quantity: 5,
-        unit: 'kg',
-        expiryDate: '2026-02-19',
-        supplier: 'Britannia Foods',
-        supplierLocation: 'Bangalore',
-        manufacturedDate: '2026-02-05',
-        notes: 'Aged cheese'
+      id: 6,
+      store: 'Bangalore East Store',
+      product: 'Cheddar Cheese',
+      category: 'Dairy',
+      batchNumber: 'CHEESE-2026-0205',
+      quantity: 5,
+      unit: 'kg',
+      expiryDate: getRelativeDate(25),
+      supplier: 'Britannia Foods',
+      supplierLocation: 'Bangalore',
+      manufacturedDate: getRelativeDate(-20),
+      notes: 'Aged cheese'
     },
     {
-        id: 7,
-        store: 'Chennai North Store',
-        product: 'Ripe Bananas',
-        category: 'Fruits',
-        batchNumber: 'BANANA-2026-0212',
-        quantity: 18,
-        unit: 'dozen',
-        expiryDate: '2026-02-24',
-        supplier: 'Tropical Imports',
-        supplierLocation: 'Kerala',
-        manufacturedDate: '2026-02-12',
-        notes: 'Ripening chamber'
+      id: 7,
+      store: 'Chennai North Store',
+      product: 'Ripe Bananas',
+      category: 'Fruits',
+      batchNumber: 'BANANA-2026-0212',
+      quantity: 18,
+      unit: 'dozen',
+      expiryDate: getRelativeDate(3),
+      supplier: 'Tropical Imports',
+      supplierLocation: 'Kerala',
+      manufacturedDate: getRelativeDate(-3),
+      notes: 'Ripening chamber'
     },
     {
-        id: 8,
-        store: 'Delhi South Store',
-        product: 'Basmati Rice (5kg)',
-        category: 'Grains',
-        batchNumber: 'RICE-2025-1120',
-        quantity: 45,
-        unit: 'bags',
-        expiryDate: '2026-11-20',
-        supplier: 'India Gate Foods',
-        supplierLocation: 'Delhi',
-        manufacturedDate: '2025-11-20',
-        notes: 'Long shelf life'
+      id: 8,
+      store: 'Delhi South Store',
+      product: 'Basmati Rice (5kg)',
+      category: 'Grains',
+      batchNumber: 'RICE-2025-1120',
+      quantity: 45,
+      unit: 'bags',
+      expiryDate: getRelativeDate(180),
+      supplier: 'India Gate Foods',
+      supplierLocation: 'Delhi',
+      manufacturedDate: getRelativeDate(-90),
+      notes: 'Long shelf life'
     },
     {
-        id: 9,
-        store: 'Kolkata West Store',
-        product: 'Chicken Breast',
-        category: 'Meat',
-        batchNumber: 'CHKN-2026-0210',
-        quantity: 10,
-        unit: 'kg',
-        expiryDate: '2026-02-17',
-        supplier: 'Fresh Poultry',
-        supplierLocation: 'Mumbai',
-        manufacturedDate: '2026-02-10',
-        notes: 'Keep frozen'
+      id: 9,
+      store: 'Kolkata West Store',
+      product: 'Chicken Breast',
+      category: 'Meat',
+      batchNumber: 'CHKN-2026-0210',
+      quantity: 10,
+      unit: 'kg',
+      expiryDate: getRelativeDate(-1),
+      supplier: 'Fresh Poultry',
+      supplierLocation: 'Mumbai',
+      manufacturedDate: getRelativeDate(-6),
+      notes: 'Keep frozen'
     },
     {
-        id: 10,
-        store: 'Nagpur Central Store',
-        product: 'Orange Juice',
-        category: 'Beverages',
-        batchNumber: 'OJ-2026-0208',
-        quantity: 24,
-        unit: 'units',
-        expiryDate: '2026-02-20',
-        supplier: 'Fresh Press',
-        supplierLocation: 'Nagpur',
-        manufacturedDate: '2026-02-08',
-        notes: 'Shake well'
+      id: 10,
+      store: 'Nagpur Central Store',
+      product: 'Orange Juice (1L)',
+      category: 'Beverages',
+      batchNumber: 'OJ-2026-0208',
+      quantity: 24,
+      unit: 'units',
+      expiryDate: getRelativeDate(6),
+      supplier: 'Fresh Press',
+      supplierLocation: 'Nagpur',
+      manufacturedDate: getRelativeDate(-5),
+      notes: 'Shake well'
     },
-];
+    {
+      id: 11,
+      store: 'Mumbai Central Store',
+      product: 'Pasteurized Butter 500g',
+      category: 'Dairy',
+      batchNumber: 'BTR-2026-0301',
+      quantity: 20,
+      unit: 'units',
+      expiryDate: getRelativeDate(45),
+      supplier: 'Amul Dairy',
+      supplierLocation: 'Gujarat',
+      manufacturedDate: getRelativeDate(-15),
+      notes: 'Refrigerate below 4°C'
+    },
+    {
+      id: 12,
+      store: 'Jayanagar 4th Block',
+      product: 'Organic Eggs (Pack of 6)',
+      category: 'Dairy & Eggs',
+      batchNumber: 'EGG-2026-0304',
+      quantity: 35,
+      unit: 'packs',
+      expiryDate: getRelativeDate(2),
+      supplier: 'Happy Hen Farm',
+      supplierLocation: 'Bangalore',
+      manufacturedDate: getRelativeDate(-8),
+      notes: 'Handle with care'
+    },
+    {
+      id: 13,
+      store: 'Whitefield Store',
+      product: 'Soy Milk Vanilla 1L',
+      category: 'Beverages',
+      batchNumber: 'SOY-2026-0115',
+      quantity: 16,
+      unit: 'units',
+      expiryDate: getRelativeDate(60),
+      supplier: 'NutriPlant Foods LLP',
+      supplierLocation: 'Bangalore',
+      manufacturedDate: getRelativeDate(-20),
+      notes: 'Vegan product'
+    },
+    {
+      id: 14,
+      store: 'Pune City Store',
+      product: 'Brown Bread',
+      category: 'Bakery',
+      batchNumber: 'BRN-2026-0312',
+      quantity: 14,
+      unit: 'units',
+      expiryDate: getRelativeDate(0),
+      supplier: 'Modern Bakery',
+      supplierLocation: 'Mumbai',
+      manufacturedDate: getRelativeDate(-3),
+      notes: 'Daily baked'
+    },
+    {
+      id: 15,
+      store: 'Delhi South Store',
+      product: 'Paneer Fresh 200g',
+      category: 'Dairy',
+      batchNumber: 'PNR-2026-0310',
+      quantity: 22,
+      unit: 'packs',
+      expiryDate: getRelativeDate(1),
+      supplier: 'Amul Dairy',
+      supplierLocation: 'Gujarat',
+      manufacturedDate: getRelativeDate(-4),
+      notes: 'Keep chilled'
+    },
+    {
+      id: 16,
+      store: 'Kolkata West Store',
+      product: 'Green Grapes 500g',
+      category: 'Fruits',
+      batchNumber: 'GRP-2026-0228',
+      quantity: 18,
+      unit: 'boxes',
+      expiryDate: getRelativeDate(-3),
+      supplier: 'Fresh Farms Ltd',
+      supplierLocation: 'Nashik',
+      manufacturedDate: getRelativeDate(-10),
+      notes: 'Perishable'
+    },
+    {
+      id: 17,
+      store: 'Chennai North Store',
+      product: 'Coconut Water 200ml',
+      category: 'Beverages',
+      batchNumber: 'COC-2026-0215',
+      quantity: 40,
+      unit: 'tetra',
+      expiryDate: getRelativeDate(4),
+      supplier: 'Raw Pressery',
+      supplierLocation: 'Kerala',
+      manufacturedDate: getRelativeDate(-30),
+      notes: 'No added sugar'
+    },
+    {
+      id: 18,
+      store: 'Hyderabad Hub',
+      product: 'Alphonso Mango Pulp 850g',
+      category: 'Canned Goods',
+      batchNumber: 'MNG-2025-1010',
+      quantity: 50,
+      unit: 'cans',
+      expiryDate: getRelativeDate(120),
+      supplier: 'Ratnagiri Agro',
+      supplierLocation: 'Maharashtra',
+      manufacturedDate: getRelativeDate(-90),
+      notes: 'Cool dry place'
+    },
+    {
+      id: 19,
+      store: 'Nagpur Central Store',
+      product: 'Fresh Spinach 250g',
+      category: 'Vegetables',
+      batchNumber: 'SPN-2026-0314',
+      quantity: 15,
+      unit: 'bunches',
+      expiryDate: getRelativeDate(2),
+      supplier: 'Green Valley Farms',
+      supplierLocation: 'Pune',
+      manufacturedDate: getRelativeDate(-1),
+      notes: 'Use immediately'
+    },
+    {
+      id: 20,
+      store: 'Mumbai Central Store',
+      product: 'Rolled Oats 1kg',
+      category: 'Grains',
+      batchNumber: 'OAT-2026-0105',
+      quantity: 28,
+      unit: 'packs',
+      expiryDate: getRelativeDate(95),
+      supplier: 'Heritage Organic Mills',
+      supplierLocation: 'Bangalore',
+      manufacturedDate: getRelativeDate(-45),
+      notes: 'Airtight container'
+    }
+  ];
   const fetchBatchData = async () => {
     setLoading(true);
     try {
@@ -285,6 +437,7 @@ const mockBatchData = [
     // Create a clean copy without React elements
     const cleanBatch = {
       id: row.id,
+      store: row.store,
       product: row.product,
       category: row.category,
       batchNumber: row.batchNumber,
@@ -298,15 +451,10 @@ const mockBatchData = [
       daysToExpiry: row.daysToExpiry,
       statusLabel: row.statusLabel,
       expiryDisplay: row.expiryDisplay
-      // Don't include statusIcon (React element)
     };
 
     navigate('/dashboard/batch-expiry-details', { state: { batch: cleanBatch } });
   };
-
-
-
-
 
   const handleFilter = () => {
     toast.info('Opening filter options');
@@ -314,10 +462,13 @@ const mockBatchData = [
 
   // Filter batch data based on search and filters
   const filteredBatchData = batchData.filter(item => {
+    const term = searchTerm.toLowerCase();
     const matchesSearch = searchTerm === '' ||
-      item.product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.product?.toLowerCase().includes(term) ||
+      item.batchNumber?.toLowerCase().includes(term) ||
+      item.supplier?.toLowerCase().includes(term) ||
+      item.store?.toLowerCase().includes(term) ||
+      item.category?.toLowerCase().includes(term);
 
     const matchesStatus = statusFilter === 'All Status' ||
       item.statusLabel === statusFilter;
@@ -333,30 +484,28 @@ const mockBatchData = [
   const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
 
   const columns = [
-     {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
-      headerClassName: "text-left pl-4",
-      cellClassName: 'text-sm pl-4',
-      minWidth: '100px',
+      headerClassName: "text-left pl-5 whitespace-nowrap",
+      cellClassName: 'text-left pl-5 whitespace-nowrap',
+      minWidth: '200px',
       render: (row) => (
-        <div>
-          <div className="font-normal text-dark text-[16px]">{row.store}</div>
-        </div>
+        <span className="font-inter font-normal text-sm text-dark">{row.store}</span>
       )
-    },
+    }] : []),
     {
       id: 'product',
       header: 'PRODUCT',
       accessor: 'product',
-      headerClassName: "text-left pl-4",
-      cellClassName: 'text-sm pl-4',
-      minWidth: '100px',
+      headerClassName: `text-left ${isCentralHubAdmin ? 'pl-5' : ''} whitespace-nowrap`,
+      cellClassName: `text-left ${isCentralHubAdmin ? 'pl-5' : ''} whitespace-nowrap`,
+      minWidth: '220px',
       render: (row) => (
-        <div>
-          <div className="font-normal text-dark text-[16px]">{row.product}</div>
-          <div className="text-xs text-gray-500 mt-1">{row.category}</div>
+        <div className="flex flex-col py-1">
+          <span className="font-inter font-medium text-sm text-dark leading-5">{row.product}</span>
+          <span className="font-inter font-normal text-xs text-[#7E6F67] leading-4 mt-0.5">{row.category}</span>
         </div>
       )
     },
@@ -364,67 +513,81 @@ const mockBatchData = [
       id: 'batchNumber',
       header: 'BATCH NUMBER',
       accessor: 'batchNumber',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm font-normal text-dark',
-      minWidth: '150px',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '160px',
       render: (row) => (
-        <span className='truncate'>{row.batchNumber}</span>
+        <span className="font-mono text-xs font-semibold text-dark bg-gray-50 border border-gray-200 px-2 py-1 rounded-md">
+          {row.batchNumber}
+        </span>
       )
     },
     {
       id: 'quantity',
       header: 'QUANTITY',
       accessor: 'quantity',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '100px',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '120px',
       render: (row) => (
-        <span>{row.quantity} {row.unit}</span>
+        <span className="font-inter text-sm text-dark font-medium">
+          {row.quantity} <span className="font-normal text-xs text-[#7E6F67]">{row.unit}</span>
+        </span>
       )
     },
     {
       id: 'expiryDate',
       header: 'EXPIRY DATE',
       accessor: 'expiryDate',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '100px',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '130px',
       render: (row) => {
+        if (!row.expiryDate) return <span className="text-gray-400 font-inter text-sm">-</span>;
         const date = new Date(row.expiryDate);
-        const formattedDate = date.toLocaleDateString('en-GB', {
-          day: 'numeric',
+        const formattedDate = !isNaN(date) ? date.toLocaleDateString('en-GB', {
+          day: '2-digit',
           month: 'short',
           year: 'numeric'
-        });
-        return <span>{formattedDate}</span>;
+        }) : row.expiryDate;
+        return <span className="font-inter text-sm text-[#4A5565]">{formattedDate}</span>;
       }
     },
     {
       id: 'daysToExpiry',
       header: 'DAYS TO EXPIRY',
       accessor: 'daysToExpiry',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '140px',
-      render: (row) => (
-        <span className={row.daysToExpiry < 0 ? 'text-red-600' : ''}>
-          {row.expiryDisplay}
-        </span>
-      )
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '150px',
+      render: (row) => {
+        let colorClass = 'text-dark';
+        if (row.daysToExpiry < 0) colorClass = 'text-[#B91C1C] font-semibold';
+        else if (row.daysToExpiry === 0) colorClass = 'text-[#B91C1C] font-semibold';
+        else if (row.daysToExpiry <= 3) colorClass = 'text-[#CA3500] font-semibold';
+        else if (row.daysToExpiry <= 7) colorClass = 'text-[#A65F00] font-semibold';
+        else colorClass = 'text-[#008236] font-medium';
+
+        return (
+          <span className={`font-inter text-sm ${colorClass}`}>
+            {row.expiryDisplay}
+          </span>
+        );
+      }
     },
     {
       id: 'status',
       header: 'STATUS',
       accessor: 'statusLabel',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '100px',
+      headerClassName: "text-center whitespace-nowrap",
+      cellClassName: 'flex justify-center whitespace-nowrap',
+      minWidth: '140px',
       render: (row) => {
         const status = getExpiryStatus(row.daysToExpiry);
         return (
-          <span className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
-            {status.icon} {/* Get icon dynamically, not from row data */}
-            {status.label}
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 leading-4 whitespace-nowrap border ${status.color}`}>
+            {status.icon}
+            <span>{status.label}</span>
           </span>
         );
       }
@@ -433,28 +596,41 @@ const mockBatchData = [
       id: 'supplier',
       header: 'SUPPLIER',
       accessor: 'supplier',
-      headerClassName: "text-left",
-      cellClassName: 'text-sm',
-      minWidth: '100px',
+      headerClassName: "text-left whitespace-nowrap",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '170px',
       render: (row) => (
-        <span>{row.supplier}</span>
+        <div className="flex flex-col py-1">
+          <span className="font-inter font-normal text-sm text-dark">{row.supplier}</span>
+          {row.supplierLocation && (
+            <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supplierLocation}</span>
+          )}
+        </div>
       )
     },
     {
       id: 'action',
       header: 'ACTION',
-      headerClassName: "text-center flex items-center justify-center",
-      cellClassName: "flex items-center justify-center",
+      headerClassName: "text-center whitespace-nowrap",
+      cellClassName: "flex justify-center items-center whitespace-nowrap",
       accessor: 'action',
       minWidth: '100px',
       render: (row) => {
         return (
-          <button
-            className="text-dark border border-gray-200 px-4 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-blue-50 hover:border-blue-200 transition-colors"
-            onClick={() => handleViewDetails(row)}
-          >
-            View Details
-          </button>
+          <div className='flex justify-center items-center h-full'>
+            <button
+              type="button"
+              className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer font-inter text-xs font-medium"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleViewDetails(row);
+              }}
+              title="View Batch Details"
+            >
+              <Eye className="w-3.5 h-3.5 text-gray-600" />
+              <span>View</span>
+            </button>
+          </div>
         );
       }
     }
@@ -497,7 +673,7 @@ const mockBatchData = [
 
           return (
             <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
-              <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+              <h1 className='font-normal text-[#4A5565] text-sm leading-5 font-inter'>{item?.title}</h1>
               <p className={`font-bold text-2xl leading-8 ${item.color}`}>
                 {value}
               </p>
@@ -555,7 +731,7 @@ const mockBatchData = [
       </div>
 
       {/* Table */}
-      <div className='mt-4 w-full overflow-x-auto'>
+      <div className='mt-4 w-full'>
         <DataTable
           data={paginatedData}
           columns={columns}
@@ -567,8 +743,8 @@ const mockBatchData = [
           isLoading={loading}
           emptyMessage="No batch records found"
           rowsPerPage={itemsPerPage}
-          maxHeight="600px"
-          hideScrollBar={true}
+          maxHeight="none"
+          hideScrollBar={false}
         />
       </div>
 

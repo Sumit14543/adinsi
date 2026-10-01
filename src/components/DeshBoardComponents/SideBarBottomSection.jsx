@@ -13,17 +13,19 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
     const roleMap = {
         'SA': 'Super Admin',
         'AD': 'Store Admin',
-        'IM': 'Inventory Manager',
+        'IM': 'CH-Inventory Manager',
         'CE': 'Executive',
         'CU': 'Customer',
         'DM': 'Delivery Man',
         'SUPER_ADMIN': 'Super Admin',
         'STORE_ADMIN': 'Store Admin',
-        'INVENTORY_MANAGER': 'Inventory Manager',
+        'INVENTORY_MANAGER': 'CH-Inventory Manager',
         'EXECUTIVE': 'Executive',
         'CUSTOMER': 'Customer',
         'DELIVERY_MAN': 'Delivery Man',
-        'OPERATIONS_MANAGER': 'Central Hub Manager'
+        'OPERATIONS_MANAGER': 'Central Hub Admin',
+        'CENTRAL_HUB_ADMIN': 'Central Hub Admin',
+        'CHA': 'Central Hub Admin'
     };
 
     const handleLogout = async (e) => {

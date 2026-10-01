@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 // Import only the public pages and layout components (keep these eager as they're small/commonly used)
@@ -65,6 +65,8 @@ const Super_DeliveryPartnerDetails = lazy(() => import('../WindowPages/SuperAdmi
 const Super_Pendingapproval = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/Pendingapproval'));
 const Super_inventory_Details = lazy(() => import('../WindowPages/SuperAdmin/Inventory/InventeryDetails'));
 const Super_Customers = lazy(() => import('../WindowPages/SuperAdmin/Customers/Customers'));
+const Super_CustomerDetails = lazy(() => import('../WindowPages/SuperAdmin/Customers/CustomerDetails'));
+const Super_CustomerEdit = lazy(() => import('../WindowPages/SuperAdmin/Customers/CustomerEdit'));
 const Super_Inventory = lazy(() => import('../WindowPages/SuperAdmin/Inventory/Inventory'));
 const Super_PurchaseOrders = lazy(() => import('../WindowPages/SuperAdmin/PurchaseOrders/PurchaseOrders'));
 const Super_Purchase_Order_Details = lazy(() => import('../WindowPages/SuperAdmin/PurchaseOrders/PurchaseOrderDetails'));
@@ -79,6 +81,7 @@ const Super_Stcock_Write_Off_Details = lazy(() => import('../WindowPages/SuperAd
 const Super_Stock_writeOff_Stores = lazy(() => import('../WindowPages/SuperAdmin/StockWrite-Off/StockWriteOffStores'));
 const Super_Stock_Control = lazy(() => import('../WindowPages/SuperAdmin/StockControl/StockControl'));
 const Super_Picklist_Packing = lazy(() => import('../WindowPages/SuperAdmin/PicklistPacking/PicklistPacking'));
+const Super_Picklist_Details = lazy(() => import('../WindowPages/SuperAdmin/PicklistPacking/PicklistDetails'));
 const Super_Cycle_Count = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCount'));
 const Super_Cycle_Count_Details = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/CycleCountDetails'));
 const Super_Schedule_Count = lazy(() => import('../WindowPages/SuperAdmin/CycleCount/ScheduleCount'));
@@ -126,6 +129,7 @@ const Inventory_AddProductTag = lazy(() => import('../WindowPages/Inventerymange
 const Inventory_AddUnit = lazy(() => import('../WindowPages/Inventerymanger/Units/AddUnit'));
 const Inventory_Products = lazy(() => import('../WindowPages/Inventerymanger/Products/Products'));
 const Inventory_ProductRequests = lazy(() => import('../WindowPages/Inventerymanger/Products/ProductRequests'));
+const Inventory_ProductRequestDetails = lazy(() => import('../WindowPages/Inventerymanger/Products/ProductRequestDetails'));
 const Inventory_Categories = lazy(() => import('../WindowPages/Inventerymanger/Categories/Categories'));
 const Inventory_Subcategories = lazy(() => import('../WindowPages/Inventerymanger/Subcategories/Subcategories'));
 const Inventory_Variations = lazy(() => import('../WindowPages/Inventerymanger/Variations/Variations'));
@@ -202,10 +206,12 @@ const AppRoutes = () => {
                             <Route path="delivery-partners-details" element={<Super_DeliveryPartnerDetails />} />
                             <Route path="delivery-panding-approval" element={<Super_Pendingapproval />} />
                             <Route path="customers" element={<Super_Customers />} />
-                            <Route path="customers-details" element={<CustomerDetails />} />
-                            <Route path="customers-edit" element={<CustomerEdit />} />
+                            <Route path="customers-details" element={<Super_CustomerDetails />} />
+                            <Route path="customers-edit" element={<Super_CustomerEdit />} />
                             <Route path="products" element={<Inventory_Products />} />
                             <Route path="product-requests" element={<Inventory_ProductRequests />} />
+                            <Route path="product-requests-details" element={<Inventory_ProductRequestDetails />} />
+                            <Route path="product-request-details" element={<Inventory_ProductRequestDetails />} />
                             <Route path="add-product" element={<Inventory_AddProduct />} />
                             <Route path="categories" element={<Inventory_Categories />} />
                             <Route path="add-category" element={<Inventory_AddCategory />} />
@@ -235,6 +241,7 @@ const AppRoutes = () => {
                             <Route path="stock-writeoff-details" element={<Super_Stcock_Write_Off_Details />} />
                             <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
                             <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
+                            <Route path="picklist-details" element={<Super_Picklist_Details />} />
                             <Route path="Cycle-Count" element={<Super_Stock_Control />} />
                             <Route path="cycle-count" element={<Super_Stock_Control />} />
                             <Route path="cycle-count/schedule" element={<Super_Schedule_Count />} />
@@ -297,6 +304,7 @@ const AppRoutes = () => {
                             <Route path="stock-writeoff-details" element={<WriteOffDetails />} />
                             <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
                             <Route path="picklist" element={<Picklist />} />
+                            <Route path="picklist-details" element={<Super_Picklist_Details />} />
                             <Route path="cycle-count" element={<Cycle />} />
                             <Route path="cycle-count/schedule" element={<ScheduleCount />} />
                             <Route path="cycle-count-details" element={<CycleCountDetails />} />
@@ -354,6 +362,8 @@ const AppRoutes = () => {
                             <Route path="banner" element={<Inventery_Banner />} />
                             <Route path="products" element={<Inventory_Products />} />
                             <Route path="product-requests" element={<Inventory_ProductRequests />} />
+                            <Route path="product-requests-details" element={<Inventory_ProductRequestDetails />} />
+                            <Route path="product-request-details" element={<Inventory_ProductRequestDetails />} />
                             <Route path="categories" element={<Inventory_Categories />} />
                             <Route path="sub-categories" element={<Inventory_Subcategories />} />
                             <Route path="add-subcategory" element={<Inventory_AddSubcategory />} />
@@ -369,6 +379,16 @@ const AppRoutes = () => {
                             <Route path="profile" element={<Inventory_Profile />} />
                         </Route>
                     )}
+
+                    {/* Fallback for unauthenticated or unmatched /dashboard paths */}
+                    <Route
+                        path="/dashboard"
+                        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+                    />
+                    <Route
+                        path="/dashboard/*"
+                        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+                    />
 
                     {/* Catch all route */}
                     <Route path="*" element={<NotFound />} />

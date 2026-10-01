@@ -23,7 +23,7 @@ const AddWarehouseMember = () => {
 
   const userTypes = [
     { value: 'OPERATIONS_MANAGER', label: 'Central Hub Manager' },
-    { value: 'INVENTORY_MANAGER', label: 'Inventory Manager' },
+    { value: 'INVENTORY_MANAGER', label: 'CH-Inventory Manager' },
   ];
 
   const validateForm = () => {

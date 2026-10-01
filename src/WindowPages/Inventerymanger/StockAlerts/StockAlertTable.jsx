@@ -191,7 +191,7 @@ const StockAlertTable = () => {
           price: item.selling_price,
           status: selectedTab === 'Restock'
             ? getRequestStatus(item.stock)
-            : (item.stock === 0 ? 'Out of Stock' : (item.stock <= 5 ? 'Low Stock' : 'Well Stocked')),
+            : (item.stock === 0 ? 'Out of Stock' : (item.stock <= 5 ? 'Critical' : (item.stock <= 20 ? 'Low Stock' : 'Optimal'))),
           original_price: item.original_price,
           sku: item.product_sku,
           expire_date: item.expire_date,
@@ -213,9 +213,14 @@ const StockAlertTable = () => {
           receivedUnit: item.unit__unit_name || 'Piece'
         }));
 
-        setInventoryData(transformedData);
-        setTotalRecords(response.data.recordsTotal || transformedData.length);
-        setTotalPages(Math.ceil((response.data.recordsTotal || transformedData.length) / rowsPerPage));
+        // In Stock Alert tab, strictly show products that are low in stock
+        const alertData = selectedTab === 'Stock Alert'
+          ? transformedData.filter(item => item.status === 'Out of Stock' || item.status === 'Critical' || item.status === 'Low Stock' || item.stock <= 20)
+          : transformedData;
+
+        setInventoryData(alertData);
+        setTotalRecords(alertData.length);
+        setTotalPages(Math.ceil(alertData.length / rowsPerPage) || 1);
       } else {
         // Handle empty data
         setInventoryData([]);
@@ -235,18 +240,29 @@ const StockAlertTable = () => {
 
   // Calculate summary statistics from API data
   const summaryStats = useMemo(() => {
-    const outOfStock = inventoryData.filter(item => item.status === 'Out of Stock').length;
-    const lowStock = inventoryData.filter(item => item.status === 'Low Stock').length;
-    const wellStocked = inventoryData.filter(item => item.status === 'Well Stocked').length;
-    const lowStockThreshold = inventoryData.filter(item => item.quantity <= 10 && item.quantity > 0).length;
+    const outOfStock = inventoryData.filter(item => item.status === 'Out of Stock' || item.quantity === 0).length;
+    const critical = inventoryData.filter(item => item.status === 'Critical' || (item.quantity > 0 && item.quantity <= 5)).length;
+    const lowStock = inventoryData.filter(item => item.status === 'Low Stock' || (item.quantity > 5 && item.quantity <= 20)).length;
+    const totalAlerts = inventoryData.length;
     const pending = inventoryData.filter(item => item.status === 'Pending').length;
     const restocked = inventoryData.filter(item => item.status === 'Restocked').length;
 
-    return { outOfStock, lowStock, wellStocked, lowStockThreshold, pending, restocked };
+    return { outOfStock, critical, lowStock, totalAlerts, pending, restocked };
   }, [inventoryData]);
 
   // Different badge configurations based on selected tab
   const stockAlertBadge = [
+    {
+      title: 'Total Low Stock',
+      value: summaryStats.totalAlerts,
+      icon: (
+        <div className="p-2 bg-blue-100 rounded-lg">
+          <GrowIcon width={20} height={20} stroke="#2563EB" />
+        </div>
+      ),
+      des: 'All low stock products',
+      filter: 'All'
+    },
     {
       title: 'Out of Stock',
       value: summaryStats.outOfStock,
@@ -256,36 +272,29 @@ const StockAlertTable = () => {
         </div>
       ),
       des: 'Immediate action needed',
+      filter: 'Out of Stock'
     },
     {
-      title: 'Low Stock',
+      title: 'Critical Stock (≤ 5)',
+      value: summaryStats.critical,
+      icon: (
+        <div className="p-2 bg-orange-100 rounded-lg">
+          <AlertIcon width={20} height={20} stroke="#EA580C" />
+        </div>
+      ),
+      des: 'Critically low level',
+      filter: 'Critical'
+    },
+    {
+      title: 'Low Stock (≤ 20)',
       value: summaryStats.lowStock,
       icon: (
         <div className="p-2 bg-yellow-100 rounded-lg">
           <LowStockIcon width={20} height={20} stroke="#CA8A04" />
         </div>
       ),
-      des: 'Below min threshold',
-    },
-    {
-      title: 'Well Stocked',
-      value: summaryStats.wellStocked,
-      icon: (
-        <div className="p-2 bg-purple-100 rounded-lg">
-          <GrowIcon width={20} height={20} stroke="#9333EA" />
-        </div>
-      ),
-      des: 'Above max threshold',
-    },
-    {
-      title: 'Low Stock Threshold',
-      value: summaryStats.lowStockThreshold,
-      icon: (
-        <div className="p-2 bg-blue-100 rounded-lg">
-          <BellIcon2 width={20} height={20} stroke="#2563EB" />
-        </div>
-      ),
-      des: 'Pending notifications',
+      des: 'Below safe threshold',
+      filter: 'Low Stock'
     },
   ];
 
@@ -453,12 +462,12 @@ const StockAlertTable = () => {
       render: (row) => {
         const statusStyles = {
           'Low Stock': 'bg-[#FFEDD4] text-[#CA3500]',
+          'Critical': 'bg-[#FFE2E2] text-[#C10007]',
           'Out of Stock': 'bg-[#FFE2E2] text-[#C10007]',
-          'Well Stocked': 'bg-[#E0F2FE] text-[#0369A1]',
         };
         return (
           <span
-            className={`px-3 py-1 text-xs font-normal rounded-lg ${statusStyles[row.status] || 'bg-gray-100 text-gray-600'}`}
+            className={`px-3 py-1 text-xs font-semibold rounded-lg ${statusStyles[row.status] || 'bg-gray-100 text-gray-600'}`}
           >
             {row.status}
           </span>
@@ -632,6 +641,13 @@ const StockAlertTable = () => {
     }
   }, [searchTerm]);
 
+  const displayData = useMemo(() => {
+    if (selectedTab !== 'Stock Alert' || selectedStatus === 'All' || !selectedStatus) {
+      return inventoryData;
+    }
+    return inventoryData.filter(item => item.status === selectedStatus);
+  }, [inventoryData, selectedStatus, selectedTab]);
+
   return (
     <div className="mt-0">
       <div className="flex flex-col lg:flex-row gap-3 mb-4">
@@ -697,33 +713,55 @@ const StockAlertTable = () => {
 
       {/* Summary Cards */}
       <div className="flex flex-wrap gap-4 mb-4">
-        {badge.map((item, index) => (
-          <div
-            key={index}
-            className="min-w-[200px] flex-1 bg-white rounded-xl py-2 px-4 border transition-all cursor-pointer border-bordrColor hover:shadow-md"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm text-gray-600">{item.title}</span>
-              {item.icon}
+        {badge.map((item, index) => {
+          const isSelected = item.filter && selectedStatus === item.filter;
+          return (
+            <div
+              key={index}
+              onClick={() => {
+                if (item.filter) {
+                  setSelectedStatus(prev => prev === item.filter ? 'All' : item.filter);
+                  setCurrentPage(1);
+                }
+              }}
+              className={`min-w-[200px] flex-1 bg-white rounded-xl py-3 px-4 border transition-all cursor-pointer ${
+                isSelected
+                  ? 'border-[#00A63E] ring-2 ring-[#00A63E]/20 shadow-sm'
+                  : 'border-bordrColor hover:shadow-md'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-sm text-gray-600 font-medium">{item.title}</span>
+                {item.icon}
+              </div>
+              <div className="flex items-baseline justify-between">
+                <span className="text-2xl font-bold text-gray-900">{item.value}</span>
+                {isSelected && (
+                  <span className="text-[10px] font-semibold text-[#00A63E] bg-[#00A63E]/10 px-2 py-0.5 rounded-full">
+                    Active
+                  </span>
+                )}
+              </div>
+              {item.des && (
+                <span className="text-xs text-gray-500 mt-0.5 block">{item.des}</span>
+              )}
             </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold">{item.value}</span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Data Table */}
       <DataTable
-        data={inventoryData}
+        data={displayData}
         columns={columns}
         showPagination={true}
         currentPage={currentPage}
-        totalPages={totalPages}
+        totalPages={Math.ceil(displayData.length / rowsPerPage) || 1}
         isLoading={isLoading}
-        totalResults={totalRecords}
+        totalResults={displayData.length}
         rowsPerPage={rowsPerPage}
         maxHeight="500px"
+        emptyMessage="No low stock products match your filter criteria."
         onPageChange={handlePageChange}
       />
 

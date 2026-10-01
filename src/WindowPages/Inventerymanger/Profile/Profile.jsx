@@ -116,7 +116,7 @@ const Profile = () => {
         switch(type) {
             case 'IM':
             case 'INVENTORY_MANAGER':
-                return 'Inventory Manager'
+                return 'CH-Inventory Manager'
             case 'CS':
                 return 'Customer Service'
             case 'ADMIN':

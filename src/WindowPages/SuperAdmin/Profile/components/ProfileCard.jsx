@@ -134,7 +134,7 @@ const ProfileCard = ({ userData, onProfileUpdate }) => {
                         {`${userData?.first_name || ''} ${userData?.last_name || ''}`.trim() || 'User'}
                     </h2>
                     <p className='text-[#0A8C0A] bg-[#00D3001F] inline-block px-3 py-1 rounded-lg text-sm mt-1'>
-                        {userData?.user_type === 'IM' || userData?.user_type === 'INVENTORY_MANAGER' ? 'Inventory Manager' : 
+                        {userData?.user_type === 'IM' || userData?.user_type === 'INVENTORY_MANAGER' ? 'CH-Inventory Manager' : 
                          userData?.user_type === 'SA' || userData?.user_type === 'SUPER_ADMIN' ? 'Super Admin' : 
                          userData?.user_type === 'AD' || userData?.user_type === 'STORE_ADMIN' ? 'Store Admin' : 
                          userData?.user_type === 'CE' || userData?.user_type === 'EXECUTIVE' ? 'Executive' : 

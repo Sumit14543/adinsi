@@ -7,8 +7,23 @@ import { toast } from 'sonner'
 import InventoryThresholds from './InventoryThresholds'
 import Notifications from './Notifications'
 import AutoGeneratePO from './AutoGereatePO'
+import { useAuth } from '../../../hooks/useAuth'
+import CHStockAlerts from '../../Inventerymanger/StockAlerts/CHStockAlerts'
 
 const StockAlerts = ({ embedded = false }) => {
+  const { user } = useAuth()
+  const normalizedRole = String(user?.user_type || '').toUpperCase()
+  const isCentralHubRole = [
+    'OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER',
+    'INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'
+  ].includes(normalizedRole) || normalizedRole.includes('INVENTORY') || normalizedRole.includes('HUB');
+
+  // When logged in as Central Hub Admin / Manager, render the dedicated CH Stock Alerts component
+  if (isCentralHubRole) {
+    return <CHStockAlerts embedded={embedded} />
+  }
+
+  // Original SuperAdmin StockAlerts view
   const [selectedTab, setselectedTab] = useState('Inventory Thresholds')
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
 
@@ -131,4 +146,4 @@ const StockAlerts = ({ embedded = false }) => {
   )
 }
 
-export default StockAlerts  
+export default StockAlerts

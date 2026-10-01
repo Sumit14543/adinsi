@@ -110,7 +110,7 @@ const WarehouseMemberDetails = () => {
     const getUserTypeDisplay = (type) => {
         const map = {
             OPERATIONS_MANAGER: 'Central Hub Manager',
-            INVENTORY_MANAGER: 'Inventory Manager',
+            INVENTORY_MANAGER: 'CH-Inventory Manager',
             STORE_ADMIN: 'Store Admin',
             SUPER_ADMIN: 'Super Admin',
             EXECUTIVE: 'Executive',

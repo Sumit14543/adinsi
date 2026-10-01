@@ -103,7 +103,7 @@ const UserDetails = () => {
   const getRoleDisplay = (userType) => {
     switch (userType) {
       case 'AD': return 'Admin';
-      case 'IM': return 'Inventory Manager';
+      case 'IM': return 'CH-Inventory Manager';
       case 'DM': return 'Delivery Boy';
       default: return userType || 'N/A';
     }
@@ -179,6 +179,7 @@ const UserDetails = () => {
   const getRoleColor = (role) => {
     switch (role) {
       case 'Admin': return 'text-blue-600 bg-[#dbeafd]';
+      case 'CH-Inventory Manager':
       case 'Inventory Manager': return 'text-gray-700 bg-gray-100';
       case 'Delivery Boy': return 'text-purple-600 bg-purple-50';
       default: return 'text-gray-600 bg-gray-100';

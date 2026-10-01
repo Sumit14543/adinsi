@@ -3,13 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2 } from 'lucide-react';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon, ViewIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 import { dummyStores } from '../../../lib/dummyData';
 import { useAuth } from '../../../hooks/useAuth';
+import { getStoredProductRequests } from '../../Inventerymanger/Products/productRequestsData';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
@@ -22,7 +23,6 @@ import StockControl from '../StockControl/StockControl';
 import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
 import PackingStatus from '../PicklistPacking/components.jsx/Status';
-import DeliveryPartnerDetails from '../../StoreAdmin/DeliveryPartners/DeliveryPartnerDetails';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -56,23 +56,32 @@ const StoreDetails = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
-    const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+    const isOperationsManager = isCentralHubAdmin;
     const id = location?.state?.store_id;
     const [storeData, setStoreData] = useState(null);
     const [showConfirmation, setShowConfirmation] = useState(false)
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [selectedTab, setselectedTab] = useState(() => {
-        // Allow direct landing on GRN/PO via navigation state or ?tab=grn / ?tab=purchase-orders (for Store nested shortcut)
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const st = typeof stateTab === 'string' ? stateTab.toLowerCase() : '';
+        if (isCentralHubAdmin) {
+            if (st === 'inventory') return 'Inventory';
+            if (st === 'product-requests' || st === 'product requests' || st === 'product-request' || st === 'product_requests') return 'Product Requests';
+            return 'Details';
+        }
+        // Allow direct landing on GRN/PO via navigation state or ?tab=grn / ?tab=purchase-orders (for Store nested shortcut)
         if (st === 'grn') return 'GRN';
         if (st === 'purchase-orders' || st === 'po' || st === 'purchase_orders') return 'Purchase Orders';
+        if (st === 'product-requests' || st === 'product requests' || st === 'product-request' || st === 'product_requests') return 'Product Requests';
         try {
             const params = new URLSearchParams(location.search || window.location.search);
             const q = (params.get('tab') || '').toLowerCase();
             if (q === 'grn') return 'GRN';
             if (q === 'purchase-orders' || q === 'po' || q === 'purchase_orders') return 'Purchase Orders';
+            if (q === 'product-requests' || q === 'product requests' || q === 'product-request' || q === 'product_requests') return 'Product Requests';
         } catch {}
         return 'Details';
     });
@@ -85,7 +94,6 @@ const StoreDetails = () => {
     const [selectedRevenue, setSelectedRevenue] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [selectedSubcategory, setSelectedSubcategory] = useState(null);
-    const [selectedDeliveryPartner, setSelectedDeliveryPartner] = useState(null);
     const [selectedBatch, setSelectedBatch] = useState(null);
     const [batchSearchTerm, setBatchSearchTerm] = useState('');
     const [batchStatusFilter, setBatchStatusFilter] = useState('All Status');
@@ -114,6 +122,19 @@ const StoreDetails = () => {
     ]);
     const [selectedPackingOrder, setSelectedPackingOrder] = useState(null);
     const tabContentRef = useRef(null);
+
+    // Product Requests tab state
+    const [productRequestsList, setProductRequestsList] = useState(() => getStoredProductRequests());
+    const [productRequestsSearchTerm, setProductRequestsSearchTerm] = useState('');
+    const [productRequestsStatusFilter, setProductRequestsStatusFilter] = useState('All Status');
+    const [productRequestsTypeFilter, setProductRequestsTypeFilter] = useState('All Types');
+
+    useEffect(() => {
+        setProductRequestsList(getStoredProductRequests());
+        const onFocus = () => setProductRequestsList(getStoredProductRequests());
+        window.addEventListener('focus', onFocus);
+        return () => window.removeEventListener('focus', onFocus);
+    }, []);
 
     console.log("storeData state:", storeData);
     console.log("id:", id);
@@ -191,7 +212,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -199,8 +220,14 @@ const StoreDetails = () => {
         }
     }, [selectedTab]);
 
-    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or ?tab=stock-control to auto-open (view-only)
+    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or ?tab=product-requests to auto-open
     useEffect(() => {
+        if (isCentralHubAdmin) {
+            if (selectedTab !== 'Details' && selectedTab !== 'Inventory' && selectedTab !== 'Product Requests') {
+                setselectedTab('Details');
+            }
+            return;
+        }
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const params = new URLSearchParams(location.search || window.location.search);
         const queryTab = params.get('tab');
@@ -208,10 +235,11 @@ const StoreDetails = () => {
         const t = (target || '').toLowerCase();
         if (t === 'grn' && selectedTab !== 'GRN') setselectedTab('GRN');
         if ((t === 'purchase-orders' || t === 'po' || t === 'purchase_orders') && selectedTab !== 'Purchase Orders') setselectedTab('Purchase Orders');
+        if ((t === 'product-requests' || t === 'product requests' || t === 'product-request' || t === 'product_requests') && selectedTab !== 'Product Requests') setselectedTab('Product Requests');
         if ((t === 'stock-control' || t === 'stock_control' || t === 'stock-write-off' || t === 'cycle-count' || t === 'stock-audit') && selectedTab !== 'Stock Audit') setselectedTab('Stock Audit');
         if ((t === 'stock-ledger' || t === 'stock_ledger' || t === 'ledger') && selectedTab !== 'Stock Ledger') setselectedTab('Stock Ledger');
         if ((t === 'stock-alerts' || t === 'stock_alerts' || t === 'alerts') && selectedTab !== 'Stock Alerts') setselectedTab('Stock Alerts');
-    }, [location.search, location.state]);
+    }, [location.search, location.state, isCentralHubAdmin, selectedTab]);
 
     // When user clicks View Details in GRN/PO tables, scroll to inline detail just below the table (not to page end)
     useEffect(() => {
@@ -309,13 +337,18 @@ const StoreDetails = () => {
         return parts.length > 0 ? parts.join(', ') : 'Not set';
     };
 
-    const tabs = [
+    const tabs = isCentralHubAdmin ? [
+        { title: 'Details' },
+        { title: 'Inventory' },
+        { title: 'Product Requests' }
+    ] : [
         { title: 'Details' },
         { title: 'GRN' },
         { title: 'Purchase Orders' },
         { title: 'Picklist & Packing Station' },
         { title: 'Delivery Partners' },
         { title: 'Inventory' },
+        { title: 'Product Requests' },
         { title: 'Stock Audit' },
         { title: 'Stock Ledger' },
         { title: 'Stock Alerts' },
@@ -1470,6 +1503,183 @@ const StoreDetails = () => {
         }
     ];
 
+    const storeProductRequests = React.useMemo(() => {
+        if (!storeData) return productRequestsList;
+        const storeCode = (storeData.cs_code || storeData.cs__cs_code || '').toLowerCase();
+        const storeName = (storeData.cs_name || storeData.cs__cs_name || '').toLowerCase();
+
+        const specific = productRequestsList.filter(r => 
+            (r.storeCode && r.storeCode.toLowerCase() === storeCode) ||
+            (r.requestedBy && r.requestedBy.toLowerCase() === storeName)
+        );
+        return specific.length > 0 ? specific : productRequestsList;
+    }, [productRequestsList, storeData]);
+
+    const filteredProductRequests = React.useMemo(() => {
+        return storeProductRequests.filter(item => {
+            if (productRequestsSearchTerm.trim()) {
+                const term = productRequestsSearchTerm.toLowerCase();
+                const matches =
+                    item.id?.toLowerCase().includes(term) ||
+                    item.name?.toLowerCase().includes(term) ||
+                    item.category?.toLowerCase().includes(term) ||
+                    item.subcategory?.toLowerCase().includes(term) ||
+                    item.variation?.toLowerCase().includes(term) ||
+                    item.unit?.toLowerCase().includes(term) ||
+                    item.productTag?.toLowerCase().includes(term) ||
+                    item.supplierName?.toLowerCase().includes(term) ||
+                    item.requestedBy?.toLowerCase().includes(term);
+                if (!matches) return false;
+            }
+            if (productRequestsStatusFilter !== 'All Status' && item.status !== productRequestsStatusFilter) {
+                return false;
+            }
+            if (productRequestsTypeFilter !== 'All Types' && item.type !== productRequestsTypeFilter) {
+                return false;
+            }
+            return true;
+        });
+    }, [storeProductRequests, productRequestsSearchTerm, productRequestsStatusFilter, productRequestsTypeFilter]);
+
+    const clearProductRequestsFilters = () => {
+        setProductRequestsSearchTerm('');
+        setProductRequestsStatusFilter('All Status');
+        setProductRequestsTypeFilter('All Types');
+    };
+
+    const productRequestsColumns = [
+        {
+            id: 'id',
+            header: 'REQUEST ID',
+            accessor: 'id',
+            minWidth: '130px',
+            render: (row) => (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/dashboard/product-requests-details', {
+                            state: { request: row, id: row.id, fallbackPath: '/dashboard/store-details', store_id: id }
+                        });
+                    }}
+                    className="font-inter text-sm font-medium text-dark hover:text-[#008236] hover:underline cursor-pointer text-left"
+                    title="View Request Details"
+                >
+                    {row.id}
+                </button>
+            )
+        },
+        {
+            id: 'name',
+            header: 'PRODUCT / ITEM NAME',
+            accessor: 'name',
+            minWidth: '220px',
+            render: (row) => (
+                <div className="flex flex-col">
+                    <span className="font-inter font-normal text-sm text-dark">{row.name}</span>
+                    <span className="text-xs text-[#7E6F67]">{row.supplierName || 'Supplier Request'}</span>
+                </div>
+            )
+        },
+        {
+            id: 'type',
+            header: 'TYPE',
+            accessor: 'type',
+            minWidth: '110px',
+            render: (row) => (
+                <span className="px-2.5 py-1 text-xs font-medium rounded-lg bg-gray-100 text-gray-700">
+                    {row.type || 'Product'}
+                </span>
+            )
+        },
+        {
+            id: 'category',
+            header: 'CATEGORY',
+            accessor: 'category',
+            minWidth: '140px',
+            render: (row) => (
+                <span className="font-inter text-sm text-[#4A5565]">{row.category}</span>
+            )
+        },
+        {
+            id: 'subcategory',
+            header: 'SUBCATEGORY',
+            accessor: 'subcategory',
+            minWidth: '140px',
+            render: (row) => (
+                <span className="font-inter text-sm text-[#4A5565]">{row.subcategory || '-'}</span>
+            )
+        },
+        {
+            id: 'date',
+            header: 'DATE',
+            accessor: 'date',
+            minWidth: '120px',
+            render: (row) => (
+                <span className="font-inter text-sm text-[#4A5565]">{row.date}</span>
+            )
+        },
+        {
+            id: 'suggestedPrice',
+            header: 'SUGGESTED PRICE',
+            accessor: 'suggestedPrice',
+            minWidth: '130px',
+            render: (row) => (
+                <span className="font-inter text-sm font-medium text-dark">{row.suggestedPrice || '-'}</span>
+            )
+        },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'status',
+            minWidth: '130px',
+            render: (row) => {
+                if (row.status === 'APPROVED') {
+                    return (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-normal rounded-full bg-[#DCFCE7] text-[#008236]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#008236]" />
+                            Approved
+                        </span>
+                    );
+                }
+                if (row.status === 'REJECTED') {
+                    return (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-normal rounded-full bg-[#FEE2E2] text-[#E7000B]">
+                            <XCircle className="w-3.5 h-3.5 text-[#E7000B]" />
+                            Rejected
+                        </span>
+                    );
+                }
+                return (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-normal rounded-full bg-[#FEF3C7] text-[#D97706]">
+                        <Clock className="w-3.5 h-3.5 text-[#D97706]" />
+                        Pending
+                    </span>
+                );
+            }
+        },
+        {
+            id: 'actions',
+            header: 'ACTIONS',
+            minWidth: '90px',
+            render: (row) => (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/dashboard/product-requests-details', {
+                            state: { request: row, id: row.id, fallbackPath: '/dashboard/store-details', store_id: id }
+                        });
+                    }}
+                    className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-gray-600 hover:text-dark flex items-center justify-center"
+                    title="View Request Details"
+                >
+                    <ViewIcon width={20} height={20} />
+                </button>
+            )
+        }
+    ];
+
     const kpiCards = React.useMemo(() => {
         switch (selectedTab) {
             case 'Details': {
@@ -1606,10 +1816,22 @@ const StoreDetails = () => {
                     { title: 'Total Value', value: `₹${totalValue.toLocaleString('en-IN')}`, colorClass: 'text-[#B84F0A]', icon: <RupeeIcon width={18} height={18} stroke={'#B84F0A'} /> },
                 ];
             }
+            case 'Product Requests': {
+                const total = storeProductRequests.length;
+                const pending = storeProductRequests.filter(p => p.status === 'PENDING').length;
+                const approved = storeProductRequests.filter(p => p.status === 'APPROVED').length;
+                const rejected = storeProductRequests.filter(p => p.status === 'REJECTED').length;
+                return [
+                    { title: 'Total Requests', value: total, colorClass: 'text-dark', icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Pending Approval', value: pending, colorClass: 'text-[#D97706]', icon: <ClockIcon width={16} height={16} stroke={'#D97706'} /> },
+                    { title: 'Approved', value: approved, colorClass: 'text-[#00A63E]', icon: <GrowIcon width={16} height={16} stroke={'#00A63E'} /> },
+                    { title: 'Rejected', value: rejected, colorClass: 'text-[#E7000B]', icon: <DusterbeenIcon width={16} height={16} fill={'#E7000B'} /> },
+                ];
+            }
             default:
                 return [];
         }
-    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData, grnMockData, poMockData]);
+    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData, grnMockData, poMockData, storeProductRequests]);
 
     if (loading) {
         return <Skeleton />;
@@ -1660,13 +1882,13 @@ const StoreDetails = () => {
 
             {/* Tabs - Full width matching cards below */}
             <div className="w-full bg-[#E1E2E080] p-1 rounded-2xl overflow-x-auto hide-scrollbar">
-                <div className='w-full flex items-center justify-between gap-1 min-w-[800px]'>
+                <div className={`flex items-center gap-1 ${isCentralHubAdmin ? 'w-full sm:max-w-md' : 'w-full min-w-[800px] justify-between'}`}>
                     {tabs.map((item, index) => (
                         <button
                             key={index}
                             onClick={() => setselectedTab(item.title)}
                             title={item.title}
-                            className={`flex-1 px-3 py-2.5 rounded-xl text-center whitespace-nowrap transition-colors duration-200 text-[13px] cursor-pointer ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
+                            className={`flex-1 px-4 py-2.5 rounded-xl text-center whitespace-nowrap transition-colors duration-200 text-[13px] cursor-pointer ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
                         >
                             {item.title}
                         </button>
@@ -1833,7 +2055,8 @@ const StoreDetails = () => {
                         </div>
                     </div>
 
-                    {/* Business Documents & Compliance Section */}
+                    {/* Business Documents & Compliance Section - Hidden for Central Hub Admin */}
+                    {!isCentralHubAdmin && (
                     <div className='bg-light border w-full p-8 py-8 border-bordrColor rounded-2xl mt-2'>
                         <div className='flex items-center justify-between mb-4'>
                             <div className='flex items-center gap-2'>
@@ -1968,6 +2191,7 @@ const StoreDetails = () => {
                             </div>
                         </div>
                     </div>
+                    )}
                 </div>
             )}
 
@@ -2029,7 +2253,16 @@ const StoreDetails = () => {
                                     data={filteredDeliveryPartnersData}
                                     columns={deliveryPartnersColumns}
                                     emptyMessage="No delivery partners found matching filters"
-                                    onRowClick={(row) => setSelectedDeliveryPartner(row)}
+                                    onRowClick={(row) => {
+                                        navigate('/dashboard/delivery-partners-details', {
+                                            state: {
+                                                data: row,
+                                                store_id: id,
+                                                activeTab: 'Delivery Partners',
+                                                storeName: storeData?.cs_name || 'Store Details'
+                                            }
+                                        });
+                                    }}
                                 />
                             </div>
                         </div>
@@ -2097,6 +2330,78 @@ const StoreDetails = () => {
                                     columns={inventoryColumns}
                                     emptyMessage="No inventory products found matching filters"
                                     onRowClick={(row) => setSelectedProduct(row)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {selectedTab === 'Product Requests' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by ID, product, category, or supplier...'
+                                    className='w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]'
+                                    value={productRequestsSearchTerm}
+                                    onChange={(e) => setProductRequestsSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={productRequestsStatusFilter}
+                                        onChange={(e) => setProductRequestsStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="PENDING">Pending</option>
+                                        <option value="APPROVED">Approved</option>
+                                        <option value="REJECTED">Rejected</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        value={productRequestsTypeFilter}
+                                        onChange={(e) => setProductRequestsTypeFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
+                                    >
+                                        <option value="All Types">All Types</option>
+                                        <option value="Product">Product</option>
+                                        <option value="Category">Category</option>
+                                        <option value="Subcategory">Subcategory</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(productRequestsSearchTerm || productRequestsStatusFilter !== 'All Status' || productRequestsTypeFilter !== 'All Types') && (
+                                    <button
+                                        onClick={clearProductRequestsFilters}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer font-inter text-dark"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Product Requests Table Container */}
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[900px]">
+                                <DemoPagedTable
+                                    data={filteredProductRequests}
+                                    columns={productRequestsColumns}
+                                    emptyMessage="No product requests found for this store"
+                                    onRowClick={(row) => {
+                                        navigate('/dashboard/product-requests-details', {
+                                            state: { request: row, id: row.id, fallbackPath: '/dashboard/store-details', store_id: id }
+                                        });
+                                    }}
                                 />
                             </div>
                         </div>
@@ -2905,18 +3210,6 @@ const StoreDetails = () => {
                         </div>
                     </div>
                 </Dialog>
-            )}
-
-            {selectedDeliveryPartner && (
-                <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
-                        <DeliveryPartnerDetails
-                            hideActions={true}
-                            passedData={selectedDeliveryPartner}
-                            onClose={() => setSelectedDeliveryPartner(null)}
-                        />
-                    </div>
-                </div>
             )}
 
 {selectedCategory && (

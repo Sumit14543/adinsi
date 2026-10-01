@@ -7,8 +7,13 @@ import { toast } from 'sonner'
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2'
 import Alertseeting from './Alertseeting'
+import { useAuth } from '../../../hooks/useAuth'
 
 const InventoryThresholds = ({ embedded = false }) => {
+    const { user } = useAuth();
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(true);
     const [inventoryData, setInventoryData] = useState([]);
@@ -405,7 +410,7 @@ const InventoryThresholds = ({ embedded = false }) => {
 
     // Define columns based on the reference image
     const columns = [
-        ...(!embedded ? [{
+        ...((!embedded && !isCentralHubAdmin) ? [{
             header: 'Central Hub',
             accessor: 'store',
             minWidth: '200px',
@@ -478,7 +483,7 @@ const InventoryThresholds = ({ embedded = false }) => {
             header: 'Days of Stock',
             accessor: 'daysOfStock',
             minWidth: '100px',
-              headerClassName: 'justify-center flex',
+            headerClassName: 'justify-center flex',
             cellClassName: "flex justify-center items-center",
             render: (row) => (
                 <span className="text-sm font-inter font-medium leading-5 text-gray-900">{row.daysOfStock}</span>

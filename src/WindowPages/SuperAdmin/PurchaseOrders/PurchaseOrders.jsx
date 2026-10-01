@@ -8,6 +8,7 @@ import { Clock, Eye, ChevronDown } from 'lucide-react'
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../hooks/useAuth'
 import PODetails from './PODetails'
 import CreatePOModal from './CreatePO'
 
@@ -256,6 +257,10 @@ const dummyPOData = [
 ];
 
 const PurchaseOrders = () => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
@@ -539,7 +544,7 @@ const PurchaseOrders = () => {
 
   // Define columns for DataTable matching reference image
   const columns = [
-    {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -551,7 +556,7 @@ const PurchaseOrders = () => {
           <p className='font-normal text-[16px] text-dark leading-6'>{row.store}</p>
         </div>
       )
-    },
+    }] : []),
     {
       id: 'poNumber',
       header: 'PO NUMBER',

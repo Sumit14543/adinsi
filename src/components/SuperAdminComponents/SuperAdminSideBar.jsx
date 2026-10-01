@@ -16,6 +16,7 @@ import {
     DeshboardIcon,
     FileIcon,
     GRNIcon,
+    InventoryLogo,
     InventryIcon,
     OrdersIcon,
     PhoneIcon,
@@ -46,22 +47,59 @@ const SuperAdminSideBar = () => {
     const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
     const { user } = useAuth();
     const normalizedRole = String(user?.user_type || '').toUpperCase();
-    const isOperationsManager = normalizedRole === 'OPERATIONS_MANAGER';
-    const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER'].includes(normalizedRole);
+    const isOperationsManager = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+    const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || normalizedRole.includes('INVENTORY');
     const shouldHideRestricted = isOperationsManager || isInventoryManager;
 
     const [isProductsOpen, setIsProductsOpen] = useState(() => {
         const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
-        return productPaths.some(p => location.pathname.startsWith(p));
+        return productPaths.some(p => location.pathname.toLowerCase().startsWith(p.toLowerCase()));
     });
 
-    // Auto open products dropdown if navigating to a products sub-path
+    const [isCentralHubOpen, setIsCentralHubOpen] = useState(() => {
+        const centralHubPaths = [
+            '/dashboard/grn',
+            '/dashboard/stock-control',
+            '/dashboard/stock-ledger',
+            '/dashboard/stock-alerts',
+            '/dashboard/inventory',
+            '/dashboard/picklist-packing',
+            '/dashboard/batch-expiry'
+        ];
+        return centralHubPaths.some(p => location.pathname.toLowerCase().startsWith(p.toLowerCase()));
+    });
+
+    // Auto open dropdowns if navigating to sub-paths
     useEffect(() => {
         const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
-        if (productPaths.some(p => location.pathname.startsWith(p))) {
+        if (productPaths.some(p => location.pathname.toLowerCase().startsWith(p.toLowerCase()))) {
             setIsProductsOpen(true);
         }
+
+        const centralHubPaths = [
+            '/dashboard/grn',
+            '/dashboard/stock-control',
+            '/dashboard/stock-ledger',
+            '/dashboard/stock-alerts',
+            '/dashboard/inventory',
+            '/dashboard/picklist-packing',
+            '/dashboard/batch-expiry'
+        ];
+        if (centralHubPaths.some(p => location.pathname.toLowerCase().startsWith(p.toLowerCase()))) {
+            setIsCentralHubOpen(true);
+        }
     }, [location.pathname]);
+
+    const isSubmenuOpen = (itemId) => {
+        if (itemId === 'products-menu') return isProductsOpen;
+        if (itemId === 'central-hub-menu') return isCentralHubOpen;
+        return false;
+    };
+
+    const toggleSubmenu = (itemId) => {
+        if (itemId === 'products-menu') setIsProductsOpen(prev => !prev);
+        if (itemId === 'central-hub-menu') setIsCentralHubOpen(prev => !prev);
+    };
 
     // Match a menu path or item to the current location, including detail/edit sub-paths
     const isPathMatching = (itemOrPath, currentPath) => {
@@ -73,12 +111,16 @@ const SuperAdminSideBar = () => {
         }
 
         const menuPath = itemOrPath;
-        if (menuPath === '/dashboard') {
-            return currentPath === '/dashboard';
+        if (!menuPath || !currentPath) return false;
+        const normCurrent = currentPath.toLowerCase();
+        const normMenu = menuPath.toLowerCase();
+
+        if (normMenu === '/dashboard') {
+            return normCurrent === '/dashboard';
         }
-        return currentPath === menuPath ||
-            currentPath.startsWith(menuPath + '/') ||
-            currentPath.startsWith(menuPath + '-');
+        return normCurrent === normMenu ||
+            normCurrent.startsWith(normMenu + '/') ||
+            normCurrent.startsWith(normMenu + '-');
     };
 
     const menuItems = useMemo(() => [
@@ -133,24 +175,68 @@ const SuperAdminSideBar = () => {
         'subscriptions',
     ], []);
 
+    // Operational IDs to group inside "Central Hub" only for Super Admin
+    const centralHubNestedIds = useMemo(() => [
+        'inventory',
+        'grn',
+        'stock-control',
+        'stock-ledger',
+        'stock-alerts',
+        'picklist-packing',
+        'batch-expiry'
+    ], []);
+
     const displayMenuItems = useMemo(() => {
-        if (!shouldHideRestricted) return menuItems;
-        return menuItems
-            .filter((item) => !hiddenForRestricted.includes(item.id))
-            .map((item) => {
-                if (item.id === 'products-menu') {
-                    return {
-                        id: 'products-menu',
-                        label: 'Products',
-                        icon: item.icon,
-                        notification: 0,
-                        path: '/dashboard/products',
-                        hasSubmenu: false,
-                    };
-                }
-                return item;
-            });
-    }, [shouldHideRestricted, menuItems, hiddenForRestricted]);
+        // Restricted managers retain their regular flat structure (no Central Hub dropdown)
+        if (shouldHideRestricted) {
+            return menuItems
+                .filter((item) => !hiddenForRestricted.includes(item.id))
+                .map((item) => {
+                    if (item.id === 'products-menu') {
+                        return {
+                            id: 'products-menu',
+                            label: 'Products',
+                            icon: item.icon,
+                            notification: 0,
+                            path: '/dashboard/products',
+                            hasSubmenu: false,
+                        };
+                    }
+                    return item;
+                });
+        }
+
+        // Super Admin gets the nested "Central Hub" dropdown
+        const centralHubItem = {
+            id: 'central-hub-menu',
+            label: 'Central Hub',
+            icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />,
+            notification: 0,
+            path: '/dashboard/grn',
+            hasSubmenu: true,
+            subItems: [
+                { id: 'grn', label: 'GRN', path: '/dashboard/grn' },
+                { id: 'stock-control', label: 'Stock Audit', path: '/dashboard/stock-control' },
+                { id: 'stock-ledger', label: 'Stock Ledger', path: '/dashboard/stock-ledger' },
+                { id: 'stock-alerts', label: 'Stock Alerts', path: '/dashboard/stock-alerts' },
+                { id: 'inventory', label: 'Inventory', path: '/dashboard/inventory' },
+                { id: 'picklist-packing', label: 'Picklist & Packing Station', path: '/dashboard/picklist-packing' },
+                { id: 'batch-expiry', label: 'Batch & Expiry Management', path: '/dashboard/Batch-Expiry' },
+            ]
+        };
+
+        const result = [];
+        for (const item of menuItems) {
+            if (centralHubNestedIds.includes(item.id)) {
+                continue; // Exclude top-level items moved into Central Hub
+            }
+            result.push(item);
+            if (item.id === 'purchase-orders') {
+                result.push(centralHubItem);
+            }
+        }
+        return result;
+    }, [shouldHideRestricted, menuItems, hiddenForRestricted, centralHubNestedIds]);
 
     // Sync selected tab with current location
     useEffect(() => {
@@ -205,7 +291,7 @@ const SuperAdminSideBar = () => {
         >
             {/* Logo Section */}
             <div className="border-b border-gray-200">
-                <LogoSection isExpent={sidebarExpanded} icon={isOperationsManager ? <CentralHubManagerLogo /> : <SuperAdminLogo />} />
+                <LogoSection isExpent={sidebarExpanded} icon={isInventoryManager ? <InventoryLogo /> : isOperationsManager ? <CentralHubManagerLogo /> : <SuperAdminLogo />} />
             </div>
 
             {/* Toggle Button */}
@@ -225,8 +311,11 @@ const SuperAdminSideBar = () => {
                                     <button
                                         onClick={() => {
                                             if (!sidebarExpanded) toggleSidebar();
-                                            setIsProductsOpen(prev => !prev);
-                                            handleNavigation(item.path, item.id);
+                                            toggleSubmenu(item.id);
+                                            const isCurrentSubActive = item.subItems?.some(sub => isPathMatching(sub.path, location.pathname));
+                                            if (!isCurrentSubActive && item.path) {
+                                                handleNavigation(item.path, item.id);
+                                            }
                                         }}
                                         className={`
                                             w-full flex items-center justify-between rounded-2xl
@@ -249,14 +338,20 @@ const SuperAdminSideBar = () => {
                                             )}
                                         </div>
                                         {sidebarExpanded && (
-                                            <div className="p-1 hover:bg-black/10 rounded-md transition">
-                                                {isProductsOpen ? <ChevronUp width={16} height={16} /> : <ChevronDown width={16} height={16} />}
+                                            <div
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    toggleSubmenu(item.id);
+                                                }}
+                                                className="p-1 hover:bg-black/10 rounded-md transition"
+                                            >
+                                                {isSubmenuOpen(item.id) ? <ChevronUp width={16} height={16} /> : <ChevronDown width={16} height={16} />}
                                             </div>
                                         )}
                                     </button>
 
                                     {/* Submenu Dropdown List */}
-                                    {sidebarExpanded && isProductsOpen && (
+                                    {sidebarExpanded && isSubmenuOpen(item.id) && (
                                         <div className="flex flex-col pl-9 py-1.5 space-y-1 transition-all duration-200">
                                             {item.subItems.map((sub) => {
                                                 const isSubActive = isPathMatching(sub.path, location.pathname);

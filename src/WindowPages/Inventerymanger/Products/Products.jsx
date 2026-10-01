@@ -11,10 +11,18 @@ import { getProducts, deleteProduct, getSuggestion } from '../../../lib/dummyDat
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 import { useAuth } from '../../../hooks/useAuth';
+import CHInventoryProducts from './CHInventoryProducts';
 
 const Products = () => {
   const { user } = useAuth();
-  const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || normalizedRole.includes('INVENTORY') || normalizedRole === 'OPERATIONS_MANAGER';
+
+  if (isInventoryManager) {
+    return <CHInventoryProducts />;
+  }
+
+  const isOperationsManager = normalizedRole === 'OPERATIONS_MANAGER';
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState([]);

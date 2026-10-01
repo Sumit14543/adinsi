@@ -5,6 +5,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../hooks/useAuth';
 
 // Helper to render person (name on top, role on bottom)
 const renderPersonCell = (person) => {
@@ -31,27 +32,29 @@ const mockCycleCounts = [
   {
     countId: 'AUD-2026-001',
     requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-    countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
+    countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
     auditType: 'Full Count',
     schedulePattern: 'Once',
     scheduledDate: '24 Sep 2026',
     completedDate: '24 Sep 2026',
     store: 'Adinsi Store HSR Layout',
-    systemItems: 50,
-    physicalItems: 47,
-    varianceQty: -3,
-    damageQty: 2,
+    systemItems: 190,
+    physicalItems: 183,
+    varianceQty: -7,
+    damageQty: 5,
     writeOffGenerated: true,
     status: 'Completed',
     itemsList: [
-      { product: 'Fresh Whole Milk 1L', sku: 'MLK-001', systemCount: 20, physicalCount: 18, variance: -2, reason: 'Damaged (Leaking)' },
-      { product: 'Organic White Bread', sku: 'BRD-002', systemCount: 30, physicalCount: 29, variance: -1, reason: 'Expired' },
+      { product: 'Fortune Sunlite Refined Sunflower Oil 1L', sku: 'SKU-OIL-1024', systemCount: 45, physicalCount: 42, variance: -3, reason: 'Leakage / Seal Broken' },
+      { product: 'Aashirvaad Select Sharbati Atta 5kg', sku: 'SKU-ATT-5082', systemCount: 60, physicalCount: 58, variance: -2, reason: 'Packaging Torn' },
+      { product: 'Amul Salted Butter Pasteurized 500g', sku: 'SKU-BTR-2041', systemCount: 35, physicalCount: 33, variance: -2, reason: 'Near Expiry Spoilage' },
+      { product: 'Tata Tea Gold Premium Leaf Tea 500g', sku: 'SKU-TEA-3301', systemCount: 50, physicalCount: 50, variance: 0, reason: 'Matched' },
     ]
   },
   {
     countId: 'AUD-2026-002',
     requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-    countedBy: { name: 'Rajesh Kumar', role: 'Inventory Manager' },
+    countedBy: { name: 'Rajesh Kumar', role: 'CH-Inventory Manager' },
     auditType: 'Category Count (Dairy)',
     schedulePattern: 'Weekly',
     scheduledDate: '25 Sep 2026',
@@ -64,13 +67,13 @@ const mockCycleCounts = [
     writeOffGenerated: false,
     status: 'In Progress',
     itemsList: [
-      { product: 'Basmati Rice 5kg', sku: 'RCE-003', systemCount: 80, physicalCount: 80, variance: 0, reason: 'Matched' }
+      { product: 'India Gate Feast Rozzana Basmati Rice 5kg', sku: 'SKU-RCE-8812', systemCount: 80, physicalCount: 80, variance: 0, reason: 'Matched' }
     ]
   },
   {
     countId: 'AUD-2026-003',
     requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-    countedBy: { name: 'Suresh Gowda', role: 'Inventory Manager' },
+    countedBy: { name: 'Suresh Gowda', role: 'CH-Inventory Manager' },
     auditType: 'Partial Count',
     schedulePattern: 'Once',
     scheduledDate: '26 Sep 2026',
@@ -83,13 +86,13 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Pending',
     itemsList: [
-      { product: 'Refined Sunflower Oil 1L', sku: 'OIL-004', systemCount: 40, physicalCount: 35, variance: -5, reason: 'Damaged Packaging' }
+      { product: 'Cadbury Celebrations Rich Dry Fruit Box 177g', sku: 'SKU-BOX-4410', systemCount: 40, physicalCount: 35, variance: -5, reason: 'Outer Box Crushed' }
     ]
   },
   {
     countId: 'AUD-2026-004',
     requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-    countedBy: { name: 'Priya Sharma', role: 'Inventory Manager' },
+    countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
     auditType: 'Location Count (Zone A)',
     schedulePattern: 'Monthly',
     scheduledDate: '28 Sep 2026',
@@ -102,13 +105,13 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Partial',
     itemsList: [
-      { product: 'Dark Roast Coffee 250g', sku: 'COF-005', systemCount: 65, physicalCount: 62, variance: -3, reason: 'Quality Issue / Seal Broken' }
+      { product: 'Nescafe Classic Instant Coffee Glass Jar 200g', sku: 'SKU-COF-9022', systemCount: 65, physicalCount: 62, variance: -3, reason: 'Glass Jar Damaged' }
     ]
   },
   {
     countId: 'AUD-2026-005',
     requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-    countedBy: { name: 'Vikram Mehta', role: 'Inventory Manager' },
+    countedBy: { name: 'Vikram Mehta', role: 'CH-Inventory Manager' },
     auditType: 'Full Count',
     schedulePattern: 'Bi-Weekly',
     scheduledDate: '20 Sep 2026',
@@ -121,7 +124,7 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Completed',
     itemsList: [
-      { product: 'Instant Noodles Pack', sku: 'NDL-012', systemCount: 100, physicalCount: 90, variance: -10, reason: 'Carton Damaged & Lost' }
+      { product: 'Surf Excel Matic Front Load Detergent 2kg', sku: 'SKU-DET-6110', systemCount: 100, physicalCount: 90, variance: -10, reason: 'Transit Bag Leakage' }
     ]
   }
 ];
@@ -132,12 +135,12 @@ const mockWriteOffs = [
     countId: 'AUD-2026-001',
     date: '24 Sep 2026',
     store: 'Adinsi Store HSR Layout',
-    product: 'Fresh Whole Milk 1L',
-    sku: 'MLK-001',
-    reason: 'Damaged',
-    qty: 2,
-    unitPrice: 60,
-    valueLost: 120,
+    product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+    sku: 'SKU-OIL-1024',
+    reason: 'Leakage / Seal Broken',
+    qty: 3,
+    unitPrice: 145,
+    valueLost: 435,
     approvedBy: 'Super Admin',
     status: 'Approved'
   },
@@ -172,6 +175,10 @@ const mockWriteOffs = [
 ];
 
 const StockControl = ({ embedded = false }) => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('cycle_counts');
   const [searchTerm, setSearchTerm] = useState('');
@@ -246,7 +253,7 @@ const StockControl = ({ embedded = false }) => {
         </div>
       )
     },
-    {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB',
       accessor: 'store',
@@ -254,7 +261,7 @@ const StockControl = ({ embedded = false }) => {
       cellClassName: 'text-xs text-gray-900 font-medium whitespace-nowrap',
       minWidth: '220px',
       render: (row) => <span className="font-inter font-medium text-[13px] text-dark tracking-wide">{row.store}</span>
-    },
+    }] : []),
     {
       id: 'requestedBy',
       header: 'REQUESTED BY',
@@ -380,13 +387,13 @@ const StockControl = ({ embedded = false }) => {
       minWidth: '120px',
       render: (row) => <span className="font-mono text-xs text-blue-600 font-bold">{row.countId}</span>
     },
-    {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB',
       accessor: 'store',
       minWidth: '180px',
       render: (row) => <span className="text-sm font-medium text-gray-900">{row.store}</span>
-    },
+    }] : []),
     {
       id: 'product',
       header: 'PRODUCT & SKU',
@@ -579,7 +586,7 @@ const StockControl = ({ embedded = false }) => {
       {/* Audit Detail Modal */}
       {selectedAudit && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
             <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
                 <h3 className="text-lg font-inter font-bold text-dark">
@@ -635,21 +642,126 @@ const StockControl = ({ embedded = false }) => {
               </div>
 
               <div>
-                <h4 className="font-inter font-bold text-dark text-sm mb-2.5">Item Variance & Damage Log</h4>
-                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
-                  {selectedAudit.itemsList && selectedAudit.itemsList.map((item, idx) => (
-                    <div key={idx} className="p-3 flex justify-between items-center bg-white">
-                      <div>
-                        <p className="font-inter font-bold text-dark text-sm">{item.product}</p>
-                        <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: {item.sku} • Reason: {item.reason}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-inter font-medium text-xs text-dark">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
-                        <p className={`font-inter font-bold text-xs ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="flex items-center justify-between mb-2.5">
+                  <h4 className="font-inter font-bold text-dark text-sm">Item Variance & Damage Log</h4>
+                  {selectedAudit.itemsList && (
+                    <span className="text-xs text-gray-500 font-medium">
+                      {selectedAudit.itemsList.length} items logged
+                    </span>
+                  )}
                 </div>
+
+                {isCentralHubAdmin ? (
+                  /* Original Card View for Central Hub */
+                  <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                    {selectedAudit.itemsList && selectedAudit.itemsList.map((item, idx) => (
+                      <div key={idx} className="p-3 flex justify-between items-center bg-white">
+                        <div>
+                          <p className="font-inter font-bold text-dark text-sm">{item.product}</p>
+                          <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: {item.sku} • Reason: {item.reason}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-inter font-medium text-xs text-dark">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
+                          <p className={`font-inter font-bold text-xs ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  /* New Table View for Super Admin */
+                  <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead className="bg-[#F8FAFC] border-b border-gray-200">
+                          <tr>
+                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-[#4A5565] tracking-wider min-w-[190px]">
+                              Product & SKU
+                            </th>
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[85px]">
+                              System
+                            </th>
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[85px]">
+                              Physical
+                            </th>
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[90px]">
+                              Variance
+                            </th>
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[150px]">
+                              Reason
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {(!selectedAudit.itemsList || selectedAudit.itemsList.length === 0) ? (
+                            <tr>
+                              <td colSpan={5} className="px-4 py-6 text-center text-xs text-gray-500">
+                                No item variance or damage records found for this audit.
+                              </td>
+                            </tr>
+                          ) : (
+                            selectedAudit.itemsList.map((item, idx) => {
+                              const isNegativeVariance = item.variance < 0;
+                              const isPositiveVariance = item.variance > 0;
+                              return (
+                                <tr key={idx} className="hover:bg-gray-50/70 transition-colors">
+                                  {/* Product & SKU Column */}
+                                  <td className="px-4 py-3.5">
+                                    <div className="flex flex-col">
+                                      <span className="font-semibold text-dark text-sm leading-tight">
+                                        {item.product}
+                                      </span>
+                                      <span className="text-[12px] font-mono text-[#7E6F67] mt-0.5">
+                                        SKU: {item.sku}
+                                      </span>
+                                    </div>
+                                  </td>
+
+                                  {/* System Column */}
+                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                                    <span className="font-bold text-sm text-dark">
+                                      {item.systemCount ?? '-'}
+                                    </span>
+                                  </td>
+
+                                  {/* Physical Column */}
+                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                                    <span className="font-bold text-sm text-[#155DFC]">
+                                      {item.physicalCount ?? '-'}
+                                    </span>
+                                  </td>
+
+                                  {/* Variance Column */}
+                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                                    <span className={`font-bold text-sm ${
+                                      isNegativeVariance 
+                                        ? 'text-[#E7000B]' 
+                                        : isPositiveVariance 
+                                          ? 'text-[#008236]' 
+                                          : 'text-gray-700'
+                                    }`}>
+                                      {isPositiveVariance ? `+${item.variance}` : item.variance}
+                                    </span>
+                                  </td>
+
+                                  {/* Reason Column */}
+                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
+                                      item.reason === 'Matched' || item.reason === 'None'
+                                        ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
+                                        : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                    }`}>
+                                      {item.reason || '-'}
+                                    </span>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

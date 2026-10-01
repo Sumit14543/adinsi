@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth';
 import { Eye, EyeOff, AlertCircle, ShoppingBagIcon, TruckIcon, Briefcase } from 'lucide-react'
 import { toast } from 'sonner'
@@ -22,8 +22,6 @@ const Login = () => {
 
   const { login, error, clearError, user } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const from = location.state?.from?.pathname || '/dashboard'
 
   // Demo credentials
   const demoCredentials = [
@@ -35,7 +33,7 @@ const Login = () => {
     {
       role: 'operations-manager',
       icon: <Briefcase width={20} height={20} stroke={'#3DA459'} />,
-      username: 'om@adinsi.com', password: 'askme123', label: 'Central Hub Manager',
+      username: 'om@adinsi.com', password: 'askme123', label: 'Central Hub Admin',
     },
     {
       role: 'hub-inventory-manager',
@@ -50,20 +48,20 @@ const Login = () => {
     {
       role: 'inventory-manager',
       icon: <ShoppingBagIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'inventrycs1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+      username: 'inventrycs1@adinsi.com', password: 'burger123', label: 'CH-Inventory Manager',
     },
       {
       role: 'inventory-manager',
       icon: <TruckIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'customerexecutive1@adinsi.com', password: 'burger123', label: 'Inventory Manager',
+      username: 'customerexecutive1@adinsi.com', password: 'burger123', label: 'CH-Inventory Manager',
     },
   ]
 
   useEffect(() => {
     if (user) {
-      navigate(from, { replace: true })
+      navigate('/dashboard', { replace: true })
     }
-  }, [user, navigate, from])
+  }, [user, navigate])
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -151,7 +149,7 @@ const Login = () => {
             Welcome Back
           </h1>
           <p className='font-inter font-normal text-2xl text-[#7F808D] mt-4 leading-8'>
-            Login as Inventory Manager
+            Login as CH-Inventory Manager
           </p>
 
           {/* Error Message */}

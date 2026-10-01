@@ -189,12 +189,33 @@ const Suppliers = () => {
       minWidth: '200px',
       cellClassName: "text-sm pl-3 font-medium text-gray-900",
       headerClassName: "flex justify-center",
-      render: (row) => (
-        <div className="flex flex-col min-w-0">
-          <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
-          <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4 truncate">{row.supplier_scope ? row.supplier_scope.replaceAll('_', ' ').toLowerCase() : 'N/A'}</span>
-        </div>
-      )
+      render: (row) => {
+        let materialType = row.material_type || row.supp_material_type || row.materialType;
+        if (!materialType) {
+          try {
+            const map = JSON.parse(localStorage.getItem('supplier_material_types') || '{}');
+            materialType = map[String(row.supp_slug || '').toLowerCase()] || 
+                           map[String(row.supp_email || '').toLowerCase()] || 
+                           map[String(row.supp_name || '').toLowerCase()] || 
+                           'FMCG';
+          } catch {
+            materialType = 'FMCG';
+          }
+        }
+        return (
+          <div className="flex flex-col min-w-0">
+            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4 truncate">{row.supplier_scope ? row.supplier_scope.replaceAll('_', ' ').toLowerCase() : 'N/A'}</span>
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                materialType === 'Raw Material' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              }`}>
+                {materialType}
+              </span>
+            </div>
+          </div>
+        );
+      }
     },
     {
       id: 'location',

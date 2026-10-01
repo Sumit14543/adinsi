@@ -37,24 +37,22 @@ const DataTable = ({
   }
 
   return (
-    <div className="bg-white rounded-lg border border-[#E9E9E9]">
+    <div className="bg-white rounded-lg border border-[#E9E9E9] overflow-hidden">
       <div
-        className={`min-w-full border border-gray-200 rounded-lg ${hideScrollBar && 'hide-scrollbar'}`}
+        className={`min-w-full border border-gray-200 rounded-lg ${hideScrollBar ? 'hide-scrollbar' : ''}`}
         style={{ maxHeight: maxHeight, overflow: 'auto' }}
       >
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 border-b border-gray-200 min-w-full w-max bg-[#BFE9F6]">
-          <div className="flex min-w-full w-max bg-[#BFE9F6]">
-            {columns.map((column, index) => (
-              <div
-                key={column.id || index}
-                className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
-                style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.headerStyle }}
-              >
-                {column.header}
-              </div>
-            ))}
-          </div>
+        <div className="sticky top-0 z-10 border-b border-gray-200 min-w-full flex bg-[#BFE9F6]">
+          {columns.map((column, index) => (
+            <div
+              key={column.id || index}
+              className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
+              style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.headerStyle }}
+            >
+              {column.header}
+            </div>
+          ))}
         </div>
 
         {/* Body rows */}
@@ -62,7 +60,7 @@ const DataTable = ({
           data.map((row, rowIndex) => (
             <div
               key={row.id || row.countId || rowIndex}
-              className={`group flex min-w-full w-max bg-white hover:bg-gray-50/80 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+              className={`group flex min-w-full bg-white hover:bg-gray-50/80 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
               onClick={() => onRowClick?.(row, rowIndex)}
             >
               {columns.map((column, colIndex) => (

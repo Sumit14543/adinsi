@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import Title from '../../../components/DeshBoardComponents/common/Title';
+import RecentOrders from './components/RecentOrders';
+import ContactInformation from './components/ContactInformation';
+import Activity from './components/Activity';
+import { useLocation } from 'react-router-dom';
+
+const CustomerDetails = () => {
+  const location = useLocation();
+  const stateCustomer = location.state?.customer;
+
+  const [customerStatus] = useState(stateCustomer?.status || 'active');
+
+  const [customerData] = useState({
+    id: stateCustomer?.id || "CUST001",
+    firstName: stateCustomer?.name ? stateCustomer.name.split(' ')[0] : "John",
+    lastName: stateCustomer?.name ? stateCustomer.name.split(' ').slice(1).join(' ') : "Smith",
+    fullName: stateCustomer?.name || "John Smith",
+    email: stateCustomer?.email || "john.smith@gmail.com",
+    phoneNumber: stateCustomer?.contact || "+1 (555) 123-4567",
+    address1: stateCustomer?.address || "123 Main St, New York, NY 10001",
+    address2: "Gandhinagar Koppa",
+    city: "Chikkamagaluru",
+    state: "Karnataka",
+    pincode: "577120",
+    landmark: "Near SBI Bank",
+    addresses: stateCustomer?.addresses || [
+      {
+        id: 1,
+        type: 'Home',
+        tag: 'Default',
+        isDefault: true,
+        addressLine1: "123 Main St, New York, NY 10001",
+        addressLine2: "Gandhinagar Koppa, Chikkamagaluru",
+        city: "Chikkamagaluru",
+        state: "Karnataka",
+        pincode: "577120",
+        landmark: "Near SBI Bank"
+      },
+      {
+        id: 2,
+        type: 'Office',
+        tag: 'Work',
+        isDefault: false,
+        addressLine1: "Tower B, 4th Floor, EcoSpace Business Park",
+        addressLine2: "Outer Ring Road, Bellandur, Bengaluru",
+        city: "Bengaluru",
+        state: "Karnataka",
+        pincode: "560103",
+        landmark: "Near Central Mall"
+      }
+    ],
+    status: stateCustomer?.status || "active",
+    customerSince: "15 Jan 2026",
+    lastOrder: "09 Feb 2026",
+    totalOrders: stateCustomer?.totalOrders || 45,
+    totalSpent: stateCustomer?.totalSpent || 2850.5,
+    avgOrderValue: 63
+  });
+
+  const badge = [
+    {
+      title: "Total Orders",
+      value: customerData.totalOrders,
+    },
+    {
+      title: "Total Spent",
+      value: customerData.totalSpent,
+    },
+    {
+      title: "Avg Order Value",
+      value: customerData.avgOrderValue,
+    },
+  ];
+
+  const getvalueColor = (title) => {
+    switch (title) {
+      case "Total Orders":
+        return "text-dark";
+      case "Total Spent":
+        return "text-[#00A63E]";
+      case "Avg Order Value":
+        return "text-[#155DFC]";
+      default:
+        return 'text-dark';
+    }
+  };
+
+  return (
+    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-background-color'>
+      {/* Header - No Edit or Block button in Super Admin */}
+      <div className='flex justify-between items-center'>
+        <div className='flex items-center gap-3'>
+          <BackButton />
+          <div className='flex items-center gap-3'>
+            <Title title={customerData.fullName} />
+            <div className={`px-3 py-1 rounded-full ${
+              customerStatus === 'active' ? 'bg-[#DCFCE7]' : 'bg-[#FEE2E2]'
+            }`}>
+              <p className={`font-normal text-xs leading-4 ${
+                customerStatus === 'active' ? 'text-[#008236]' : 'text-[#E7000B]'
+              }`}>
+                {customerStatus === 'active' ? 'Active' : 'Blocked'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Body - UI matches Store Admin */}
+      <div className='grid grid-cols-1 md:grid-cols-[2fr_0.9fr] gap-4'>
+        {/* Left */}
+        <div className='flex gap-4 flex-col'>
+          <div className='flex gap-4 mt-4'>
+            {badge.map((item, index) => (
+              <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
+                <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+                  {item.title === "Avg Order Value" || item.title === "Total Spent" 
+                    ? `₹${item.value.toLocaleString()}` 
+                    : item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+          <RecentOrders customerId={customerData.id} customerData={customerData} />
+        </div>
+
+        {/* Right */}
+        <div className='flex gap-2 flex-col'>
+          <ContactInformation customerData={customerData} />
+          <Activity customerData={customerData} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CustomerDetails;

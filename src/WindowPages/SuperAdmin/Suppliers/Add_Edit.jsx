@@ -11,32 +11,60 @@ import { getApiError } from '../../../lib/error'
 import { GetSupplierDetail, UpdateSupplier, CreateSupplier } from '../../../lib/CS_Api'
 import { getSuggestion } from '../../../lib/Im_Api'
 
+// Helper to get / set material type map in localStorage
+export const getSupplierMaterialTypeMap = () => {
+  try {
+    return JSON.parse(localStorage.getItem('supplier_material_types') || '{}');
+  } catch {
+    return {};
+  }
+};
+
+export const setSupplierMaterialType = (key, type) => {
+  if (!key) return;
+  try {
+    const map = getSupplierMaterialTypeMap();
+    map[String(key).toLowerCase()] = type;
+    localStorage.setItem('supplier_material_types', JSON.stringify(map));
+  } catch (e) {
+    console.error('Error saving supplier material type', e);
+  }
+};
+
 // Map API supplier object (snake_case) into form state
-const mapSupplierToForm = (supplier) => ({
-  supplierName: supplier?.supp_name || '',
-  email: supplier?.supp_email || '',
-  mobile: supplier?.supp_mobile || '',
-  categoryIds: Array.isArray(supplier?.category)
-    ? supplier.category.map((c) => (typeof c === 'object' ? c.id : c)).join(', ')
-    : (typeof supplier?.category === 'string' ? supplier.category : supplier?.category?.[0]?.category_name || ''),
-  address: supplier?.supp_address || '',
-  city: supplier?.supp_city || '',
-  state: supplier?.supp_state || '',
-  pincode: supplier?.supp_pin || '',
-  country: supplier?.supp_country || 'India',
-  gstNumber: supplier?.supp_gst || '',
-  panNumber: supplier?.supp_pan || '',
-  bankNameBranch: supplier?.supp_bank_name_branch || '',
-  ifscCode: supplier?.supp_bank_ifsc || '',
-  accountNumber: supplier?.supp_bank_account_no || '',
-  aadhaarNumber: supplier?.supp_aadhaar || supplier?.aadhaar_number || '',
-  companyRegistrationNumber: supplier?.supp_company_reg || supplier?.company_registration || '',
-});
+const mapSupplierToForm = (supplier) => {
+  const savedMap = getSupplierMaterialTypeMap();
+  const slugOrEmail = supplier?.supp_slug || supplier?.supp_email || supplier?.supp_name || '';
+  const localType = savedMap[String(slugOrEmail).toLowerCase()];
+
+  return {
+    supplierName: supplier?.supp_name || '',
+    email: supplier?.supp_email || '',
+    mobile: supplier?.supp_mobile || '',
+    materialType: supplier?.material_type || supplier?.materialType || supplier?.supp_material_type || localType || 'FMCG',
+    categoryIds: Array.isArray(supplier?.category)
+      ? supplier.category.map((c) => (typeof c === 'object' ? c.id : c)).join(', ')
+      : (typeof supplier?.category === 'string' ? supplier.category : supplier?.category?.[0]?.category_name || ''),
+    address: supplier?.supp_address || '',
+    city: supplier?.supp_city || '',
+    state: supplier?.supp_state || '',
+    pincode: supplier?.supp_pin || '',
+    country: supplier?.supp_country || 'India',
+    gstNumber: supplier?.supp_gst || '',
+    panNumber: supplier?.supp_pan || '',
+    bankNameBranch: supplier?.supp_bank_name_branch || '',
+    ifscCode: supplier?.supp_bank_ifsc || '',
+    accountNumber: supplier?.supp_bank_account_no || '',
+    aadhaarNumber: supplier?.supp_aadhaar || supplier?.aadhaar_number || '',
+    companyRegistrationNumber: supplier?.supp_company_reg || supplier?.company_registration || '',
+  };
+};
 
 const emptyForm = {
   supplierName: '',
   email: '',
   mobile: '',
+  materialType: 'FMCG', // FMCG or Raw Material
   categoryIds: '',
   address: '',
   city: '',
@@ -156,6 +184,7 @@ const Add_Edit = () => {
   const validateForm = () => {
     const newErrors = {};
     if (!formData.supplierName.trim()) newErrors.supplierName = 'Supplier name is required';
+    if (!formData.materialType) newErrors.materialType = 'Please select material supplied type (FMCG or Raw Material)';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
     if (!formData.mobile.trim()) newErrors.mobile = 'Phone number is required';
@@ -226,6 +255,8 @@ const Add_Edit = () => {
       payload.append('supp_bank_account_no', formData.accountNumber.trim());
       payload.append('supp_aadhaar', formData.aadhaarNumber.trim());
       payload.append('supp_company_reg', formData.companyRegistrationNumber.trim());
+      payload.append('material_type', formData.materialType || 'FMCG');
+      payload.append('supp_material_type', formData.materialType || 'FMCG');
       if (gstFile) payload.append('supp_gst_document', gstFile);
       if (panFile) payload.append('supp_pan_document', panFile);
       if (aadhaarFile) payload.append('supp_aadhaar_document', aadhaarFile);
@@ -243,6 +274,8 @@ const Add_Edit = () => {
         supp_name: formData.supplierName.trim(),
         supp_email: formData.email.trim(),
         supp_mobile: formData.mobile.trim(),
+        material_type: formData.materialType || 'FMCG',
+        supp_material_type: formData.materialType || 'FMCG',
         category: categoryPayload,
         supp_address: formData.address.trim(),
         supp_city: formData.city.trim(),
@@ -260,6 +293,11 @@ const Add_Edit = () => {
     }
 
     try {
+      // Persist material type locally by email, name, and slug
+      setSupplierMaterialType(formData.email.trim(), formData.materialType || 'FMCG');
+      setSupplierMaterialType(formData.supplierName.trim(), formData.materialType || 'FMCG');
+      if (supp_slug) setSupplierMaterialType(supp_slug, formData.materialType || 'FMCG');
+
       if (isEditMode && supp_slug) {
         const response = await UpdateSupplier(supp_slug, payload);
         toast.success(response.data?.message || 'Supplier updated successfully');
@@ -348,6 +386,54 @@ const Add_Edit = () => {
         <Card>
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Basic Information</h2>
+
+            {/* Material Supplied Type (Gender-style radio options) */}
+            <div className='mb-4'>
+              <label className='block text-sm font-medium text-gray-700 mb-2'>
+                Material Supplied Type <span className='text-red-500'>*</span>
+              </label>
+              <div className='flex items-center gap-6'>
+                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
+                  <input
+                    type='radio'
+                    name='materialType'
+                    value='FMCG'
+                    checked={formData.materialType === 'FMCG'}
+                    onChange={() => {
+                      setFormData(prev => ({ ...prev, materialType: 'FMCG' }));
+                      if (errors.materialType) setErrors(prev => ({ ...prev, materialType: null }));
+                    }}
+                    disabled={isSubmitting}
+                    className='w-4 h-4 accent-[#00A63E] cursor-pointer'
+                  />
+                  <span className={`text-sm ${formData.materialType === 'FMCG' ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+                    FMCG
+                  </span>
+                </label>
+
+                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
+                  <input
+                    type='radio'
+                    name='materialType'
+                    value='Raw Material'
+                    checked={formData.materialType === 'Raw Material'}
+                    onChange={() => {
+                      setFormData(prev => ({ ...prev, materialType: 'Raw Material' }));
+                      if (errors.materialType) setErrors(prev => ({ ...prev, materialType: null }));
+                    }}
+                    disabled={isSubmitting}
+                    className='w-4 h-4 accent-[#00A63E] cursor-pointer'
+                  />
+                  <span className={`text-sm ${formData.materialType === 'Raw Material' ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+                    Raw Material
+                  </span>
+                </label>
+              </div>
+              {errors.materialType && (
+                <p className='mt-1 text-xs text-red-500 font-medium'>{errors.materialType}</p>
+              )}
+            </div>
+
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>Supplier Name <span className='text-red-500'>*</span></label>

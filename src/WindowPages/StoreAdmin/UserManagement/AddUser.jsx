@@ -18,6 +18,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
   const getRoleCode = (role) => {
     switch (role) {
       case 'sub admin': return 'AD';
+      case 'ch-inventory manager':
       case 'inventory manager': return 'IM';
       default: return '';
     }
@@ -289,7 +290,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
             >
               <option value="">Select Role</option>
               <option value="sub admin">Admin</option>
-              <option value="inventory manager">Inventory Manager</option>
+              <option value="inventory manager">CH-Inventory Manager</option>
             </select>
           </div>
         </div>

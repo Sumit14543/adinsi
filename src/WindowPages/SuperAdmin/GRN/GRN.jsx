@@ -8,8 +8,13 @@ import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { useAuth } from '../../../hooks/useAuth';
 
 const GRN = () => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -164,7 +169,7 @@ const GRN = () => {
 
   // Table columns configuration for GRN
   const columns = [
-    {
+    ...(!isCentralHubAdmin ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -176,7 +181,7 @@ const GRN = () => {
           <span className="text-sm font-normal text-[#101828] truncate">{row.store}</span>
         </div>
       )
-    },
+    }] : []),
     {
       id: 'poNumber',
       header: 'GRN / PO',

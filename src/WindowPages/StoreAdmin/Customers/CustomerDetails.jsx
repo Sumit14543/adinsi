@@ -123,6 +123,35 @@ const CustomerDetails = () => {
             </div>
           </div>
         </div>
+        <div className='inline-flex gap-3'>
+          <HeaderButton
+            title={'Edit'}
+            icon={<EditIcon width={16} height={16} />}
+            className={'bg-white border-2 border-bordrColor rounded-xl px-4 cursor-pointer'}
+            titleClass={'text-black font-normal text-sm leading-5'}
+            hoverClass='hover:bg-gray-200'
+            onClick={handleEdit}
+          />
+          {customerStatus === 'active' ? (
+            <HeaderButton 
+              onClick={handleBlockClick} 
+              icon={<BlockIcon />} 
+              title={'Block'} 
+              titleClass={'text-[#E7000B]'} 
+              hoverClass={'hover:bg-gray-100'} 
+              className={'bg-[white] border border-[#FFC9C9] rounded-xl cursor-pointer'}
+            />
+          ) : (
+            <HeaderButton 
+              onClick={handleUnblockClick} 
+              icon={<CheckCircleIcon width={16} height={16} stroke={'#00A63E'}/>} 
+              title={'Unblock'} 
+              titleClass={'text-[#00A63E]'} 
+              hoverClass={'hover:bg-[#B9F8CF]'} 
+              className={'bg-[white] border border-[#B9F8CF] rounded-xl cursor-pointer'}
+            />
+          )}
+        </div>
       </div>
 
       {/* Body  */}
@@ -141,7 +170,7 @@ const CustomerDetails = () => {
               </div>
             ))}
           </div>
-          <RecentOrders customerId={customerData.id} />
+          <RecentOrders />
         </div>
 
         {/* right  */}

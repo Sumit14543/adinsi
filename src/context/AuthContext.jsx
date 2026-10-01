@@ -69,15 +69,17 @@ export const AuthProvider = ({ children }) => {
       if (refreshToken) {
         try {
           const response = await refreshtokenApi(refreshToken);
-          if (response?.status === 200 && response.data?.access) {
-            const newAccessToken = response.data.access;
+          const newAccessToken = response?.data?.access_token || response?.data?.access;
+          const newRefreshToken = response?.data?.refresh_token || response?.data?.refresh;
+
+          if (response?.status === 200 && newAccessToken) {
             // Store new access token
             Cookies.set("access-token", newAccessToken, { expires: 7 });
             localStorage.setItem("access-token", newAccessToken);
             // Optionally store new refresh token if provided
-            if (response.data?.refresh) {
-              Cookies.set("refresh-token", response.data.refresh, { expires: 7 });
-              localStorage.setItem("refresh-token", response.data.refresh);
+            if (newRefreshToken) {
+              Cookies.set("refresh-token", newRefreshToken, { expires: 7 });
+              localStorage.setItem("refresh-token", newRefreshToken);
             }
 
             // Set user from stored data
@@ -195,6 +197,7 @@ export const AuthProvider = ({ children }) => {
       'CU': 'CUSTOMER',
       'DM': 'DELIVERY_MAN',
       'OPERATIONS_MANAGER': 'SUPER_ADMIN',
+      'CENTRAL_HUB_ADMIN': 'SUPER_ADMIN',
     };
 
     const normalized = String(user.user_type || '').toUpperCase();

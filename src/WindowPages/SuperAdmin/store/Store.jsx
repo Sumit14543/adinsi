@@ -37,7 +37,7 @@ const Store = () => {
     const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
     const navigate = useNavigate();
     const { user } = useAuth();
-    const isOperationsManager = String(user?.user_type || '').toUpperCase() === 'OPERATIONS_MANAGER';
+    const isOperationsManager = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(String(user?.user_type || '').toUpperCase());
 
     const rowsPerPage = 10;
 
