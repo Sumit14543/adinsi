@@ -31,6 +31,7 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/stock-alerts')) return 'stock-alerts';
   if (pathname.startsWith('/dashboard/analytics')) return 'analytics';
   if (pathname.startsWith('/dashboard/users-roles')) return 'users-roles';
+  if (pathname.startsWith('/dashboard/executives') || pathname.startsWith('/dashboard/executive-details')) return 'executives';
   if (pathname.startsWith('/dashboard/warehouse-member')) return 'warehouse-member';
   if (pathname.startsWith('/dashboard/promotions')) return 'promotions';
   if (pathname.startsWith('/dashboard/wallet-rules')) return 'wallet-rules';
@@ -128,6 +129,8 @@ export const DashboardProvider = ({ children }) => {
     'stock-alerts': { title: 'Stock Alerts', icon: '⚠️', description: 'View low stock and expiry alerts' },
     analytics: { title: 'Analytics', icon: '📈', description: 'View analytics and reports' },
     'users-roles': { title: 'Users & Roles', icon: '👥', description: 'Manage users and permissions' },
+    executives: { title: 'Executives', icon: '🎧', description: 'Manage customer support executives' },
+    'executive-details': { title: 'Executive Details', icon: '🎧', description: 'View executive order and call details' },
     'warehouse-member': { title: 'Warehouse Member', icon: '🏭', description: 'Manage warehouse members' },
     promotions: { title: 'Promotions', icon: '🎉', description: 'Manage promotions and discounts' },
     'wallet-rules': { title: 'Wallet Rules', icon: '💰', description: 'Manage wallet rules' },

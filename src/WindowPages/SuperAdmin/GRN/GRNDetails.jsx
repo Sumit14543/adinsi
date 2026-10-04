@@ -1,25 +1,61 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Card from '../DeliveryPartners/components/Card';
-import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIcon, TruckIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIcon, TruckIcon, UserIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
+import UpdateGRNModal from './components/UpdateGRNModal';
+import { useAuth } from '../../../hooks/useAuth';
+import { toast } from 'sonner';
 
 const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
     const location = useLocation();
     const effectiveGrnData = grnData || location?.state?.grnData;
     const store_id = location?.state?.store_id;
 
-    const getStatusColor = (status) => {
+    const { user } = useAuth();
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isCentralHubAdmin = [
+        'OPERATIONS_MANAGER',
+        'CENTRAL_HUB_ADMIN',
+        'CHA',
+        'CENTRAL_HUB_MANAGER',
+        'CENTRAL_HUB_INVENTORY_MANAGER',
+        'INVENTORY_MANAGER',
+        'CH_INVENTORY_MANAGER',
+        'IM',
+        'HUB_INVENTORY_MANAGER'
+    ].some(r => normalizedRole.includes(r.replace(/\s+/g, '_')) || normalizedRole.replace(/_/g, ' ').includes(r));
+
+    const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+    const [currentGrn, setCurrentGrn] = useState(effectiveGrnData);
+
+    useEffect(() => {
+        if (!effectiveGrnData) return;
+        try {
+            const updatedMap = JSON.parse(localStorage.getItem('updated_grns') || '{}');
+            const key = effectiveGrnData.grnNumber || effectiveGrnData.id;
+            if (updatedMap[key]) {
+                setCurrentGrn(prev => ({ ...prev, ...updatedMap[key] }));
+            } else {
+                setCurrentGrn(effectiveGrnData);
+            }
+        } catch (e) {
+            setCurrentGrn(effectiveGrnData);
+        }
+    }, [effectiveGrnData]);
+
+    const getStatusColor = (status = '') => {
         switch (status.toLowerCase()) {
-            case 'Total Amount':
+            case 'completed':
+            case 'total amount':
                 return 'bg-[#DCFCE7] text-[#008236]';
-            case 'Received Items':
+            case 'received items':
                 return 'bg-[#F5FCDC] text-[#008236]';
             case 'partial':
-                return 'bg-[#DBEAFE] text-[#1447E6]';
+                return 'bg-[#FEF3C7] text-[#D97706]';
             case 'returned':
                 return 'bg-[#FFD4D4] text-[#CA3500]';
             default:
@@ -27,28 +63,39 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
         }
     };
 
+    const displayGRN = currentGrn?.grnNumber || "GRN001";
+    const displayPO = currentGrn?.poNumber || "PO001";
+    const displayDate = currentGrn?.date || "15 Feb 2026";
+    const displayAmount = currentGrn?.amount || "₹14,500";
+    const displayStatus = currentGrn?.status || "Completed";
+    const displaySupplier = currentGrn?.supplier || "Fresh Farms Pvt Ltd";
+    const storeTitle = location?.state?.storeName || currentGrn?.store || 'GRN Details';
+
+    const totalOrdered = currentGrn?.expectedQty ?? 28;
+    const totalReceived = currentGrn?.receivedQty ?? 4;
+    const totalDamaged = currentGrn?.damagedQty ?? 0;
+
     const badge = [
         {
             title: "Total Ordered",
-            value: 28, // Updated from 8 to 28,
-            des: "8 items"
+            value: totalOrdered,
+            des: `${currentGrn?.items || 8} items`
         },
         {
             title: "Received Items",
-            value: 4, // Count of Received Items status
+            value: totalReceived,
             des: "Accepted quantity"
         },
         {
             title: "Damaged Items",
-            value: 5, // Count of partial status
+            value: totalDamaged,
             des: 'Rejected quantity'
         },
         {
             title: "Total Amount",
-            value: 14, // Count of Total Amount status
+            value: displayAmount,
             des: 'Based on received qty'
         },
-
     ];
 
     const getvalueColor = (title) => {
@@ -67,13 +114,6 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
         }
     };
 
-    const displayGRN = effectiveGrnData?.grnNumber || "GRN001";
-    const displayPO = effectiveGrnData?.poNumber || "PO001";
-    const displayDate = effectiveGrnData?.date || "15 Feb 2026";
-    const displayAmount = effectiveGrnData?.amount || "₹14";
-    const displayStatus = effectiveGrnData?.status || "Complete";
-    const storeTitle = location?.state?.storeName || effectiveGrnData?.store || 'GRN Details';
-
     const GRNInformation = [
         {
             title: 'GRN Number',
@@ -86,29 +126,28 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received By',
-            value: "Rajesh Kumar",
+            value: currentGrn?.receivedBy || "Rajesh Kumar",
             icon: <UserIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received Date & Time',
-            value: `${displayDate} 10:30 AM`,
+            value: currentGrn?.updatedAt ? new Date(currentGrn.updatedAt).toLocaleString('en-GB') : `${displayDate} 10:30 AM`,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Supplier',
-            value: "Fresh Farms Pvt Ltd",
+            value: displaySupplier,
             icon: <SuppliersIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Invoice Number',
-            value: "INV-2026-001",
+            value: currentGrn?.invoiceNumber || "INV-2026-001",
             icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Vehicle Number',
-            value: "MH-02-AB-1234",
+            value: currentGrn?.vehicleNumber || "MH-02-AB-1234",
             icon: <TruckIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-
     ];
 
     // Embedded mode is used when GRN Details is displayed inside StoreDetails GRN tab (view-only, no navigation)
@@ -166,14 +205,27 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                         </Card>
                         <Card title={'Notes'}>
                             <h1 className='font-normal text-dark text-sm leading-5 mt-8'>
-                                All items received in good condition. Minor damage on 2 kg tomatoes.
+                                {currentGrn?.notes || "All items received in good condition. Minor damage on 2 kg tomatoes."}
                             </h1>
                         </Card>
                     </div>
                     <div>
-                        <ItemsReceived />
+                        <ItemsReceived grnData={currentGrn} />
                     </div>
                 </div>
+
+                {isCentralHubAdmin && isUpdateModalOpen && currentGrn && (
+                    <UpdateGRNModal
+                        isOpen={isUpdateModalOpen}
+                        onClose={() => setIsUpdateModalOpen(false)}
+                        grnData={currentGrn}
+                        onUpdateSuccess={(updatedData) => {
+                            setCurrentGrn(updatedData);
+                            setIsUpdateModalOpen(false);
+                            toast.success("GRN received items and inventory updated successfully!");
+                        }}
+                    />
+                )}
             </div>
         );
     }
@@ -195,11 +247,21 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                 {/* Buttons  */}
                 <div className='flex items-center gap-3'>
                     <div className='bg-white border border-bordrColor rounded-lg px-3 py-1'>
-                        <span className='font-normal text-[16px] text-dark'>Supplier: <span>Fresh Farms Pvt Ltd</span></span>
+                        <span className='font-normal text-[16px] text-dark'>Supplier: <span>{displaySupplier}</span></span>
                     </div>
-                    <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor('Total Amount')} `}>
+                    <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor(displayStatus)} `}>
                         <span>{displayStatus}</span>
                     </div>
+
+                    {isCentralHubAdmin && (
+                        <button
+                            onClick={() => setIsUpdateModalOpen(true)}
+                            className="bg-green text-white px-3.5 py-1.5 rounded-lg hover:bg-opacity-90 transition-colors text-sm font-medium flex items-center gap-1.5 cursor-pointer shadow-sm"
+                        >
+                            <EditIcon className="w-4 h-4" />
+                            Update GRN
+                        </button>
+                    )}
                 </div>
 
             </div>
@@ -211,7 +273,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                     <div key={index} className='bg-white flex flex-col justify-between px-6 py-6 gap-1 w-full border-2 rounded-2xl border-gray-200'>
                         <h1 className='font-normal text-[#4A5565] text-xs leading-4'>{item?.title}</h1>
                         <p className={`font-bold text-xl leading-7 mt-4 ${getvalueColor(item.title)}`}>
-                            {item.title === "Total Amount" ? `₹${item.value.toLocaleString()}` : item.value}
+                            {item.title === "Total Amount" ? item.value : item.value}
                         </p>
                         <p className='font-normal text-[16px] text-[#6A7282] leading-4'>{item.des}</p>
                     </div>
@@ -240,17 +302,31 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                     </Card>
                     <Card title={'Notes'}>
                         <h1 className='font-normal text-dark text-sm leading-5 mt-8'>
-                            All items received in good condition. Minor damage on 2 kg tomatoes.
+                            {currentGrn?.notes || "All items received in good condition. Minor damage on 2 kg tomatoes."}
                         </h1>
 
                     </Card>
 
                 </div>
                 <div>
-                    <ItemsReceived />
+                    <ItemsReceived grnData={currentGrn} />
                 </div>
 
             </div>
+
+            {/* Update GRN Modal - Central Hub Admin only */}
+            {isCentralHubAdmin && isUpdateModalOpen && currentGrn && (
+                <UpdateGRNModal
+                    isOpen={isUpdateModalOpen}
+                    onClose={() => setIsUpdateModalOpen(false)}
+                    grnData={currentGrn}
+                    onUpdateSuccess={(updatedData) => {
+                        setCurrentGrn(updatedData);
+                        setIsUpdateModalOpen(false);
+                        toast.success("GRN received items and inventory updated successfully!");
+                    }}
+                />
+            )}
         </div>
     )
 }

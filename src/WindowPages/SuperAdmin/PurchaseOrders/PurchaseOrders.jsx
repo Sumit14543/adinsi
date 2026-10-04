@@ -13,246 +13,352 @@ import PODetails from './PODetails'
 import CreatePOModal from './CreatePO'
 
 // Updated dummy data with 20 entries matching the reference image structure
+// Master dummy data aligned with GRN and Store records for cohesive cross-navigation
 const dummyPOData = [
   {
     id: 1,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-001',
-    supplier: 'Amul Distributors',
-    items: ['Milk', 'Cheese', 'Butter', 'Paneer'],
+    store: 'Koramangala Store',
+    poNumber: 'PO001',
+    grnNumber: 'GRN008',
+    supplier: 'Fresh Farms Pvt Ltd',
+    items: ['Organic Tomatoes', 'Fresh Potatoes', 'Green Lettuce', 'Carrots'],
     itemsCount: 4,
-    totalAmount: 17450,
+    totalAmount: 4500,
     status: 'delivered',
-    createdDate: '2024-03-01',
-    expectedDelivery: '2024-03-05'
+    createdDate: '2026-02-08',
+    expectedDelivery: '2026-02-12',
+    itemsList: [
+      { name: 'Organic Tomatoes', sku: 'TOM01', orderedQty: 50, receivedQty: 48, unit: 'kg', price: 30 },
+      { name: 'Fresh Potatoes', sku: 'POT02', orderedQty: 45, receivedQty: 45, unit: 'kg', price: 25 },
+      { name: 'Green Lettuce', sku: 'LET03', orderedQty: 20, receivedQty: 20, unit: 'kg', price: 40 },
+      { name: 'Carrots', sku: 'CAR04', orderedQty: 75, receivedQty: 74, unit: 'kg', price: 35 }
+    ]
   },
   {
     id: 2,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-002',
-    supplier: 'Fresh Farms Pvt Ltd',
-    items: ['Vegetables', 'Fruits', 'Herbs'],
+    store: 'Indiranagar Store',
+    poNumber: 'PO002',
+    grnNumber: 'GRN008',
+    supplier: 'Dairy Valley Suppliers',
+    items: ['Pure Milk 1L', 'Salted Butter 500g', 'Cheddar Cheese'],
     itemsCount: 3,
-    totalAmount: 6440,
+    totalAmount: 5200,
     status: 'shipped',
-    createdDate: '2024-03-02',
-    expectedDelivery: '2024-03-06'
+    createdDate: '2026-02-07',
+    expectedDelivery: '2026-02-11',
+    itemsList: [
+      { name: 'Pure Milk 1L', sku: 'MLK01', orderedQty: 40, receivedQty: 38, unit: 'L', price: 60 },
+      { name: 'Salted Butter 500g', sku: 'BUT02', orderedQty: 30, receivedQty: 30, unit: 'pcs', price: 260 },
+      { name: 'Cheddar Cheese', sku: 'CHS03', orderedQty: 30, receivedQty: 30, unit: 'pcs', price: 200 }
+    ]
   },
   {
     id: 3,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-003',
-    supplier: 'FMCG Wholesale',
-    items: ['Snacks', 'Beverages'],
+    store: 'Whitefield Store',
+    poNumber: 'PO003',
+    grnNumber: 'GRN008',
+    supplier: 'Golden Grains Co',
+    items: ['Sharbati Atta 5kg', 'Basmati Rice 10kg'],
     itemsCount: 2,
-    totalAmount: 6440,
+    totalAmount: 8900,
     status: 'confirmed',
-    createdDate: '2024-03-03',
-    expectedDelivery: '2024-03-07'
+    createdDate: '2026-02-06',
+    expectedDelivery: '2026-02-10',
+    itemsList: [
+      { name: 'Sharbati Atta 5kg', sku: 'ATT01', orderedQty: 100, receivedQty: 100, unit: 'bags', price: 265 },
+      { name: 'Basmati Rice 10kg', sku: 'RIC02', orderedQty: 100, receivedQty: 100, unit: 'bags', price: 625 }
+    ]
   },
   {
     id: 4,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-004',
-    supplier: 'CleanHome Supplies',
-    items: ['Detergents', 'Cleaners'],
+    store: 'JP Nagar Store',
+    poNumber: 'PO004',
+    grnNumber: 'GRN008',
+    supplier: 'Fruit Paradise',
+    items: ['Shimla Apples', 'Nagpur Oranges'],
     itemsCount: 2,
-    totalAmount: 6440,
-    status: 'pending',
-    createdDate: '2024-03-04',
-    expectedDelivery: '2024-03-08'
+    totalAmount: 7200,
+    status: 'delivered',
+    createdDate: '2026-02-05',
+    expectedDelivery: '2026-02-09',
+    itemsList: [
+      { name: 'Shimla Apples', sku: 'APP01', orderedQty: 90, receivedQty: 88, unit: 'kg', price: 120 },
+      { name: 'Nagpur Oranges', sku: 'ORG02', orderedQty: 90, receivedQty: 87, unit: 'kg', price: 60 }
+    ]
   },
   {
     id: 5,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-005',
-    supplier: 'Amul Distributors',
-    items: ['Yogurt', 'Cream'],
+    store: 'HSR Layout Store',
+    poNumber: 'PO005',
+    grnNumber: 'GRN008',
+    supplier: 'Fresh Farms Pvt Ltd',
+    items: ['Fresh Spinach', 'Coriander Bunch'],
     itemsCount: 2,
-    totalAmount: 6440,
+    totalAmount: 3800,
     status: 'draft',
-    createdDate: '2024-03-05',
-    expectedDelivery: '2024-03-09'
+    createdDate: '2026-02-04',
+    expectedDelivery: '2026-02-08',
+    itemsList: [
+      { name: 'Fresh Spinach', sku: 'SPN01', orderedQty: 60, receivedQty: 0, unit: 'kg', price: 25 },
+      { name: 'Coriander Bunch', sku: 'COR02', orderedQty: 60, receivedQty: 0, unit: 'bunches', price: 15 }
+    ]
   },
   {
     id: 6,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-006',
-    supplier: 'Amul Distributors',
-    items: ['Ice Cream', 'Milk'],
+    store: 'Marathahalli Store',
+    poNumber: 'PO006',
+    grnNumber: 'GRN009',
+    supplier: 'Organic Harvest Farms',
+    items: ['Organic Pulses', 'Cold Pressed Oil'],
     itemsCount: 2,
-    totalAmount: 6440,
-    status: 'pending',
-    createdDate: '2024-03-06',
-    expectedDelivery: '2024-03-10'
+    totalAmount: 12500,
+    status: 'delivered',
+    createdDate: '2026-02-03',
+    expectedDelivery: '2026-02-07',
+    itemsList: [
+      { name: 'Organic Pulses', sku: 'PLS01', orderedQty: 125, receivedQty: 125, unit: 'kg', price: 95 },
+      { name: 'Cold Pressed Oil', sku: 'OIL02', orderedQty: 125, receivedQty: 120, unit: 'L', price: 180 }
+    ]
   },
   {
     id: 7,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-007',
-    supplier: 'Amul Distributors',
-    items: ['Cheese', 'Butter'],
+    store: 'Bellandur Store',
+    poNumber: 'PO007',
+    grnNumber: 'GRN010',
+    supplier: 'Fresh Catch Seafood',
+    items: ['Salmon Fillet', 'Prawns'],
     itemsCount: 2,
-    totalAmount: 6440,
+    totalAmount: 9800,
     status: 'confirmed',
-    createdDate: '2024-03-07',
-    expectedDelivery: '2024-03-11'
+    createdDate: '2026-02-02',
+    expectedDelivery: '2026-02-06',
+    itemsList: [
+      { name: 'Salmon Fillet', sku: 'SLM01', orderedQty: 40, receivedQty: 36, unit: 'kg', price: 450 },
+      { name: 'Prawns', sku: 'PRW02', orderedQty: 40, receivedQty: 36, unit: 'kg', price: 380 }
+    ]
   },
   {
     id: 8,
-    store: 'Koramangala Warehouse',
-    poNumber: 'PO-2024-008',
-    supplier: 'Amul Distributors',
-    items: ['Milk', 'Paneer'],
+    store: 'Sarjapur Store',
+    poNumber: 'PO008',
+    grnNumber: 'GRN011',
+    supplier: 'Pure Dairy Products',
+    items: ['Paneer 200g', 'Ghee 1L'],
     itemsCount: 2,
-    totalAmount: 6440,
-    status: 'shipped',
-    createdDate: '2024-03-08',
-    expectedDelivery: '2024-03-12'
+    totalAmount: 6700,
+    status: 'delivered',
+    createdDate: '2026-02-01',
+    expectedDelivery: '2026-02-05',
+    itemsList: [
+      { name: 'Paneer 200g', sku: 'PAN01', orderedQty: 75, receivedQty: 75, unit: 'pcs', price: 95 },
+      { name: 'Ghee 1L', sku: 'GHE02', orderedQty: 75, receivedQty: 75, unit: 'jars', price: 580 }
+    ]
   },
   {
     id: 9,
-    store: 'Indiranagar Warehouse',
-    poNumber: 'PO-2024-009',
-    supplier: 'Fresh Farms Pvt Ltd',
-    items: ['Vegetables', 'Fruits'],
+    store: 'Hebbal Store',
+    poNumber: 'PO009',
+    grnNumber: 'GRN012',
+    supplier: 'Spice World',
+    items: ['Turmeric Powder', 'Red Chilli Powder'],
     itemsCount: 2,
-    totalAmount: 8750,
-    status: 'delivered',
-    createdDate: '2024-03-01',
-    expectedDelivery: '2024-03-05'
+    totalAmount: 15200,
+    status: 'pending',
+    createdDate: '2026-01-31',
+    expectedDelivery: '2026-02-04',
+    itemsList: [
+      { name: 'Turmeric Powder', sku: 'TUR01', orderedQty: 150, receivedQty: 0, unit: 'kg', price: 120 },
+      { name: 'Red Chilli Powder', sku: 'CHL02', orderedQty: 150, receivedQty: 0, unit: 'kg', price: 180 }
+    ]
   },
   {
     id: 10,
-    store: 'Indiranagar Warehouse',
-    poNumber: 'PO-2024-010',
-    supplier: 'Amul Distributors',
-    items: ['Milk', 'Cheese', 'Butter'],
-    itemsCount: 3,
-    totalAmount: 12800,
+    store: 'Yeshwanthpur Store',
+    poNumber: 'PO010',
+    grnNumber: 'GRN013',
+    supplier: 'Bakery Essentials Co',
+    items: ['Baking Yeast', 'All Purpose Flour'],
+    itemsCount: 2,
+    totalAmount: 5900,
     status: 'shipped',
-    createdDate: '2024-03-02',
-    expectedDelivery: '2024-03-06'
+    createdDate: '2026-01-30',
+    expectedDelivery: '2026-02-03',
+    itemsList: [
+      { name: 'Baking Yeast', sku: 'YST01', orderedQty: 90, receivedQty: 82, unit: 'kg', price: 80 },
+      { name: 'All Purpose Flour', sku: 'FLR02', orderedQty: 90, receivedQty: 83, unit: 'kg', price: 45 }
+    ]
   },
   {
     id: 11,
-    store: 'HSR Layout Warehouse',
-    poNumber: 'PO-2024-011',
-    supplier: 'FMCG Wholesale',
-    items: ['Snacks', 'Beverages', 'Biscuits'],
-    itemsCount: 3,
-    totalAmount: 9620,
-    status: 'confirmed',
-    createdDate: '2024-03-03',
-    expectedDelivery: '2024-03-07'
+    store: 'Rajajinagar Store',
+    poNumber: 'PO011',
+    grnNumber: 'GRN014',
+    supplier: 'Premium Meats',
+    items: ['Chicken Breast', 'Mutton Curry Cut'],
+    itemsCount: 2,
+    totalAmount: 14300,
+    status: 'delivered',
+    createdDate: '2026-01-29',
+    expectedDelivery: '2026-02-02',
+    itemsList: [
+      { name: 'Chicken Breast', sku: 'CHK01', orderedQty: 70, receivedQty: 70, unit: 'kg', price: 260 },
+      { name: 'Mutton Curry Cut', sku: 'MUT02', orderedQty: 70, receivedQty: 70, unit: 'kg', price: 680 }
+    ]
   },
   {
     id: 12,
-    store: 'HSR Layout Warehouse',
-    poNumber: 'PO-2024-012',
-    supplier: 'CleanHome Supplies',
-    items: ['Detergents'],
-    itemsCount: 1,
-    totalAmount: 3250,
+    store: 'Malleshwaram Store',
+    poNumber: 'PO012',
+    grnNumber: 'GRN015',
+    supplier: 'Green Valley Produce',
+    items: ['Capsicum', 'Broccoli', 'Mushrooms'],
+    itemsCount: 3,
+    totalAmount: 8400,
     status: 'pending',
-    createdDate: '2024-03-04',
-    expectedDelivery: '2024-03-08'
+    createdDate: '2026-01-28',
+    expectedDelivery: '2026-02-01',
+    itemsList: [
+      { name: 'Capsicum', sku: 'CAP01', orderedQty: 70, receivedQty: 0, unit: 'kg', price: 60 },
+      { name: 'Broccoli', sku: 'BRO02', orderedQty: 75, receivedQty: 0, unit: 'kg', price: 90 },
+      { name: 'Mushrooms', sku: 'MSH03', orderedQty: 75, receivedQty: 0, unit: 'packs', price: 55 }
+    ]
   },
   {
     id: 13,
-    store: 'Whitefield Warehouse',
-    poNumber: 'PO-2024-013',
-    supplier: 'Amul Distributors',
-    items: ['Milk', 'Curd'],
+    store: 'Jayanagar Store',
+    poNumber: 'PO013',
+    grnNumber: 'GRN016',
+    supplier: 'Herbal Life Supplements',
+    items: ['Whey Protein', 'Multivitamins'],
     itemsCount: 2,
-    totalAmount: 5460,
-    status: 'draft',
-    createdDate: '2024-03-05',
-    expectedDelivery: '2024-03-09'
+    totalAmount: 11200,
+    status: 'delivered',
+    createdDate: '2026-01-27',
+    expectedDelivery: '2026-01-31',
+    itemsList: [
+      { name: 'Whey Protein', sku: 'WHY01', orderedQty: 80, receivedQty: 78, unit: 'jars', price: 1800 },
+      { name: 'Multivitamins', sku: 'MLT02', orderedQty: 80, receivedQty: 77, unit: 'bottles', price: 450 }
+    ]
   },
   {
     id: 14,
-    store: 'Whitefield Warehouse',
-    poNumber: 'PO-2024-014',
-    supplier: 'Fresh Farms Pvt Ltd',
-    items: ['Vegetables', 'Fruits', 'Herbs', 'Exotics'],
-    itemsCount: 4,
-    totalAmount: 15680,
+    store: 'Basavanagudi Store',
+    poNumber: 'PO014',
+    grnNumber: 'GRN017',
+    supplier: 'Frozen Foods Ltd',
+    items: ['Green Peas Frozen', 'Sweet Corn'],
+    itemsCount: 2,
+    totalAmount: 16800,
     status: 'pending',
-    createdDate: '2024-03-06',
-    expectedDelivery: '2024-03-10'
+    createdDate: '2026-01-26',
+    expectedDelivery: '2026-01-30',
+    itemsList: [
+      { name: 'Green Peas Frozen', sku: 'PEA01', orderedQty: 140, receivedQty: 0, unit: 'kg', price: 110 },
+      { name: 'Sweet Corn', sku: 'CRN02', orderedQty: 140, receivedQty: 0, unit: 'kg', price: 90 }
+    ]
   },
   {
     id: 15,
-    store: 'Electronic City Warehouse',
-    poNumber: 'PO-2024-015',
-    supplier: 'FMCG Wholesale',
-    items: ['Snacks', 'Beverages'],
+    store: 'Vijayanagar Store',
+    poNumber: 'PO015',
+    grnNumber: 'GRN018',
+    supplier: 'Daily Bread Bakery',
+    items: ['Brown Bread', 'Pav Packets'],
     itemsCount: 2,
-    totalAmount: 7280,
-    status: 'confirmed',
-    createdDate: '2024-03-07',
-    expectedDelivery: '2024-03-11'
+    totalAmount: 3600,
+    status: 'shipped',
+    createdDate: '2026-01-25',
+    expectedDelivery: '2026-01-29',
+    itemsList: [
+      { name: 'Brown Bread', sku: 'BRD01', orderedQty: 45, receivedQty: 42, unit: 'loaves', price: 45 },
+      { name: 'Pav Packets', sku: 'PAV02', orderedQty: 45, receivedQty: 43, unit: 'packs', price: 30 }
+    ]
   },
   {
     id: 16,
-    store: 'Electronic City Warehouse',
-    poNumber: 'PO-2024-016',
-    supplier: 'Amul Distributors',
-    items: ['Milk', 'Cheese'],
+    store: 'R T Nagar Store',
+    poNumber: 'PO016',
+    grnNumber: 'GRN019',
+    supplier: 'Tropical Fruits Inc',
+    items: ['Pineapples', 'Pomegranates'],
     itemsCount: 2,
-    totalAmount: 5890,
-    status: 'shipped',
-    createdDate: '2024-03-08',
-    expectedDelivery: '2024-03-12'
+    totalAmount: 9500,
+    status: 'delivered',
+    createdDate: '2026-01-24',
+    expectedDelivery: '2026-01-28',
+    itemsList: [
+      { name: 'Pineapples', sku: 'PIN01', orderedQty: 100, receivedQty: 100, unit: 'pcs', price: 65 },
+      { name: 'Pomegranates', sku: 'POM02', orderedQty: 100, receivedQty: 100, unit: 'kg', price: 140 }
+    ]
   },
   {
     id: 17,
-    store: 'Marathahalli Warehouse',
-    poNumber: 'PO-2024-017',
-    supplier: 'CleanHome Supplies',
-    items: ['Cleaners', 'Detergents', 'Soaps'],
+    store: 'Kammanahalli Store',
+    poNumber: 'PO017',
+    grnNumber: 'GRN020',
+    supplier: 'Organic Grains Co',
+    items: ['Quinoa', 'Chia Seeds', 'Oats'],
     itemsCount: 3,
-    totalAmount: 8930,
-    status: 'delivered',
-    createdDate: '2024-03-01',
-    expectedDelivery: '2024-03-05'
+    totalAmount: 18200,
+    status: 'pending',
+    createdDate: '2026-01-23',
+    expectedDelivery: '2026-01-27',
+    itemsList: [
+      { name: 'Quinoa', sku: 'QUI01', orderedQty: 110, receivedQty: 0, unit: 'kg', price: 220 },
+      { name: 'Chia Seeds', sku: 'CHI02', orderedQty: 120, receivedQty: 0, unit: 'kg', price: 350 },
+      { name: 'Oats', sku: 'OAT03', orderedQty: 120, receivedQty: 0, unit: 'kg', price: 120 }
+    ]
   },
   {
     id: 18,
-    store: 'Marathahalli Warehouse',
-    poNumber: 'PO-2024-018',
-    supplier: 'Fresh Farms Pvt Ltd',
-    items: ['Fruits'],
-    itemsCount: 1,
-    totalAmount: 4250,
-    status: 'pending',
-    createdDate: '2024-03-02',
-    expectedDelivery: '2024-03-06'
+    store: 'Frazer Town Store',
+    poNumber: 'PO018',
+    grnNumber: 'GRN021',
+    supplier: 'Fresh Dairy Products',
+    items: ['Buffalo Milk', 'Fresh Curd'],
+    itemsCount: 2,
+    totalAmount: 5800,
+    status: 'delivered',
+    createdDate: '2026-01-22',
+    expectedDelivery: '2026-01-26',
+    itemsList: [
+      { name: 'Buffalo Milk', sku: 'BFM01', orderedQty: 60, receivedQty: 58, unit: 'L', price: 65 },
+      { name: 'Fresh Curd', sku: 'CRD02', orderedQty: 60, receivedQty: 57, unit: 'kg', price: 70 }
+    ]
   },
   {
     id: 19,
-    store: 'Jayanagar Warehouse',
-    poNumber: 'PO-2024-019',
-    supplier: 'Amul Distributors',
-    items: ['Butter', 'Paneer', 'Cream'],
-    itemsCount: 3,
-    totalAmount: 11280,
-    status: 'confirmed',
-    createdDate: '2024-03-03',
-    expectedDelivery: '2024-03-07'
+    store: 'Cox Town Store',
+    poNumber: 'PO019',
+    grnNumber: 'GRN022',
+    supplier: 'Spice Garden',
+    items: ['Cardamom Whole', 'Black Pepper'],
+    itemsCount: 2,
+    totalAmount: 13400,
+    status: 'shipped',
+    createdDate: '2026-01-21',
+    expectedDelivery: '2026-01-25',
+    itemsList: [
+      { name: 'Cardamom Whole', sku: 'CRD01', orderedQty: 120, receivedQty: 115, unit: 'kg', price: 1800 },
+      { name: 'Black Pepper', sku: 'PEP02', orderedQty: 120, receivedQty: 115, unit: 'kg', price: 650 }
+    ]
   },
   {
     id: 20,
-    store: 'Jayanagar Warehouse',
-    poNumber: 'PO-2024-020',
-    supplier: 'FMCG Wholesale',
-    items: ['Beverages', 'Snacks'],
+    store: 'Richmond Town Store',
+    poNumber: 'PO020',
+    grnNumber: 'GRN023',
+    supplier: 'Premium Beverages',
+    items: ['Green Tea', 'Instant Coffee'],
     itemsCount: 2,
-    totalAmount: 6780,
-    status: 'shipped',
-    createdDate: '2024-03-04',
-    expectedDelivery: '2024-03-08'
+    totalAmount: 10200,
+    status: 'delivered',
+    createdDate: '2026-01-20',
+    expectedDelivery: '2026-01-24',
+    itemsList: [
+      { name: 'Green Tea', sku: 'TEA01', orderedQty: 90, receivedQty: 88, unit: 'boxes', price: 220 },
+      { name: 'Instant Coffee', sku: 'COF02', orderedQty: 90, receivedQty: 87, unit: 'jars', price: 340 }
+    ]
   }
 ];
 
@@ -329,7 +435,12 @@ const PurchaseOrders = () => {
     setLoading(true);
     try {
       setTimeout(() => {
-        let filteredData = [...dummyPOData];
+        let generatedPOs = [];
+        try {
+          generatedPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+        } catch (e) {}
+
+        let filteredData = [...generatedPOs, ...dummyPOData];
 
         if (activeFilter.value !== 'all') {
           filteredData = filteredData.filter(po => po.status === activeFilter.value);
@@ -337,7 +448,9 @@ const PurchaseOrders = () => {
 
         if (searchQuery) {
           filteredData = filteredData.filter(po =>
-            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase())
+            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            po.supplier?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            po.store?.toLowerCase().includes(searchQuery.toLowerCase())
           );
         }
 
@@ -345,7 +458,7 @@ const PurchaseOrders = () => {
         setTotalResults(filteredData.length);
         setTotalPages(Math.ceil(filteredData.length / 10));
         setLoading(false);
-      }, 500);
+      }, 300);
     } catch (error) {
       console.error('Error fetching orders:', error);
       setOrdersData(dummyPOData);
@@ -486,6 +599,9 @@ const PurchaseOrders = () => {
         return 'bg-[#F3E8FF] text-[#8200DB]';
       case 'confirmed':
         return 'bg-[#DBEAFE] text-[#1447E6]';
+      case 'partially_received':
+      case 'partial':
+        return 'bg-[#FEF3C7] text-[#D97706]';
       case 'pending':
         return 'bg-[#FEF9C3] text-[#854D0E]';
       case 'draft':
@@ -503,6 +619,9 @@ const PurchaseOrders = () => {
         return 'Shipped';
       case 'confirmed':
         return 'Confirmed';
+      case 'partially_received':
+      case 'partial':
+        return 'Partially Received';
       case 'pending':
         return 'Pending';
       case 'draft':
@@ -570,17 +689,74 @@ const PurchaseOrders = () => {
         </div>
       )
     },
-    // Supplier column removed per requirement (view-only, nested under Store)
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      accessor: 'supplier',
+      headerClassName: "flex justify-start",
+      minWidth: '160px',
+      render: (row) => (
+        <div className='py-2'>
+          <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
+        </div>
+      )
+    },
+    {
+      id: 'grnNumber',
+      header: 'LINKED GRN',
+      accessor: 'grnNumber',
+      headerClassName: "flex justify-start",
+      minWidth: '150px',
+      render: (row) => {
+        const grnId = row.grnNumber || 'GRN008';
+        return (
+          <div className='py-2 flex items-center'>
+            {grnId ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate('/dashboard/grn-details', {
+                    state: {
+                      grnData: {
+                        id: row.id,
+                        grnNumber: grnId,
+                        poNumber: row.poNumber,
+                        store: row.store,
+                        supplier: row.supplier,
+                        date: row.createdDate || '12 Feb 2026',
+                        items: row.itemsCount || 4,
+                        amount: formatCurrency(row.totalAmount),
+                        status: row.status === 'delivered' ? 'Completed' : row.status === 'shipped' || row.status === 'confirmed' ? 'Partial' : 'Pending',
+                        itemsList: row.itemsList
+                      },
+                      storeName: row.store
+                    }
+                  });
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F0FDF4] text-[#008236] border border-[#BBF7D0] hover:bg-[#DCFCE7] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                title="View in GRN Details"
+              >
+                <FileIcon width={13} height={13} stroke="#008236" />
+                <span>{grnId}</span>
+              </button>
+            ) : (
+              <span className="text-[#9CA3AF] text-sm">-</span>
+            )}
+          </div>
+        );
+      }
+    },
     {
       id: 'items',
       header: 'ITEMS',
       accessor: 'items',
       headerClassName: "flex justify-start",
-
-      minWidth: '100px',
+      minWidth: '120px',
       render: (row) => (
-        <div className='py-1 px-4 rounded-xl border border-bordrColor inline-flex'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.itemsCount} items</p>
+        <div className='py-2 flex items-center'>
+          <span className='px-3 py-1.5 rounded-lg border border-bordrColor text-xs font-medium text-dark bg-white inline-flex items-center whitespace-nowrap'>
+            {row.itemsCount} items
+          </span>
         </div>
       )
     },

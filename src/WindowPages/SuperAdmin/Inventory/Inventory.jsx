@@ -283,12 +283,27 @@ const Inventory = () => {
   const fetchInventory = async () => {
     setLoading(true);
     try {
+      const hubStock = JSON.parse(localStorage.getItem('central_hub_inventory_stock') || '{}');
+      const extraTotal = Object.values(hubStock).reduce((a, b) => a + (Number(b) || 0), 0);
+      const updatedSample = sampleInventoryData.map((item, idx) => {
+        if (extraTotal > 0 && idx < 5) {
+          const added = Math.round(extraTotal / 5);
+          const newStock = item.currentStock + added;
+          return {
+            ...item,
+            currentStock: newStock,
+            status: newStock > 15 ? 'in_stock' : newStock > 5 ? 'low_stock' : 'critical'
+          };
+        }
+        return item;
+      });
+
       setTimeout(() => {
-        setInventoryData(sampleInventoryData);
-        setTotalResults(sampleInventoryData.length);
-        setTotalPages(Math.ceil(sampleInventoryData.length / 10));
+        setInventoryData(updatedSample);
+        setTotalResults(updatedSample.length);
+        setTotalPages(Math.ceil(updatedSample.length / 10));
         setLoading(false);
-      }, 500);
+      }, 300);
     } catch (error) {
       console.error('Error fetching inventory:', error);
       setInventoryData(sampleInventoryData);

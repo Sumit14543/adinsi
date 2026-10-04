@@ -300,7 +300,24 @@ const UsersRoles = () => {
         break;
       case 'customer-executive':
         toast.success(`${user.name} is now a Customer Executive`);
-        // Update user role logic here
+        setUsersData(prev => prev.map(u => u.id === user.id ? { ...u, role: 'Executive' } : u));
+        try {
+          const stored = JSON.parse(localStorage.getItem('executives_list') || 'null') || [];
+          const newExec = {
+            id: `EX-${Date.now().toString().slice(-4)}`,
+            initials: user.initials || user.name?.substring(0, 2).toUpperCase(),
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            status: user.status || 'Active',
+            assignedStore: user.assignedStore || 'Central Hub',
+            joinedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+            callOrders: [],
+            totalCallsToday: 0,
+            totalCalls: 0
+          };
+          localStorage.setItem('executives_list', JSON.stringify([newExec, ...stored]));
+        } catch (e) {}
         break;
       case 'delivery-partner':
         toast.success(`${user.name} is now a Delivery Partner`);

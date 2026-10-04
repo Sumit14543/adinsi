@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BagIcon } from '../../../../assets/SvgIcons/SvgIcons';
-import { Calendar, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 const RecentOrders = ({ customerId, customerData }) => {
   const [selectedModalOrder, setSelectedModalOrder] = useState(null);
@@ -8,15 +8,15 @@ const RecentOrders = ({ customerId, customerData }) => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Delivered':
-        return 'text-[#008236] bg-[#DCFCE7] border-green-200';
+        return 'text-[#008236] bg-[#DCFCE7] border-[#B9F8CF]';
       case 'Out for Delivery':
         return 'text-[#9333EA] bg-[#F3E8FF] border-[#E9D5FF]';
       case 'Processing':
-        return 'text-[#155DFC] bg-[#DBEAFE] border-blue-200';
+        return 'text-[#155DFC] bg-[#DBEAFE] border-[#BFDBFE]';
       case 'Confirmed':
-        return 'text-[#D97706] bg-[#FEF3C7] border-amber-200';
+        return 'text-[#D97706] bg-[#FEF3C7] border-[#FDE68A]';
       default:
-        return 'text-gray-700 bg-gray-100 border-gray-200';
+        return 'text-[#9333EA] bg-[#F3E8FF] border-[#E9D5FF]';
     }
   };
 
@@ -29,7 +29,6 @@ const RecentOrders = ({ customerId, customerData }) => {
     {
       orderId: '#ADINSI-045',
       orderDate: '09 Feb 2026',
-      fullDate: '09 Feb 2026, 02:45 PM',
       status: 'Out for Delivery',
       totalAmount: 450,
       from: {
@@ -50,7 +49,6 @@ const RecentOrders = ({ customerId, customerData }) => {
     {
       orderId: '#ADINSI-044',
       orderDate: '02 Feb 2026',
-      fullDate: '02 Feb 2026, 11:15 AM',
       status: 'Delivered',
       totalAmount: 1250,
       from: {
@@ -71,7 +69,6 @@ const RecentOrders = ({ customerId, customerData }) => {
     {
       orderId: '#ADINSI-039',
       orderDate: '26 Jan 2026',
-      fullDate: '26 Jan 2026, 06:30 PM',
       status: 'Delivered',
       totalAmount: 890,
       from: {
@@ -91,7 +88,6 @@ const RecentOrders = ({ customerId, customerData }) => {
     {
       orderId: '#ADINSI-031',
       orderDate: '15 Jan 2026',
-      fullDate: '15 Jan 2026, 04:10 PM',
       status: 'Delivered',
       totalAmount: 2150,
       from: {
@@ -108,68 +104,118 @@ const RecentOrders = ({ customerId, customerData }) => {
         { id: 3, name: 'Kelloggs Corn Flakes Original', quantity: 2, total: 585 },
         { id: 4, name: 'Dabur 100% Pure Honey', quantity: 1, total: 500 }
       ]
+    },
+    {
+      orderId: '#ADINSI-028',
+      orderDate: '08 Jan 2026',
+      status: 'Delivered',
+      totalAmount: 620,
+      from: {
+        storeName: 'Adinsi Central Store - Noida Sec 62',
+        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
+      },
+      to: {
+        customerName: customerFullName,
+        address: customerAddress
+      },
+      products: [
+        { id: 1, name: 'Britannia Good Day Butter Cookies', quantity: 4, total: 160 },
+        { id: 2, name: 'Amul Butter 500g', quantity: 1, total: 275 },
+        { id: 3, name: 'Kissan Fresh Tomato Ketchup', quantity: 1, total: 185 }
+      ]
+    },
+    {
+      orderId: '#ADINSI-021',
+      orderDate: '22 Dec 2025',
+      status: 'Delivered',
+      totalAmount: 1450,
+      from: {
+        storeName: 'Adinsi Central Store - Noida Sec 62',
+        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
+      },
+      to: {
+        customerName: customerFullName,
+        address: customerAddress
+      },
+      products: [
+        { id: 1, name: 'Surf Excel Matic Liquid Detergent', quantity: 1, total: 430 },
+        { id: 2, name: 'Dettol Original Liquid Handwash Refill', quantity: 2, total: 190 },
+        { id: 3, name: 'Comfort After Wash Fabric Conditioner', quantity: 1, total: 240 },
+        { id: 4, name: 'Harpic Power Plus Toilet Cleaner', quantity: 2, total: 360 }
+      ]
+    },
+    {
+      orderId: '#ADINSI-014',
+      orderDate: '10 Dec 2025',
+      status: 'Delivered',
+      totalAmount: 380,
+      from: {
+        storeName: 'Adinsi Central Store - Noida Sec 62',
+        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
+      },
+      to: {
+        customerName: customerFullName,
+        address: customerAddress
+      },
+      products: [
+        { id: 1, name: 'Lay\'s India\'s Magic Masala Potato Chips', quantity: 5, total: 100 },
+        { id: 2, name: 'Kurkure Masala Munch Crisps', quantity: 5, total: 100 },
+        { id: 3, name: 'Thumbs Up Can 300ml', quantity: 4, total: 180 }
+      ]
     }
   ];
 
   return (
-    <div className='bg-white p-5 rounded-2xl border-2 border-gray-200 mt-4'>
-      {/* Header */}
-      <div className='flex justify-between items-center mb-4'>
-        <h2 className='text-dark font-semibold text-lg'>Recent Orders</h2>
-        <span className='text-xs text-gray-500 font-medium'>{ordersList.length} Orders Found</span>
-      </div>
+    <div className='bg-light border border-bordrColor rounded-2xl p-5'>
+      {/* Title matching exact original design */}
+      <h1 className='font-normal text-dark text-[16px] leading-4'>Recent Orders</h1>
 
-      {/* Orders List */}
-      <div className='divide-y divide-gray-100'>
+      {/* Orders List matching exact original cards */}
+      <div className='flex gap-3 flex-col mt-4 max-h-[360px] overflow-y-auto hide-scrollbar pr-1'>
         {ordersList.map((order, index) => (
           <div 
             key={index} 
             onClick={() => setSelectedModalOrder(order)}
-            className='py-3.5 first:pt-2 last:pb-2 px-2 -mx-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-50/80 rounded-xl transition-colors'
+            className='flex justify-between border px-4 py-3 items-center border-gray-200 rounded-xl bg-white hover:bg-gray-50/50 transition-colors cursor-pointer'
           >
             <div className='flex items-center gap-3'>
-              <div className='w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center border border-gray-200 flex-shrink-0'>
+              <div className='w-10 h-10 rounded-xl bg-[#dbeafe] flex justify-center items-center flex-shrink-0'>
                 <BagIcon width={20} height={20} stroke={'#155DFC'} />
               </div>
               <div>
-                <p className='font-semibold text-sm text-dark leading-5'>{order.orderId}</p>
-                <div className='flex items-center gap-1.5 text-xs text-gray-500 mt-0.5 leading-4'>
-                  <Calendar className='w-3 h-3 text-gray-400' />
-                  <span>{order.fullDate}</span>
-                </div>
+                <h1 className='font-medium text-[15px] text-dark leading-6'>{order.orderId}</h1>
+                <h1 className='font-normal text-[13px] text-[#4A5565] leading-5'>{order.orderDate}</h1>
               </div>
             </div>
 
-            <div className='flex items-center gap-4'>
-              <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.status)}`}>
+            <div className='flex items-center gap-3'>
+              <h1 className='font-bold text-dark text-[16px] leading-6'>₹{order.totalAmount}</h1>
+              <div className={`font-medium text-xs px-3 py-1 rounded-full border ${getStatusBadge(order.status)}`}>
                 {order.status}
-              </span>
-              <span className='font-bold text-sm text-dark min-w-[50px] text-right'>
-                ₹{order.totalAmount}
-              </span>
+              </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Order Details Popup Modal (Matches Image 2) */}
+      {/* Order Details Popup Modal (Clean, matches design system) */}
       {selectedModalOrder && (
         <div 
           className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4'
           onClick={() => setSelectedModalOrder(null)}
         >
           <div 
-            className='bg-white rounded-3xl w-full max-w-[480px] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200'
+            className='bg-white rounded-3xl w-full max-w-[480px] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto'
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
+            {/* Modal Header without extra badge */}
             <div className='flex justify-between items-start'>
               <div>
                 <h2 className='text-xl font-bold text-dark leading-tight'>
                   {selectedModalOrder.orderId}
                 </h2>
                 <p className='text-xs text-gray-500 mt-1'>
-                  Order Date: <span className='font-semibold text-dark'>{selectedModalOrder.fullDate}</span>
+                  Order Date: <span className='font-semibold text-dark'>{selectedModalOrder.orderDate}</span>
                 </p>
               </div>
               <button

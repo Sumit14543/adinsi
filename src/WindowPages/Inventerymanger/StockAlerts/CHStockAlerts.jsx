@@ -260,18 +260,57 @@ const CHStockAlerts = ({ embedded = false }) => {
       status: 'Pending Super Admin Approval'
     }
 
+    // Automatically segregate products by supplier and generate individual POs
+    const supplierGroups = {};
+    cartItemsList.forEach(item => {
+      const supplierName = item.supplier || 'Fresh Farms Pvt Ltd';
+      if (!supplierGroups[supplierName]) supplierGroups[supplierName] = [];
+      supplierGroups[supplierName].push(item);
+    });
+
+    const newPOs = Object.entries(supplierGroups).map(([sup, items], idx) => {
+      const poNum = `PO-${Date.now().toString().slice(-4)}${idx + 1}`;
+      const grnNum = `GRN-${Date.now().toString().slice(-4)}${idx + 1}`;
+      const total = items.reduce((sum, i) => sum + ((i.orderQty || 10) * (i.unitPrice || 60)), 0);
+      return {
+        id: Date.now() + idx,
+        store: selectedStore !== 'All' ? selectedStore : 'Koramangala Store',
+        poNumber: poNum,
+        grnNumber: grnNum,
+        supplier: sup,
+        items: items.map(i => i.product),
+        itemsCount: items.length,
+        totalAmount: total,
+        status: 'pending',
+        createdDate: new Date().toISOString().split('T')[0],
+        expectedDelivery: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
+        sourceRequest: requestId,
+        itemsList: items.map((it, iIdx) => ({
+          name: it.product,
+          sku: it.sku || `SKU-${iIdx + 1}`,
+          orderedQty: it.orderQty,
+          receivedQty: 0,
+          unit: it.stockUnit || 'pcs',
+          price: it.unitPrice || 60
+        }))
+      };
+    });
+
     try {
-      const existing = JSON.parse(localStorage.getItem('restocking_requests') || '[]')
-      localStorage.setItem('restocking_requests', JSON.stringify([newRequest, ...existing]))
+      const existing = JSON.parse(localStorage.getItem('restocking_requests') || '[]');
+      localStorage.setItem('restocking_requests', JSON.stringify([newRequest, ...existing]));
+
+      const existingPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+      localStorage.setItem('generated_purchase_orders', JSON.stringify([...newPOs, ...existingPOs]));
     } catch (e) {
-      console.error('Error saving restocking request', e)
+      console.error('Error saving restocking request and generated POs', e);
     }
 
-    setIsReviewModalOpen(false)
-    setSubmittedRequest(newRequest)
-    setRestockCart({})
-    setRequestNotes('')
-    toast.success(`Restocking Request ${requestId} sent to Super Admin successfully!`, { duration: 4500 })
+    setIsReviewModalOpen(false);
+    setSubmittedRequest(newRequest);
+    setRestockCart({});
+    setRequestNotes('');
+    toast.success(`Restocking Request ${requestId} submitted! Generated ${newPOs.length} supplier POs.`, { duration: 4500 });
   }
 
   const toggleAlert = (productId) => {

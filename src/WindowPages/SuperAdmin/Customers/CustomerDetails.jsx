@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import { BlockIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { toast } from 'sonner';
 import RecentOrders from './components/RecentOrders';
 import ContactInformation from './components/ContactInformation';
 import Activity from './components/Activity';
+import ConfirmationModal from './components/ConfirmationModal';
 import { useLocation } from 'react-router-dom';
 
 const CustomerDetails = () => {
   const location = useLocation();
   const stateCustomer = location.state?.customer;
 
-  const [customerStatus] = useState(stateCustomer?.status || 'active');
+  const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
+  const [blockAction, setBlockAction] = useState('block'); // 'block' or 'unblock'
+  const [customerStatus, setCustomerStatus] = useState(stateCustomer?.status || 'active');
 
-  const [customerData] = useState({
+  const [customerData, setCustomerData] = useState({
     id: stateCustomer?.id || "CUST001",
     firstName: stateCustomer?.name ? stateCustomer.name.split(' ')[0] : "John",
     lastName: stateCustomer?.name ? stateCustomer.name.split(' ').slice(1).join(' ') : "Smith",
@@ -59,6 +65,33 @@ const CustomerDetails = () => {
     avgOrderValue: 63
   });
 
+  const handleBlockClick = () => {
+    setBlockAction('block');
+    setIsBlockModalOpen(true);
+  };
+
+  const handleUnblockClick = () => {
+    setBlockAction('unblock');
+    setIsBlockModalOpen(true);
+  };
+
+  const handleBlockConfirm = () => {
+    if (blockAction === 'block') {
+      setCustomerStatus('blocked');
+      setCustomerData(prev => ({ ...prev, status: 'blocked' }));
+      toast.success("Customer blocked successfully");
+    } else {
+      setCustomerStatus('active');
+      setCustomerData(prev => ({ ...prev, status: 'active' }));
+      toast.success("Customer unblocked successfully");
+    }
+    setIsBlockModalOpen(false);
+  };
+
+  const handleBlockCancel = () => {
+    setIsBlockModalOpen(false);
+  };
+
   const badge = [
     {
       title: "Total Orders",
@@ -89,7 +122,7 @@ const CustomerDetails = () => {
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-background-color'>
-      {/* Header - No Edit or Block button in Super Admin */}
+      {/* Header */}
       <div className='flex justify-between items-center'>
         <div className='flex items-center gap-3'>
           <BackButton />
@@ -105,6 +138,27 @@ const CustomerDetails = () => {
               </p>
             </div>
           </div>
+        </div>
+        <div className='inline-flex gap-3'>
+          {customerStatus === 'active' ? (
+            <HeaderButton 
+              onClick={handleBlockClick} 
+              icon={<BlockIcon />} 
+              title={'Block'} 
+              titleClass={'text-[#E7000B]'} 
+              hoverClass={'hover:bg-gray-100'} 
+              className={'bg-[white] border border-[#FFC9C9] rounded-xl cursor-pointer'}
+            />
+          ) : (
+            <HeaderButton 
+              onClick={handleUnblockClick} 
+              icon={<CheckCircleIcon width={16} height={16} stroke={'#00A63E'}/>} 
+              title={'Unblock'} 
+              titleClass={'text-[#00A63E]'} 
+              hoverClass={'hover:bg-[#B9F8CF]'} 
+              className={'bg-[white] border border-[#B9F8CF] rounded-xl cursor-pointer'}
+            />
+          )}
         </div>
       </div>
 
@@ -133,6 +187,15 @@ const CustomerDetails = () => {
           <Activity customerData={customerData} />
         </div>
       </div>
+
+      {/* Block/Unblock Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={isBlockModalOpen}
+        onClose={handleBlockCancel}
+        onConfirm={handleBlockConfirm}
+        action={blockAction}
+        customerName={customerData.fullName}
+      />
     </div>
   );
 };

@@ -371,6 +371,42 @@ const Add_Edit = () => {
       } else {
         const response = await addSupplier(payload);
         if (response.status === 200) {
+          // Sync into regional_suppliers_list so Super Admin sees it under Regional Suppliers Pending Approval
+          try {
+            const currentReg = JSON.parse(localStorage.getItem('regional_suppliers_list') || '[]');
+            const newRegional = {
+              id: `REG-${Date.now().toString().slice(-4)}`,
+              supp_name: payload.supp_name,
+              supp_slug: String(payload.supp_name).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              category_name: payload.category?.[0]?.category_name || 'General Products',
+              materialType: 'FMCG',
+              requested_by_store: 'Koramangala Store',
+              requested_by_admin: 'Store Admin',
+              supp_city: payload.supp_city || 'Bengaluru',
+              supp_state: payload.supp_state || 'Karnataka',
+              supp_pin: payload.supp_pin || '',
+              supp_mobile: payload.supp_mobile || '',
+              supp_mobile_verified: true,
+              supp_email: payload.supp_email || '',
+              supp_email_verified: false,
+              supp_gst: payload.supp_gst || '',
+              supp_pan: payload.supp_pan || '',
+              supp_bank_name_branch: payload.supp_bank_name_branch || '',
+              supp_bank_account_no: payload.supp_bank_account_no || '',
+              supp_bank_ifsc: payload.supp_bank_ifsc || '',
+              approval_status: 'Pending Approval',
+              approved_by: null,
+              approved_at: null,
+              is_active: false,
+              total_purchase: 0,
+              supp_orders: 0,
+              created_at: new Date().toISOString().split('T')[0]
+            };
+            localStorage.setItem('regional_suppliers_list', JSON.stringify([newRegional, ...currentReg]));
+          } catch (syncErr) {
+            console.error('Failed to sync regional supplier:', syncErr);
+          }
+
           toast.success(response.data?.message || 'Supplier added successfully');
         } else {
           toast.error(response.data?.message || 'Failed to add supplier. Please try again.');

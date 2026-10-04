@@ -82,7 +82,7 @@ const Filter = ({
               key={tab.id}
               onClick={() => handleTabClick(tab.id)}
               className={`
-                px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 whitespace-nowrap
+                px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 whitespace-nowrap cursor-pointer
                 ${activeTab === tab.id
                   ? `${getTabColor(tab.label)} text-white`
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'

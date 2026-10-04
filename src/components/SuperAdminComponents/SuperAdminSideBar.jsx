@@ -29,6 +29,7 @@ import {
     StockWriteOffIcon,
     StoreIcon,
     SuperAdminLogo,
+    SupportIcon,
     SuppliersIcon,
     SubscriptionsIcon,
     TruckIcon,
@@ -118,6 +119,9 @@ const SuperAdminSideBar = () => {
         if (normMenu === '/dashboard') {
             return normCurrent === '/dashboard';
         }
+        if (normMenu === '/dashboard/executives' && normCurrent.startsWith('/dashboard/executive')) {
+            return true;
+        }
         return normCurrent === normMenu ||
             normCurrent.startsWith(normMenu + '/') ||
             normCurrent.startsWith(normMenu + '-');
@@ -155,6 +159,7 @@ const SuperAdminSideBar = () => {
         { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/Batch-Expiry' },
         { id: 'analytics', label: 'Analytics', icon: <AnalyticsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/analytics' },
         { id: 'users-roles', label: 'Users & Roles', icon: <UserRolesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/users-roles' },
+        { id: 'executives', label: 'Executive', icon: <SupportIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/executives' },
         { id: 'promotions', label: 'Promotions', icon: <PromotionsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/promotions' },
         { id: 'wallet-rules', label: 'Wallet Rules', icon: <WalletIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/wallet-rules' },
         { id: 'compliance', label: 'Compliance', icon: <ComplianceIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/compliance' },
@@ -168,6 +173,7 @@ const SuperAdminSideBar = () => {
         'customers',
         'analytics',
         'users-roles',
+        'executives',
         'promotions',
         'wallet-rules',
         'compliance',

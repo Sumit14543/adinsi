@@ -17,7 +17,7 @@ const HeaderButton = ({
                 type="button"
                 onClick={disabled ? undefined : onClick}
                 disabled={disabled}
-                className={`flex flex-row items-center justify-center px-3 py-2 gap-3 ${hoverClass} ${className || ''} ${disabled ? 'cursor-not-allowed opacity-50 hover:opacity-50' : ''}`}
+                className={`flex flex-row items-center justify-center px-3 py-2 gap-3 ${hoverClass} ${className || ''} ${disabled ? 'cursor-not-allowed opacity-50 hover:opacity-50' : 'cursor-pointer'}`}
             >
                 <span>
                     {icon}

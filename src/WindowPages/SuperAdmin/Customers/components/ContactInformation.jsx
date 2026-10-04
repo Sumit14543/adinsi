@@ -92,18 +92,11 @@ const ContactInformation = ({ customerData }) => {
                                         key={addr.id}
                                         className='p-3 rounded-xl border border-gray-200 bg-gray-50/70 hover:bg-gray-50 hover:border-gray-300 transition-colors flex flex-col gap-1'
                                     >
-                                        <div className='flex items-center justify-between mb-1'>
-                                            <div className='flex items-center gap-1.5'>
-                                                <IconComponent className='w-4 h-4 text-[#155DFC]' />
-                                                <span className='font-semibold text-xs text-dark uppercase tracking-wider'>
-                                                    {addr.type}
-                                                </span>
-                                            </div>
-                                            {addr.isDefault && (
-                                                <span className='text-[10px] font-semibold text-[#008236] bg-[#DCFCE7] px-2 py-0.5 rounded-full border border-green-200'>
-                                                    Default
-                                                </span>
-                                            )}
+                                        <div className='flex items-center gap-1.5 mb-1'>
+                                            <IconComponent className='w-4 h-4 text-[#155DFC]' />
+                                            <span className='font-semibold text-xs text-dark uppercase tracking-wider'>
+                                                {addr.type}
+                                            </span>
                                         </div>
 
                                         <p className='font-medium text-dark text-[14px] leading-5'>

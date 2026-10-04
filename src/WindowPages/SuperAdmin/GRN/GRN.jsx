@@ -10,22 +10,66 @@ import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import { useAuth } from '../../../hooks/useAuth';
 
+import UpdateGRNModal from './components/UpdateGRNModal';
+
 const GRN = () => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+  const isCentralHubAdmin = [
+    'OPERATIONS_MANAGER',
+    'CENTRAL_HUB_ADMIN',
+    'CHA',
+    'CENTRAL_HUB_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER',
+    'INVENTORY_MANAGER',
+    'CH_INVENTORY_MANAGER',
+    'IM',
+    'HUB_INVENTORY_MANAGER'
+  ].some(r => normalizedRole.includes(r.replace(/\s+/g, '_')) || normalizedRole.replace(/_/g, ' ').includes(r));
 
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
   const [filterState, setFilterState] = useState({ tab: 'all', search: '' });
   const rowsPerPage = 10;
 
-  // GRN Data matching the image
-  const grnData = useMemo(() => [
-    { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
+  // GRN Data matching the image and synced with generated restock POs & updated GRNs
+  const grnData = useMemo(() => {
+    let generatedGRNs = [];
+    const updatedGRNsMap = JSON.parse(localStorage.getItem('updated_grns') || '{}');
+
+    try {
+      const generatedPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+      generatedGRNs = generatedPOs.map(po => {
+        const item = {
+          id: po.id,
+          store: po.store,
+          grnNumber: po.grnNumber,
+          poNumber: po.poNumber,
+          supplier: po.supplier,
+          date: new Date(po.createdDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          items: po.itemsCount || (po.itemsList ? po.itemsList.length : 4),
+          expectedQty: po.itemsList ? po.itemsList.reduce((acc, i) => acc + (i.orderedQty || 0), 0) : 100,
+          receivedQty: 0,
+          amount: `₹${(po.totalAmount || 0).toLocaleString()}`,
+          status: 'Pending',
+          itemsList: po.itemsList
+        };
+        const key = item.grnNumber || item.id;
+        if (updatedGRNsMap[key]) {
+          return { ...item, ...updatedGRNsMap[key] };
+        }
+        return item;
+      });
+    } catch (e) {}
+
+    const defaultList = [
+      { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
     { id: 2, store: "Indiranagar Store", grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
     { id: 3, store: "Whitefield Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
     { id: 4, store: "JP Nagar Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
@@ -52,8 +96,19 @@ const GRN = () => {
     { id: 25, store: "Shivajinagar Store", grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
     { id: 26, store: "Vasanth Nagar Store", grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
     { id: 27, store: "Seshadripuram Store", grnNumber: "GRN027", poNumber: "PO024", supplier: "Meat Masters", date: "20 Jan 2026", items: 15, expectedQty: 200, receivedQty: 190, amount: "₹17,300", status: "Partial" },
-    { id: 28, store: "Nagarbhavi Store", grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
-  ], []);
+    ];
+
+    return [
+      ...generatedGRNs,
+      ...defaultList.map(item => {
+        const key = item.grnNumber || item.id;
+        if (updatedGRNsMap[key]) {
+          return { ...item, ...updatedGRNsMap[key] };
+        }
+        return item;
+      })
+    ];
+  }, [refreshKey]);
 
   // Compute tab counts dynamically from master data with useMemo
   const counts = useMemo(() => {
@@ -97,8 +152,7 @@ const GRN = () => {
   ], [grnData, counts]);
 
   const handleViewDetails = (row) => {
-    toast.info("vew deaiks")
-    navigate('/dashboard/grn-store')
+    navigate('/dashboard/grn-details', { state: { grnData: row, storeName: row?.store } });
   };
 
   const getvalueColor = (title) => {
@@ -265,18 +319,38 @@ const GRN = () => {
       header: 'ACTION',
       accessor: 'actions',
       headerClassName: "text-center flex justify-center",
-      minWidth: '100px',
+      minWidth: isCentralHubAdmin ? '80px' : '100px',
       render: (row) => (
-        <div className='flex justify-center items-center h-full relative'>
-          <button
-            onClick={() => handleViewDetails()}
-            className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm"
-          >
-            View Details
-          </button>
-
-
-        </div>
+        isCentralHubAdmin ? (
+          <div className='flex justify-center items-center gap-3 h-full'>
+            <button
+              onClick={() => handleViewDetails(row)}
+              className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
+              title="View Details"
+            >
+              <ViewIcon width={20} height={20} />
+            </button>
+            <button
+              onClick={() => {
+                setSelectedGRNForUpdate(row);
+                setIsUpdateModalOpen(true);
+              }}
+              className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
+              title="Update GRN"
+            >
+              <EditIcon width={18} height={18} />
+            </button>
+          </div>
+        ) : (
+          <div className='flex justify-center items-center h-full relative'>
+            <button
+              onClick={() => handleViewDetails(row)}
+              className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm cursor-pointer"
+            >
+              View Details
+            </button>
+          </div>
+        )
       )
     }
   ];
@@ -328,6 +402,24 @@ const GRN = () => {
           maxHeight="500px"
         />
       </div>
+
+      {/* Update GRN Modal - Exclusively for Central Hub Admin */}
+      {isCentralHubAdmin && isUpdateModalOpen && selectedGRNForUpdate && (
+        <UpdateGRNModal
+          isOpen={isUpdateModalOpen}
+          onClose={() => {
+            setIsUpdateModalOpen(false);
+            setSelectedGRNForUpdate(null);
+          }}
+          grnData={selectedGRNForUpdate}
+          onUpdateSuccess={(updatedData) => {
+            setRefreshKey(prev => prev + 1);
+            setIsUpdateModalOpen(false);
+            setSelectedGRNForUpdate(null);
+            toast.success("GRN received items and inventory updated successfully!");
+          }}
+        />
+      )}
     </div>
   )
 }

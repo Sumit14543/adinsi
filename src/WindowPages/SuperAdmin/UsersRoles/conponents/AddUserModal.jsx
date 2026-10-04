@@ -105,8 +105,27 @@ const AddUserModal = ({ isOpen, onClose, onUserAdded }) => {
         };
 
         // Here you would typically make an API call
-        console.log('New user:', newUser);
-        
+        // If user is created with Executive role, sync to executives_list for Executive section
+        if (formData.role === 'Executive') {
+          try {
+            const stored = JSON.parse(localStorage.getItem('executives_list') || 'null') || [];
+            const newExec = {
+              id: `EX-${Date.now().toString().slice(-4)}`,
+              initials,
+              name: formData.fullName,
+              email: formData.email,
+              phone: formData.phone,
+              status: 'Active',
+              assignedStore: 'Koramangala Store',
+              joinedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+              callOrders: [],
+              totalCallsToday: 0,
+              totalCalls: 0
+            };
+            localStorage.setItem('executives_list', JSON.stringify([newExec, ...stored]));
+          } catch (e) {}
+        }
+
         // Show success toast
         toast.success(`User ${formData.fullName} added successfully!`, {
           duration: 3000,

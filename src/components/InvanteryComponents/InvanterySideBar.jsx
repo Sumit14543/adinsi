@@ -49,8 +49,9 @@ const InvanterySideBar = () => {
     // Define menu items with their path and id
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
-        { id: 'banner', label: 'Banner', icon: <BannerIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/banner' },
+        { id: 'grn', label: 'GRN', icon: <GRNIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/grn' },
         { id: 'stock-alerts', label: 'Stock Alerts', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
+        { id: 'banner', label: 'Banner', icon: <BannerIcon fill={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/banner' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
     ];
 
@@ -60,6 +61,7 @@ const InvanterySideBar = () => {
         // Exact match
         if (location.pathname === item.path) return true;
         // Handle nested routes if needed (uncomment and modify for any items with nested paths)
+        if (item.id === "grn" && (location.pathname === '/dashboard/grn' || location.pathname.startsWith('/dashboard/grn-details'))) return true;
         if (item.id === "products" && location.pathname.startsWith('/dashboard/add-product')) return true;
         if (item.id === "banner" && location.pathname.startsWith('/dashboard/add-banner')) return true;
         if (item.id === "banner" && location.pathname.startsWith('/dashboard/edit-banner')) return true;

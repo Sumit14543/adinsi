@@ -108,6 +108,8 @@ const Super_WarehouseMemberEdit = lazy(() => import('../WindowPages/SuperAdmin/W
 const Super_Subscriptions = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/Subscriptions'));
 const Super_RenewSubscription = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/RenewSubscription'));
 const Super_CreateSubscription = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/CreateSubscription'));
+const Super_Executives = lazy(() => import('../WindowPages/SuperAdmin/Executives/Executives'));
+const Super_ExecutiveDetails = lazy(() => import('../WindowPages/SuperAdmin/Executives/ExecutiveDetails'));
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
@@ -254,6 +256,8 @@ const AppRoutes = () => {
                             <Route path="stock-alerts" element={<Super_Stock_Alerts />} />
                             <Route path="analytics" element={<Super_Analytics />} />
                             <Route path="users-roles" element={<Super_Users_Roles />} />
+                            <Route path="executives" element={<Super_Executives />} />
+                            <Route path="executive-details" element={<Super_ExecutiveDetails />} />
 <Route path="warehouse-member" element={<Super_WarehouseMember />} />
 <Route path="warehouse-member/add" element={<Super_AddWarehouseMember />} />
 <Route path="warehouse-member-details" element={<Super_WarehouseMemberDetails />} />
@@ -376,6 +380,8 @@ const AppRoutes = () => {
                             <Route path="add-unit" element={<Inventory_AddUnit />} />
                             <Route path="stock-alerts" element={<Inventory_StockAlerts />} />
                             <Route path="stock-view-details" element={<Inventory_ViewDetails />} />
+                            <Route path="grn" element={<Super_GRN />} />
+                            <Route path="grn-details" element={<Super_GRN_Details />} />
                             <Route path="profile" element={<Inventory_Profile />} />
                         </Route>
                     )}

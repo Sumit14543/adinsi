@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useMemo } from 'react'
+import { useLocation } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Card from '../DeliveryPartners/components/Card';
@@ -7,12 +8,36 @@ import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
 
 const GRNDetails = () => {
+    const location = useLocation();
+    const grnData = location?.state?.grnData;
 
-    const getStatusColor = (status) => {
+    const effectiveGrnData = useMemo(() => {
+        if (!grnData) return null;
+        try {
+            const updatedMap = JSON.parse(localStorage.getItem('updated_grns') || '{}');
+            const key = grnData.grnNumber || grnData.id;
+            return updatedMap[key] || grnData;
+        } catch (e) {
+            return grnData;
+        }
+    }, [grnData]);
+
+    const displayGRN = effectiveGrnData?.grnNumber || "GRN001";
+    const displayPO = effectiveGrnData?.poNumber || "PO001";
+    const displayDate = effectiveGrnData?.date || "15 Feb 2026";
+    const displaySupplier = effectiveGrnData?.supplier || "Fresh Farms Pvt Ltd";
+    const displayStatus = effectiveGrnData?.status || "Complete";
+    const displayAmount = effectiveGrnData?.amount || "₹14,500";
+    const totalOrdered = effectiveGrnData?.expectedQty ?? 28;
+    const totalReceived = effectiveGrnData?.receivedQty ?? 4;
+    const totalDamaged = effectiveGrnData?.damagedQty ?? 0;
+
+    const getStatusColor = (status = '') => {
         switch (status.toLowerCase()) {
-            case 'Total Amount':
+            case 'completed':
+            case 'total amount':
                 return 'bg-[#DCFCE7] text-[#008236]';
-            case 'Received Items':
+            case 'received items':
                 return 'bg-[#F5FCDC] text-[#008236]';
             case 'partial':
                 return 'bg-[#DBEAFE] text-[#1447E6]';
@@ -26,25 +51,24 @@ const GRNDetails = () => {
     const badge = [
         {
             title: "Total Ordered",
-            value: 28, // Updated from 8 to 28,
-            des: "8 items"
+            value: totalOrdered,
+            des: `${effectiveGrnData?.items || 8} items`
         },
         {
             title: "Received Items",
-            value: 4, // Count of Received Items status
+            value: totalReceived,
             des: "Accepted quantity"
         },
         {
             title: "Damaged Items",
-            value: 5, // Count of partial status
+            value: totalDamaged,
             des: 'Rejected quantity'
         },
         {
             title: "Total Amount",
-            value: 14, // Count of Total Amount status
+            value: displayAmount,
             des: 'Based on received qty'
         },
-
     ];
 
     const getvalueColor = (title) => {
@@ -66,61 +90,60 @@ const GRNDetails = () => {
     const GRNInformation = [
         {
             title: 'GRN Number',
-            value: "GRN001",
+            value: displayGRN,
             icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'GRN Date',
-            value: "15 Feb 2026",
+            value: displayDate,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received By',
-            value: "Rajesh Kumar",
+            value: effectiveGrnData?.receivedBy || "Rajesh Kumar",
             icon: <UserIcon width={20} height={20} stroke={'#99A1AF'} />
         }, {
             title: 'Received Date & Time',
-            value: "15 Feb 2026 10:30 AM",
+            value: effectiveGrnData?.updatedAt ? new Date(effectiveGrnData.updatedAt).toLocaleString('en-GB') : `${displayDate} 10:30 AM`,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Supplier',
-            value: "Fresh Farms Pvt Ltd",
+            value: displaySupplier,
             icon: <SuppliersIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Invoice Number',
-            value: "INV-2026-001",
+            value: effectiveGrnData?.invoiceNumber || "INV-2026-001",
             icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
         },
         {
             title: 'Vehicle Number',
-            value: "MH-02-AB-1234",
+            value: effectiveGrnData?.vehicleNumber || "MH-02-AB-1234",
             icon: <TruckIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-
     ];
 
     return (
         <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
 
 
-            {/* Hedaer  */}
+            {/* Header  */}
             <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-4'>
                     <BackButton fallbackPath='/dashboard/grn' />
                     <div className='flex items-center gap-3'>
-                        <Title title={'GRN001'} />
-                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>Purchase Order: <span className='text-[#9810FA]'>PO001</span></span>
+                        <Title title={displayGRN} />
+                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>Purchase Order: <span className='text-[#9810FA]'>{displayPO}</span></span>
                     </div>
                 </div>
 
                 {/* Buttons  */}
                 <div className='flex items-center gap-3'>
                     <div className='bg-white border border-bordrColor rounded-lg px-3 py-1'>
-                        <span className='font-normal text-[16px] text-dark'>Supplier: <span>Fresh Farms Pvt Ltd</span></span>
+                        <span className='font-normal text-[16px] text-dark'>Supplier: <span>{displaySupplier}</span></span>
                     </div>
-                    <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor('Total Amount')} `}>
-                        <span>Complete</span>
+                    <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor(displayStatus)} `}>
+                        <span>{displayStatus}</span>
                     </div>
                 </div>
 
@@ -162,14 +185,14 @@ const GRNDetails = () => {
                     </Card>
                     <Card title={'Notes'}>
                         <h1 className='font-normal text-dark text-sm leading-5 mt-8'>
-                            All items received in good condition. Minor damage on 2 kg tomatoes.
+                            {effectiveGrnData?.notes || "All items received in good condition. Minor damage on 2 kg tomatoes."}
                         </h1>
 
                     </Card>
 
                 </div>
                 <div>
-                    <ItemsReceived />
+                    <ItemsReceived grnData={effectiveGrnData} />
                 </div>
 
             </div>

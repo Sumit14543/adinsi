@@ -1,19 +1,11 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import Card from '../../DeliveryPartners/components/Card'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
 import { CubeIcon } from '../../../../assets/SvgIcons/SvgIcons'
 
-const ItemsReceived = () => {
-    // Summary data
-    const summary = {
-        ordered: 190,
-        accepted: 187,
-        damaged: 3,
-        total: 6005
-    }
-
-    // Items data
-    const itemsData = [
+const ItemsReceived = ({ items: propItems, grnData }) => {
+    // Default items fallback
+    const defaultItemsData = [
         {
             id: 1,
             product: "Tomatoes kg",
@@ -102,7 +94,33 @@ const ItemsReceived = () => {
             unitPrice: 60,
             total: 480
         }
-    ]
+    ];
+
+    const itemsData = useMemo(() => {
+        if (propItems && propItems.length > 0) return propItems;
+        if (grnData?.itemsList && grnData.itemsList.length > 0) {
+            return grnData.itemsList.map((item, idx) => ({
+                id: idx + 1,
+                product: item.name || item.product,
+                ordered: item.orderedQty ?? item.ordered ?? 0,
+                received: item.receivedQty ?? item.received ?? 0,
+                damaged: item.damagedQty ?? item.damaged ?? 0,
+                batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
+                expiryDate: item.expiryDate || "28 Feb 2026",
+                unitPrice: item.price || item.unitPrice || 40,
+                total: ((item.receivedQty ?? item.received ?? item.orderedQty ?? 0)) * (item.price || item.unitPrice || 40)
+            }));
+        }
+        return defaultItemsData;
+    }, [propItems, grnData]);
+
+    const summary = useMemo(() => {
+        const ordered = itemsData.reduce((s, i) => s + (i.ordered || 0), 0);
+        const accepted = itemsData.reduce((s, i) => s + (i.received || 0), 0);
+        const damaged = itemsData.reduce((s, i) => s + (i.damaged || 0), 0);
+        const total = itemsData.reduce((s, i) => s + (i.total || 0), 0);
+        return { ordered, accepted, damaged, total };
+    }, [itemsData]);
 
     // Table columns configuration
     const columns = [

@@ -98,7 +98,7 @@ const DataTable = ({
           </div>
           <div className="flex space-x-2">
             <button
-              className="px-3 py-1 flex items-center gap-3 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 flex items-center gap-3 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               onClick={() => onPageChange?.(currentPage - 1)}
               disabled={currentPage <= 1}
             >
@@ -107,7 +107,7 @@ const DataTable = ({
               Previous
             </button>
             <button
-              className="px-3 flex items-center gap-3  py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 flex items-center gap-3  py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               onClick={() => onPageChange?.(currentPage + 1)}
               disabled={currentPage >= totalPages}
             >

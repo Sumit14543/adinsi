@@ -20,8 +20,28 @@ const GRNStore = () => {
   const rowsPerPage = 10;
 
   // GRN Data
-  const grnData = useMemo(() => [
-    { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
+  const grnData = useMemo(() => {
+    let generatedGRNs = [];
+    try {
+      const generatedPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+      generatedGRNs = generatedPOs.map(po => ({
+        id: po.id,
+        store: po.store,
+        grnNumber: po.grnNumber,
+        poNumber: po.poNumber,
+        supplier: po.supplier,
+        date: new Date(po.createdDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        items: po.itemsCount || 4,
+        expectedQty: po.itemsList ? po.itemsList.reduce((acc, i) => acc + (i.orderedQty || 0), 0) : 100,
+        receivedQty: 0,
+        amount: `₹${(po.totalAmount || 0).toLocaleString()}`,
+        status: 'Pending'
+      }));
+    } catch (e) {}
+
+    return [
+      ...generatedGRNs,
+      { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
     { id: 2, store: "Indiranagar Store", grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
     { id: 3, store: "Whitefield Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
     { id: 4, store: "JP Nagar Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
@@ -49,7 +69,8 @@ const GRNStore = () => {
     { id: 26, store: "Vasanth Nagar Store", grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
     { id: 27, store: "Seshadripuram Store", grnNumber: "GRN027", poNumber: "PO024", supplier: "Meat Masters", date: "20 Jan 2026", items: 15, expectedQty: 200, receivedQty: 190, amount: "₹17,300", status: "Partial" },
     { id: 28, store: "Nagarbhavi Store", grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
-  ], []);
+    ];
+  }, []);
 
   // Compute tab counts dynamically from master data with useMemo
   const counts = useMemo(() => {

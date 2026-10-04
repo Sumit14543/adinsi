@@ -97,18 +97,35 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
         price: parseFloat(item.price)
       }));
 
+      const uniqueSuffix = Date.now().toString().slice(-4);
       const newPO = {
         ...formData,
+        store: 'Koramangala Store',
         items: processedItems,
+        itemsCount: processedItems.length,
         id: Date.now(),
-        poNumber: `PO-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+        poNumber: `PO-${new Date().getFullYear()}-${uniqueSuffix}`,
+        grnNumber: `GRN-${new Date().getFullYear()}-${uniqueSuffix}`,
         createdDate: new Date().toISOString().split('T')[0],
         status: 'pending',
-        totalAmount: calculateGrandTotal()
+        totalAmount: calculateGrandTotal(),
+        itemsList: processedItems.map((p, idx) => ({
+          name: p.name,
+          sku: `SKU-${idx + 101}`,
+          orderedQty: p.quantity,
+          receivedQty: 0,
+          unit: p.unit,
+          price: p.price
+        }))
       };
 
+      try {
+        const existing = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+        localStorage.setItem('generated_purchase_orders', JSON.stringify([newPO, ...existing]));
+      } catch (err) {}
+
       onCreatePO?.(newPO);
-      toast.success('Purchase Order created successfully');
+      toast.success('Purchase Order and Linked GRN created successfully');
       
       // Reset loading state
       setIsLoading(false);

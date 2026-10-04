@@ -291,7 +291,43 @@ const initialInventoryData = [
 const CHInventoryProducts = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [inventoryData, setInventoryData] = useState(initialInventoryData);
+  const [inventoryData, setInventoryData] = useState(() => {
+    try {
+      const hubStock = JSON.parse(localStorage.getItem('central_hub_inventory_stock') || '{}');
+      return initialInventoryData.map(item => {
+        const extra = (hubStock[item.sku] !== undefined ? hubStock[item.sku] : hubStock[item.name]) || 0;
+        if (extra > 0) {
+          const updatedStock = item.stock + extra;
+          return {
+            ...item,
+            stock: updatedStock,
+            status: updatedStock > item.reorderLevel ? 'in_stock' : updatedStock > 0 ? 'low_stock' : 'out_of_stock'
+          };
+        }
+        return item;
+      });
+    } catch (e) {
+      return initialInventoryData;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const hubStock = JSON.parse(localStorage.getItem('central_hub_inventory_stock') || '{}');
+      setInventoryData(prev => prev.map(item => {
+        const extra = (hubStock[item.sku] !== undefined ? hubStock[item.sku] : hubStock[item.name]) || 0;
+        if (extra > 0) {
+          const updatedStock = (initialInventoryData.find(i => i.id === item.id)?.stock || item.stock) + extra;
+          return {
+            ...item,
+            stock: updatedStock,
+            status: updatedStock > item.reorderLevel ? 'in_stock' : updatedStock > 0 ? 'low_stock' : 'out_of_stock'
+          };
+        }
+        return item;
+      }));
+    } catch (e) {}
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [statusFilter, setStatusFilter] = useState('All Status');
