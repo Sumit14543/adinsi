@@ -34,8 +34,7 @@ const Executives = () => {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    phone: '+91 ',
-    assignedStore: 'Koramangala Store'
+    phone: '+91 '
   });
   const [formErrors, setFormErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -199,7 +198,7 @@ const Executives = () => {
         phone: formData.phone.trim(),
         email: formData.email.trim(),
         status: 'Active',
-        assignedStore: formData.assignedStore || 'Central Hub',
+        assignedStore: 'Customer Support',
         joinedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         callOrders: [],
         totalCallsToday: 0,
@@ -220,7 +219,7 @@ const Executives = () => {
             phone: newExecutive.phone,
             role: 'Executive',
             status: 'Active',
-            assignedStore: newExecutive.assignedStore
+            assignedStore: 'Customer Support'
           },
           ...users
         ]));
@@ -231,8 +230,7 @@ const Executives = () => {
       setFormData({
         fullName: '',
         email: '',
-        phone: '+91 ',
-        assignedStore: 'Koramangala Store'
+        phone: '+91 '
       });
       toast.success(`Executive ${newExecutive.name} added successfully!`);
     }, 400);
@@ -254,7 +252,7 @@ const Executives = () => {
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-medium text-[#101828] leading-5">{row.name}</span>
-            <span className="text-xs text-[#6A7282]">{row.assignedStore || 'Customer Support'}</span>
+            <span className="text-xs text-[#6A7282]">{row.id || 'Customer Support'}</span>
           </div>
         </div>
       )
@@ -327,9 +325,10 @@ const Executives = () => {
         <HeaderButton
           onClick={() => setIsAddModalOpen(true)}
           icon={<PlusIcon width={18} height={18} stroke={'#fff'} />}
+          className={'bg-[#00A63E] rounded-xl text-white px-4 py-2 cursor-pointer shadow-sm'}
           title={'Add Executive'}
           titleClass={'text-white font-medium text-sm'}
-          hoverClass={'hover:bg-opacity-90'}
+          hoverClass={'hover:bg-green-600'}
         />
       </div>
 
@@ -427,21 +426,6 @@ const Executives = () => {
                 className="w-full border border-bordrColor rounded-xl px-3 py-2 text-sm text-dark focus:outline-none focus:ring-1 focus:ring-green"
               />
               {formErrors.phone && <p className="text-red-500 text-xs mt-1">{formErrors.phone}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#4A5565] mb-1">Assigned Store / Hub</label>
-              <select
-                value={formData.assignedStore}
-                onChange={(e) => setFormData({ ...formData, assignedStore: e.target.value })}
-                className="w-full border border-bordrColor rounded-xl px-3 py-2 text-sm text-dark bg-white focus:outline-none focus:ring-1 focus:ring-green cursor-pointer"
-              >
-                <option value="Koramangala Store">Koramangala Store</option>
-                <option value="Indiranagar Store">Indiranagar Store</option>
-                <option value="Whitefield Store">Whitefield Store</option>
-                <option value="HSR Layout Store">HSR Layout Store</option>
-                <option value="Central Hub">Central Hub Support</option>
-              </select>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-bordrColor">

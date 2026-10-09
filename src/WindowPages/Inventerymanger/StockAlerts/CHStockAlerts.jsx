@@ -30,6 +30,16 @@ import { useAuth } from '../../../hooks/useAuth'
 const CHStockAlerts = ({ embedded = false }) => {
   const { user } = useAuth()
   const normalizedRole = String(user?.user_type || '').toUpperCase()
+  const isCHAdminOrManager = [
+    'INVENTORY_MANAGER',
+    'IM',
+    'HUB_INVENTORY_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER',
+    'OPERATIONS_MANAGER',
+    'CENTRAL_HUB_ADMIN',
+    'CHA',
+    'CENTRAL_HUB_MANAGER'
+  ].includes(normalizedRole) || normalizedRole.includes('INVENTORY') || normalizedRole.includes('OPERATIONS') || normalizedRole.includes('HUB')
 
   const [selectedTab, setSelectedTab] = useState('Inventory Thresholds')
   const [currentPage, setCurrentPage] = useState(1)
@@ -430,7 +440,7 @@ const CHStockAlerts = ({ embedded = false }) => {
         )
       }
     },
-    ...(!embedded ? [{
+    ...(!embedded && !isCHAdminOrManager ? [{
       header: 'Store',
       accessor: 'store',
       minWidth: '150px',
@@ -523,7 +533,7 @@ const CHStockAlerts = ({ embedded = false }) => {
         </span>
       )
     },
-    {
+    ...(!isCHAdminOrManager ? [{
       header: 'Restock',
       accessor: 'restock',
       minWidth: '120px',
@@ -539,7 +549,7 @@ const CHStockAlerts = ({ embedded = false }) => {
           Restock
         </button>
       )
-    },
+    }] : []),
     {
       header: 'Actions',
       accessor: 'actions',
@@ -936,7 +946,7 @@ const CHStockAlerts = ({ embedded = false }) => {
                 <span className="text-xs font-bold text-gray-900 uppercase tracking-wider block border-b border-gray-200 pb-2 mb-2">
                   Request Summary
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <span className="text-gray-500 block text-[11px]">Total Products</span>
                     <span className="font-bold text-gray-900 text-sm">{cartCount} items</span>
@@ -944,10 +954,6 @@ const CHStockAlerts = ({ embedded = false }) => {
                   <div>
                     <span className="text-gray-500 block text-[11px]">Total Restock Units</span>
                     <span className="font-bold text-[#00A63E] text-sm">{totalUnits} units</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 block text-[11px]">Suppliers Involved</span>
-                    <span className="font-bold text-blue-600 text-sm">{uniqueSuppliers.length} suppliers</span>
                   </div>
                   <div>
                     <span className="text-gray-500 block text-[11px]">Destination</span>

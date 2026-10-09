@@ -37,11 +37,14 @@ const mapSupplierToForm = (supplier) => {
   const slugOrEmail = supplier?.supp_slug || supplier?.supp_email || supplier?.supp_name || '';
   const localType = savedMap[String(slugOrEmail).toLowerCase()];
 
+  const raw = supplier?.material_type || supplier?.materialType || supplier?.supp_material_type || localType || 'FMGC';
+  const resolved = String(raw).toUpperCase().includes('RAW') ? 'Raw Material' : 'FMGC';
+
   return {
     supplierName: supplier?.supp_name || '',
     email: supplier?.supp_email || '',
     mobile: supplier?.supp_mobile || '',
-    materialType: supplier?.material_type || supplier?.materialType || supplier?.supp_material_type || localType || 'FMCG',
+    materialType: resolved,
     categoryIds: Array.isArray(supplier?.category)
       ? supplier.category.map((c) => (typeof c === 'object' ? c.id : c)).join(', ')
       : (typeof supplier?.category === 'string' ? supplier.category : supplier?.category?.[0]?.category_name || ''),
@@ -64,7 +67,7 @@ const emptyForm = {
   supplierName: '',
   email: '',
   mobile: '',
-  materialType: 'FMCG', // FMCG or Raw Material
+  materialType: 'FMGC', // FMGC or Raw Material
   categoryIds: '',
   address: '',
   city: '',
@@ -184,7 +187,7 @@ const Add_Edit = () => {
   const validateForm = () => {
     const newErrors = {};
     if (!formData.supplierName.trim()) newErrors.supplierName = 'Supplier name is required';
-    if (!formData.materialType) newErrors.materialType = 'Please select material supplied type (FMCG or Raw Material)';
+    if (!formData.materialType) newErrors.materialType = 'Please select a material type';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
     if (!formData.mobile.trim()) newErrors.mobile = 'Phone number is required';
@@ -255,8 +258,8 @@ const Add_Edit = () => {
       payload.append('supp_bank_account_no', formData.accountNumber.trim());
       payload.append('supp_aadhaar', formData.aadhaarNumber.trim());
       payload.append('supp_company_reg', formData.companyRegistrationNumber.trim());
-      payload.append('material_type', formData.materialType || 'FMCG');
-      payload.append('supp_material_type', formData.materialType || 'FMCG');
+      payload.append('material_type', formData.materialType || 'FMGC');
+      payload.append('supp_material_type', formData.materialType || 'FMGC');
       if (gstFile) payload.append('supp_gst_document', gstFile);
       if (panFile) payload.append('supp_pan_document', panFile);
       if (aadhaarFile) payload.append('supp_aadhaar_document', aadhaarFile);
@@ -274,8 +277,8 @@ const Add_Edit = () => {
         supp_name: formData.supplierName.trim(),
         supp_email: formData.email.trim(),
         supp_mobile: formData.mobile.trim(),
-        material_type: formData.materialType || 'FMCG',
-        supp_material_type: formData.materialType || 'FMCG',
+        material_type: formData.materialType || 'FMGC',
+        supp_material_type: formData.materialType || 'FMGC',
         category: categoryPayload,
         supp_address: formData.address.trim(),
         supp_city: formData.city.trim(),
@@ -294,9 +297,9 @@ const Add_Edit = () => {
 
     try {
       // Persist material type locally by email, name, and slug
-      setSupplierMaterialType(formData.email.trim(), formData.materialType || 'FMCG');
-      setSupplierMaterialType(formData.supplierName.trim(), formData.materialType || 'FMCG');
-      if (supp_slug) setSupplierMaterialType(supp_slug, formData.materialType || 'FMCG');
+      setSupplierMaterialType(formData.email.trim(), formData.materialType || 'FMGC');
+      setSupplierMaterialType(formData.supplierName.trim(), formData.materialType || 'FMGC');
+      if (supp_slug) setSupplierMaterialType(supp_slug, formData.materialType || 'FMGC');
 
       if (isEditMode && supp_slug) {
         const response = await UpdateSupplier(supp_slug, payload);
@@ -387,50 +390,23 @@ const Add_Edit = () => {
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Basic Information</h2>
 
-            {/* Material Supplied Type (Gender-style radio options) */}
-            <div className='mb-4'>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
-                Material Supplied Type <span className='text-red-500'>*</span>
+            {/* Material Type Dropdown */}
+            <div className='mb-4 max-w-xs'>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Material Type <span className='text-red-500'>*</span>
               </label>
-              <div className='flex items-center gap-6'>
-                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
-                  <input
-                    type='radio'
-                    name='materialType'
-                    value='FMCG'
-                    checked={formData.materialType === 'FMCG'}
-                    onChange={() => {
-                      setFormData(prev => ({ ...prev, materialType: 'FMCG' }));
-                      if (errors.materialType) setErrors(prev => ({ ...prev, materialType: null }));
-                    }}
-                    disabled={isSubmitting}
-                    className='w-4 h-4 accent-[#00A63E] cursor-pointer'
-                  />
-                  <span className={`text-sm ${formData.materialType === 'FMCG' ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
-                    FMCG
-                  </span>
-                </label>
-
-                <label className='inline-flex items-center gap-2 cursor-pointer select-none'>
-                  <input
-                    type='radio'
-                    name='materialType'
-                    value='Raw Material'
-                    checked={formData.materialType === 'Raw Material'}
-                    onChange={() => {
-                      setFormData(prev => ({ ...prev, materialType: 'Raw Material' }));
-                      if (errors.materialType) setErrors(prev => ({ ...prev, materialType: null }));
-                    }}
-                    disabled={isSubmitting}
-                    className='w-4 h-4 accent-[#00A63E] cursor-pointer'
-                  />
-                  <span className={`text-sm ${formData.materialType === 'Raw Material' ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
-                    Raw Material
-                  </span>
-                </label>
-              </div>
+              <select
+                name='materialType'
+                value={formData.materialType}
+                onChange={handleChange}
+                disabled={isSubmitting}
+                className={`w-full px-3 py-2 border ${errors.materialType ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer ${isSubmitting ? 'bg-gray-100' : 'bg-white'}`}
+              >
+                <option value='FMGC'>FMGC</option>
+                <option value='Raw Material'>Raw Material</option>
+              </select>
               {errors.materialType && (
-                <p className='mt-1 text-xs text-red-500 font-medium'>{errors.materialType}</p>
+                <p className='mt-1 text-xs text-red-500'>{errors.materialType}</p>
               )}
             </div>
 

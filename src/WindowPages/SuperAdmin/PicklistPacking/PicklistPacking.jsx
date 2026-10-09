@@ -92,7 +92,7 @@ const PicklistPacking = () => {
             <button
               key={index}
               onClick={() => setselectedTab(item.title)}
-              className={`px-3 py-2 relative rounded-xl ${selectedTab === item.title ? 'text-dark bg-white' : 'text-[#7E6F67]'} transition-all duration-100`}
+              className={`px-3 py-2 relative rounded-xl cursor-pointer ${selectedTab === item.title ? 'text-dark bg-white' : 'text-[#7E6F67]'} transition-all duration-100`}
             >
               {item.title}
               {

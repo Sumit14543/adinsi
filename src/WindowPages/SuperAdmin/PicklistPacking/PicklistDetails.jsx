@@ -1,47 +1,59 @@
-import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import { PhoneIcon, ClipBoardIcon, CheckCircleIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ClipBoardIcon, CheckCircleIcon, UserIcon, StoreIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuth';
 
-// Sample product dataset mapping by picklist code
-const defaultProductsByPicklist = {
-    'PL-2024-001': [
+// Sample product dataset mapped by Order ID (as Picklist ID)
+const defaultProductsByOrder = {
+    'ORD-2024-1234': [
         { name: 'Organic Hass Avocado (500g)', category: 'Fresh Produce', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
         { name: 'Almond Milk Unsweetened (1L)', category: 'Dairy & Alternatives', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
         { name: 'Greek Yogurt & Dips (250g)', category: 'Dairy & Chilled', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
     ],
-    'PL-2024-002': [
+    'ORD-2024-1235': [
         { name: 'Fresh Farm Eggs (Pack of 12)', category: 'Dairy & Eggs', sku: 'SKU-EGG-012', qty: '1 Pack', status: 'Pending' },
         { name: 'Whole Wheat Bread (400g)', category: 'Bakery', sku: 'SKU-BRD-004', qty: '1 Pcs', status: 'Pending' }
     ],
-    'PL-2024-003': [
+    'ORD-2024-1236': [
         { name: 'Premium Basmati Rice (5kg)', category: 'Grains & Rice', sku: 'SKU-RIC-501', qty: '1 Bag', status: 'Picked' },
         { name: 'Extra Virgin Olive Oil (1L)', category: 'Oils & Cooking', sku: 'SKU-OIL-100', qty: '1 Bottle', status: 'Picked' }
     ],
-    'PL-2024-004': [
+    'ORD-2024-1237': [
         { name: 'Organic Green Apples (1kg)', category: 'Fresh Produce', sku: 'SKU-APP-101', qty: '1 Pack', status: 'Picked' }
     ],
-    'PL-2024-005': [
+    'ORD-2024-1238': [
         { name: 'Arabica Coffee Beans (250g)', category: 'Beverages', sku: 'SKU-COF-250', qty: '2 Pcs', status: 'Pending' },
         { name: 'Oat Milk Barista Blend (1L)', category: 'Dairy & Alternatives', sku: 'SKU-OAT-100', qty: '1 L', status: 'Pending' }
     ],
-    'PL-2024-006': [
+    'ORD-2024-1239': [
         { name: 'Fresh Paneer (200g)', category: 'Dairy & Chilled', sku: 'SKU-PAN-200', qty: '1 Pack', status: 'Picked' }
     ],
-    'PL-2024-008': [
+    'ORD-2024-1240': [
         { name: 'Organic Hass Avocado (500g)', category: 'Fresh Produce', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
         { name: 'Almond Milk Unsweetened (1L)', category: 'Dairy & Alternatives', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
         { name: 'Whole Wheat Bread (400g)', category: 'Bakery', sku: 'SKU-BRD-004', qty: '1 Pcs', status: 'Picked' }
+    ],
+    // Backwards compatibility with any legacy picklist keys
+    'PL-2024-001': [
+        { name: 'Organic Hass Avocado (500g)', category: 'Fresh Produce', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
+        { name: 'Almond Milk Unsweetened (1L)', category: 'Dairy & Alternatives', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
+        { name: 'Greek Yogurt & Dips (250g)', category: 'Dairy & Chilled', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
     ]
 };
 
 // Fallback dummy picklist if user navigates directly
 const fallbackPicklist = {
     id: 1,
-    store: 'Mumbai Central Store',
-    picklist: 'PL-2024-001',
     order: 'ORD-2024-1234',
+    picklist: 'ORD-2024-1234',
+    store: 'Mumbai Central Store',
+    storeCode: 'STR-MUM-01',
+    storePhone: '+91 98765 43210',
+    storeAddress: 'Unit 4, Phoenix Marketcity, Kurla, Mumbai - 400070',
     customer: {
         name: 'Rahul Sharma',
         phone: '+91 98765 43210'
@@ -55,13 +67,46 @@ const fallbackPicklist = {
 
 const PicklistDetails = () => {
     const location = useLocation();
-    const navigate = useNavigate();
+    const { user } = useAuth();
+    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const isSuperAdminOnly = Boolean(user && (normalizedRole === 'SUPER_ADMIN' || normalizedRole === 'SA'));
 
     const picklist = location.state?.picklist || fallbackPicklist;
     const fallbackPath = location.state?.from || '/dashboard/picklist-packing';
 
-    // Get products for this picklist
-    const products = picklist.products || defaultProductsByPicklist[picklist.picklist] || [
+    // Status state initialized from picklist or localStorage
+    const [currentStatus, setCurrentStatus] = useState(() => {
+        try {
+            const saved = localStorage.getItem('ch_picklist_statuses');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed[picklist.order]) {
+                    return parsed[picklist.order];
+                }
+            }
+        } catch (e) {
+            console.error('Error reading saved status', e);
+        }
+        return picklist.status || 'Packing';
+    });
+
+    const handleStatusChange = (newStatus) => {
+        setCurrentStatus(newStatus);
+        try {
+            const saved = localStorage.getItem('ch_picklist_statuses');
+            const parsed = saved ? JSON.parse(saved) : {};
+            parsed[picklist.order] = newStatus;
+            localStorage.setItem('ch_picklist_statuses', JSON.stringify(parsed));
+        } catch (e) {
+            console.error('Error saving status', e);
+        }
+        toast.success(`Picklist status for ${picklist.order} updated to "${newStatus}"`);
+    };
+
+    // Get products for this order
+    const products = picklist.products ||
+        defaultProductsByOrder[picklist.order] ||
+        defaultProductsByOrder[picklist.picklist] || [
         { name: 'Organic Hass Avocado (500g)', category: 'Fresh Produce', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
         { name: 'Almond Milk Unsweetened (1L)', category: 'Dairy & Alternatives', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
         { name: 'Greek Yogurt & Dips (250g)', category: 'Dairy & Chilled', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
@@ -81,17 +126,28 @@ const PicklistDetails = () => {
                 return 'text-[#1447E6] bg-[#DBEAFE] border-[#1447E6]/30';
             case 'Pending':
                 return 'text-[#D97706] bg-[#FEF3C7] border-[#D97706]/30';
+            case 'Picking':
+                return 'text-[#DC2626] bg-[#FEE2E2] border-[#DC2626]/30';
             default:
                 return 'text-gray-700 bg-gray-100 border-gray-300';
         }
     };
 
+    // Summary Cards: Role-aware
     const summaryCards = [
         {
-            title: 'Customer Details',
-            value: picklist.customer?.name || 'Customer Name',
-            subValue: picklist.customer?.phone || '-',
-            icon: <PhoneIcon width={20} height={20} stroke={'#2563EB'} />,
+            title: isSuperAdminOnly ? 'Customer Details' : 'Store Details',
+            value: isSuperAdminOnly
+                ? (picklist.customer?.name || 'Customer Name')
+                : (picklist.store || 'Mumbai Central Store'),
+            subValue: isSuperAdminOnly
+                ? (picklist.customer?.phone || '-')
+                : (picklist.storeCode
+                    ? `${picklist.storeCode} • ${picklist.storePhone || '+91 98765 43210'}`
+                    : (picklist.storePhone || '+91 98765 43210')),
+            icon: isSuperAdminOnly
+                ? <PhoneIcon width={20} height={20} stroke={'#2563EB'} />
+                : <StoreIcon width={20} height={20} stroke={'#2563EB'} />,
             color: 'text-dark text-base',
             iconBg: 'bg-blue-50'
         },
@@ -114,8 +170,8 @@ const PicklistDetails = () => {
         {
             title: 'Order Reference',
             value: picklist.order,
-            subValue: picklist.store || 'Central Hub',
-            icon: <ClipBoardIcon width={20} height={20} />,
+            subValue: `Priority: ${picklist.priority || 'NORMAL'} • ${totalCount} items`,
+            icon: <ClipBoardIcon width={20} height={20} stroke={'#8B5CF6'} />,
             color: 'text-dark text-base',
             iconBg: 'bg-purple-50'
         }
@@ -126,22 +182,42 @@ const PicklistDetails = () => {
             {/* Header Section */}
             <div className="flex items-center gap-4 mb-6">
                 <BackButton fallbackPath={fallbackPath} />
-                <div>
-                    <div className="flex items-center gap-2.5">
-                        <Title
-                            title={`Picklist Details`}
-                            titleClassName="font-bold text-2xl text-dark"
-                        />
-                        <span className="font-bold text-base text-gray-700 bg-white border border-gray-200 px-2.5 py-0.5 rounded-lg shadow-2xs font-mono">
-                            {picklist.picklist}
-                        </span>
+                <div className="flex-1 flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                        <div className="flex items-center gap-2.5">
+                            <Title
+                                title={`Picklist Details`}
+                                titleClassName="font-bold text-2xl text-dark"
+                            />
+                            <span className="font-bold text-base text-gray-700 bg-white border border-gray-200 px-2.5 py-0.5 rounded-lg shadow-2xs font-mono">
+                                {isSuperAdminOnly ? (picklist.picklist || picklist.order) : picklist.order}
+                            </span>
+                        </div>
                     </div>
-                    <p className="text-sm text-[#4A5565] mt-0.5">
-                        Order: <span className="font-semibold text-dark">{picklist.order}</span>
-                        {picklist.store && (
-                            <span> • Central Hub: <span className="font-medium text-dark">{picklist.store}</span></span>
-                        )}
-                    </p>
+
+                    {/* Central Hub Admin Status Update Selector (available for Central Hub Admin) */}
+                    {!isSuperAdminOnly && (
+                        <div className="flex items-center gap-2.5 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-2xs">
+                            <span className="text-xs font-semibold text-gray-600">Update Status:</span>
+                            <div className="relative inline-block">
+                                <select
+                                    value={currentStatus}
+                                    onChange={(e) => handleStatusChange(e.target.value)}
+                                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg border appearance-none pr-7 cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-[#00A63E]/30 ${getStatusStyle(currentStatus)}`}
+                                    title="Change picklist status"
+                                >
+                                    <option value="Pending" className="text-dark bg-white">Pending</option>
+                                    <option value="Picking" className="text-dark bg-white">Picking</option>
+                                    <option value="Packing" className="text-dark bg-white">Packing</option>
+                                    <option value="Packed" className="text-dark bg-white">Packed</option>
+                                    <option value="Dispatched" className="text-dark bg-white">Dispatched</option>
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-current opacity-70">
+                                    <ChevronDown width={12} height={12} />
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -180,7 +256,6 @@ const PicklistDetails = () => {
                 {/* Responsive Table */}
                 <div className="w-full overflow-x-auto rounded-xl border border-gray-200">
                     <table className="min-w-full divide-y divide-gray-200">
-                        {/* Themed Header with #BFE9F6 matching the rest of the application */}
                         <thead>
                             <tr className="bg-[#BFE9F6]">
                                 <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider w-16">
@@ -215,8 +290,8 @@ const PicklistDetails = () => {
                                             {/* # Column */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
                                                 <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
-                                                    isPicked 
-                                                        ? 'bg-green-100 text-[#00A63E]' 
+                                                    isPicked
+                                                        ? 'bg-green-100 text-[#00A63E]'
                                                         : 'bg-gray-100 text-gray-600'
                                                 }`}>
                                                     #{idx + 1}

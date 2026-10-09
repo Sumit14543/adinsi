@@ -28,7 +28,7 @@ const Login = () => {
     {
       role: 'super-admin',
       icon: <UserIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'superadmin@adinsi.com', password: 'askme123', label: 'Store Admin',
+      username: 'superadmin@adinsi.com', password: 'askme123', label: 'Super Admin',
     },
     {
       role: 'operations-manager',
@@ -46,16 +46,23 @@ const Login = () => {
       username: 'cs3@adinsi.com', password: 'askme@123', label: 'Store Manager',
     },
     {
-      role: 'inventory-manager',
+      role: 'store-inventory-manager',
       icon: <ShoppingBagIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'inventrycs1@adinsi.com', password: 'burger123', label: 'CH-Inventory Manager',
+      username: 'storeinventory@adinsi.com', password: 'askme123', label: 'Store Inventory Manager',
     },
-      {
-      role: 'inventory-manager',
+    {
+      role: 'customer',
       icon: <TruckIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'customerexecutive1@adinsi.com', password: 'burger123', label: 'CH-Inventory Manager',
+      username: 'customer@adinsi.com', password: 'askme123', label: 'Customer',
     },
   ]
+
+  const [selectedRole, setSelectedRole] = useState(demoCredentials[0])
+
+  const matchedCred = demoCredentials.find(
+    c => c.username.toLowerCase() === (formData.username || '').trim().toLowerCase()
+  )
+  const currentRoleLabel = matchedCred?.label || selectedRole?.label || 'Super Admin'
 
   useEffect(() => {
     if (user) {
@@ -69,6 +76,10 @@ const Login = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }))
+    if (name === 'username') {
+      const match = demoCredentials.find(c => c.username.toLowerCase() === value.trim().toLowerCase())
+      if (match) setSelectedRole(match)
+    }
     if (error) clearError()
   }
 
@@ -93,6 +104,7 @@ const Login = () => {
   }
 
   const fillDemoCredentials = (cred) => {
+    setSelectedRole(cred)
     setFormData({
       username: cred.username,
       password: cred.password,
@@ -149,7 +161,7 @@ const Login = () => {
             Welcome Back
           </h1>
           <p className='font-inter font-normal text-2xl text-[#7F808D] mt-4 leading-8'>
-            Login as CH-Inventory Manager
+            Login as {currentRoleLabel}
           </p>
 
           {/* Error Message */}
@@ -231,16 +243,25 @@ const Login = () => {
 
       {/* Demo credentials buttons */}
       <div className='absolute flex gap-3 right-10 top-5'>
-        {demoCredentials.map((cred, index) => (
-          <div
-            key={index}
-            onClick={() => fillDemoCredentials(cred)}
-            className='w-10 h-10 bg-white rounded-full shadow-lg hover:bg-gray-100 flex justify-center items-center cursor-pointer'
-            title={`Use ${cred.label} account`}
-          >
-            {cred.icon}
-          </div>
-        ))}
+        {demoCredentials.map((cred, index) => {
+          const isSelected = (formData.username && cred.username.toLowerCase() === formData.username.toLowerCase()) || (!formData.username && selectedRole?.username === cred.username);
+          return (
+            <div
+              key={index}
+              onClick={() => fillDemoCredentials(cred)}
+              className={`w-10 h-10 rounded-full shadow-lg flex justify-center items-center cursor-pointer transition-all ${
+                isSelected
+                  ? 'bg-[#3DA459] text-white ring-2 ring-[#3DA459] ring-offset-2'
+                  : 'bg-white hover:bg-gray-100'
+              }`}
+              title={`Use ${cred.label} account`}
+            >
+              {React.cloneElement(cred.icon, {
+                stroke: isSelected ? '#FFFFFF' : '#3DA459'
+              })}
+            </div>
+          );
+        })}
       </div>
     </div>
   )

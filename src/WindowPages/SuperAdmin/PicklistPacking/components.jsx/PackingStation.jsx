@@ -1,22 +1,24 @@
 import React, { useState } from 'react'
 import Card from '../../DeliveryPartners/components/Card'
-import { CubeIcon, IIcon, UserIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import { CubeIcon, IIcon, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
 import { toast } from 'sonner'
 import Status from './Status'
 
-// Dummy data for packing station
+// Master dataset for packing station - using Order ID as Picklist identifier, and Store Details instead of customer details
 const dummyOrders = [
     {
         id: 1,
         orderId: 'ORD-2024-1241',
-        picklistId: 'PL-2024-008',
-        customerName: 'Karthik Reddy',
-        customerPhone: '+91 98765 43210',
+        picklistId: 'ORD-2024-1241',
+        storeName: 'Indiranagar Central Store',
+        storeCode: 'STR-BLR-01',
+        storePhone: '+91 98765 43210',
+        storeAddress: '100ft Road, Indiranagar, Bangalore - 560038',
         items: 4,
         priority: 'EXPRESS',
         priorityColor: '#DC2828',
-        note: 'Call before delivery',
+        note: 'Deliver before noon',
         noteIcon: true,
         estimatedTime: '10 min',
         status: 'waiting'
@@ -24,13 +26,15 @@ const dummyOrders = [
     {
         id: 2,
         orderId: 'ORD-2024-1242',
-        picklistId: 'PL-2024-009',
-        customerName: 'Priya Sharma',
-        customerPhone: '+91 98765 43211',
+        picklistId: 'ORD-2024-1242',
+        storeName: 'Koramangala 4th Block Store',
+        storeCode: 'STR-BLR-02',
+        storePhone: '+91 98765 43211',
+        storeAddress: '80ft Road, 4th Block, Koramangala, Bangalore - 560034',
         items: 2,
         priority: 'HIGH',
         priorityColor: '#DC2828',
-        note: 'Fragile items',
+        note: 'Fragile items included',
         noteIcon: true,
         estimatedTime: '15 min',
         status: 'waiting'
@@ -38,9 +42,11 @@ const dummyOrders = [
     {
         id: 3,
         orderId: 'ORD-2024-1243',
-        picklistId: 'PL-2024-010',
-        customerName: 'Amit Patel',
-        customerPhone: '+91 98765 43212',
+        picklistId: 'ORD-2024-1243',
+        storeName: 'Whitefield Main Store',
+        storeCode: 'STR-BLR-03',
+        storePhone: '+91 98765 43212',
+        storeAddress: 'ITPL Main Road, Whitefield, Bangalore - 560066',
         items: 6,
         priority: 'NORMAL',
         priorityColor: '#00A63E',
@@ -52,13 +58,15 @@ const dummyOrders = [
     {
         id: 4,
         orderId: 'ORD-2024-1244',
-        picklistId: 'PL-2024-011',
-        customerName: 'Sneha Reddy',
-        customerPhone: '+91 98765 43213',
+        picklistId: 'ORD-2024-1244',
+        storeName: 'Electronic City Phase 2 Store',
+        storeCode: 'STR-BLR-04',
+        storePhone: '+91 98765 43213',
+        storeAddress: '34 Electronic City Phase 2, Bangalore - 560100',
         items: 3,
         priority: 'EXPRESS',
         priorityColor: '#DC2828',
-        note: 'Call before delivery',
+        note: 'Priority delivery requested',
         noteIcon: true,
         estimatedTime: '12 min',
         status: 'waiting'
@@ -66,13 +74,15 @@ const dummyOrders = [
     {
         id: 5,
         orderId: 'ORD-2024-1245',
-        picklistId: 'PL-2024-012',
-        customerName: 'Rahul Kumar',
-        customerPhone: '+91 98765 43214',
+        picklistId: 'ORD-2024-1245',
+        storeName: 'Jayanagar 4th T Block Store',
+        storeCode: 'STR-BLR-05',
+        storePhone: '+91 98765 43214',
+        storeAddress: '11th Main, 4th T Block, Jayanagar, Bangalore - 560041',
         items: 5,
         priority: 'HIGH',
         priorityColor: '#DC2828',
-        note: 'Contains glass items',
+        note: 'Contains glass bottles',
         noteIcon: true,
         estimatedTime: '18 min',
         status: 'waiting'
@@ -80,9 +90,11 @@ const dummyOrders = [
     {
         id: 6,
         orderId: 'ORD-2024-1246',
-        picklistId: 'PL-2024-013',
-        customerName: 'Anjali Singh',
-        customerPhone: '+91 98765 43215',
+        picklistId: 'ORD-2024-1246',
+        storeName: 'HSR Layout Sector 1 Store',
+        storeCode: 'STR-BLR-06',
+        storePhone: '+91 98765 43215',
+        storeAddress: '27th Main Road, Sector 1, HSR Layout, Bangalore - 560102',
         items: 2,
         priority: 'NORMAL',
         priorityColor: '#00A63E',
@@ -94,13 +106,15 @@ const dummyOrders = [
     {
         id: 7,
         orderId: 'ORD-2024-1247',
-        picklistId: 'PL-2024-014',
-        customerName: 'Vikram Mehta',
-        customerPhone: '+91 98765 43216',
+        picklistId: 'ORD-2024-1247',
+        storeName: 'Malleshwaram 8th Cross Store',
+        storeCode: 'STR-BLR-07',
+        storePhone: '+91 98765 43216',
+        storeAddress: '8th Cross, Sampige Road, Malleshwaram, Bangalore - 560003',
         items: 7,
         priority: 'EXPRESS',
         priorityColor: '#DC2828',
-        note: 'Call before delivery',
+        note: 'Urgent stock replenishment',
         noteIcon: true,
         estimatedTime: '25 min',
         status: 'waiting'
@@ -108,13 +122,15 @@ const dummyOrders = [
     {
         id: 8,
         orderId: 'ORD-2024-1248',
-        picklistId: 'PL-2024-015',
-        customerName: 'Neha Gupta',
-        customerPhone: '+91 98765 43217',
+        picklistId: 'ORD-2024-1248',
+        storeName: 'Hebbal Flyover Store',
+        storeCode: 'STR-BLR-08',
+        storePhone: '+91 98765 43217',
+        storeAddress: 'Bellary Road, Near Hebbal, Bangalore - 560024',
         items: 3,
         priority: 'HIGH',
         priorityColor: '#DC2828',
-        note: 'Perishable items',
+        note: 'Perishable dairy items',
         noteIcon: true,
         estimatedTime: '14 min',
         status: 'waiting'
@@ -122,9 +138,11 @@ const dummyOrders = [
     {
         id: 9,
         orderId: 'ORD-2024-1249',
-        picklistId: 'PL-2024-016',
-        customerName: 'Rajesh Khanna',
-        customerPhone: '+91 98765 43218',
+        picklistId: 'ORD-2024-1249',
+        storeName: 'Marathahalli Bridge Store',
+        storeCode: 'STR-BLR-09',
+        storePhone: '+91 98765 43218',
+        storeAddress: 'Outer Ring Road, Marathahalli, Bangalore - 560037',
         items: 4,
         priority: 'NORMAL',
         priorityColor: '#00A63E',
@@ -136,13 +154,15 @@ const dummyOrders = [
     {
         id: 10,
         orderId: 'ORD-2024-1250',
-        picklistId: 'PL-2024-017',
-        customerName: 'Divya Nair',
-        customerPhone: '+91 98765 43219',
+        picklistId: 'ORD-2024-1250',
+        storeName: 'Banashankari 2nd Stage Store',
+        storeCode: 'STR-BLR-10',
+        storePhone: '+91 98765 43219',
+        storeAddress: '100ft Ring Road, Banashankari 2nd Stage, Bangalore - 560070',
         items: 2,
         priority: 'EXPRESS',
         priorityColor: '#DC2828',
-        note: 'Call before delivery',
+        note: 'Express dispatch required',
         noteIcon: true,
         estimatedTime: '10 min',
         status: 'waiting'
@@ -156,9 +176,8 @@ const PackingStation = () => {
     const handleStartPacking = (order) => {
         toast.info(`Started packing order ${order.orderId}`)
         setSelectedOrder(order)
-        // Update order status to in-progress
-        setOrders(prevOrders => 
-            prevOrders.map(o => 
+        setOrders(prevOrders =>
+            prevOrders.map(o =>
                 o.id === order.id ? { ...o, status: 'in-progress' } : o
             )
         )
@@ -166,7 +185,6 @@ const PackingStation = () => {
 
     const handleCompletePacking = (order) => {
         toast.success(`Completed packing order ${order.orderId}`)
-        // Remove order from the list or update status
         setOrders(prevOrders => prevOrders.filter(o => o.id !== order.id))
         setSelectedOrder(null)
     }
@@ -204,8 +222,8 @@ const PackingStation = () => {
     return (
         <>
             {selectedOrder ? (
-                <Status 
-                    order={selectedOrder} 
+                <Status
+                    order={selectedOrder}
                     onClick={handleBack}
                     onComplete={() => handleCompletePacking(selectedOrder)}
                 />
@@ -220,22 +238,19 @@ const PackingStation = () => {
 
                     <div className='flex flex-col gap-3 mt-4 overflow-y-auto max-h-150 hide-scrollbar pr-2'>
                         {orders.map((order) => (
-                            <Card 
-                                key={order.id} 
-                                className='flex items-center justify-between px-6 py-5 gap-4 '
+                            <Card
+                                key={order.id}
+                                className='flex items-center justify-between px-6 py-5 gap-4'
                             >
                                 <div className='flex items-center gap-4 flex-1'>
-                                    <div className='w-10 h-10 rounded-full bg-[#E3E6E3] flex justify-center items-center text-[#7E6F67] text-xl font-bold'>
+                                    <div className='w-10 h-10 rounded-full bg-[#E3E6E3] flex justify-center items-center text-[#7E6F67] text-xl font-bold flex-shrink-0'>
                                         <span>{order.id}</span>
                                     </div>
-                                    <div className='flex-1'>
+                                    <div className='flex-1 min-w-0'>
+                                        {/* Order ID - separate Picklist ID removed */}
                                         <div className='flex items-center gap-3 flex-wrap'>
-                                            <span className='font-semibold text-[16px] text-dark leading-6'>
+                                            <span className='font-semibold text-[16px] text-dark leading-6 font-mono'>
                                                 {order.orderId}
-                                            </span>
-                                            <span className='text-[#9AA6B5]'>·</span>
-                                            <span className='font-medium text-sm text-[#4A5565]'>
-                                                {order.picklistId}
                                             </span>
                                             <div className={`${getPriorityBg(order.priority)} rounded-full px-3 py-1`}>
                                                 <p className={`${getPriorityTextColor(order.priority)} text-xs font-medium font-inter leading-4`}>
@@ -249,11 +264,13 @@ const PackingStation = () => {
                                                 </>
                                             )}
                                         </div>
+
+                                        {/* Store Details replacing Customer Details */}
                                         <div className='flex items-center gap-4 flex-wrap mt-2'>
-                                            <div className='flex items-center gap-1'>
-                                                <UserIcon width={16} height={16} stroke={'#7E6F67'} />
-                                                <span className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                                                    {order.customerName}
+                                            <div className='flex items-center gap-1.5'>
+                                                <StoreIcon width={16} height={16} stroke={'#00A63E'} />
+                                                <span className='font-inter font-medium text-sm text-dark leading-5'>
+                                                    {order.storeName}
                                                 </span>
                                             </div>
                                             <div className='flex items-center gap-1'>
@@ -271,14 +288,17 @@ const PackingStation = () => {
                                                 </div>
                                             )}
                                         </div>
-                                        {/* Customer phone (hidden but available) */}
-                                        <span className='text-xs text-[#9AA6B5] mt-1 block'>
-                                            {order.customerPhone}
-                                        </span>
+
+                                        {/* Store code & contact */}
+                                        <div className='flex items-center gap-2 text-xs text-[#5F6A7A] mt-1'>
+                                            <span className='font-mono'>{order.storeCode}</span>
+                                            <span>·</span>
+                                            <span>{order.storePhone}</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <HeaderButton
-                                    className='bg-white rounded-xl border-2 border-[#00A63E33] hover:border-[#00A63E] text-white min-w-35 transition-all'
+                                    className='bg-white rounded-xl border-2 border-[#00A63E33] hover:border-[#00A63E] text-white min-w-35 transition-all cursor-pointer'
                                     title='Start Packing'
                                     titleClass='text-dark font-medium'
                                     hoverClass='hover:bg-[#00A63E33]'

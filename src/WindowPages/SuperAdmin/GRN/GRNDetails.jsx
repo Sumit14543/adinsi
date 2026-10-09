@@ -69,7 +69,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
     const displayAmount = currentGrn?.amount || "₹14,500";
     const displayStatus = currentGrn?.status || "Completed";
     const displaySupplier = currentGrn?.supplier || "Fresh Farms Pvt Ltd";
-    const storeTitle = location?.state?.storeName || currentGrn?.store || 'GRN Details';
+    const storeTitle = isCentralHubAdmin ? 'GRN Details' : (location?.state?.storeName || currentGrn?.store || 'GRN Details');
 
     const totalOrdered = currentGrn?.expectedQty ?? 28;
     const totalReceived = currentGrn?.receivedQty ?? 4;
@@ -157,7 +157,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                 {/* Embedded header - no BackButton navigation, shows GRN/PO linked */}
                 <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-3'>
-                        <Title title={grnData ? `${displayGRN} Details` : 'Koramangala Store'} />
+                        <Title title={grnData ? `${displayGRN} Details` : 'GRN Details'} />
                         <span className='font-inter font-normal text-[14px] text-[#7E6F67] leading-6'>{displayGRN} | <span className='text-[#9810FA]'>{displayPO}</span></span>
                     </div>
                     <div className='flex items-center gap-2'>

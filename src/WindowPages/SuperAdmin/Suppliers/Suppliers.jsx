@@ -208,27 +208,34 @@ const Suppliers = () => {
       cellClassName: "text-sm pl-3 font-medium text-gray-900",
       headerClassName: "flex justify-center",
       render: (row) => {
-        let materialType = row.material_type || row.supp_material_type || row.materialType;
-        if (!materialType) {
-          try {
-            const map = JSON.parse(localStorage.getItem('supplier_material_types') || '{}');
-            materialType = map[String(row.supp_slug || '').toLowerCase()] || 
-                           map[String(row.supp_email || '').toLowerCase()] || 
-                           map[String(row.supp_name || '').toLowerCase()] || 
-                           'FMCG';
-          } catch {
-            materialType = 'FMCG';
-          }
+        let rawType = row.material_type || row.supp_material_type || row.materialType;
+        let localVal = null;
+        try {
+          const map = JSON.parse(localStorage.getItem('supplier_material_types') || '{}');
+          localVal = map[String(row.supp_slug || '').toLowerCase()] || 
+                     map[String(row.supp_email || '').toLowerCase()] || 
+                     map[String(row.supp_name || '').toLowerCase()];
+        } catch {}
+
+        let resolvedVal = (typeof localVal === 'string' ? localVal : '') || (typeof rawType === 'string' ? rawType : '') || 'FMGC';
+        if (typeof localVal === 'object' && localVal !== null) {
+          resolvedVal = localVal.materialType || localVal.supplierType || 'FMGC';
         }
+
+        const isRaw = String(resolvedVal).toUpperCase().includes('RAW');
+        const badgeLabel = isRaw ? 'Raw Material' : 'FMGC';
+
         return (
           <div className="flex flex-col min-w-0">
             <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4 truncate">{row.supplier_scope ? row.supplier_scope.replaceAll('_', ' ').toLowerCase() : 'central'}</span>
-              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                materialType === 'Raw Material' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                isRaw
+                  ? 'bg-amber-100 text-amber-800 border-amber-200'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
               }`}>
-                {materialType}
+                {badgeLabel}
               </span>
             </div>
           </div>
@@ -391,7 +398,6 @@ const Suppliers = () => {
       const q = regionalSearchTerm.toLowerCase();
       list = list.filter(s =>
         s.supp_name?.toLowerCase().includes(q) ||
-        s.requested_by_store?.toLowerCase().includes(q) ||
         s.supp_email?.toLowerCase().includes(q) ||
         s.supp_mobile?.includes(q) ||
         s.supp_city?.toLowerCase().includes(q) ||
@@ -455,22 +461,20 @@ const Suppliers = () => {
           <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
             {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
           </div>
-          <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
-            {row.supp_name}
-          </span>
-        </div>
-      )
-    },
-    {
-      id: 'store',
-      header: 'STORE (REQUESTED BY)',
-      accessor: 'requested_by_store',
-      minWidth: '180px',
-      headerClassName: "text-left",
-      render: (row) => (
-        <div className="flex items-center gap-1.5 py-1">
-          <StoreIcon width={14} height={14} stroke={'#008236'} className="shrink-0" />
-          <span className="text-sm font-medium text-[#101828] leading-5">{row.requested_by_store || 'Koramangala Store'}</span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+              {row.supp_name}
+            </span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                (row.productType || row.materialType || '').toLowerCase().includes('loose')
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-blue-50 text-blue-700 border-blue-200'
+              }`}>
+                {row.productType || (row.materialType === 'Loose Product' || row.materialType === 'Packaged Product' ? row.materialType : 'Packaged Product')}
+              </span>
+            </div>
+          </div>
         </div>
       )
     },
@@ -832,10 +836,10 @@ const Suppliers = () => {
                 </div>
                 <div>
                   <h4 className="font-semibold text-sm text-[#101828]">
-                    Requested by: {selectedReviewSupplier.requested_by_store}
+                    Initiated by: {selectedReviewSupplier.requested_by_admin || 'Central Hub Admin'}
                   </h4>
                   <p className="text-xs text-[#4A5565]">
-                    Initiated by {selectedReviewSupplier.requested_by_admin || 'Store Admin'} • Submitted on {selectedReviewSupplier.created_at || 'Recently'}
+                    Submitted on {selectedReviewSupplier.created_at || 'Recently'}
                   </p>
                 </div>
               </div>

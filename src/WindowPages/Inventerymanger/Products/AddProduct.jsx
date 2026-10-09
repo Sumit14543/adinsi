@@ -13,6 +13,7 @@ import {
   getProductByIdAndSlug,
   getProductBySlug
 } from '../../../lib/dummyData';
+import { useAuth } from '../../../hooks/useAuth';
 
 const DEFAULT_VARIATIONS = ['Standard', 'Small', 'Medium', 'Large', 'Pack of 1', 'Pack of 2', 'Pack of 6', '100g', '250g', '500g', '1kg'];
 const DEFAULT_TAGS = ['Bestseller', 'New Arrival', 'Organic', 'Featured', 'On Sale', 'Fresh', 'Popular'];
@@ -32,6 +33,23 @@ const AddProduct = () => {
   const location = useLocation();
   const fileInputRef = useRef(null);
 
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || localStorage.getItem('user_role') || '').trim().toUpperCase();
+  const isCentralOrStore = [
+    'OPERATIONS_MANAGER',
+    'CENTRAL_HUB_ADMIN',
+    'CHA',
+    'CENTRAL_HUB_MANAGER',
+    'INVENTORY_MANAGER',
+    'IM',
+    'HUB_INVENTORY_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER',
+    'STORE_ADMIN',
+    'STORE_MANAGER',
+    'AD'
+  ].includes(rawRole);
+  const isSuperAdmin = !isCentralOrStore;
+
   const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
   const editingProductId = location.state?.productId || location.state?.product?.id;
   const editingProductData = location.state?.product;
@@ -50,6 +68,7 @@ const AddProduct = () => {
   const [subcategory, setSubcategory] = useState('');
   const [variation, setVariation] = useState('');
   const [productTag, setProductTag] = useState('');
+  const [dispositionStatus, setDispositionStatus] = useState('Returned');
   const [price, setPrice] = useState('');
   const [unit, setUnit] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -180,6 +199,16 @@ const AddProduct = () => {
     setProductTag(product.tag?.toString() || '');
     setPrice(product.selling_price || product.price || '');
     setUnit(product.unit?.toString() || '');
+
+    try {
+      const dispMap = JSON.parse(localStorage.getItem('product_disposition_status') || '{}');
+      const key = (product.product_sku || product.sku || product.slug || product.name || '').toLowerCase();
+      if (dispMap[key]) {
+        setDispositionStatus(dispMap[key]);
+      } else if (product.disposition_status || product.return_or_disposed) {
+        setDispositionStatus(product.disposition_status || product.return_or_disposed);
+      }
+    } catch {}
     
     // Parse date range if present
     const rawDateRange = product.date_range || '';
@@ -402,6 +431,17 @@ const AddProduct = () => {
         await addProduct(payload);
         toast.success('Product added successfully');
       }
+
+      try {
+        if (isSuperAdmin && (sku || name)) {
+          const dispMap = JSON.parse(localStorage.getItem('product_disposition_status') || '{}');
+          if (sku) dispMap[sku.trim().toLowerCase()] = dispositionStatus;
+          if (name) dispMap[name.trim().toLowerCase()] = dispositionStatus;
+          if (productSlug) dispMap[productSlug.trim().toLowerCase()] = dispositionStatus;
+          localStorage.setItem('product_disposition_status', JSON.stringify(dispMap));
+        }
+      } catch {}
+
       navigate(-1);
     } catch (error) {
       console.error('Save error:', error);
@@ -440,19 +480,39 @@ const AddProduct = () => {
           <h2 className="text-lg font-semibold text-gray-900 mb-5">Basic Information</h2>
           
           <div className="space-y-5">
-            {/* GTIN Number */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                GTIN Number <span className="text-xs text-gray-400 font-normal ml-1">(Enter GTIN to auto-fill details)</span>
-              </label>
-              <input
-                type="text"
-                name="gtin"
-                placeholder="Enter GTIN Number"
-                value={gtin}
-                onChange={handleGtinChange}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
-              />
+            {/* GTIN Number & Return / Disposal Status Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+              <div className={isSuperAdmin ? "md:col-span-8" : "md:col-span-12"}>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  GTIN Number <span className="text-xs text-gray-400 font-normal ml-1">(Enter GTIN to auto-fill details)</span>
+                </label>
+                <input
+                  type="text"
+                  name="gtin"
+                  placeholder="Enter GTIN Number"
+                  value={gtin}
+                  onChange={handleGtinChange}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
+                />
+              </div>
+
+              {/* Return / Disposal Status (Super Admin Only) */}
+              {isSuperAdmin && (
+                <div className="md:col-span-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Return / Disposal Status
+                  </label>
+                  <select
+                    name="dispositionStatus"
+                    value={dispositionStatus}
+                    onChange={(e) => setDispositionStatus(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
+                  >
+                    <option value="Returned">Returned</option>
+                    <option value="Disposed">Disposed</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* SKU Number & Product Name Grid */}

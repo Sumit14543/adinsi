@@ -1,13 +1,13 @@
 import React, { useState, useRef } from 'react'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
-import { BackRoundIcon, CubeWithCheckIcon, DoubleCheckIcon, SelectBoxIcon, TagIcon, WeightIcon, CheckCircleIcon, PrinterIcon, BoxIcon, ScannerIcon, IIcon, UserIcon, PhoneIcon, LocationIcon, TruckIcon } from '../../../../assets/SvgIcons/SvgIcons'
+import { BackRoundIcon, CubeWithCheckIcon, DoubleCheckIcon, SelectBoxIcon, TagIcon, WeightIcon, CheckCircleIcon, PrinterIcon, BoxIcon, ScannerIcon, IIcon, UserIcon, PhoneIcon, LocationIcon, TruckIcon, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import Card from '../../DeliveryPartners/components/Card';
 import { Check, CheckCircle } from 'lucide-react';
 import NextButton from '../../../../components/DeshBoardComponents/common/NextButton';
 import { toast } from 'sonner';
 import { BiCheckCircle } from 'react-icons/bi';
 
-const StatusScreen = ({ onClick }) => {
+const StatusScreen = ({ onClick, order }) => {
     const [status, setStatus] = useState('Verify Items');
     const [verifiedItems, setVerifiedItems] = useState([]);
     const [selectedBox, setSelectedBox] = useState(null);
@@ -32,10 +32,11 @@ const StatusScreen = ({ onClick }) => {
         { product: 'Amul Paneer 200g', sku: 'DAI-PNR-001', qty: 2, location: 'C-04-02', status: 'Pending' }
     ];
 
-    const customerInfo = {
-        name: 'Karthik Reddy',
-        phone: '+91 98765 43217',
-        address: '34 Electronic City Phase 2, Bangalore - 560100'
+    const storeInfo = {
+        name: order?.storeName || 'Indiranagar Central Store',
+        code: order?.storeCode || 'STR-BLR-01',
+        phone: order?.storePhone || '+91 98765 43210',
+        address: order?.storeAddress || '100ft Road, Indiranagar, Bangalore - 560038'
     };
 
     const handleVerifyItem = (sku) => {
@@ -438,19 +439,19 @@ const StatusScreen = ({ onClick }) => {
                         </Card>
                         <div className='flex flex-col gap-4'>
                             <Card className="p-6">
-                                <h3 className="font-medium text-sm text-dark  mb-4">Delivery Info</h3>
+                                <h3 className="font-medium text-sm text-dark mb-4">Store Delivery Info</h3>
                                 <div className="space-y-2">
-                                    <div className=' flex items-center gap-3'>
-                                        <UserIcon width={16} height={16} stroke={'#7E6F67'} />
-                                        <p className="text-sm font-normal text-[#7E6F67]">{customerInfo.name}</p>
+                                    <div className='flex items-center gap-3'>
+                                        <StoreIcon width={16} height={16} stroke={'#00A63E'} />
+                                        <p className="text-sm font-medium text-dark">{storeInfo.name} ({storeInfo.code})</p>
                                     </div>
-                                    <div className=' flex items-center gap-3'>
+                                    <div className='flex items-center gap-3'>
                                         <PhoneIcon width={16} height={16} stroke={'#7E6F67'} />
-                                        <p className="text-sm font-normal text-[#7E6F67]">{customerInfo.phone}</p>
+                                        <p className="text-sm font-normal text-[#7E6F67]">{storeInfo.phone}</p>
                                     </div>
-                                    <div className=' flex items-center gap-3'>
+                                    <div className='flex items-center gap-3'>
                                         <LocationIcon width={16} height={16} stroke={'#7E6F67'} />
-                                        <p className="text-sm font-normal text-[#7E6F67]">{customerInfo.address}</p>
+                                        <p className="text-sm font-normal text-[#7E6F67]">{storeInfo.address}</p>
                                     </div>
                                 </div>
 
@@ -486,24 +487,23 @@ const StatusScreen = ({ onClick }) => {
                                 <div className='flex items-center justify-between border-b border-bordrColor pb-3'>
                                     <div>
                                         <h3 className='font-space-mono font-bold text-xs text-[#6B7280]'>ADINSI QUICK COMMERCE</h3>
-                                        <h1 className='font-space-mono font-normal text-2xl text-dark leading-6'>ORD-2024-1241</h1>
+                                        <h1 className='font-space-mono font-normal text-2xl text-dark leading-6'>{order?.orderId || 'ORD-2024-1241'}</h1>
                                     </div>
                                     <div>
                                         <button
-                                            onClick={() => toast.info('exprs click')}
+                                            onClick={() => toast.info('Express order')}
                                             className='font-bold font-space-mono text-xs text-white bg-[#00A63E] hover:bg-green-700 rounded-lg px-3 py-1'>
-                                            EXPRESS
+                                            {order?.priority || 'EXPRESS'}
                                         </button>
-                                        <p className='font-space-mono font-normal text-xs text-[#6B7280] leading-4 mt-2'>PL-2024-008</p>
                                     </div>
                                 </div>
 
-                                {/* delever to  */}
+                                {/* deliver to store  */}
                                 <div className='flex flex-col border-b border-bordrColor py-4'>
-                                    <h1 className='font-space-mono font-normal text-xs text-[#6B7280]'>DELIVER TO:</h1>
-                                    <h3 className='font-space-mono font-bold textsm text-dark'>Karthik Reddy</h3>
-                                    <h1 className='font-space-mono font-normal text-xs text-dark leading-4'>+91 98765 43217</h1>
-                                    <p className='font-space-mono font-normal text0xs text-[#374151] leading-4'>34 Electronic City Phase 2, Bangalore - 560100</p>
+                                    <h1 className='font-space-mono font-normal text-xs text-[#6B7280]'>DELIVER TO STORE:</h1>
+                                    <h3 className='font-space-mono font-bold text-sm text-dark'>{storeInfo.name}</h3>
+                                    <h1 className='font-space-mono font-normal text-xs text-dark leading-4'>{storeInfo.code} • {storeInfo.phone}</h1>
+                                    <p className='font-space-mono font-normal text-xs text-[#374151] leading-4'>{storeInfo.address}</p>
                                 </div>
 
                                 <div className='flex items-center justify-between mt-3'>
@@ -595,18 +595,18 @@ const StatusScreen = ({ onClick }) => {
                                 </div>
                                 <div className='space-y-3 border-b pb-4 border-bordrColor'>
                                     <div className='flex items-center justify-between'>
-                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Order</p>
-                                        <p className='font-inter font-bold text-sm text-dark'>ORD-2024-1241</p>
+                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Order ID</p>
+                                        <p className='font-inter font-bold text-sm text-dark font-mono'>{order?.orderId || 'ORD-2024-1241'}</p>
                                     </div>
 
                                     <div className='flex items-center justify-between'>
-                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Customer</p>
-                                        <p className='font-inter font-normal text-sm text-dark'>{customerInfo.name}</p>
+                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Store</p>
+                                        <p className='font-inter font-medium text-sm text-dark'>{storeInfo.name}</p>
                                     </div>
 
                                     <div className='flex items-center justify-between'>
-                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Phone</p>
-                                        <p className='font-inter font-normal text-sm text-dark'>{customerInfo.phone}</p>
+                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Store Contact</p>
+                                        <p className='font-inter font-normal text-sm text-dark'>{storeInfo.phone}</p>
                                     </div>
 
                                     <div className='flex items-center justify-between'>
@@ -625,8 +625,8 @@ const StatusScreen = ({ onClick }) => {
                                     </div>
                                 </div>
 
-                                <p className="text-xs text-[#7E6F67] font-inter mt-4  font-medium mb-2">Delivery address</p>
-                                <p className="text-xs text-dark  font-inter font-normal">{customerInfo.address}</p>
+                                <p className="text-xs text-[#7E6F67] font-inter mt-4 font-medium mb-2">Store address</p>
+                                <p className="text-xs text-dark font-inter font-normal">{storeInfo.address}</p>
                             </Card>
                         </div>
 
@@ -674,10 +674,10 @@ const StatusScreen = ({ onClick }) => {
                         hoverClass='hover:bg-gray-100'
                         onClick={status !== 'Verify Items' ? handlePreviousStep : onClick}
                     />
-                    <span className='font-inter font-bold text-[16px] text-dark'>ORD-2024-1241</span>
-                    <span className='font-inter text-sm text-[#7E6F67] font-normal'>— Karthik Reddy</span>
+                    <span className='font-inter font-bold text-[16px] text-dark font-mono'>{order?.orderId || 'ORD-2024-1241'}</span>
+                    <span className='font-inter text-sm text-[#7E6F67] font-medium'>— {storeInfo.name}</span>
                     <div className='bg-[#DC28281A] rounded-full px-4 py-1'>
-                        <p className='text-[#DC2828] text-xs font-inter font-medium'>EXPRESS</p>
+                        <p className='text-[#DC2828] text-xs font-inter font-medium'>{order?.priority || 'EXPRESS'}</p>
                     </div>
                 </div>
                 <div>

@@ -19,6 +19,8 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'DM': 'Delivery Man',
         'SUPER_ADMIN': 'Super Admin',
         'STORE_ADMIN': 'Store Admin',
+        'STORE_INVENTORY_MANAGER': 'Store Inventory Manager',
+        'SIM': 'Store Inventory Manager',
         'INVENTORY_MANAGER': 'CH-Inventory Manager',
         'EXECUTIVE': 'Executive',
         'CUSTOMER': 'Customer',

@@ -178,6 +178,7 @@ const StockControl = ({ embedded = false }) => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+  const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole);
 
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('cycle_counts');
@@ -253,7 +254,7 @@ const StockControl = ({ embedded = false }) => {
         </div>
       )
     },
-    ...(!isCentralHubAdmin ? [{
+    ...(!isCentralHubAdmin && !isCHInventoryManager ? [{
       id: 'store',
       header: 'CENTRAL HUB',
       accessor: 'store',
@@ -387,7 +388,7 @@ const StockControl = ({ embedded = false }) => {
       minWidth: '120px',
       render: (row) => <span className="font-mono text-xs text-blue-600 font-bold">{row.countId}</span>
     },
-    ...(!isCentralHubAdmin ? [{
+    ...(!isCentralHubAdmin && !isCHInventoryManager ? [{
       id: 'store',
       header: 'CENTRAL HUB',
       accessor: 'store',
@@ -651,25 +652,8 @@ const StockControl = ({ embedded = false }) => {
                   )}
                 </div>
 
-                {isCentralHubAdmin ? (
-                  /* Original Card View for Central Hub */
-                  <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
-                    {selectedAudit.itemsList && selectedAudit.itemsList.map((item, idx) => (
-                      <div key={idx} className="p-3 flex justify-between items-center bg-white">
-                        <div>
-                          <p className="font-inter font-bold text-dark text-sm">{item.product}</p>
-                          <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: {item.sku} • Reason: {item.reason}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-inter font-medium text-xs text-dark">Sys Qty: {item.systemCount} | Physical: {item.physicalCount}</p>
-                          <p className={`font-inter font-bold text-xs ${item.variance < 0 ? 'text-red-600' : 'text-green-600'}`}>Variance: {item.variance}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  /* New Table View for Super Admin */
-                  <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                {/* Item Variance & Damage Log Table */}
+                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-2xs">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead className="bg-[#F8FAFC] border-b border-gray-200">
@@ -761,7 +745,6 @@ const StockControl = ({ embedded = false }) => {
                       </table>
                     </div>
                   </div>
-                )}
               </div>
             </div>
 

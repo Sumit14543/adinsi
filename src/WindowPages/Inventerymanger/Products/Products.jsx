@@ -11,18 +11,19 @@ import { getProducts, deleteProduct, getSuggestion } from '../../../lib/dummyDat
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 import { useAuth } from '../../../hooks/useAuth';
-import CHInventoryProducts from './CHInventoryProducts';
-
 const Products = () => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
-  const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || normalizedRole.includes('INVENTORY') || normalizedRole === 'OPERATIONS_MANAGER';
-
-  if (isInventoryManager) {
-    return <CHInventoryProducts />;
-  }
-
-  const isOperationsManager = normalizedRole === 'OPERATIONS_MANAGER';
+  const isCentralHubAdmin = [
+    'OPERATIONS_MANAGER',
+    'CENTRAL_HUB_ADMIN',
+    'CHA',
+    'CENTRAL_HUB_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER',
+    'HUB_INVENTORY_MANAGER',
+    'INVENTORY_MANAGER',
+    'IM'
+  ].includes(normalizedRole) || normalizedRole.includes('OPERATIONS') || normalizedRole.includes('HUB');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState([]);
@@ -421,11 +422,11 @@ const Products = () => {
       ),
     },
   ];
-    if (isOperationsManager) {
+    if (isCentralHubAdmin) {
       return rawColumns.filter(c => c.id !== 'action');
     }
     return rawColumns;
-  }, [isOperationsManager, currentPage, rowsPerPage, failedImages]);
+  }, [isCentralHubAdmin, currentPage, rowsPerPage, failedImages]);
 
   const handleEditProduct = (row) => {
     console.log("id and slug:", row);
@@ -532,8 +533,8 @@ const Products = () => {
   return (
     <div className="px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100">
       <div className="flex items-center justify-between">
-        <Title title="Products Management" des={isOperationsManager ? "View products across stores" : "Add, edit and delete products"} />
-        {!isOperationsManager && (
+        <Title title="Products Management" des={isCentralHubAdmin ? "View products across stores" : "Add, edit and delete products"} />
+        {!isCentralHubAdmin && (
           <div className="flex items-center gap-4">
             <HeaderButton
               icon={<PlusIcon width={16} height={16} />}

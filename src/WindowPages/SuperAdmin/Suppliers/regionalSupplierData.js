@@ -1,5 +1,5 @@
 // Mock and persistent data helper for Regional Suppliers in Super Admin
-// Suppliers added by Store Admin and approved by Super Admin
+// Displays suppliers approved by Super Admin based on requests from Central Hub Admin, and directly added by Super Admin
 
 export const initialRegionalSuppliers = [
   {
@@ -8,8 +8,8 @@ export const initialRegionalSuppliers = [
     supp_slug: 'green-valley-farms',
     category_name: 'Fresh Produce & Vegetables',
     materialType: 'Fresh Produce',
-    requested_by_store: 'Koramangala Store',
-    requested_by_admin: 'Rohit Sharma (Store Admin)',
+    requested_by_admin: 'Central Hub Admin',
+    added_by: 'Central Hub Admin',
     supp_city: 'Nashik',
     supp_state: 'Maharashtra',
     supp_pin: '422001',
@@ -36,8 +36,8 @@ export const initialRegionalSuppliers = [
     supp_slug: 'freshpro-organics',
     category_name: 'Organic Vegetables',
     materialType: 'Organic',
-    requested_by_store: 'Indiranagar Store',
-    requested_by_admin: 'Sneha Iyer (Store Admin)',
+    requested_by_admin: 'Central Hub Admin',
+    added_by: 'Central Hub Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560066',
@@ -64,8 +64,8 @@ export const initialRegionalSuppliers = [
     supp_slug: 'metro-artisanal-bakers',
     category_name: 'Bakery & Confectionery',
     materialType: 'Bakery',
-    requested_by_store: 'Viman Nagar Store',
-    requested_by_admin: 'Amit Verma (Store Admin)',
+    requested_by_admin: 'Central Hub Admin',
+    added_by: 'Central Hub Admin',
     supp_city: 'Pune',
     supp_state: 'Maharashtra',
     supp_pin: '411014',
@@ -92,8 +92,8 @@ export const initialRegionalSuppliers = [
     supp_slug: 'kisan-fresh-dairy',
     category_name: 'Dairy & Milk',
     materialType: 'Dairy',
-    requested_by_store: 'Koramangala Store',
-    requested_by_admin: 'Rohit Sharma (Store Admin)',
+    requested_by_admin: 'Central Hub Admin',
+    added_by: 'Central Hub Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560034',
@@ -120,8 +120,8 @@ export const initialRegionalSuppliers = [
     supp_slug: 'deccan-packaging',
     category_name: 'Packaging Materials',
     materialType: 'Raw Material',
-    requested_by_store: 'Whitefield Store',
-    requested_by_admin: 'Vikram Singh (Store Admin)',
+    requested_by_admin: 'Super Admin',
+    added_by: 'Super Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560066',
@@ -154,7 +154,18 @@ export const getStoredRegionalSuppliers = () => {
       return initialRegionalSuppliers;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialRegionalSuppliers;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialRegionalSuppliers));
+      return initialRegionalSuppliers;
+    }
+    return parsed.map(item => {
+      const clean = { ...item };
+      delete clean.requested_by_store;
+      if (clean.requested_by_admin && clean.requested_by_admin.includes('Store Admin')) {
+        clean.requested_by_admin = 'Central Hub Admin';
+      }
+      return clean;
+    });
   } catch (err) {
     console.error('Error reading regional suppliers from localStorage:', err);
     return initialRegionalSuppliers;

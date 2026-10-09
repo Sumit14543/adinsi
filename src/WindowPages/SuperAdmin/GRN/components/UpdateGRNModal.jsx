@@ -175,7 +175,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-5 font-inter">
         {/* Top Metadata Header */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F9FAFB] p-3.5 rounded-2xl border border-gray-200">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#F9FAFB] p-3.5 rounded-2xl border border-gray-200">
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">PO Number</p>
             <p className="text-sm font-semibold text-[#155DFC]">{grnData.poNumber || 'PO001'}</p>
@@ -183,10 +183,6 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Supplier</p>
             <p className="text-sm font-semibold text-dark truncate">{grnData.supplier || 'Fresh Farms Pvt Ltd'}</p>
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Central Hub</p>
-            <p className="text-sm font-semibold text-dark truncate">{grnData.store || 'Koramangala Store'}</p>
           </div>
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Current Status</p>
@@ -222,7 +218,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
         <div className="border border-bordrColor rounded-2xl overflow-hidden">
           <div className="bg-gray-50/70 px-4 py-2.5 border-b border-gray-200 flex justify-between items-center">
             <h4 className="text-xs font-semibold text-dark uppercase tracking-wider">Product Receiving Entry</h4>
-            <span className="text-[11px] text-[#7E6F67]">Enter actual quantities received at Central Hub</span>
+            <span className="text-[11px] text-[#7E6F67]">Enter actual quantities received</span>
           </div>
           <div className="max-h-60 overflow-y-auto hide-scrollbar">
             <table className="w-full text-left">

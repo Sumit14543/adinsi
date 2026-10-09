@@ -24,6 +24,23 @@ import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
 import PackingStatus from '../PicklistPacking/components.jsx/Status';
 
+const EyeIcon = (props) => (
+    <svg
+        width={13}
+        height={13}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+    >
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+    </svg>
+);
+
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const totalResults = data.length;
@@ -1477,26 +1494,38 @@ const StoreDetails = () => {
             id: 'action',
             header: 'ACTION',
             accessor: 'action',
-            minWidth: '160px',
+            minWidth: '210px',
             render: (row) => (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 whitespace-nowrap">
                     {row.action && (
                         <button 
                             onClick={(e) => { e.stopPropagation(); }}
-                            className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer"
+                            className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer whitespace-nowrap shrink-0"
                         >
                             {row.action}
                         </button>
                     )}
                     <button 
-                        onClick={(e) => { e.stopPropagation(); setSelectedPicklist(row); }} 
-                        className="text-xs text-[#00A63E] bg-[#E3FFF3] border border-[#00A63E]/20 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg hover:bg-[#00A63E] hover:text-white transition-colors cursor-pointer"
+                        onClick={(e) => { 
+                            e.stopPropagation(); 
+                            navigate('/dashboard/picklist-details', {
+                                state: {
+                                    picklist: {
+                                        ...row,
+                                        store: storeData?.cs_name || row.store || 'Store',
+                                        storeCode: storeData?.cs_code || row.storeCode || '',
+                                        storePhone: storeData?.phone || row.storePhone || '',
+                                        storeAddress: storeData?.address || row.storeAddress || ''
+                                    },
+                                    from: location.pathname + location.search
+                                }
+                            });
+                        }} 
+                        className="text-xs text-[#00A63E] bg-[#E3FFF3] border border-[#00A63E]/20 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg hover:bg-[#00A63E] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        title="View Picklist Details"
                     >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="12" r="3" />
-                        </svg>
-                        View
+                        <EyeIcon width={13} height={13} />
+                        View Details
                     </button>
                 </div>
             )
@@ -2711,7 +2740,20 @@ const StoreDetails = () => {
                                             data={filteredPicklistData}
                                             columns={picklistColumns}
                                             emptyMessage="No picklists found for this store"
-                                            onRowClick={(row) => setSelectedPicklist(row)}
+                                            onRowClick={(row) => {
+                                                navigate('/dashboard/picklist-details', {
+                                                    state: {
+                                                        picklist: {
+                                                            ...row,
+                                                            store: storeData?.cs_name || row.store || 'Store',
+                                                            storeCode: storeData?.cs_code || row.storeCode || '',
+                                                            storePhone: storeData?.phone || row.storePhone || '',
+                                                            storeAddress: storeData?.address || row.storeAddress || ''
+                                                        },
+                                                        from: location.pathname + location.search
+                                                    }
+                                                });
+                                            }}
                                         />
                                     </div>
                                 </div>
@@ -2883,39 +2925,75 @@ const StoreDetails = () => {
                             </div>
                         </div>
 
-                        {/* Picked Products List with Product Name & SKU Number */}
+                        {/* Picked Products & SKU Details Table */}
                         <div className="mt-1 border-t border-gray-200 pt-3">
                             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5">
                                 Picked Products & SKU Details
                             </h4>
-                            <div className="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
-                                {(selectedPicklist.products || [
-                                    { name: 'Organic Hass Avocado (500g)', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
-                                    { name: 'Almond Milk Unsweetened (1L)', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
-                                    { name: 'Greek Yogurt & Dips (250g)', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
-                                ]).map((prod, idx) => (
-                                    <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-green-100 text-[#00A63E] flex items-center justify-center font-bold text-xs flex-shrink-0">
-                                                #{idx + 1}
-                                            </div>
-                                            <div>
-                                                <p className="font-semibold text-dark text-sm">{prod.name}</p>
-                                                <p className="text-xs text-gray-500 font-mono mt-0.5">
-                                                    SKU Number: <span className="font-semibold text-gray-700">{prod.sku}</span>
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg">
-                                                Qty: {prod.qty}
-                                            </span>
-                                            <span className="text-[11px] font-semibold text-[#00A63E] bg-[#E3FFF3] px-2 py-0.5 rounded-full">
-                                                {prod.status || 'Picked'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
+                            <div className="w-full overflow-x-auto rounded-xl border border-gray-200">
+                                <table className="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr className="bg-[#BFE9F6]">
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-dark uppercase tracking-wider w-14">
+                                                #
+                                            </th>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[200px]">
+                                                Product Name
+                                            </th>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[140px]">
+                                                SKU Number
+                                            </th>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[100px]">
+                                                Quantity
+                                            </th>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[110px]">
+                                                Status
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="bg-white divide-y divide-gray-100">
+                                        {(selectedPicklist.products || [
+                                            { name: 'Organic Hass Avocado (500g)', sku: 'SKU-AVO-001', qty: '1 Pcs', status: 'Picked' },
+                                            { name: 'Almond Milk Unsweetened (1L)', sku: 'SKU-ALM-102', qty: '1 L', status: 'Picked' },
+                                            { name: 'Greek Yogurt & Dips (250g)', sku: 'SKU-YOG-025', qty: '1 Pack', status: 'Picked' }
+                                        ]).map((prod, idx) => {
+                                            const isPicked = prod.status === 'Picked';
+                                            return (
+                                                <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
+                                                            isPicked ? 'bg-green-100 text-[#00A63E]' : 'bg-gray-100 text-gray-600'
+                                                        }`}>
+                                                            #{idx + 1}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <span className="font-semibold text-dark text-sm">
+                                                            {prod.name}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className="font-mono text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-md inline-block">
+                                                            {prod.sku}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className="text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg shadow-2xs inline-block">
+                                                            {prod.qty}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+                                                            isPicked ? 'text-[#00A63E] bg-[#E3FFF3]' : 'text-[#D97706] bg-[#FEF3C7]'
+                                                        }`}>
+                                                            {prod.status || 'Picked'}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
