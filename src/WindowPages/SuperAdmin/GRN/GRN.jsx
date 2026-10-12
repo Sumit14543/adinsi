@@ -12,7 +12,7 @@ import { useAuth } from '../../../hooks/useAuth';
 
 import UpdateGRNModal from './components/UpdateGRNModal';
 
-const GRN = () => {
+const GRN = ({ embedded = false, hideStoreColumn = false }) => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
   const isCentralHubAdmin = [
@@ -223,7 +223,7 @@ const GRN = () => {
 
   // Table columns configuration for GRN
   const columns = [
-    ...(!isCentralHubAdmin ? [{
+    ...(!isCentralHubAdmin && !embedded && !hideStoreColumn ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -358,23 +358,27 @@ const GRN = () => {
  
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
+    <div className={`w-full ${embedded ? 'px-0 py-0 gap-2 bg-transparent' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 bg-gray-100'} flex flex-col`}>
       {/* Header - View-only: GRN now nested under Store → GRN (no create/edit) */}
-      <div className='flex items-center justify-between px-4'>
-        <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
-      </div>
+      {!embedded && (
+        <div className='flex items-center justify-between px-4'>
+          <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
+        </div>
+      )}
 
       {/* Status Cards */}
-      <div className='grid grid-cols-6 gap-4 mt-4'>
-        {badge.map((item, index) => (
-          <div key={index} className='bg-white flex flex-col justify-between px-4 py-3 gap-1 w-full border-2 rounded-2xl border-gray-200'>
-            <h1 className='font-normal text-[#4A5565] text-xs leading-4'>{item?.title}</h1>
-            <p className={`font-bold text-xl leading-7 ${getvalueColor(item.title)}`}>
-              {item.title === "Total Value" ? `₹${item.value.toLocaleString()}` : item.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      {!embedded && (
+        <div className='grid grid-cols-6 gap-4 mt-4'>
+          {badge.map((item, index) => (
+            <div key={index} className='bg-white flex flex-col justify-between px-4 py-3 gap-1 w-full border-2 rounded-2xl border-gray-200'>
+              <h1 className='font-normal text-[#4A5565] text-xs leading-4'>{item?.title}</h1>
+              <p className={`font-bold text-xl leading-7 ${getvalueColor(item.title)}`}>
+                {item.title === "Total Value" ? `₹${item.value.toLocaleString()}` : item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Filter
         tabs={tabs}

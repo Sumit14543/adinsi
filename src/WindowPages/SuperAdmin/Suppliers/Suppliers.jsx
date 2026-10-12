@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState, useRef, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { PhoneIcon, LocationIcon, PlusIcon, SearchIcon, CycleCountIcon, CrossIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye, ChevronDown, CheckCircle2, Clock, Check, X, ShieldAlert } from 'lucide-react';
+import { Eye, ChevronDown, CheckCircle2, Clock, Check, X, ShieldAlert, MessageSquare, Building2, Store, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
@@ -14,11 +14,16 @@ import { getApiError } from '../../../lib/error';
 import {
   getStoredRegionalSuppliers,
   updateRegionalSupplierApproval,
-  toggleRegionalSupplierActive
+  toggleRegionalSupplierActive,
+  addRegionalSupplierComment
 } from './regionalSupplierData';
+import { useAuth } from '../../../hooks/useAuth';
 
 const Suppliers = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
   const rowsPerPage = 10;
 
   // ==========================================
@@ -52,6 +57,10 @@ const Suppliers = () => {
   const [rejectionReason, setRejectionReason] = useState('');
   const [isRejecting, setIsRejecting] = useState(false);
   const [togglingRegionalId, setTogglingRegionalId] = useState(null);
+  const [selectedCommentSupplier, setSelectedCommentSupplier] = useState(null);
+  const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [reviewCommentText, setReviewCommentText] = useState('');
 
   // Sync Regional Suppliers on focus or storage change
   useEffect(() => {
@@ -147,7 +156,7 @@ const Suppliers = () => {
   };
 
   const handleViewDetails = (row) => {
-    navigate('/dashboard/suppliers-details', { state: { supplier_slug: row.supp_slug } });
+    navigate('/dashboard/suppliers-details', { state: { supplier_slug: row.supp_slug, supplier: row } });
   };
 
   const handleStatusToggle = async (row) => {
@@ -228,16 +237,6 @@ const Suppliers = () => {
         return (
           <div className="flex flex-col min-w-0">
             <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="font-inter font-normal text-[#7E6F67] text-[12px] leading-4 truncate">{row.supplier_scope ? row.supplier_scope.replaceAll('_', ' ').toLowerCase() : 'central'}</span>
-              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
-                isRaw
-                  ? 'bg-amber-100 text-amber-800 border-amber-200'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              }`}>
-                {badgeLabel}
-              </span>
-            </div>
           </div>
         );
       }
@@ -401,18 +400,64 @@ const Suppliers = () => {
         s.supp_email?.toLowerCase().includes(q) ||
         s.supp_mobile?.includes(q) ||
         s.supp_city?.toLowerCase().includes(q) ||
-        s.category_name?.toLowerCase().includes(q)
+        s.category_name?.toLowerCase().includes(q) ||
+        s.requested_by_admin?.toLowerCase().includes(q) ||
+        s.requested_by_source?.toLowerCase().includes(q)
       );
     }
 
     return list;
   }, [regionalSuppliers, regionalActiveTab, regionalSearchTerm]);
 
+  // Handle Comment Modal
+  const handleOpenCommentsModal = (supplier) => {
+    setSelectedCommentSupplier(supplier);
+    setNewCommentText('');
+    setIsCommentModalOpen(true);
+  };
+
+  const handleAddCommentFromModal = () => {
+    if (!newCommentText.trim()) {
+      toast.error('Please enter a comment or note');
+      return;
+    }
+    const updated = addRegionalSupplierComment(
+      selectedCommentSupplier.id,
+      newCommentText.trim(),
+      'Super Admin',
+      'Super Admin'
+    );
+    setRegionalSuppliers(updated);
+    const fresh = updated.find(s => s.id === selectedCommentSupplier.id);
+    if (fresh) setSelectedCommentSupplier(fresh);
+    setNewCommentText('');
+    toast.success('Comment added successfully!');
+  };
+
+  const handleAddReviewComment = () => {
+    if (!reviewCommentText.trim()) {
+      toast.error('Please enter a note or comment');
+      return;
+    }
+    const updated = addRegionalSupplierComment(
+      selectedReviewSupplier.id,
+      reviewCommentText.trim(),
+      'Super Admin',
+      'Super Admin'
+    );
+    setRegionalSuppliers(updated);
+    const fresh = updated.find(s => s.id === selectedReviewSupplier.id);
+    if (fresh) setSelectedReviewSupplier(fresh);
+    setReviewCommentText('');
+    toast.success('Note added to request!');
+  };
+
   // Handle Regional Approval Actions
   const handleOpenReviewModal = (supplier) => {
     setSelectedReviewSupplier(supplier);
     setRejectionReason('');
     setIsRejecting(false);
+    setReviewCommentText('');
     setIsReviewModalOpen(true);
   };
 
@@ -447,73 +492,98 @@ const Suppliers = () => {
     }, 250);
   };
 
-  // Regional Table Columns
-  const regionalColumns = [
-    {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supp_name',
-      minWidth: '200px',
-      cellClassName: "pl-3",
-      headerClassName: "text-left pl-3",
-      render: (row) => (
-        <div className="flex items-center gap-3 py-1">
-          <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
-            {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
-              {row.supp_name}
-            </span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
-                (row.productType || row.materialType || '').toLowerCase().includes('loose')
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-blue-50 text-blue-700 border-blue-200'
-              }`}>
-                {row.productType || (row.materialType === 'Loose Product' || row.materialType === 'Packaged Product' ? row.materialType : 'Packaged Product')}
+  // Regional Table Columns - REQUESTED BY & COMMENTS strictly visible only to Super Admin
+  const regionalColumns = useMemo(() => {
+    const cols = [
+      {
+        id: 'supplier',
+        header: 'SUPPLIER',
+        accessor: 'supp_name',
+        minWidth: '200px',
+        cellClassName: "pl-3",
+        headerClassName: "text-left pl-3",
+        render: (row) => (
+          <div className="flex items-center gap-3 py-1">
+            <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
+              {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+                {row.supp_name}
               </span>
             </div>
           </div>
-        </div>
-      )
-    },
-    {
-      id: 'location',
-      header: 'LOCATION',
-      accessor: 'supp_city',
-      minWidth: '140px',
-      headerClassName: "text-left",
-      render: (row) => (
-        <div className="flex items-start gap-1.5">
-          <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
-          <div className="flex flex-col">
-            <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
-            <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
-          </div>
-        </div>
-      )
-    },
-    {
-      id: 'contact',
-      header: 'CONTACT',
-      accessor: 'supp_mobile',
-      minWidth: '180px',
-      headerClassName: "text-left",
-      render: (row) => (
-        <div className="flex gap-2 items-start py-1">
-          <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
-              <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+        )
+      },
+      {
+        id: 'location',
+        header: 'LOCATION',
+        accessor: 'supp_city',
+        minWidth: '140px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <div className="flex items-start gap-1.5">
+            <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+            <div className="flex flex-col">
+              <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
+              <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
             </div>
-            <span className="text-xs text-[#7E6F67] truncate max-w-[150px] mt-0.5">{row.supp_email || 'N/A'}</span>
           </div>
-        </div>
-      )
-    },
-    {
+        )
+      },
+      {
+        id: 'contact',
+        header: 'CONTACT',
+        accessor: 'supp_mobile',
+        minWidth: '180px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <div className="flex gap-2 items-start py-1">
+            <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+                <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+              </div>
+              <span className="text-xs text-[#7E6F67] truncate max-w-[150px] mt-0.5">{row.supp_email || 'N/A'}</span>
+            </div>
+          </div>
+        )
+      },
+    ];
+
+    // REQUESTED BY column strictly only for Super Admin
+    if (isSuperAdmin) {
+      cols.push({
+        id: 'requested_by',
+        header: 'REQUESTED BY',
+        accessor: 'requested_by_admin',
+        minWidth: '175px',
+        headerClassName: "text-left pl-3",
+        cellClassName: "pl-3",
+        render: (row) => {
+          const isStoreAdmin = String(row.requested_by_admin || '').toLowerCase().includes('store');
+          return (
+            <div className="flex items-center py-1">
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold w-fit border ${
+                isStoreAdmin
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-purple-50 text-purple-700 border-purple-200'
+              }`}>
+                {isStoreAdmin ? (
+                  <Store className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                {isStoreAdmin ? 'Store Admin' : 'Central Hub Admin'}
+              </span>
+            </div>
+          );
+        }
+      });
+    }
+
+    cols.push({
       id: 'approval_status',
       header: 'APPROVAL STATUS',
       accessor: 'approval_status',
@@ -544,61 +614,96 @@ const Suppliers = () => {
           </span>
         );
       }
-    },
-    {
-      id: 'status',
-      header: 'STATUS',
-      accessor: 'is_active',
-      minWidth: '80px',
-      headerClassName: "flex justify-center",
-      cellClassName: "flex justify-center items-center",
-      render: (row) => {
-        const isApproved = row.approval_status === 'Approved';
-        return (
-          <button
-            type="button"
-            onClick={() => isApproved && handleToggleRegionalActive(row.id)}
-            disabled={!isApproved || togglingRegionalId === row.id}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              row.is_active ? 'bg-green' : 'bg-gray-300'
-            } ${!isApproved ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-            title={!isApproved ? 'Approval required to activate' : row.is_active ? 'Active' : 'Inactive'}
-          >
-            <span
-              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
-                row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+    });
+
+    // COMMENTS column strictly only for Super Admin
+    if (isSuperAdmin) {
+      cols.push({
+        id: 'comments',
+        header: 'COMMENTS',
+        accessor: 'comments',
+        minWidth: '130px',
+        headerClassName: "text-center flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => {
+          const count = Array.isArray(row.comments) ? row.comments.length : 0;
+          return (
+            <button
+              type="button"
+              onClick={() => handleOpenCommentsModal(row)}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                count > 0
+                  ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:text-dark'
               }`}
-            />
-          </button>
-        );
-      }
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      accessor: 'actions',
-      minWidth: '80px',
-      headerClassName: "flex justify-center",
-      cellClassName: "flex justify-center items-center",
-      render: (row) => (
-        <div className="flex justify-center">
-          <button
-            onClick={() => {
-              if (row.approval_status === 'Pending Approval') {
-                handleOpenReviewModal(row);
-              } else {
-                handleViewDetails(row);
-              }
-            }}
-            className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
-          >
-            <Eye width={16} height={16} />
-            View
-          </button>
-        </div>
-      )
+              title="View or add comments for this request"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>{count > 0 ? `${count} ${count === 1 ? 'Comment' : 'Comments'}` : 'Add Comment'}</span>
+            </button>
+          );
+        }
+      });
     }
-  ];
+
+    cols.push(
+      {
+        id: 'status',
+        header: 'STATUS',
+        accessor: 'is_active',
+        minWidth: '80px',
+        headerClassName: "flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => {
+          const isApproved = row.approval_status === 'Approved';
+          return (
+            <button
+              type="button"
+              onClick={() => isApproved && isSuperAdmin && handleToggleRegionalActive(row.id)}
+              disabled={!isApproved || !isSuperAdmin || togglingRegionalId === row.id}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                row.is_active ? 'bg-green' : 'bg-gray-300'
+              } ${!isApproved || !isSuperAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+              title={!isSuperAdmin ? 'Only Super Admin can change status' : !isApproved ? 'Approval required to activate' : row.is_active ? 'Active' : 'Inactive'}
+            >
+              <span
+                className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                  row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                }`}
+              />
+            </button>
+          );
+        }
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        accessor: 'actions',
+        minWidth: '80px',
+        headerClassName: "flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => (
+          <div className="flex justify-center">
+            <button
+              onClick={() => {
+                if (row.approval_status === 'Pending Approval') {
+                  handleOpenReviewModal(row);
+                } else {
+                  handleViewDetails(row);
+                }
+              }}
+              className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
+            >
+              <Eye width={16} height={16} />
+              View
+            </button>
+          </div>
+        )
+      }
+    );
+
+    return cols;
+  }, [isSuperAdmin, togglingRegionalId]);
 
   const handleAdd = () => {
     navigate('/dashboard/suppliers-add-edit');
@@ -638,14 +743,20 @@ const Suppliers = () => {
           </button>
         </div>
 
-        {/* Add Supplier Button */}
+        {/* Add / Request Supplier Button */}
         <HeaderButton
-          title={'Add Supplier'}
+          title={!isSuperAdmin && mainTab === 'regional' ? 'Request Supplier' : 'Add Supplier'}
           icon={<PlusIcon width={16} height={16} />}
           className={'bg-[#00C900] rounded-2xl px-4'}
           titleClass={'text-white font-normal text-sm leading-5'}
           hoverClass='hover:bg-green-600'
-          onClick={() => handleAdd()}
+          onClick={() => {
+            if (!isSuperAdmin && mainTab === 'regional') {
+              navigate('/dashboard/suppliers-add-edit', { state: { isRegionalRequest: true, requestedBy: 'Central Hub Admin' } });
+            } else {
+              handleAdd();
+            }
+          }}
         />
       </div>
 
@@ -760,7 +871,7 @@ const Suppliers = () => {
           <div className='flex items-center justify-between px-1'>
             <Title
               title={'Regional Suppliers'}
-              des={'Here, you can find the list of suppliers added by the Store Admin and approved by the Super Admin.'}
+              des={'Here, you can find the list of supplier requests submitted by the Central Hub Admin and Store Admin for Super Admin approval.'}
             />
           </div>
 
@@ -828,15 +939,24 @@ const Suppliers = () => {
       >
         {selectedReviewSupplier && (
           <div className="flex flex-col gap-4 text-dark font-inter">
-            {/* Store Information Banner */}
+            {/* Store / Hub Information Banner */}
             <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-100 rounded-lg">
-                  <StoreIcon width={18} height={18} stroke={'#008236'} />
+                <div className={`p-2 rounded-lg ${
+                  String(selectedReviewSupplier.requested_by_admin || '').toLowerCase().includes('store')
+                    ? 'bg-emerald-100 text-[#008236]'
+                    : 'bg-purple-100 text-purple-700'
+                }`}>
+                  {String(selectedReviewSupplier.requested_by_admin || '').toLowerCase().includes('store') ? (
+                    <Store className="w-4 h-4" />
+                  ) : (
+                    <Building2 className="w-4 h-4" />
+                  )}
                 </div>
                 <div>
                   <h4 className="font-semibold text-sm text-[#101828]">
-                    Initiated by: {selectedReviewSupplier.requested_by_admin || 'Central Hub Admin'}
+                    Initiated by: {selectedReviewSupplier.requested_by_admin || 'Store Admin'}
+                    {selectedReviewSupplier.requested_by_source ? ` (${selectedReviewSupplier.requested_by_source})` : ''}
                   </h4>
                   <p className="text-xs text-[#4A5565]">
                     Submitted on {selectedReviewSupplier.created_at || 'Recently'}
@@ -845,7 +965,7 @@ const Suppliers = () => {
               </div>
               <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706] flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                Pending Verification
+                {selectedReviewSupplier.approval_status || 'Pending Verification'}
               </span>
             </div>
 
@@ -892,6 +1012,66 @@ const Suppliers = () => {
               </div>
             </div>
 
+            {/* Comments & Request Notes */}
+            <div className="border border-gray-200 rounded-xl p-3.5 bg-gray-50/70 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <h5 className="font-semibold text-xs text-[#4A5565] uppercase tracking-wider flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-gray-600" />
+                  Comments & Request Notes ({selectedReviewSupplier.comments?.length || 0})
+                </h5>
+              </div>
+
+              {/* Comment list */}
+              <div className="flex flex-col gap-2 max-h-[160px] overflow-y-auto">
+                {Array.isArray(selectedReviewSupplier.comments) && selectedReviewSupplier.comments.length > 0 ? (
+                  selectedReviewSupplier.comments.map((comm) => (
+                    <div key={comm.id} className="p-2.5 bg-white border border-gray-200 rounded-lg text-xs">
+                      <div className="flex items-center justify-between text-[11px] mb-1">
+                        <span className={`font-semibold ${
+                          String(comm.role || '').toLowerCase().includes('super')
+                            ? 'text-emerald-700'
+                            : String(comm.role || '').toLowerCase().includes('hub')
+                            ? 'text-purple-700'
+                            : 'text-blue-700'
+                        }`}>
+                          {comm.author} ({comm.role})
+                        </span>
+                        <span className="text-gray-400">{comm.date}</span>
+                      </div>
+                      <p className="text-gray-700 leading-relaxed">{comm.text}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-gray-400 italic">No notes or comments added yet.</p>
+                )}
+              </div>
+
+              {/* Add comment inside review modal */}
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={reviewCommentText}
+                  onChange={(e) => setReviewCommentText(e.target.value)}
+                  placeholder="Add a review note or comment..."
+                  className="w-full text-xs p-2 border border-gray-300 rounded-lg bg-white outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddReviewComment();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddReviewComment}
+                  className="px-3 py-1.5 bg-gray-800 hover:bg-black text-white rounded-lg text-xs font-medium shrink-0 cursor-pointer flex items-center gap-1 transition-colors"
+                >
+                  <Send className="w-3 h-3" />
+                  Add Note
+                </button>
+              </div>
+            </div>
+
             {/* Rejection input area if toggled */}
             {isRejecting && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex flex-col gap-2">
@@ -899,7 +1079,7 @@ const Suppliers = () => {
                 <textarea
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="Explain why this regional supplier request is being rejected..."
+                  placeholder="Explain why this supplier request is being rejected..."
                   className="w-full text-xs p-2.5 border border-red-300 rounded-lg bg-white outline-none focus:ring-1 focus:ring-red-500"
                   rows={2}
                 />
@@ -920,32 +1100,140 @@ const Suppliers = () => {
                 Close
               </button>
 
-              {!isRejecting ? (
-                <button
-                  type="button"
-                  onClick={() => setIsRejecting(true)}
-                  className="px-4 py-2 border border-red-300 bg-red-50 text-red-700 hover:bg-red-100 rounded-xl text-xs font-medium transition-colors cursor-pointer"
-                >
-                  Reject Request
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handleRejectRegional(selectedReviewSupplier.id)}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
-                >
-                  Confirm Rejection
-                </button>
-              )}
+              {isSuperAdmin && (
+                <>
+                  {!isRejecting ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsRejecting(true)}
+                      className="px-4 py-2 border border-red-300 bg-red-50 text-red-700 hover:bg-red-100 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Reject Request
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRejectRegional(selectedReviewSupplier.id)}
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Confirm Rejection
+                    </button>
+                  )}
 
-              <button
-                type="button"
-                onClick={() => handleApproveRegional(selectedReviewSupplier.id)}
-                className="px-5 py-2 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-                Approve Supplier
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApproveRegional(selectedReviewSupplier.id)}
+                    className="px-5 py-2 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  >
+                    <Check className="w-4 h-4" />
+                    Approve Supplier
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* DEDICATED COMMENTS MODAL                                                  */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isCommentModalOpen}
+        onClose={() => {
+          setIsCommentModalOpen(false);
+          setSelectedCommentSupplier(null);
+        }}
+        title={`Supplier Request Comments: ${selectedCommentSupplier?.supp_name || ''}`}
+        size="md"
+      >
+        {selectedCommentSupplier && (
+          <div className="flex flex-col gap-4 text-dark font-inter">
+            {/* Request Info Bar */}
+            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                  String(selectedCommentSupplier.requested_by_admin || '').toLowerCase().includes('store')
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-purple-50 text-purple-700 border border-purple-200'
+                }`}>
+                  {String(selectedCommentSupplier.requested_by_admin || '').toLowerCase().includes('store') ? (
+                    <Store className="w-3 h-3" />
+                  ) : (
+                    <Building2 className="w-3 h-3" />
+                  )}
+                  {selectedCommentSupplier.requested_by_admin || 'Requester'}
+                </span>
+                <span className="text-xs text-gray-500 font-normal">
+                  {selectedCommentSupplier.requested_by_source || ''}
+                </span>
+              </div>
+              <span className="text-xs text-gray-400">
+                {selectedCommentSupplier.created_at || 'Recent'}
+              </span>
+            </div>
+
+            {/* Comments Stream */}
+            <div className="flex flex-col gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+              {Array.isArray(selectedCommentSupplier.comments) && selectedCommentSupplier.comments.length > 0 ? (
+                selectedCommentSupplier.comments.map((comm) => (
+                  <div key={comm.id} className="p-3 bg-white border border-gray-200 rounded-xl shadow-xs flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          String(comm.role || '').toLowerCase().includes('super')
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : String(comm.role || '').toLowerCase().includes('hub')
+                            ? 'bg-purple-100 text-purple-800'
+                            : 'bg-blue-100 text-blue-800'
+                        }`}>
+                          {comm.author || comm.role || 'Admin'}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-gray-400">{comm.date}</span>
+                    </div>
+                    <p className="text-xs text-gray-800 leading-relaxed mt-0.5">{comm.text}</p>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-6 text-gray-400 text-xs">
+                  No comments added yet for this supplier request. Be the first to add a note!
+                </div>
+              )}
+            </div>
+
+            {/* Add Comment Input */}
+            <div className="flex flex-col gap-2 pt-2 border-t border-gray-200">
+              <label className="text-xs font-semibold text-gray-700">Add a Comment / Note</label>
+              <div className="flex gap-2">
+                <textarea
+                  value={newCommentText}
+                  onChange={(e) => setNewCommentText(e.target.value)}
+                  placeholder="Type your comment or note regarding this supplier request..."
+                  rows={2}
+                  className="w-full text-xs p-2.5 border border-gray-300 rounded-xl outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600 resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCommentModalOpen(false);
+                    setSelectedCommentSupplier(null);
+                  }}
+                  className="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddCommentFromModal}
+                  className="px-4 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Post Comment
+                </button>
+              </div>
             </div>
           </div>
         )}

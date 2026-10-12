@@ -100,7 +100,7 @@ const UserActionMenu = ({ user, onClose, onAction }) => {
   );
 };
 
-const UsersRoles = () => {
+const UsersRoles = ({ embedded = false }) => {
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -207,6 +207,97 @@ const UsersRoles = () => {
     }
   ];
 
+  const mockHubUsersData = [
+    {
+      id: 1,
+      initials: 'RK',
+      name: 'Rajesh Kumar',
+      email: 'rajesh.hub@adinsi.com',
+      phone: '+91 98765 43210',
+      role: 'Hub Manager',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: 'Just now'
+    },
+    {
+      id: 2,
+      initials: 'AV',
+      name: 'Anand Verma',
+      email: 'anand.im@adinsi.com',
+      phone: '+91 98765 43222',
+      role: 'Central Hub Inventory Manager',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '10 mins ago'
+    },
+    {
+      id: 3,
+      initials: 'SP',
+      name: 'Suresh Patil',
+      email: 'suresh.ops@adinsi.com',
+      phone: '+91 98765 43233',
+      role: 'Operations Supervisor',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '25 mins ago'
+    },
+    {
+      id: 4,
+      initials: 'RG',
+      name: 'Rahul Gupta',
+      email: 'rahul.grn@adinsi.com',
+      phone: '+91 98765 43244',
+      role: 'Inbound GRN Lead',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '40 mins ago'
+    },
+    {
+      id: 5,
+      initials: 'DJ',
+      name: 'Deepak Joshi',
+      email: 'deepak.pack@adinsi.com',
+      phone: '+91 98765 43255',
+      role: 'Pick & Pack Lead',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '1 hour ago'
+    },
+    {
+      id: 6,
+      initials: 'VS',
+      name: 'Vikas Singh',
+      email: 'vikas.dispatch@adinsi.com',
+      phone: '+91 98765 43266',
+      role: 'Dispatch Lead',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '2 hours ago'
+    },
+    {
+      id: 7,
+      initials: 'MY',
+      name: 'Mahesh Yadav',
+      email: 'mahesh.wh@adinsi.com',
+      phone: '+91 98765 43277',
+      role: 'Warehouse Associate',
+      assignedStore: 'Central Hub',
+      status: 'Active',
+      lastActive: '3 hours ago'
+    },
+    {
+      id: 8,
+      initials: 'PS',
+      name: 'Pooja Sharma',
+      email: 'pooja.audit@adinsi.com',
+      phone: '+91 98765 43288',
+      role: 'Stock Auditor',
+      assignedStore: 'Central Hub',
+      status: 'Inactive',
+      lastActive: '1 day ago'
+    }
+  ];
+
   // Summary statistics
   const summaryData = [
     {
@@ -245,11 +336,12 @@ const UsersRoles = () => {
     setLoading(true);
     try {
       setTimeout(() => {
-        setUsersData(mockUsersData);
-        setTotalResults(mockUsersData.length);
-        setTotalPages(Math.ceil(mockUsersData.length / 10));
+        const sourceData = embedded ? mockHubUsersData : mockUsersData;
+        setUsersData(sourceData);
+        setTotalResults(sourceData.length);
+        setTotalPages(Math.ceil(sourceData.length / 10));
         setLoading(false);
-      }, 500);
+      }, 300);
     } catch (error) {
       console.error('Error fetching users data:', error);
       setLoading(false);
@@ -258,7 +350,7 @@ const UsersRoles = () => {
 
   useEffect(() => {
     fetchUsersData();
-  }, []);
+  }, [embedded]);
 
   // Calculate summary statistics dynamically
   const getSummaryStats = () => {
@@ -395,14 +487,17 @@ const UsersRoles = () => {
       case 'super admin':
         return <SuperAdminicon width={15} height={15} stroke={'#6B21A8'} />
       case 'executive':
+      case 'operations supervisor':
         return <SupportIcon width={15} height={15} stroke={'#7E6F67'} />
       case 'central hub inventory manager':
         return <StoreIcon width={15} height={15} stroke={'#1E40AF'} />
       case 'warehouse manager':
+      case 'hub manager':
         return <StoreIcon width={15} height={15} stroke={'#D97706'} />
       case 'store admin':
         return <StoreIcon width={15} height={15} stroke={'#1E40AF'} />
       case 'delivery partner':
+      case 'dispatch lead':
         return <TruckIcon width={15} height={15} stroke={'#166534'} />
       default:
         return <UserIcon width={15} height={15} stroke={'#000'} />
@@ -414,17 +509,20 @@ const UsersRoles = () => {
       case 'super admin':
         return 'bg-[#E9D5FF] text-[#6B21A8] border-[#E9D5FF]';
       case 'executive':
+      case 'operations supervisor':
         return 'bg-[#F3F4F6] text-[#1F2937] border-[#E5E7EB]';
       case 'central hub inventory manager':
         return 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]';
       case 'warehouse manager':
+      case 'hub manager':
         return 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]';
       case 'store admin':
         return 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]';
       case 'delivery partner':
+      case 'dispatch lead':
         return 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]';
       default:
-        return 'bg-[#E9D5FF] text-[#6B21A8] border-[#E9D5FF]';
+        return 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]';
     }
   };
 
@@ -482,7 +580,7 @@ const UsersRoles = () => {
         </div>
       )
     },
-    {
+    ...(!embedded ? [{
       id: 'assignedStore',
       header: 'ASSIGNED STORE',
       accessor: 'assignedStore',
@@ -494,7 +592,7 @@ const UsersRoles = () => {
           {row.assignedStore}
         </span>
       )
-    },
+    }] : []),
     {
       id: 'status',
       header: 'STATUS',
@@ -556,49 +654,62 @@ const UsersRoles = () => {
     setTotalResults(filteredUsersData.length);
   }, [filteredUsersData]);
 
+  const hubSummaryData = [
+    { title: "Total Hub Staff", value: usersData.length, color: "text-dark" },
+    { title: "Hub Managers", value: usersData.filter(u => (u.role || '').toLowerCase().includes('manager')).length, color: "text-[#1E40AF]" },
+    { title: "Operations Leads", value: usersData.filter(u => (u.role || '').toLowerCase().includes('lead') || (u.role || '').toLowerCase().includes('supervisor')).length, color: "text-[#8B5CF6]" },
+    { title: "Warehouse Staff", value: usersData.filter(u => (u.role || '').toLowerCase().includes('warehouse') || (u.role || '').toLowerCase().includes('auditor')).length, color: "text-[#D97706]" },
+    { title: "Active Staff", value: usersData.filter(u => u.status === 'Active').length, color: "text-[#00A63E]" },
+    { title: "Inactive", value: usersData.filter(u => u.status === 'Inactive').length, color: "text-[#EF4444]" }
+  ];
+
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
+    <div className={`w-full ${embedded ? 'px-0 py-0 bg-transparent' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'}`}>
       {/* Header */}
-      <div className='flex items-center justify-between px-4'>
-        <div>
-          <Title
-            title={'Users & Roles'}
-            des={'Manage platform users and their access levels'}
-            titleClassName={'font-bold text-2xl text-dark'}
+      {!embedded && (
+        <div className='flex items-center justify-between px-4'>
+          <div>
+            <Title
+              title={'Users & Roles'}
+              des={'Manage platform users and their access levels'}
+              titleClassName={'font-bold text-2xl text-dark'}
+            />
+          </div>
+          <HeaderButton
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
+            title={'Add New User'}
+            onClick={handleAddUser}
           />
         </div>
-        <HeaderButton
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
-          title={'Add New User'}
-          onClick={handleAddUser}
-        />
-      </div>
+      )}
 
       {/* Summary Cards */}
-      <div className='grid grid-cols-6 gap-4 mt-4'>
-        {summaryData.map((item, index) => {
-          let value = item.value;
-          if (item.title === "Total Users") value = stats.total;
-          if (item.title === "Super Admins") value = stats.superAdmins;
-          if (item.title === "Store Admins") value = stats.storeAdmins;
-          if (item.title === "Delivery Partners") value = stats.deliveryPartners;
-          if (item.title === "Customers") value = stats.customers;
-          if (item.title === "Active Users") value = stats.activeUsers;
+      {!embedded && (
+        <div className='grid grid-cols-6 gap-4 mt-4'>
+          {summaryData.map((item, index) => {
+            let value = item.value;
+            if (item.title === "Total Users") value = stats.total;
+            if (item.title === "Super Admins") value = stats.superAdmins;
+            if (item.title === "Store Admins") value = stats.storeAdmins;
+            if (item.title === "Delivery Partners") value = stats.deliveryPartners;
+            if (item.title === "Customers") value = stats.customers;
+            if (item.title === "Active Users") value = stats.activeUsers;
 
-          return (
-            <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
-              <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
-              <p className={`font-bold text-2xl leading-8 ${item.color}`}>
-                {value}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
+                <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${item.color}`}>
+                  {value}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Search and Filters */}
-      <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex items-center gap-3'>
+      <div className={`bg-white border border-gray-200 rounded-2xl ${embedded ? 'mt-0' : 'mt-4'} p-4 flex items-center gap-3`}>
         <div className='flex-1 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
@@ -609,6 +720,15 @@ const UsersRoles = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+
+        {embedded && (
+          <HeaderButton
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
+            title={'Add Hub Staff'}
+            onClick={handleAddUser}
+          />
+        )}
 
         <button
           onClick={handleFilter}

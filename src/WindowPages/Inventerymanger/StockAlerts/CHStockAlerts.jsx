@@ -26,9 +26,11 @@ import AutoGeneratePO from '../../SuperAdmin/StockAlerts/AutoGereatePO'
 import Notifications from '../../SuperAdmin/StockAlerts/Notifications'
 import { stockAlertInitialData } from '../../SuperAdmin/StockAlerts/stockAlertData'
 import { useAuth } from '../../../hooks/useAuth'
+import { useLocation } from 'react-router-dom'
 
 const CHStockAlerts = ({ embedded = false }) => {
   const { user } = useAuth()
+  const location = useLocation()
   const normalizedRole = String(user?.user_type || '').toUpperCase()
   const isCHAdminOrManager = [
     'INVENTORY_MANAGER',
@@ -64,9 +66,24 @@ const CHStockAlerts = ({ embedded = false }) => {
     setInventoryData(stockAlertInitialData)
     const timer = setTimeout(() => {
       setIsLoading(false)
+      if (
+        location.state?.action === 'raise_restock' || 
+        location.state?.openRestock || 
+        location.state?.action === 'send_restock_notification' || 
+        location.state?.action === 'notify_hub_admin'
+      ) {
+        // Pre-select critical/low stock items if cart is empty
+        const lowItems = stockAlertInitialData.filter(i => i.status === 'Critical' || i.status === 'Low Stock').slice(0, 5)
+        const cart = {}
+        lowItems.forEach(item => {
+          cart[item.id] = { ...item, orderQty: parseInt(item.reorderQty) || 20 }
+        })
+        setRestockCart(cart)
+        setIsReviewModalOpen(true)
+      }
     }, 250)
     return () => clearTimeout(timer)
-  }, [])
+  }, [location.state])
 
   // Unique stores / hubs
   const storeOptions = useMemo(() => {
@@ -635,23 +652,25 @@ const CHStockAlerts = ({ embedded = false }) => {
       )}
 
       {/* Status Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        {badge.map((item, index) => (
-          <div
-            key={index}
-            className="bg-white rounded-xl p-4 border border-bordrColor shadow-2xs"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm text-gray-600 font-medium">{item.title}</span>
-              {item.icon}
+      {!embedded && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          {badge.map((item, index) => (
+            <div
+              key={index}
+              className="bg-white rounded-xl p-4 border border-bordrColor shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-sm text-gray-600 font-medium">{item.title}</span>
+                {item.icon}
+              </div>
+              <div className="flex items-baseline justify-between">
+                <span className="text-2xl font-bold text-gray-900">{item.value}</span>
+              </div>
+              <span className="text-xs text-gray-500">{item.des}</span>
             </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-gray-900">{item.value}</span>
-            </div>
-            <span className="text-xs text-gray-500">{item.des}</span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Tabs Row with Review & Request button on the right */}
       <div className="flex flex-wrap items-center justify-between gap-3">

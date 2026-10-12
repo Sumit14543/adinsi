@@ -60,6 +60,8 @@ const Store = lazy(() => import('../WindowPages/SuperAdmin/store/Store'));
 const AddStore = lazy(() => import('../WindowPages/SuperAdmin/store/AddStore'));
 const StoreDetails = lazy(() => import('../WindowPages/SuperAdmin/store/StoreDetails'));
 const StoreEdit = lazy(() => import('../WindowPages/SuperAdmin/store/StoreEdit'));
+const CentralHub = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/CentralHub'));
+const CentralHubDetails = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/CentralHubDetails'));
 const SuperAdmin_DeliveryPartners = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartners'));
 const Super_DeliveryPartnerDetails = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartnerDetails'));
 const Super_Pendingapproval = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/Pendingapproval'));
@@ -110,6 +112,8 @@ const Super_RenewSubscription = lazy(() => import('../WindowPages/SuperAdmin/Sub
 const Super_CreateSubscription = lazy(() => import('../WindowPages/SuperAdmin/Subscriptions/CreateSubscription'));
 const Super_Executives = lazy(() => import('../WindowPages/SuperAdmin/Executives/Executives'));
 const Super_ExecutiveDetails = lazy(() => import('../WindowPages/SuperAdmin/Executives/ExecutiveDetails'));
+const CentralHub_StoreStockOrders = lazy(() => import('../WindowPages/SuperAdmin/Orders/StoreStockOrders'));
+const CentralHub_ManualPurchaseOrder = lazy(() => import('../WindowPages/SuperAdmin/PurchaseOrders/ManualPurchaseOrder'));
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
@@ -204,6 +208,8 @@ const AppRoutes = () => {
                             <Route path="store-add" element={<AddStore />} />
                             <Route path="store-details" element={<StoreDetails />} />
                             <Route path="store-edit" element={<StoreEdit />} />
+                            <Route path="central-hub" element={<CentralHub />} />
+                            <Route path="central-hub-details" element={<CentralHubDetails />} />
                             <Route path="delivery-partners" element={<SuperAdmin_DeliveryPartners />} />
                             <Route path="delivery-partners-details" element={<Super_DeliveryPartnerDetails />} />
                             <Route path="delivery-panding-approval" element={<Super_Pendingapproval />} />
@@ -229,6 +235,7 @@ const AppRoutes = () => {
                             <Route path="inventory-details" element={<Super_inventory_Details />} />
                             <Route path="purchase-orders" element={<Super_PurchaseOrders />} />
                             <Route path="purchase-order-details" element={<Super_Purchase_Order_Details />} />
+                            <Route path="manual-purchase-order" element={<CentralHub_ManualPurchaseOrder />} />
                             <Route path="suppliers" element={<Super_Suppliers />} />
                             <Route path="suppliers-details" element={<Super_Suppliers_Details />} />
                             <Route path="suppliers-add-edit" element={<Super_Add_Edit />} />
@@ -244,6 +251,7 @@ const AppRoutes = () => {
                             <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
                             <Route path="picklist-packing" element={<Super_Picklist_Packing />} />
                             <Route path="picklist-details" element={<Super_Picklist_Details />} />
+                            <Route path="store-stock-orders" element={<CentralHub_StoreStockOrders />} />
                             <Route path="Cycle-Count" element={<Super_Stock_Control />} />
                             <Route path="cycle-count" element={<Super_Stock_Control />} />
                             <Route path="cycle-count/schedule" element={<Super_Schedule_Count />} />

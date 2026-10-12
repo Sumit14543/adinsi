@@ -478,25 +478,27 @@ const StockLedger = ({ embedded = false }) => {
       )}
 
       {/* Summary Cards */}
-      <div className='grid grid-cols-5 gap-4 mt-4'>
-        {summaryData.map((item, index) => {
-          let value = item.value;
-          if (item.title === "Inbound (IN)") value = stats.inbound;
-          if (item.title === "Outbound (OUT)") value = stats.outbound;
-          if (item.title === "Adjustments") value = stats.adjustments;
-          if (item.title === "Write-offs") value = stats.writeoffs;
-          if (item.title === "Total Loss Value") value = stats.totalLossValue;
+      {!embedded && (
+        <div className='grid grid-cols-5 gap-4 mt-4'>
+          {summaryData.map((item, index) => {
+            let value = item.value;
+            if (item.title === "Inbound (IN)") value = stats.inbound;
+            if (item.title === "Outbound (OUT)") value = stats.outbound;
+            if (item.title === "Adjustments") value = stats.adjustments;
+            if (item.title === "Write-offs") value = stats.writeoffs;
+            if (item.title === "Total Loss Value") value = stats.totalLossValue;
 
-          return (
-            <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
-              <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
-              <p className={`font-bold text-2xl leading-8 ${item.color}`}>
-                {value.toLocaleString()}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
+                <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${item.color}`}>
+                  {value.toLocaleString()}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex items-center gap-3'>

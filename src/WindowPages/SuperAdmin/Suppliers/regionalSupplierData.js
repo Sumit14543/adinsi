@@ -1,5 +1,5 @@
-// Mock and persistent data helper for Regional Suppliers in Super Admin
-// Displays suppliers approved by Super Admin based on requests from Central Hub Admin, and directly added by Super Admin
+// Mock and persistent data helper for Regional Suppliers / Supplier Requests in Super Admin
+// Displays suppliers requested by Central Hub Admin and Store Admin for Super Admin approval
 
 export const initialRegionalSuppliers = [
   {
@@ -9,6 +9,7 @@ export const initialRegionalSuppliers = [
     category_name: 'Fresh Produce & Vegetables',
     materialType: 'Fresh Produce',
     requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Moradabad',
     added_by: 'Central Hub Admin',
     supp_city: 'Nashik',
     supp_state: 'Maharashtra',
@@ -28,7 +29,23 @@ export const initialRegionalSuppliers = [
     is_active: true,
     total_purchase: 310000,
     supp_orders: 15,
-    created_at: '2026-08-05'
+    created_at: '2026-08-05',
+    comments: [
+      {
+        id: 'c101-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Bulk vegetable vendor onboarding request for regional warehouse distribution.',
+        date: '2026-08-05 14:10'
+      },
+      {
+        id: 'c101-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'Rate contract and GST certificate verified. Approved for hub operations.',
+        date: '2026-08-10 11:30'
+      }
+    ]
   },
   {
     id: 'REG-102',
@@ -36,8 +53,9 @@ export const initialRegionalSuppliers = [
     supp_slug: 'freshpro-organics',
     category_name: 'Organic Vegetables',
     materialType: 'Organic',
-    requested_by_admin: 'Central Hub Admin',
-    added_by: 'Central Hub Admin',
+    requested_by_admin: 'Store Admin',
+    requested_by_source: 'Indiranagar Store #102',
+    added_by: 'Store Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560066',
@@ -56,7 +74,23 @@ export const initialRegionalSuppliers = [
     is_active: true,
     total_purchase: 125000,
     supp_orders: 9,
-    created_at: '2026-08-12'
+    created_at: '2026-08-12',
+    comments: [
+      {
+        id: 'c102-1',
+        author: 'Store Admin',
+        role: 'Store Admin',
+        text: 'High local customer demand for fresh certified organic veggies in Indiranagar store.',
+        date: '2026-08-12 10:45'
+      },
+      {
+        id: 'c102-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'Organic certification validated. Approved for local store procurement.',
+        date: '2026-08-15 16:20'
+      }
+    ]
   },
   {
     id: 'REG-103',
@@ -65,6 +99,7 @@ export const initialRegionalSuppliers = [
     category_name: 'Bakery & Confectionery',
     materialType: 'Bakery',
     requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
     added_by: 'Central Hub Admin',
     supp_city: 'Pune',
     supp_state: 'Maharashtra',
@@ -84,7 +119,16 @@ export const initialRegionalSuppliers = [
     is_active: false,
     total_purchase: 0,
     supp_orders: 0,
-    created_at: '2026-10-02'
+    created_at: '2026-10-02',
+    comments: [
+      {
+        id: 'c103-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Requested by Central Hub for daily artisanal bakery supply across Maharashtra dark stores.',
+        date: '2026-10-02 16:30'
+      }
+    ]
   },
   {
     id: 'REG-104',
@@ -92,8 +136,9 @@ export const initialRegionalSuppliers = [
     supp_slug: 'kisan-fresh-dairy',
     category_name: 'Dairy & Milk',
     materialType: 'Dairy',
-    requested_by_admin: 'Central Hub Admin',
-    added_by: 'Central Hub Admin',
+    requested_by_admin: 'Store Admin',
+    requested_by_source: 'Koramangala Store #105',
+    added_by: 'Store Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560034',
@@ -112,7 +157,16 @@ export const initialRegionalSuppliers = [
     is_active: false,
     total_purchase: 0,
     supp_orders: 0,
-    created_at: '2026-10-01'
+    created_at: '2026-10-01',
+    comments: [
+      {
+        id: 'c104-1',
+        author: 'Store Admin',
+        role: 'Store Admin',
+        text: 'Daily morning cow milk and curd supply required directly at Koramangala retail store counter. FSSAI & GST attached.',
+        date: '2026-10-01 09:15'
+      }
+    ]
   },
   {
     id: 'REG-105',
@@ -120,8 +174,9 @@ export const initialRegionalSuppliers = [
     supp_slug: 'deccan-packaging',
     category_name: 'Packaging Materials',
     materialType: 'Raw Material',
-    requested_by_admin: 'Super Admin',
-    added_by: 'Super Admin',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Moradabad',
+    added_by: 'Central Hub Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560066',
@@ -140,11 +195,58 @@ export const initialRegionalSuppliers = [
     is_active: true,
     total_purchase: 84000,
     supp_orders: 7,
-    created_at: '2026-07-20'
+    created_at: '2026-07-20',
+    comments: [
+      {
+        id: 'c105-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Supplier for corrugated dispatch boxes and thermal bubble pouches for central hub outbound orders.',
+        date: '2026-07-20 13:00'
+      }
+    ]
+  },
+  {
+    id: 'REG-106',
+    supp_name: 'Shree Balaji Spices & Grains',
+    supp_slug: 'shree-balaji-spices',
+    category_name: 'Spices & Condiments',
+    materialType: 'Packaged Product',
+    requested_by_admin: 'Store Admin',
+    requested_by_source: 'Whitefield Store #108',
+    added_by: 'Store Admin',
+    supp_city: 'Bengaluru',
+    supp_state: 'Karnataka',
+    supp_pin: '560066',
+    supp_mobile: '+91 9876500041',
+    supp_mobile_verified: true,
+    supp_email: 'balajispices@gmail.com',
+    supp_email_verified: true,
+    supp_gst: '29AABCS8899R1Z2',
+    supp_pan: 'AABCS8899R',
+    supp_bank_name_branch: 'SBI, Whitefield',
+    supp_bank_account_no: '203344556677',
+    supp_bank_ifsc: 'SBIN0004567',
+    approval_status: 'Pending Approval',
+    approved_by: null,
+    approved_at: null,
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-10-08',
+    comments: [
+      {
+        id: 'c106-1',
+        author: 'Store Admin',
+        role: 'Store Admin',
+        text: 'Local vendor requested for traditional spices and organic whole pulses.',
+        date: '2026-10-08 15:20'
+      }
+    ]
   }
 ];
 
-const STORAGE_KEY = 'regional_suppliers_list';
+const STORAGE_KEY = 'regional_suppliers_list_v2';
 
 export const getStoredRegionalSuppliers = () => {
   try {
@@ -158,11 +260,18 @@ export const getStoredRegionalSuppliers = () => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initialRegionalSuppliers));
       return initialRegionalSuppliers;
     }
+
+    // Ensure all items have requested_by_admin properly formatted and comments initialized
     return parsed.map(item => {
       const clean = { ...item };
-      delete clean.requested_by_store;
-      if (clean.requested_by_admin && clean.requested_by_admin.includes('Store Admin')) {
+      // Maintain proper requested_by_admin
+      if (clean.id === 'REG-104' || clean.supp_name?.includes('Kisan Fresh') || clean.id === 'REG-102' || clean.id === 'REG-106') {
+        clean.requested_by_admin = 'Store Admin';
+      } else if (!clean.requested_by_admin) {
         clean.requested_by_admin = 'Central Hub Admin';
+      }
+      if (!Array.isArray(clean.comments)) {
+        clean.comments = [];
       }
       return clean;
     });
@@ -189,13 +298,33 @@ export const updateRegionalSupplierApproval = (id, newApprovalStatus, reason = '
     const current = getStoredRegionalSuppliers();
     const updated = current.map(item => {
       if (item.id === id || item.supp_slug === id) {
+        const comments = Array.isArray(item.comments) ? [...item.comments] : [];
+        if (newApprovalStatus === 'Approved') {
+          comments.push({
+            id: 'c_' + Date.now(),
+            author: 'Super Admin',
+            role: 'Super Admin',
+            text: 'Supplier onboarding request approved by Super Admin.',
+            date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+          });
+        } else if (newApprovalStatus === 'Rejected' && reason) {
+          comments.push({
+            id: 'c_' + Date.now(),
+            author: 'Super Admin',
+            role: 'Super Admin',
+            text: `Rejection Remark: ${reason}`,
+            date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+          });
+        }
+
         return {
           ...item,
           approval_status: newApprovalStatus,
           approved_by: newApprovalStatus === 'Approved' ? 'Super Admin' : null,
           approved_at: newApprovalStatus === 'Approved' ? new Date().toISOString().split('T')[0] : null,
           is_active: newApprovalStatus === 'Approved' ? true : false,
-          rejection_reason: newApprovalStatus === 'Rejected' ? reason : null
+          rejection_reason: newApprovalStatus === 'Rejected' ? reason : null,
+          comments
         };
       }
       return item;
@@ -224,6 +353,34 @@ export const toggleRegionalSupplierActive = (id) => {
     return updated;
   } catch (err) {
     console.error('Error toggling regional supplier active:', err);
+    return getStoredRegionalSuppliers();
+  }
+};
+
+export const addRegionalSupplierComment = (id, commentText, author = 'Super Admin', role = 'Super Admin') => {
+  try {
+    const current = getStoredRegionalSuppliers();
+    const updated = current.map(item => {
+      if (item.id === id || item.supp_slug === id) {
+        const existingComments = Array.isArray(item.comments) ? [...item.comments] : [];
+        const newComment = {
+          id: 'c_' + Date.now(),
+          author: author || 'Super Admin',
+          role: role || 'Super Admin',
+          text: commentText.trim(),
+          date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+        };
+        return {
+          ...item,
+          comments: [...existingComments, newComment]
+        };
+      }
+      return item;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    return updated;
+  } catch (err) {
+    console.error('Error adding regional supplier comment:', err);
     return getStoredRegionalSuppliers();
   }
 };

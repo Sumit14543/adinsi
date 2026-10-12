@@ -10,6 +10,8 @@ import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { getApiError } from '../../../lib/error'
 import { GetSupplierDetail, UpdateSupplier, CreateSupplier } from '../../../lib/CS_Api'
 import { getSuggestion } from '../../../lib/Im_Api'
+import { useAuth } from '../../../hooks/useAuth'
+import { saveRegionalSupplier } from './regionalSupplierData'
 
 // Helper to get / set material type map in localStorage
 export const getSupplierMaterialTypeMap = () => {
@@ -87,6 +89,10 @@ const Add_Edit = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+  const isRegionalRequest = !isSuperAdmin && (location.state?.isRegionalRequest || location.state?.requestedBy === 'Central Hub Admin');
 
   const isEditMode = location.state?.isEditMode || !!id;
   const supplierData = useMemo(() => location.state?.supplierData || {}, [location.state]);
@@ -305,6 +311,53 @@ const Add_Edit = () => {
         const response = await UpdateSupplier(supp_slug, payload);
         toast.success(response.data?.message || 'Supplier updated successfully');
         navigate(-1);
+      } else if (isRegionalRequest) {
+        // Find category name if available
+        const matchedCat = categoriesList.find(c => String(c.id) === String(formData.categoryIds) || c.category_name === formData.categoryIds);
+        const categoryName = matchedCat?.category_name || formData.categoryIds || 'General';
+
+        const regionalSupplierObj = {
+          id: `REG-${Date.now().toString().slice(-4)}`,
+          supp_name: formData.supplierName.trim(),
+          supp_slug: formData.supplierName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          category_name: categoryName,
+          materialType: formData.materialType || 'FMGC',
+          requested_by_admin: 'Central Hub Admin',
+          requested_by_source: user?.hub_name || user?.city || 'Central Hub Pune',
+          added_by: 'Central Hub Admin',
+          supp_city: formData.city.trim(),
+          supp_state: formData.state.trim(),
+          supp_pin: formData.pincode.trim(),
+          supp_mobile: formData.mobile.trim(),
+          supp_mobile_verified: true,
+          supp_email: formData.email.trim(),
+          supp_email_verified: false,
+          supp_gst: formData.gstNumber.trim().toUpperCase(),
+          supp_pan: formData.panNumber.trim().toUpperCase(),
+          supp_bank_name_branch: formData.bankNameBranch.trim(),
+          supp_bank_account_no: formData.accountNumber.trim(),
+          supp_bank_ifsc: formData.ifscCode.trim().toUpperCase(),
+          approval_status: 'Pending Approval',
+          approved_by: null,
+          approved_at: null,
+          is_active: false,
+          total_purchase: 0,
+          supp_orders: 0,
+          created_at: new Date().toISOString().split('T')[0],
+          comments: [
+            {
+              id: 'c_' + Date.now(),
+              author: 'Central Hub Admin',
+              role: 'Central Hub Admin',
+              text: `Supplier registration request submitted for ${formData.supplierName.trim()} by Central Hub Admin. Awaiting Super Admin review and approval.`,
+              date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+            }
+          ]
+        };
+
+        saveRegionalSupplier(regionalSupplierObj);
+        toast.success('Supplier request submitted to Super Admin for approval successfully!');
+        navigate('/dashboard/suppliers');
       } else {
         const response = await CreateSupplier(payload);
         toast.success(response.data?.message || 'Supplier added successfully');
@@ -378,7 +431,10 @@ const Add_Edit = () => {
         <div className='flex items-center gap-3'>
           <BackButton fallbackPath="/dashboard/suppliers" />
           {loadingSupplier && <span className='text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-1 animate-pulse'>Refreshing supplier data...</span>}
-          <Title title={isEditMode ? 'Edit Supplier' : 'Add New Supplier'} des={isEditMode ? 'Update supplier information' : 'Create a new supplier profile'} />
+          <Title
+            title={isEditMode ? 'Edit Supplier' : isRegionalRequest ? 'Request Regional Supplier' : 'Add New Supplier'}
+            des={isEditMode ? 'Update supplier information' : isRegionalRequest ? 'Submit a new regional supplier onboarding request for Super Admin approval' : 'Create a new supplier profile'}
+          />
         </div>
         {isEditMode && (
           <HeaderButton onClick={handleDeleteClick} icon={<DusterbeenIcon width={20} height={20} />} title={'Delete'} titleClass={'text-[#E7000B]'} hoverClass={'hover:bg-gray-100'} className={'bg-[white] border border-[#FFC9C9] rounded-xl'} tooltip={'Coming Soon'} disabled />
@@ -496,7 +552,22 @@ const Add_Edit = () => {
 
         <div className='flex justify-end gap-3 mt-4'>
           <button type='button' onClick={handleCancel} disabled={isSubmitting} className='px-6 py-2 border bg-white border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 flex items-center gap-2 disabled:opacity-50'><XIcon width={16} height={16} stroke={'#4B5563'} />Cancel</button>
-          <button type='submit' disabled={isSubmitting} className='px-6 py-2 bg-[#00A63E] rounded-lg text-white font-medium hover:bg-green-700 flex items-center gap-2 disabled:opacity-50 min-w-[140px] justify-center'>{isSubmitting ? (<><svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Submitting...</span></>) : (<><SaveIcon width={16} height={16} stroke={'#fff'} />{isEditMode ? 'Update Supplier' : 'Add Supplier'}</>)}</button>
+          <button type='submit' disabled={isSubmitting} className='px-6 py-2 bg-[#00A63E] rounded-lg text-white font-medium hover:bg-green-700 flex items-center gap-2 disabled:opacity-50 min-w-[140px] justify-center'>
+            {isSubmitting ? (
+              <>
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Submitting...</span>
+              </>
+            ) : (
+              <>
+                <SaveIcon width={16} height={16} stroke={'#fff'} />
+                {isEditMode ? 'Update Supplier' : isRegionalRequest ? 'Request Supplier' : 'Add Supplier'}
+              </>
+            )}
+          </button>
         </div>
       </form>
 

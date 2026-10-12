@@ -1,20 +1,549 @@
-import React, { useState, useEffect } from 'react'
-import Title from '../../../components/DeshBoardComponents/common/Title'
-import { CheckCircleIcon, DeliveredIcon, FileIcon, PlusIcon, RupeeIcon, SuppliersIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
-import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
-import { toast } from 'sonner'
-import Card from '../DeliveryPartners/components/Card'
-import { Clock, Eye, ChevronDown } from 'lucide-react'
-import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown'
-import DataTable from '../../../components/DeshBoardComponents/DataTable'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../../hooks/useAuth'
-import PODetails from './PODetails'
-import CreatePOModal from './CreatePO'
+import React, { useState, useEffect, useMemo } from 'react';
+import Title from '../../../components/DeshBoardComponents/common/Title';
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import {
+  SearchIcon,
+  LocationIcon,
+  BackArrowIcon,
+  CheckCircleIcon,
+  DeliveredIcon,
+  FileIcon,
+  RupeeIcon,
+  TruckIcon,
+  PlusIcon
+} from '../../../assets/SvgIcons/SvgIcons';
+import {
+  Building2,
+  Eye,
+  CheckCircle2,
+  AlertCircle,
+  ChevronDown,
+  Check,
+  Clock
+} from 'lucide-react';
+import DataTable from '../../../components/DeshBoardComponents/DataTable';
+import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
+import Card from '../DeliveryPartners/components/Card';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuth';
+import PODetails from './PODetails';
+import CreatePOModal from './CreatePO';
+import ManualPOModal from './ManualPOModal';
 
-// Updated dummy data with 20 entries matching the reference image structure
-// Master dummy data aligned with GRN and Store records for cohesive cross-navigation
-const dummyPOData = [
+// =========================================================================================================
+// 1. DATASETS FOR SUPER ADMIN CENTRAL HUB-WISE PURCHASE ORDERS
+// =========================================================================================================
+const initialHubPurchaseData = [
+  {
+    id: 1,
+    hub_id: 1,
+    hub_name: 'Bengaluru Central Hub',
+    hub_code: 'CH-BLR-01',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    pincode: '560100',
+    address: 'Plot 42, Electronic City Phase 1, Bengaluru',
+    manager_name: 'Rohit Sharma',
+    phone: '+91 98765 41001',
+    email: 'ch.bengaluru@adinsi.com',
+    status: 'Not Ordered', // 'Stock Ordered' or 'Not Ordered'
+    products: [
+      {
+        id: 1,
+        product: 'Amul Full Cream Milk',
+        sku: 'MILK001',
+        stockLevel: 5,
+        stockUnit: 'L',
+        minStock: 20,
+        maxStock: 100,
+        minMax: '20 / 100 L',
+        reorderQty: '50 L',
+        daysOfStock: '0.3 days',
+        status: 'Critical'
+      },
+      {
+        id: 2,
+        product: 'Aashirvaad Atta',
+        sku: 'ATA001',
+        stockLevel: 15,
+        stockUnit: 'kg',
+        minStock: 25,
+        maxStock: 150,
+        minMax: '25 / 150 kg',
+        reorderQty: '100 kg',
+        daysOfStock: '1.9 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 3,
+        product: 'Tata Salt',
+        sku: 'SLT001',
+        stockLevel: 200,
+        stockUnit: 'kg',
+        minStock: 30,
+        maxStock: 150,
+        minMax: '30 / 150 kg',
+        reorderQty: '80 kg',
+        daysOfStock: '40.0 days',
+        status: 'Overstock'
+      },
+      {
+        id: 4,
+        product: 'Parle-G Biscuits',
+        sku: 'BSC001',
+        stockLevel: 80,
+        stockUnit: 'pcs',
+        minStock: 30,
+        maxStock: 200,
+        minMax: '30 / 200 pcs',
+        reorderQty: '100 pcs',
+        daysOfStock: '6.7 days',
+        status: 'Optimal'
+      },
+      {
+        id: 5,
+        product: 'Fresh Paneer',
+        sku: 'PNR001',
+        stockLevel: 0,
+        stockUnit: 'kg',
+        minStock: 10,
+        maxStock: 50,
+        minMax: '10 / 50 kg',
+        reorderQty: '25 kg',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 6,
+        product: 'Maggi Noodles',
+        sku: 'NDL001',
+        stockLevel: 45,
+        stockUnit: 'pcs',
+        minStock: 40,
+        maxStock: 200,
+        minMax: '40 / 200 pcs',
+        reorderQty: '100 pcs',
+        daysOfStock: '4.5 days',
+        status: 'Optimal'
+      },
+      {
+        id: 7,
+        product: 'Fortune Sunflower Oil',
+        sku: 'OIL001',
+        stockLevel: 12,
+        stockUnit: 'L',
+        minStock: 30,
+        maxStock: 120,
+        minMax: '30 / 120 L',
+        reorderQty: '60 L',
+        daysOfStock: '1.4 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 8,
+        product: 'Organic Tomatoes',
+        sku: 'VEG001',
+        stockLevel: 8,
+        stockUnit: 'kg',
+        minStock: 40,
+        maxStock: 120,
+        minMax: '40 / 120 kg',
+        reorderQty: '60 kg',
+        daysOfStock: '0.8 days',
+        status: 'Critical'
+      },
+      {
+        id: 9,
+        product: 'Fresh Potatoes',
+        sku: 'VEG002',
+        stockLevel: 18,
+        stockUnit: 'kg',
+        minStock: 50,
+        maxStock: 150,
+        minMax: '50 / 150 kg',
+        reorderQty: '80 kg',
+        daysOfStock: '1.6 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 10,
+        product: 'Britannia Good Day',
+        sku: 'BSK001',
+        stockLevel: 22,
+        stockUnit: 'pkts',
+        minStock: 60,
+        maxStock: 160,
+        minMax: '60 / 160 pkts',
+        reorderQty: '80 pkts',
+        daysOfStock: '1.8 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 11,
+        product: 'Dettol Handwash 200ml',
+        sku: 'PRC001',
+        stockLevel: 0,
+        stockUnit: 'pcs',
+        minStock: 25,
+        maxStock: 80,
+        minMax: '25 / 80 pcs',
+        reorderQty: '40 pcs',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 12,
+        product: 'Surf Excel Liquid 1L',
+        sku: 'CLH001',
+        stockLevel: 6,
+        stockUnit: 'L',
+        minStock: 35,
+        maxStock: 90,
+        minMax: '35 / 90 L',
+        reorderQty: '50 L',
+        daysOfStock: '1.1 days',
+        status: 'Low Stock'
+      }
+    ]
+  },
+  {
+    id: 2,
+    hub_id: 2,
+    hub_name: 'Mumbai Metro Central Hub',
+    hub_code: 'CH-BOM-02',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400072',
+    address: 'Bldg 7, Logistics Park, Andheri East, Mumbai',
+    manager_name: 'Aditya Kulkarni',
+    phone: '+91 98765 41002',
+    email: 'ch.mumbai@adinsi.com',
+    status: 'Stock Ordered',
+    products: [
+      {
+        id: 1,
+        product: 'Amul Pure Cow Ghee',
+        sku: 'GHE001',
+        stockLevel: 2,
+        stockUnit: 'L',
+        minStock: 25,
+        maxStock: 80,
+        minMax: '25 / 80 L',
+        reorderQty: '40 L',
+        daysOfStock: '0.4 days',
+        status: 'Critical'
+      },
+      {
+        id: 2,
+        product: 'Daawat Rozana Basmati',
+        sku: 'RIC002',
+        stockLevel: 14,
+        stockUnit: 'bags',
+        minStock: 60,
+        maxStock: 150,
+        minMax: '60 / 150 bags',
+        reorderQty: '80 bags',
+        daysOfStock: '1.5 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 3,
+        product: 'Kissan Mixed Fruit Jam',
+        sku: 'CND001',
+        stockLevel: 8,
+        stockUnit: 'jars',
+        minStock: 35,
+        maxStock: 80,
+        minMax: '35 / 80 jars',
+        reorderQty: '40 jars',
+        daysOfStock: '1.2 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 4,
+        product: 'Parle-G Gold Biscuits',
+        sku: 'BSK002',
+        stockLevel: 0,
+        stockUnit: 'pkts',
+        minStock: 70,
+        maxStock: 180,
+        minMax: '70 / 180 pkts',
+        reorderQty: '100 pkts',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 5,
+        product: 'Fresh Green Capsicum',
+        sku: 'VEG003',
+        stockLevel: 10,
+        stockUnit: 'kg',
+        minStock: 45,
+        maxStock: 100,
+        minMax: '45 / 100 kg',
+        reorderQty: '50 kg',
+        daysOfStock: '1.3 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 6,
+        product: 'Cadbury Dairy Milk Silk',
+        sku: 'CNF001',
+        stockLevel: 18,
+        stockUnit: 'pcs',
+        minStock: 60,
+        maxStock: 140,
+        minMax: '60 / 140 pcs',
+        reorderQty: '70 pcs',
+        daysOfStock: '1.7 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 7,
+        product: 'Colgate Total Paste',
+        sku: 'PRC002',
+        stockLevel: 14,
+        stockUnit: 'pcs',
+        minStock: 50,
+        maxStock: 120,
+        minMax: '50 / 120 pcs',
+        reorderQty: '60 pcs',
+        daysOfStock: '1.5 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 8,
+        product: 'Vim Lemon Dishwash Gel',
+        sku: 'CLH002',
+        stockLevel: 12,
+        stockUnit: 'bottles',
+        minStock: 40,
+        maxStock: 100,
+        minMax: '40 / 100 bottles',
+        reorderQty: '50 bottles',
+        daysOfStock: '1.4 days',
+        status: 'Low Stock'
+      }
+    ]
+  },
+  {
+    id: 3,
+    hub_id: 3,
+    hub_name: 'Delhi NCR Central Hub',
+    hub_code: 'CH-DEL-03',
+    city: 'Noida',
+    state: 'Uttar Pradesh',
+    pincode: '201301',
+    address: 'Sector 63, Industrial Area, Noida, NCR',
+    manager_name: 'Vikram Singh',
+    phone: '+91 98765 41003',
+    email: 'ch.delhi@adinsi.com',
+    status: 'Not Ordered',
+    products: [
+      {
+        id: 1,
+        product: 'Amul Salted Butter 500g',
+        sku: 'BUT001',
+        stockLevel: 0,
+        stockUnit: 'pcs',
+        minStock: 35,
+        maxStock: 90,
+        minMax: '35 / 90 pcs',
+        reorderQty: '50 pcs',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 2,
+        product: 'Mother Dairy Toned Milk',
+        sku: 'MLK002',
+        stockLevel: 0,
+        stockUnit: 'L',
+        minStock: 50,
+        maxStock: 130,
+        minMax: '50 / 130 L',
+        reorderQty: '80 L',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 3,
+        product: 'Tata Sampann Toor Dal',
+        sku: 'PUL001',
+        stockLevel: 10,
+        stockUnit: 'kg',
+        minStock: 65,
+        maxStock: 150,
+        minMax: '65 / 150 kg',
+        reorderQty: '80 kg',
+        daysOfStock: '1.2 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 4,
+        product: 'Haldiram Aloo Bhujia',
+        sku: 'SNK001',
+        stockLevel: 0,
+        stockUnit: 'pkts',
+        minStock: 45,
+        maxStock: 110,
+        minMax: '45 / 110 pkts',
+        reorderQty: '60 pkts',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 5,
+        product: "Lay's Classic Salted",
+        sku: 'SNK002',
+        stockLevel: 18,
+        stockUnit: 'pkts',
+        minStock: 80,
+        maxStock: 180,
+        minMax: '80 / 180 pkts',
+        reorderQty: '100 pkts',
+        daysOfStock: '1.6 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 6,
+        product: 'Fresh Red Onions Nasik',
+        sku: 'VEG004',
+        stockLevel: 0,
+        stockUnit: 'kg',
+        minStock: 80,
+        maxStock: 200,
+        minMax: '80 / 200 kg',
+        reorderQty: '120 kg',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 7,
+        product: 'Delicious Shimla Apples',
+        sku: 'FRT001',
+        stockLevel: 12,
+        stockUnit: 'kg',
+        minStock: 50,
+        maxStock: 110,
+        minMax: '50 / 110 kg',
+        reorderQty: '60 kg',
+        daysOfStock: '1.3 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 8,
+        product: 'Tropicana Fruit Juice',
+        sku: 'BEV003',
+        stockLevel: 0,
+        stockUnit: 'pcs',
+        minStock: 35,
+        maxStock: 85,
+        minMax: '35 / 85 pcs',
+        reorderQty: '50 pcs',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 9,
+        product: 'Saffola Gold Oil 1L',
+        sku: 'OIL002',
+        stockLevel: 14,
+        stockUnit: 'L',
+        minStock: 60,
+        maxStock: 130,
+        minMax: '60 / 130 L',
+        reorderQty: '70 L',
+        daysOfStock: '1.4 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 10,
+        product: 'Ariel Matic Detergent 2kg',
+        sku: 'CLH003',
+        stockLevel: 0,
+        stockUnit: 'bags',
+        minStock: 30,
+        maxStock: 70,
+        minMax: '30 / 70 bags',
+        reorderQty: '40 bags',
+        daysOfStock: '0.0 days',
+        status: 'Critical'
+      },
+      {
+        id: 11,
+        product: 'Lizol Floor Cleaner 1L',
+        sku: 'CLH004',
+        stockLevel: 12,
+        stockUnit: 'bottles',
+        minStock: 45,
+        maxStock: 100,
+        minMax: '45 / 100 bottles',
+        reorderQty: '50 bottles',
+        daysOfStock: '1.5 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 12,
+        product: 'Nescafe Classic 100g',
+        sku: 'BEV004',
+        stockLevel: 8,
+        stockUnit: 'jars',
+        minStock: 35,
+        maxStock: 80,
+        minMax: '35 / 80 jars',
+        reorderQty: '40 jars',
+        daysOfStock: '1.3 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 13,
+        product: 'Cadbury Bournvita 1kg',
+        sku: 'BEV005',
+        stockLevel: 10,
+        stockUnit: 'jars',
+        minStock: 40,
+        maxStock: 90,
+        minMax: '40 / 90 jars',
+        reorderQty: '45 jars',
+        daysOfStock: '1.4 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 14,
+        product: 'Catch Dhaniya Powder 500g',
+        sku: 'SPC002',
+        stockLevel: 16,
+        stockUnit: 'pkts',
+        minStock: 55,
+        maxStock: 120,
+        minMax: '55 / 120 pkts',
+        reorderQty: '60 pkts',
+        daysOfStock: '1.7 days',
+        status: 'Low Stock'
+      },
+      {
+        id: 15,
+        product: 'Kissan Ketchup 950g',
+        sku: 'CND003',
+        stockLevel: 12,
+        stockUnit: 'bottles',
+        minStock: 40,
+        maxStock: 90,
+        minMax: '40 / 90 bottles',
+        reorderQty: '50 bottles',
+        daysOfStock: '1.5 days',
+        status: 'Low Stock'
+      }
+    ]
+  }
+];
+
+// =========================================================================================================
+// 2. DATASETS FOR OTHER ROLES (STANDARD PURCHASE ORDERS VIEW)
+// =========================================================================================================
+const standardDummyPOData = [
   {
     id: 1,
     store: 'Koramangala Store',
@@ -102,271 +631,644 @@ const dummyPOData = [
       { name: 'Fresh Spinach', sku: 'SPN01', orderedQty: 60, receivedQty: 0, unit: 'kg', price: 25 },
       { name: 'Coriander Bunch', sku: 'COR02', orderedQty: 60, receivedQty: 0, unit: 'bunches', price: 15 }
     ]
-  },
-  {
-    id: 6,
-    store: 'Marathahalli Store',
-    poNumber: 'PO006',
-    grnNumber: 'GRN009',
-    supplier: 'Organic Harvest Farms',
-    items: ['Organic Pulses', 'Cold Pressed Oil'],
-    itemsCount: 2,
-    totalAmount: 12500,
-    status: 'delivered',
-    createdDate: '2026-02-03',
-    expectedDelivery: '2026-02-07',
-    itemsList: [
-      { name: 'Organic Pulses', sku: 'PLS01', orderedQty: 125, receivedQty: 125, unit: 'kg', price: 95 },
-      { name: 'Cold Pressed Oil', sku: 'OIL02', orderedQty: 125, receivedQty: 120, unit: 'L', price: 180 }
-    ]
-  },
-  {
-    id: 7,
-    store: 'Bellandur Store',
-    poNumber: 'PO007',
-    grnNumber: 'GRN010',
-    supplier: 'Fresh Catch Seafood',
-    items: ['Salmon Fillet', 'Prawns'],
-    itemsCount: 2,
-    totalAmount: 9800,
-    status: 'confirmed',
-    createdDate: '2026-02-02',
-    expectedDelivery: '2026-02-06',
-    itemsList: [
-      { name: 'Salmon Fillet', sku: 'SLM01', orderedQty: 40, receivedQty: 36, unit: 'kg', price: 450 },
-      { name: 'Prawns', sku: 'PRW02', orderedQty: 40, receivedQty: 36, unit: 'kg', price: 380 }
-    ]
-  },
-  {
-    id: 8,
-    store: 'Sarjapur Store',
-    poNumber: 'PO008',
-    grnNumber: 'GRN011',
-    supplier: 'Pure Dairy Products',
-    items: ['Paneer 200g', 'Ghee 1L'],
-    itemsCount: 2,
-    totalAmount: 6700,
-    status: 'delivered',
-    createdDate: '2026-02-01',
-    expectedDelivery: '2026-02-05',
-    itemsList: [
-      { name: 'Paneer 200g', sku: 'PAN01', orderedQty: 75, receivedQty: 75, unit: 'pcs', price: 95 },
-      { name: 'Ghee 1L', sku: 'GHE02', orderedQty: 75, receivedQty: 75, unit: 'jars', price: 580 }
-    ]
-  },
-  {
-    id: 9,
-    store: 'Hebbal Store',
-    poNumber: 'PO009',
-    grnNumber: 'GRN012',
-    supplier: 'Spice World',
-    items: ['Turmeric Powder', 'Red Chilli Powder'],
-    itemsCount: 2,
-    totalAmount: 15200,
-    status: 'pending',
-    createdDate: '2026-01-31',
-    expectedDelivery: '2026-02-04',
-    itemsList: [
-      { name: 'Turmeric Powder', sku: 'TUR01', orderedQty: 150, receivedQty: 0, unit: 'kg', price: 120 },
-      { name: 'Red Chilli Powder', sku: 'CHL02', orderedQty: 150, receivedQty: 0, unit: 'kg', price: 180 }
-    ]
-  },
-  {
-    id: 10,
-    store: 'Yeshwanthpur Store',
-    poNumber: 'PO010',
-    grnNumber: 'GRN013',
-    supplier: 'Bakery Essentials Co',
-    items: ['Baking Yeast', 'All Purpose Flour'],
-    itemsCount: 2,
-    totalAmount: 5900,
-    status: 'shipped',
-    createdDate: '2026-01-30',
-    expectedDelivery: '2026-02-03',
-    itemsList: [
-      { name: 'Baking Yeast', sku: 'YST01', orderedQty: 90, receivedQty: 82, unit: 'kg', price: 80 },
-      { name: 'All Purpose Flour', sku: 'FLR02', orderedQty: 90, receivedQty: 83, unit: 'kg', price: 45 }
-    ]
-  },
-  {
-    id: 11,
-    store: 'Rajajinagar Store',
-    poNumber: 'PO011',
-    grnNumber: 'GRN014',
-    supplier: 'Premium Meats',
-    items: ['Chicken Breast', 'Mutton Curry Cut'],
-    itemsCount: 2,
-    totalAmount: 14300,
-    status: 'delivered',
-    createdDate: '2026-01-29',
-    expectedDelivery: '2026-02-02',
-    itemsList: [
-      { name: 'Chicken Breast', sku: 'CHK01', orderedQty: 70, receivedQty: 70, unit: 'kg', price: 260 },
-      { name: 'Mutton Curry Cut', sku: 'MUT02', orderedQty: 70, receivedQty: 70, unit: 'kg', price: 680 }
-    ]
-  },
-  {
-    id: 12,
-    store: 'Malleshwaram Store',
-    poNumber: 'PO012',
-    grnNumber: 'GRN015',
-    supplier: 'Green Valley Produce',
-    items: ['Capsicum', 'Broccoli', 'Mushrooms'],
-    itemsCount: 3,
-    totalAmount: 8400,
-    status: 'pending',
-    createdDate: '2026-01-28',
-    expectedDelivery: '2026-02-01',
-    itemsList: [
-      { name: 'Capsicum', sku: 'CAP01', orderedQty: 70, receivedQty: 0, unit: 'kg', price: 60 },
-      { name: 'Broccoli', sku: 'BRO02', orderedQty: 75, receivedQty: 0, unit: 'kg', price: 90 },
-      { name: 'Mushrooms', sku: 'MSH03', orderedQty: 75, receivedQty: 0, unit: 'packs', price: 55 }
-    ]
-  },
-  {
-    id: 13,
-    store: 'Jayanagar Store',
-    poNumber: 'PO013',
-    grnNumber: 'GRN016',
-    supplier: 'Herbal Life Supplements',
-    items: ['Whey Protein', 'Multivitamins'],
-    itemsCount: 2,
-    totalAmount: 11200,
-    status: 'delivered',
-    createdDate: '2026-01-27',
-    expectedDelivery: '2026-01-31',
-    itemsList: [
-      { name: 'Whey Protein', sku: 'WHY01', orderedQty: 80, receivedQty: 78, unit: 'jars', price: 1800 },
-      { name: 'Multivitamins', sku: 'MLT02', orderedQty: 80, receivedQty: 77, unit: 'bottles', price: 450 }
-    ]
-  },
-  {
-    id: 14,
-    store: 'Basavanagudi Store',
-    poNumber: 'PO014',
-    grnNumber: 'GRN017',
-    supplier: 'Frozen Foods Ltd',
-    items: ['Green Peas Frozen', 'Sweet Corn'],
-    itemsCount: 2,
-    totalAmount: 16800,
-    status: 'pending',
-    createdDate: '2026-01-26',
-    expectedDelivery: '2026-01-30',
-    itemsList: [
-      { name: 'Green Peas Frozen', sku: 'PEA01', orderedQty: 140, receivedQty: 0, unit: 'kg', price: 110 },
-      { name: 'Sweet Corn', sku: 'CRN02', orderedQty: 140, receivedQty: 0, unit: 'kg', price: 90 }
-    ]
-  },
-  {
-    id: 15,
-    store: 'Vijayanagar Store',
-    poNumber: 'PO015',
-    grnNumber: 'GRN018',
-    supplier: 'Daily Bread Bakery',
-    items: ['Brown Bread', 'Pav Packets'],
-    itemsCount: 2,
-    totalAmount: 3600,
-    status: 'shipped',
-    createdDate: '2026-01-25',
-    expectedDelivery: '2026-01-29',
-    itemsList: [
-      { name: 'Brown Bread', sku: 'BRD01', orderedQty: 45, receivedQty: 42, unit: 'loaves', price: 45 },
-      { name: 'Pav Packets', sku: 'PAV02', orderedQty: 45, receivedQty: 43, unit: 'packs', price: 30 }
-    ]
-  },
-  {
-    id: 16,
-    store: 'R T Nagar Store',
-    poNumber: 'PO016',
-    grnNumber: 'GRN019',
-    supplier: 'Tropical Fruits Inc',
-    items: ['Pineapples', 'Pomegranates'],
-    itemsCount: 2,
-    totalAmount: 9500,
-    status: 'delivered',
-    createdDate: '2026-01-24',
-    expectedDelivery: '2026-01-28',
-    itemsList: [
-      { name: 'Pineapples', sku: 'PIN01', orderedQty: 100, receivedQty: 100, unit: 'pcs', price: 65 },
-      { name: 'Pomegranates', sku: 'POM02', orderedQty: 100, receivedQty: 100, unit: 'kg', price: 140 }
-    ]
-  },
-  {
-    id: 17,
-    store: 'Kammanahalli Store',
-    poNumber: 'PO017',
-    grnNumber: 'GRN020',
-    supplier: 'Organic Grains Co',
-    items: ['Quinoa', 'Chia Seeds', 'Oats'],
-    itemsCount: 3,
-    totalAmount: 18200,
-    status: 'pending',
-    createdDate: '2026-01-23',
-    expectedDelivery: '2026-01-27',
-    itemsList: [
-      { name: 'Quinoa', sku: 'QUI01', orderedQty: 110, receivedQty: 0, unit: 'kg', price: 220 },
-      { name: 'Chia Seeds', sku: 'CHI02', orderedQty: 120, receivedQty: 0, unit: 'kg', price: 350 },
-      { name: 'Oats', sku: 'OAT03', orderedQty: 120, receivedQty: 0, unit: 'kg', price: 120 }
-    ]
-  },
-  {
-    id: 18,
-    store: 'Frazer Town Store',
-    poNumber: 'PO018',
-    grnNumber: 'GRN021',
-    supplier: 'Fresh Dairy Products',
-    items: ['Buffalo Milk', 'Fresh Curd'],
-    itemsCount: 2,
-    totalAmount: 5800,
-    status: 'delivered',
-    createdDate: '2026-01-22',
-    expectedDelivery: '2026-01-26',
-    itemsList: [
-      { name: 'Buffalo Milk', sku: 'BFM01', orderedQty: 60, receivedQty: 58, unit: 'L', price: 65 },
-      { name: 'Fresh Curd', sku: 'CRD02', orderedQty: 60, receivedQty: 57, unit: 'kg', price: 70 }
-    ]
-  },
-  {
-    id: 19,
-    store: 'Cox Town Store',
-    poNumber: 'PO019',
-    grnNumber: 'GRN022',
-    supplier: 'Spice Garden',
-    items: ['Cardamom Whole', 'Black Pepper'],
-    itemsCount: 2,
-    totalAmount: 13400,
-    status: 'shipped',
-    createdDate: '2026-01-21',
-    expectedDelivery: '2026-01-25',
-    itemsList: [
-      { name: 'Cardamom Whole', sku: 'CRD01', orderedQty: 120, receivedQty: 115, unit: 'kg', price: 1800 },
-      { name: 'Black Pepper', sku: 'PEP02', orderedQty: 120, receivedQty: 115, unit: 'kg', price: 650 }
-    ]
-  },
-  {
-    id: 20,
-    store: 'Richmond Town Store',
-    poNumber: 'PO020',
-    grnNumber: 'GRN023',
-    supplier: 'Premium Beverages',
-    items: ['Green Tea', 'Instant Coffee'],
-    itemsCount: 2,
-    totalAmount: 10200,
-    status: 'delivered',
-    createdDate: '2026-01-20',
-    expectedDelivery: '2026-01-24',
-    itemsList: [
-      { name: 'Green Tea', sku: 'TEA01', orderedQty: 90, receivedQty: 88, unit: 'boxes', price: 220 },
-      { name: 'Instant Coffee', sku: 'COF02', orderedQty: 90, receivedQty: 87, unit: 'jars', price: 340 }
-    ]
   }
 ];
 
-const PurchaseOrders = () => {
-  const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+// =========================================================================================================
+// 3. COMPONENT: SUPER ADMIN CENTRAL HUB-WISE PURCHASE ORDERS VIEW
+// =========================================================================================================
+const SuperAdminCentralHubPO = () => {
+  const [hubOrders, setHubOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('hub_purchase_orders_data');
+      return saved ? JSON.parse(saved) : initialHubPurchaseData;
+    } catch {
+      return initialHubPurchaseData;
+    }
+  });
 
+  const [selectedHubForView, setSelectedHubForView] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+
+  // Detail View State (Table from user's screenshot)
+  const [detailSearch, setDetailSearch] = useState('');
+  const [detailStatusFilter, setDetailStatusFilter] = useState('All');
+  const [detailPage, setDetailPage] = useState(1);
+
+  const saveHubOrders = (updated) => {
+    setHubOrders(updated);
+    try {
+      localStorage.setItem('hub_purchase_orders_data', JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to save hub purchase data', e);
+    }
+  };
+
+  const handleToggleOrderStatus = (hubId) => {
+    const updated = hubOrders.map((h) => {
+      if (h.id === hubId) {
+        const nextStatus = h.status === 'Stock Ordered' ? 'Not Ordered' : 'Stock Ordered';
+        return { ...h, status: nextStatus };
+      }
+      return h;
+    });
+
+    saveHubOrders(updated);
+
+    if (selectedHubForView && selectedHubForView.id === hubId) {
+      const current = updated.find((h) => h.id === hubId);
+      setSelectedHubForView(current);
+    }
+
+    const currentHub = hubOrders.find((h) => h.id === hubId);
+    const newStatus = currentHub?.status === 'Stock Ordered' ? 'Not Ordered' : 'Stock Ordered';
+    toast.success(`"${currentHub?.hub_name}" status updated to ${newStatus}`);
+  };
+
+  const summaryMetrics = useMemo(() => {
+    const totalHubs = hubOrders.length;
+    const stockOrdered = hubOrders.filter((h) => h.status === 'Stock Ordered').length;
+    const notOrdered = hubOrders.filter((h) => h.status === 'Not Ordered').length;
+
+    let totalProducts = 0;
+    hubOrders.forEach((h) => {
+      totalProducts += h.products.length;
+    });
+
+    return {
+      totalHubs,
+      stockOrdered,
+      notOrdered,
+      totalProducts
+    };
+  }, [hubOrders]);
+
+  const filteredHubs = useMemo(() => {
+    return hubOrders.filter((hub) => {
+      if (statusFilter !== 'All' && hub.status !== statusFilter) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase();
+        const matchesName = hub.hub_name.toLowerCase().includes(query);
+        const matchesCode = hub.hub_code.toLowerCase().includes(query);
+        const matchesCity = hub.city.toLowerCase().includes(query);
+        const matchesManager = hub.manager_name.toLowerCase().includes(query);
+        if (!matchesName && !matchesCode && !matchesCity && !matchesManager) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [hubOrders, statusFilter, searchQuery]);
+
+  const totalResults = filteredHubs.length;
+  const totalPages = Math.max(Math.ceil(totalResults / rowsPerPage), 1);
+  const paginatedHubs = useMemo(() => {
+    const start = (currentPage - 1) * rowsPerPage;
+    return filteredHubs.slice(start, start + rowsPerPage);
+  }, [filteredHubs, currentPage]);
+
+  const hubColumns = [
+    {
+      id: 'central_hub',
+      header: 'CENTRAL HUB',
+      accessor: 'hub_name',
+      minWidth: '240px',
+      headerClassName: 'text-left pl-5',
+      cellClassName: 'text-left pl-5',
+      render: (row) => (
+        <div className="flex items-center gap-3 py-2">
+          <div className="w-10 h-10 rounded-xl bg-green-50 border border-green-200 flex items-center justify-center flex-shrink-0 text-green-700">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div className="flex flex-col">
+            <span className="font-inter font-medium text-sm text-dark leading-5">{row.hub_name}</span>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.hub_code}</span>
+              <span className="w-1 h-1 rounded-full bg-gray-300"></span>
+              <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.city}, {row.state}</span>
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'count_of_products',
+      header: 'COUNT OF PRODUCTS',
+      accessor: 'products',
+      minWidth: '160px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <div className="flex items-center justify-center py-2">
+          <span className="font-inter font-medium text-sm text-dark">
+            {row.products.length} Products
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'order_status',
+      header: 'STOCK ORDERED / NOT ORDERED',
+      accessor: 'status',
+      minWidth: '220px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const isOrdered = row.status === 'Stock Ordered';
+
+        return (
+          <div className="flex items-center justify-center py-2">
+            <button
+              type="button"
+              onClick={() => handleToggleOrderStatus(row.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
+                isOrdered
+                  ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0] hover:bg-[#bbf7d0]'
+                  : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#fde68a]'
+              }`}
+              title="Click to toggle status"
+            >
+              {isOrdered ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Stock Ordered</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>Not Ordered</span>
+                </>
+              )}
+            </button>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      minWidth: '120px',
+      render: (row) => (
+        <div className="flex items-center justify-center py-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedHubForView(row);
+              setDetailSearch('');
+              setDetailStatusFilter('All');
+              setDetailPage(1);
+            }}
+            className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white"
+            title="View products table"
+          >
+            <Eye className="w-4 h-4 text-dark" />
+            <span className="font-inter font-medium text-sm">View</span>
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  const calculateProgress = (current, max) => {
+    if (!max || max === 0) return 0;
+    return Math.min(Math.round((current / max) * 100), 100);
+  };
+
+  const getProgressColor = (status, current) => {
+    if (status === 'Critical' || current <= 0) return 'bg-red-500';
+    if (status === 'Low Stock') return 'bg-yellow-500';
+    if (status === 'Overstock') return 'bg-purple-500';
+    return 'bg-green-500';
+  };
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'Critical':
+        return (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#DC28281A] text-[#DC2828] border border-[#DC282833]">
+            Critical
+          </span>
+        );
+      case 'Low Stock':
+        return (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA]">
+            Low Stock
+          </span>
+        );
+      case 'Overstock':
+        return (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#B84F0A1A] text-[#B84F0A] border border-[#B84F0A33]">
+            Overstock
+          </span>
+        );
+      case 'Optimal':
+        return (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#DCFCE7]">
+            Optimal
+          </span>
+        );
+      default:
+        return (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
+            {status}
+          </span>
+        );
+    }
+  };
+
+  const detailColumns = [
+    {
+      id: 'product',
+      header: 'PRODUCT',
+      accessor: 'product',
+      minWidth: '220px',
+      headerClassName: 'text-left pl-5',
+      cellClassName: 'text-left pl-5',
+      render: (row) => (
+        <div className="flex flex-col py-1">
+          <span className="font-inter font-medium text-sm text-dark leading-5">{row.product}</span>
+          <span className="font-inter font-normal text-xs text-[#7E6F67] leading-4 mt-0.5">{row.sku}</span>
+        </div>
+      )
+    },
+    {
+      id: 'stock_level',
+      header: 'STOCK LEVEL',
+      accessor: 'stockLevel',
+      minWidth: '150px',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
+      render: (row) => {
+        const progress = calculateProgress(row.stockLevel, row.maxStock);
+        const progressColor = getProgressColor(row.status, row.stockLevel);
+
+        return (
+          <div className="flex flex-col gap-1 py-1">
+            <span className="font-inter font-medium text-sm text-dark">
+              {row.stockLevel} {row.stockUnit}
+            </span>
+            <div className="w-24 bg-gray-200 rounded-full h-1.5">
+              <div
+                className={`${progressColor} h-1.5 rounded-full transition-all duration-300`}
+                style={{ width: `${progress}%` }}
+              ></div>
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'min_max',
+      header: 'MIN / MAX',
+      accessor: 'minMax',
+      minWidth: '140px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <span className="font-inter font-normal text-sm text-dark">{row.minMax}</span>
+      )
+    },
+    {
+      id: 'reorder_qty',
+      header: 'REORDER QTY',
+      accessor: 'reorderQty',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <span className="font-inter font-normal text-sm text-dark">{row.reorderQty}</span>
+      )
+    },
+    {
+      id: 'days_of_stock',
+      header: 'DAYS OF STOCK',
+      accessor: 'daysOfStock',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <span className="font-inter font-medium text-sm text-dark">{row.daysOfStock}</span>
+      )
+    },
+    {
+      id: 'status',
+      header: 'STATUS',
+      accessor: 'status',
+      minWidth: '120px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => getStatusBadge(row.status)
+    }
+  ];
+
+  const filteredDetailProducts = useMemo(() => {
+    if (!selectedHubForView) return [];
+
+    return selectedHubForView.products.filter((p) => {
+      if (detailStatusFilter !== 'All' && p.status !== detailStatusFilter) {
+        return false;
+      }
+      if (detailSearch.trim()) {
+        const q = detailSearch.toLowerCase();
+        const matchName = p.product.toLowerCase().includes(q);
+        const matchSku = p.sku.toLowerCase().includes(q);
+        if (!matchName && !matchSku) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [selectedHubForView, detailSearch, detailStatusFilter]);
+
+  const totalDetailResults = filteredDetailProducts.length;
+  const totalDetailPages = Math.max(Math.ceil(totalDetailResults / rowsPerPage), 1);
+  const paginatedDetailProducts = useMemo(() => {
+    const start = (detailPage - 1) * rowsPerPage;
+    return filteredDetailProducts.slice(start, start + rowsPerPage);
+  }, [filteredDetailProducts, detailPage]);
+
+  // Detail View: Screen matches the exact screenshot provided
+  if (selectedHubForView) {
+    const isOrdered = selectedHubForView.status === 'Stock Ordered';
+
+    return (
+      <div className="flex flex-col w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
+        {/* Header with Back button and Hub Info */}
+        <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setSelectedHubForView(null)}
+              className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+              title="Back to Central Hubs"
+            >
+              <BackArrowIcon />
+            </button>
+            <div>
+              <div className="flex items-center gap-3">
+                <Title
+                  title={selectedHubForView.hub_name}
+                  des={`${selectedHubForView.hub_code} , ${selectedHubForView.city}, ${selectedHubForView.state}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer mt-1 ${
+                    isOrdered
+                      ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
+                      : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                  }`}
+                  title="Click to toggle status"
+                >
+                  {isOrdered ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Stock Ordered</span>
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>Not Ordered</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                isOrdered
+                  ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  : 'bg-green-600 text-white border-green-600 hover:bg-green-700'
+              }`}
+            >
+              {isOrdered ? 'Mark as Not Ordered' : 'Mark as Stock Ordered'}
+            </button>
+          </div>
+        </div>
+
+        {/* Search & Filter Bar for products */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4 mb-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white">
+              <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+              <input
+                type="text"
+                placeholder="Search by product name, SKU..."
+                className="w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]"
+                value={detailSearch}
+                onChange={(e) => {
+                  setDetailSearch(e.target.value);
+                  setDetailPage(1);
+                }}
+              />
+              {detailSearch && (
+                <button
+                  type="button"
+                  onClick={() => setDetailSearch('')}
+                  className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Status pills inside table filter */}
+            <div className="flex items-center gap-2">
+              {['All', 'Critical', 'Low Stock', 'Overstock', 'Optimal'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setDetailStatusFilter(st);
+                    setDetailPage(1);
+                  }}
+                  className={`px-3 py-1.5 text-xs rounded-xl font-medium transition cursor-pointer border ${
+                    detailStatusFilter === st
+                      ? 'bg-dark text-white border-dark font-semibold'
+                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Products Table (EXACT MATCH TO THE UPLOADED SCREENSHOT) */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9]">
+          <DataTable
+            data={paginatedDetailProducts}
+            columns={detailColumns}
+            showPagination={true}
+            currentPage={detailPage}
+            totalPages={totalDetailPages}
+            totalResults={totalDetailResults}
+            onPageChange={setDetailPage}
+            emptyMessage="No products found matching criteria"
+            rowsPerPage={rowsPerPage}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Main Central Hubs List
+  return (
+    <div className="flex flex-col w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
+      {/* Header */}
+      <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
+        <div>
+          <Title
+            title="Purchase Orders"
+            des="Central Hub-wise restocking requirements, ordered status, and low stock monitoring"
+          />
+        </div>
+      </div>
+
+      {/* Summary KPI Cards Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+          <p className="font-inter font-bold text-2xl leading-8 text-dark">
+            {summaryMetrics.totalHubs}
+          </p>
+          <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+            Total Central Hubs
+          </p>
+        </div>
+
+        <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+          <p className="font-inter font-bold text-2xl leading-8 text-[#00A63E]">
+            {summaryMetrics.stockOrdered}
+          </p>
+          <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+            Stock Ordered
+          </p>
+        </div>
+
+        <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+          <p className="font-inter font-bold text-2xl leading-8 text-[#D97706]">
+            {summaryMetrics.notOrdered}
+          </p>
+          <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+            Not Ordered (Pending)
+          </p>
+        </div>
+
+        <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+          <p className="font-inter font-bold text-2xl leading-8 text-dark">
+            {summaryMetrics.totalProducts}
+          </p>
+          <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+            Products Needing Restock
+          </p>
+        </div>
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4 mb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* Search Input */}
+          <div className="flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white">
+            <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+            <input
+              type="text"
+              placeholder="Search by central hub name, code, manager, city..."
+              className="w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          {/* Status Filter Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+              className="h-10 px-4 flex items-center justify-between gap-2 border rounded-xl border-gray-200 bg-white text-sm font-inter text-dark cursor-pointer min-w-[170px]"
+            >
+              <span>{statusFilter === 'All' ? 'All Status' : statusFilter}</span>
+              <ChevronDown className="w-4 h-4 text-gray-500" />
+            </button>
+
+            {showStatusDropdown && (
+              <div className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-20 py-1">
+                {[
+                  { value: 'All', label: 'All Status' },
+                  { value: 'Stock Ordered', label: 'Stock Ordered' },
+                  { value: 'Not Ordered', label: 'Not Ordered' }
+                ].map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(item.value);
+                      setCurrentPage(1);
+                      setShowStatusDropdown(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 cursor-pointer flex items-center justify-between ${
+                      statusFilter === item.value ? 'text-green font-medium bg-green/5' : 'text-dark'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {statusFilter === item.value && <Check className="w-3.5 h-3.5 text-green" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Central Hub-wise Table */}
+      <div className="bg-white rounded-2xl border border-[#E9E9E9]">
+        <DataTable
+          data={paginatedHubs}
+          columns={hubColumns}
+          showPagination={true}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalResults={totalResults}
+          onPageChange={setCurrentPage}
+          emptyMessage="No central hubs found matching criteria"
+          rowsPerPage={rowsPerPage}
+        />
+      </div>
+    </div>
+  );
+};
+
+// =========================================================================================================
+const StandardPurchaseOrders = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
@@ -374,95 +1276,62 @@ const PurchaseOrders = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All Status' });
-  const [activeActionDropdown, setActiveActionDropdown] = useState(null);
-  const [activeStatusDropdown, setActiveStatusDropdown] = useState(null);
-  const [isPODetailsOpen, setIsPODetailsOpen] = useState(false);
-  const [selectedPOData, setSelectedPOData] = useState(null);
-  const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(false);
+  const [isManualPOOpen, setIsManualPOOpen] = useState(false);
 
-  const navigate = useNavigate();
-
-  // Status options for dropdown
   const statusOptions = [
-    {
-      value: 'pending',
-      label: 'Pending',
-      icon: <Clock size={16} stroke={'#CA8A04'} />,
-      bgColor: 'bg-[#FEF9C3]',
-      textColor: 'text-[#854D0E]',
-      color: 'bg-[#FEF9C3] text-[#854D0E]'
-    },
-    {
-      value: 'shipped',
-      label: 'Shipped',
-      icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} />,
-      bgColor: 'bg-[#F3E8FF]',
-      textColor: 'text-[#8200DB]',
-      color: 'bg-[#F3E8FF] text-[#8200DB]'
-    },
-    {
-      value: 'confirmed',
-      label: 'Confirmed',
-      icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} />,
-      bgColor: 'bg-[#DBEAFE]',
-      textColor: 'text-[#1447E6]',
-      color: 'bg-[#DBEAFE] text-[#1447E6]'
-    },
-    {
-      value: 'delivered',
-      label: 'Delivered',
-      icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} />,
-      bgColor: 'bg-[#DCFCE7]',
-      textColor: 'text-[#008236]',
-      color: 'bg-[#DCFCE7] text-[#008236]'
-    },
-    {
-      value: 'draft',
-      label: 'Draft',
-      icon: <FileIcon width={16} height={16} stroke={'#6B7280'} />,
-      bgColor: 'bg-[#F3F4F6]',
-      textColor: 'text-[#374151]',
-      color: 'bg-[#F3F4F6] text-[#374151]'
-    }
+    { value: 'pending', label: 'Pending' },
+    { value: 'shipped', label: 'Shipped' },
+    { value: 'confirmed', label: 'Confirmed' },
+    { value: 'delivered', label: 'Delivered' },
+    { value: 'draft', label: 'Draft' }
   ];
 
-  // Fetch orders data
   useEffect(() => {
     fetchOrders();
   }, [currentPage, searchQuery, activeFilter]);
+
+  const handleCreatePO = (newPO) => {
+    setOrdersData((prev) => [newPO, ...prev]);
+    setTotalResults((prev) => prev + 1);
+  };
 
   const fetchOrders = async () => {
     setLoading(true);
     try {
       setTimeout(() => {
-        let generatedPOs = [];
-        try {
-          generatedPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
-        } catch (e) {}
+        let filteredData = [...standardDummyPOData];
 
-        let filteredData = [...generatedPOs, ...dummyPOData];
+        try {
+          const generated = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+          if (Array.isArray(generated) && generated.length > 0) {
+            filteredData = [...generated, ...filteredData];
+          }
+        } catch (e) {
+          console.error(e);
+        }
 
         if (activeFilter.value !== 'all') {
-          filteredData = filteredData.filter(po => po.status === activeFilter.value);
+          filteredData = filteredData.filter((po) => po.status === activeFilter.value);
         }
 
         if (searchQuery) {
-          filteredData = filteredData.filter(po =>
-            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.supplier?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.store?.toLowerCase().includes(searchQuery.toLowerCase())
+          filteredData = filteredData.filter(
+            (po) =>
+              po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              po.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              po.store.toLowerCase().includes(searchQuery.toLowerCase())
           );
         }
 
-        setOrdersData(filteredData);
+        const startIndex = (currentPage - 1) * 10;
+        const paginatedData = filteredData.slice(startIndex, startIndex + 10);
+
+        setOrdersData(paginatedData);
         setTotalResults(filteredData.length);
-        setTotalPages(Math.ceil(filteredData.length / 10));
+        setTotalPages(Math.ceil(filteredData.length / 10) || 1);
         setLoading(false);
-      }, 300);
-    } catch (error) {
-      console.error('Error fetching orders:', error);
-      setOrdersData(dummyPOData);
-      setTotalResults(dummyPOData.length);
+      }, 150);
+    } catch {
       setLoading(false);
     }
   };
@@ -477,115 +1346,38 @@ const PurchaseOrders = () => {
     setCurrentPage(1);
   };
 
-  const handleViewStore = (row) => {
-    navigate('/dashboard/purchase-order-details', {
-      state: { store: row }
-    });
-  };
-
-  // View-only: Create PO removed for Super Admin (POs created elsewhere), Status change not required — view-only badge
-
-  const handleStatusChange = (row, newStatus) => {
-    // Status change disabled for Super Admin view-only — do nothing
-    toast.info('Status change not allowed in Super Admin view-only mode');
-  };
-
-  // Calculate counts for each status
-  const getStatusCount = (status) => {
-    if (status === 'all') return dummyPOData.length;
-    return dummyPOData.filter(o => o.status === status).length;
-  };
-
-  // Calculate total order value
-  const getTotalOrderValue = () => {
-    return dummyPOData.reduce((sum, po) => sum + po.totalAmount, 0);
-  };
-
-  // Filter options with counts matching reference image
-  const filterOptions = [
-    {
-      value: 'all',
-      label: 'All Status',
-      count: getStatusCount('all'),
-      icon: <FileIcon width={16} height={16} stroke={'#6B7280'} />
-    },
-    {
-      value: 'pending',
-      label: 'Pending',
-      count: getStatusCount('pending'),
-      icon: <Clock width={16} height={16} stroke={'#CA8A04'} />
-    },
-    {
-      value: 'shipped',
-      label: 'Shipped',
-      count: getStatusCount('shipped'),
-      icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} />
-    },
-    {
-      value: 'confirmed',
-      label: 'Confirmed',
-      count: getStatusCount('confirmed'),
-      icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} />
-    },
-    {
-      value: 'delivered',
-      label: 'Delivered',
-      count: getStatusCount('delivered'),
-      icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} />
-    }
+  const badge = [
+    { title: "Delivered", value: standardDummyPOData.filter((d) => d.status === 'delivered').length, icon: <CheckCircleIcon width={24} height={24} /> },
+    { title: "Shipped", value: standardDummyPOData.filter((d) => d.status === 'shipped').length, icon: <TruckIcon width={24} height={24} /> },
+    { title: "Confirmed", value: standardDummyPOData.filter((d) => d.status === 'confirmed').length, icon: <DeliveredIcon width={24} height={24} /> },
+    { title: "Pending", value: standardDummyPOData.filter((d) => d.status === 'pending').length, icon: <Clock width={24} height={24} /> },
+    { title: "Draft", value: standardDummyPOData.filter((d) => d.status === 'draft').length, icon: <FileIcon width={24} height={24} /> },
+    { title: "Order Value", value: standardDummyPOData.reduce((acc, d) => acc + (d.totalAmount || 0), 0), icon: <RupeeIcon width={24} height={24} /> }
   ];
 
-  // Badge data matching reference image
-  const badge = [
-    {
-      title: 'Total Orders',
-      value: dummyPOData.length,
-      icon: <FileIcon width={24} height={24} stroke={'#2563EB'} />
-    },
-    {
-      title: 'Pending',
-      value: getStatusCount('pending'),
-      icon: <Clock width={24} height={24} stroke={'#CA8A04'} />
-    },
-    {
-      title: 'Shipped',
-      value: getStatusCount('shipped'),
-      icon: <TruckIcon width={24} height={24} stroke={'#9333EA'} />
-    },
-    {
-      title: 'Confirmed',
-      value: getStatusCount('confirmed'),
-      icon: <CheckCircleIcon width={24} height={24} stroke={'#2563EB'} />
-    },
-    {
-      title: 'Delivered',
-      value: getStatusCount('delivered'),
-      icon: <DeliveredIcon width={24} height={24} stroke={'#16A34A'} />
-    },
-    {
-      title: 'Total Value',
-      value: getTotalOrderValue(),
-      icon: <RupeeIcon width={24} height={24} stroke={'#B84F0A'} />
-    }
+  const filterOptions = [
+    { value: 'all', label: 'All Status', count: standardDummyPOData.length },
+    { value: 'pending', label: 'Pending', count: standardDummyPOData.filter((d) => d.status === 'pending').length },
+    { value: 'shipped', label: 'Shipped', count: standardDummyPOData.filter((d) => d.status === 'shipped').length },
+    { value: 'confirmed', label: 'Confirmed', count: standardDummyPOData.filter((d) => d.status === 'confirmed').length },
+    { value: 'delivered', label: 'Delivered', count: standardDummyPOData.filter((d) => d.status === 'delivered').length },
+    { value: 'draft', label: 'Draft', count: standardDummyPOData.filter((d) => d.status === 'draft').length }
   ];
 
   const getValueColor = (title) => {
     switch (title) {
-      case 'Total Orders':
-      case 'Total POs':
-        return 'text-[#2563EB]';
-      case 'Pending':
-        return 'text-[#CA8A04]';
-      case 'Shipped':
-      case 'In Transit':
-        return 'text-[#9333EA]';
-      case 'Confirmed':
-        return 'text-[#2563EB]';
-      case 'Delivered':
-        return 'text-[#16A34A]';
-      case 'Total Value':
-      case 'Order Value':
-        return 'text-[#B84F0A]';
+      case "Delivered":
+        return "text-[#00A63E]";
+      case "Shipped":
+        return "text-[#9810FA]";
+      case "Confirmed":
+        return "text-[#155DFC]";
+      case "Pending":
+        return "text-[#F54900]";
+      case "Draft":
+        return "text-[#5B5B5B]";
+      case "Order Value":
+        return "text-[#101828]";
       default:
         return 'text-dark';
     }
@@ -594,249 +1386,134 @@ const PurchaseOrders = () => {
   const getStatusStyle = (status) => {
     switch (status) {
       case 'delivered':
-        return 'bg-[#DCFCE7] text-[#008236]';
+        return 'bg-[#DCFCE7] text-[#008236] border border-[#BBF7D0]';
       case 'shipped':
-        return 'bg-[#F3E8FF] text-[#8200DB]';
+        return 'bg-[#F3E8FF] text-[#8200DB] border border-[#E9D5FF]';
       case 'confirmed':
-        return 'bg-[#DBEAFE] text-[#1447E6]';
-      case 'partially_received':
-      case 'partial':
-        return 'bg-[#FEF3C7] text-[#D97706]';
+        return 'bg-[#DBEAFE] text-[#1447E6] border border-[#BFDBFE]';
       case 'pending':
-        return 'bg-[#FEF9C3] text-[#854D0E]';
+        return 'bg-[#FEF9C3] text-[#854D0E] border border-[#FEF08A]';
       case 'draft':
-        return 'bg-[#F3F4F6] text-[#374151]';
+        return 'bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB]';
       default:
-        return 'bg-[#F3F4F6] text-[#364153]';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
-  const getStatusText = (status) => {
-    switch (status) {
-      case 'delivered':
-        return 'Delivered';
-      case 'shipped':
-        return 'Shipped';
-      case 'confirmed':
-        return 'Confirmed';
-      case 'partially_received':
-      case 'partial':
-        return 'Partially Received';
-      case 'pending':
-        return 'Pending';
-      case 'draft':
-        return 'Draft';
-      default:
-        return status.charAt(0).toUpperCase() + status.slice(1);
-    }
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount).replace('₹', '₹');
-  };
-
-  const formatIndianNumber = (num) => {
-    if (!num) return '0';
-    const numStr = Math.round(num).toString();
-    const lastThree = numStr.slice(-3);
-    const otherNumbers = numStr.slice(0, -3);
-
-    if (otherNumbers !== '') {
-      return otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree;
-    }
-    return lastThree;
-  };
-
-  // Format date as DD MMM YYYY
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = date.toLocaleString('en-US', { month: 'short' });
-    const year = date.getFullYear();
-    return `${day} ${month} ${year}`;
-  };
-
-  // Define columns for DataTable matching reference image
   const columns = [
-    ...(!isCentralHubAdmin ? [{
+    {
       id: 'store',
-      header: 'CENTRAL HUB NAME',
+      header: 'STORE',
       accessor: 'store',
-      headerClassName: "flex justify-start pl-5",
-
       minWidth: '180px',
-      render: (row) => (
-        <div className='py-2 pl-5'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.store}</p>
-        </div>
-      )
-    }] : []),
+      render: (row) => <span className="font-medium text-dark">{row.store}</span>
+    },
     {
       id: 'poNumber',
       header: 'PO NUMBER',
       accessor: 'poNumber',
-      headerClassName: "flex justify-start",
-
       minWidth: '140px',
-      render: (row) => (
-        <div className='py-2'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.poNumber}</p>
-        </div>
-      )
+      render: (row) => <span className="font-mono text-sm text-dark">{row.poNumber}</span>
     },
     {
       id: 'supplier',
       header: 'SUPPLIER',
       accessor: 'supplier',
-      headerClassName: "flex justify-start",
       minWidth: '160px',
-      render: (row) => (
-        <div className='py-2'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
-        </div>
-      )
+      render: (row) => <span className="text-dark">{row.supplier}</span>
     },
     {
-      id: 'grnNumber',
+      id: 'linkedGrn',
       header: 'LINKED GRN',
       accessor: 'grnNumber',
-      headerClassName: "flex justify-start",
-      minWidth: '150px',
-      render: (row) => {
-        const grnId = row.grnNumber || 'GRN008';
-        return (
-          <div className='py-2 flex items-center'>
-            {grnId ? (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate('/dashboard/grn-details', {
-                    state: {
-                      grnData: {
-                        id: row.id,
-                        grnNumber: grnId,
-                        poNumber: row.poNumber,
-                        store: row.store,
-                        supplier: row.supplier,
-                        date: row.createdDate || '12 Feb 2026',
-                        items: row.itemsCount || 4,
-                        amount: formatCurrency(row.totalAmount),
-                        status: row.status === 'delivered' ? 'Completed' : row.status === 'shipped' || row.status === 'confirmed' ? 'Partial' : 'Pending',
-                        itemsList: row.itemsList
-                      },
-                      storeName: row.store
-                    }
-                  });
-                }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F0FDF4] text-[#008236] border border-[#BBF7D0] hover:bg-[#DCFCE7] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
-                title="View in GRN Details"
-              >
-                <FileIcon width={13} height={13} stroke="#008236" />
-                <span>{grnId}</span>
-              </button>
-            ) : (
-              <span className="text-[#9CA3AF] text-sm">-</span>
-            )}
-          </div>
-        );
-      }
+      minWidth: '130px',
+      render: (row) => (
+        <span className="text-xs px-2 py-1 bg-green-50 text-green-700 rounded-md font-medium">
+          {row.grnNumber || 'GRN008'}
+        </span>
+      )
     },
     {
       id: 'items',
       header: 'ITEMS',
-      accessor: 'items',
-      headerClassName: "flex justify-start",
-      minWidth: '120px',
-      render: (row) => (
-        <div className='py-2 flex items-center'>
-          <span className='px-3 py-1.5 rounded-lg border border-bordrColor text-xs font-medium text-dark bg-white inline-flex items-center whitespace-nowrap'>
-            {row.itemsCount} items
-          </span>
-        </div>
-      )
+      accessor: 'itemsCount',
+      minWidth: '110px',
+      render: (row) => <span>{row.itemsCount} items</span>
     },
     {
-      id: 'totalAmount',
+      id: 'amount',
       header: 'AMOUNT',
       accessor: 'totalAmount',
-      headerClassName: "flex justify-start",
-
       minWidth: '120px',
-      render: (row) => (
-        <div className='py-2'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{formatCurrency(row.totalAmount)}</p>
-        </div>
-      )
+      render: (row) => <span className="font-semibold text-dark">₹{row.totalAmount?.toLocaleString()}</span>
     },
     {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
-      headerClassName: "flex justify-start",
-      minWidth: '140px',
+      minWidth: '130px',
       render: (row) => (
-        <div className='py-2'>
-          <span className={`px-3 py-1.5 rounded-full text-xs font-medium inline-block ${getStatusStyle(row.status)}`}>
-            {getStatusText(row.status)}
-          </span>
-        </div>
+        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${getStatusStyle(row.status)}`}>
+          {row.status}
+        </span>
       )
     },
     {
       id: 'action',
       header: 'ACTION',
-      headerClassName: "flex justify-center",
       accessor: 'action',
       minWidth: '100px',
-      render: (row) => {
-        return (
-          <div className='py-2 flex justify-center'>
-            <button
-              className="text-dark px-3 py-1.5 flex items-center gap-1 rounded-lg border border-bordrColor transition-colors hover:bg-gray-50 cursor-pointer"
-              onClick={() => handleViewStore(row)}
-            >
-              <Eye width={16} height={16} />
-              <p className='font-medium text-sm'>View</p>
-            </button>
-          </div>
-        );
-      }
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => {
+            navigate('/dashboard/purchase-order-details', { state: { poData: row } });
+          }}
+          className="px-3 py-1.5 border border-bordrColor rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-1 mx-auto cursor-pointer"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>View</span>
+        </button>
+      )
     }
   ];
 
-  const paginatedData = ordersData.slice(
-    (currentPage - 1) * 10,
-    currentPage * 10
-  );
-
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-      {/* Header — view-only for Super Admin (nested under Store), no Create PO */}
-      <div className='flex justify-between items-center'>
-        <Title title={'Purchase Orders'} des={'Track supplier orders for restocking'} />
+    <div className="w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-50">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <Title
+          title={isCentralHubAdmin ? "Restock Orders" : "Purchase Orders"}
+          des={isCentralHubAdmin ? "Manage and track central hub restocking orders placed to suppliers" : "Track supplier orders for restocking"}
+        />
+
+        {isCentralHubAdmin && (
+          <div className="flex items-center gap-2.5">
+            <HeaderButton
+              icon={<PlusIcon width={16} height={16} stroke={'#fff'} />}
+              className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-semibold cursor-pointer shadow-xs'}
+              title={'Request PO Order'}
+              onClick={() => navigate('/dashboard/manual-purchase-order')}
+            />
+          </div>
+        )}
       </div>
 
-      {/* Status Cards - Updated to match reference image */}
-      <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4'>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {badge.map((item, index) => (
-          <Card key={index} className='flex flex-col p-4'>
-            <div className='flex items-center justify-between mb-2'>
-              <span className='font-inter text-sm text-[#7E6F67] leading-5'>{item.title}</span>
+          <Card key={index} className="flex flex-col p-4 bg-white border rounded-2xl">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-inter text-sm text-[#7E6F67] leading-5">{item.title}</span>
               {item.icon}
             </div>
             <span className={`font-inter font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
-              {item.title === "Total Value" || item.title === "Order Value" ? `₹${formatIndianNumber(item.value)}` : item.value}
+              {item.title === 'Order Value' ? `₹${item.value.toLocaleString()}` : item.value}
             </span>
           </Card>
         ))}
       </div>
 
-      {/* Filter with Search - Supplier removed */}
       <FilterWithDropDown
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
@@ -846,29 +1523,40 @@ const PurchaseOrders = () => {
         showFilterCount={true}
       />
 
-      {/* Data Table */}
-      <div className='mt-2'>
+      <div className="bg-white rounded-2xl border border-[#E9E9E9]">
         <DataTable
-          data={paginatedData}
+          data={ordersData}
           columns={columns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}
           totalResults={totalResults}
-          onPageChange={(page) => setCurrentPage(page)}
+          onPageChange={setCurrentPage}
           isLoading={loading}
           emptyMessage="No purchase orders found"
           rowsPerPage={10}
         />
-
-
       </div>
-
-
-
-
     </div>
   );
+};
+
+// =========================================================================================================
+// 5. ROOT COMPONENT: ROLE-AWARE PURCHASE ORDERS
+// =========================================================================================================
+const PurchaseOrders = () => {
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
+
+  // Strict check: ONLY Super Admin gets the Central Hub-wise PO view.
+  // All other roles (Operations Manager, Inventory Manager, Store Admin, etc.) get the standard PO view.
+  const isSuperAdminOnly = rawRole === 'SA' || rawRole === 'SUPER_ADMIN';
+
+  if (isSuperAdminOnly) {
+    return <SuperAdminCentralHubPO />;
+  }
+
+  return <StandardPurchaseOrders />;
 };
 
 export default PurchaseOrders;

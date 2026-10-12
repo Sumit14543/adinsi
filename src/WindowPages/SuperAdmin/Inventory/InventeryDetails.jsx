@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ChevronDown, Package, Scale, Box, Droplet } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../hooks/useAuth'
 import AddProduct from './AddProduct'
 import ImageModal from './ImageModal'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
@@ -366,6 +367,10 @@ const sampleInventoryData = [
   }
 ];
 const InventeryDetails = () => {
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -375,10 +380,25 @@ const InventeryDetails = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
   // Add these states with your existing state management
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dialogMode, setDialogMode] = useState('add'); // 'add' or 'edit'
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.category-filter-container')) {
+        setIsCategoryOpen(false);
+      }
+      if (!e.target.closest('.status-filter-container')) {
+        setIsStatusOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Add ImageModal state at the top with other states
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
@@ -797,7 +817,7 @@ const InventeryDetails = () => {
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3'>
-          <BackButton fallbackPath='/dashboard/inventory'/>
+          {!isCentralHubAdmin && <BackButton fallbackPath='/dashboard/inventory'/>}
           <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
         </div>
       </div>
@@ -815,7 +835,7 @@ const InventeryDetails = () => {
       </div>
 
       {/* Filters */}
-      <div className='bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3'>
+      <div className='relative z-20 bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3'>
         <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-bordrColor'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
@@ -827,40 +847,56 @@ const InventeryDetails = () => {
           />
         </div>
 
-        <div className='relative group'>
-          <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
+        <div className='relative category-filter-container'>
+          <div
+            className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none'
+            onClick={() => setIsCategoryOpen(prev => !prev)}
+          >
             <h1>{categoryFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
+            <ChevronDown width={16} height={16} stroke={'#000'} className={`transition-transform duration-200 ${isCategoryOpen ? 'rotate-180' : ''}`} />
           </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
-            {categories.map((category, index) => (
-              <div
-                key={index}
-                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                onClick={() => setCategoryFilter(category)}
-              >
-                {category}
-              </div>
-            ))}
-          </div>
+          {isCategoryOpen && (
+            <div className='absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
+              {categories.map((category, index) => (
+                <div
+                  key={index}
+                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
+                  onClick={() => {
+                    setCategoryFilter(category);
+                    setIsCategoryOpen(false);
+                  }}
+                >
+                  {category}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className='relative group'>
-          <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
+        <div className='relative status-filter-container'>
+          <div
+            className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none'
+            onClick={() => setIsStatusOpen(prev => !prev)}
+          >
             <h1>{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
+            <ChevronDown width={16} height={16} stroke={'#000'} className={`transition-transform duration-200 ${isStatusOpen ? 'rotate-180' : ''}`} />
           </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
-            {['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock'].map((status, index) => (
-              <div
-                key={index}
-                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                onClick={() => setStatusFilter(status)}
-              >
-                {status}
-              </div>
-            ))}
-          </div>
+          {isStatusOpen && (
+            <div className='absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
+              {['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock'].map((status, index) => (
+                <div
+                  key={index}
+                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
+                  onClick={() => {
+                    setStatusFilter(status);
+                    setIsStatusOpen(false);
+                  }}
+                >
+                  {status}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

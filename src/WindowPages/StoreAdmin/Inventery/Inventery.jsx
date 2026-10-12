@@ -812,7 +812,7 @@ const Inventery = () => {
       </div>
 
       {/* Filters */}
-      <div className='bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3'>
+      <div className='relative z-20 bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3'>
         <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-bordrColor'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
@@ -829,7 +829,7 @@ const Inventery = () => {
             <h1>{categoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke={'#000'} />
           </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
+          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
             {categories.map((category, index) => (
               <div
                 key={index}
@@ -847,7 +847,7 @@ const Inventery = () => {
             <h1>{statusFilter}</h1>
             <ChevronDown width={16} height={16} stroke={'#000'} />
           </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
+          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
             {['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock'].map((status, index) => (
               <div
                 key={index}

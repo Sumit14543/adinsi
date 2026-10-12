@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 
 // Helper to render person (name on top, role on bottom)
@@ -181,7 +181,23 @@ const StockControl = ({ embedded = false }) => {
   const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole);
 
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('cycle_counts');
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    const tabState = location.state?.tab || location.state?.activeTab;
+    if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
+      return 'write_offs';
+    }
+    return 'cycle_counts';
+  });
+
+  useEffect(() => {
+    const tabState = location.state?.tab || location.state?.activeTab;
+    if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
+      setActiveTab('write_offs');
+    } else if (tabState === 'cycle_counts' || tabState === 'audits' || tabState === 'receive_request') {
+      setActiveTab('cycle_counts');
+    }
+  }, [location.state]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
 
@@ -465,50 +481,52 @@ const StockControl = ({ embedded = false }) => {
     : writeOffColumns;
 
   return (
-    <div className={`flex flex-col w-full ${embedded ? 'px-0 py-1 pb-10' : 'px-4 py-2 pb-20'}`}>
+    <div className={`flex flex-col w-full ${embedded ? 'px-0 py-0 pb-6' : 'px-4 py-2 pb-20'}`}>
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-        <div>
-          <Title
-            title="Stock Audit"
-            des={embedded ? "Stock audits, cycle counts, variances, and write-off records" : "Unified Super Admin view for central hub stock audits, cycle counts, variances, and write-off records"}
-          />
-        </div>
-        {!embedded && (
+      {!embedded && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div>
+            <Title
+              title="Stock Audit"
+              des="Unified Super Admin view for central hub stock audits, cycle counts, variances, and write-off records"
+            />
+          </div>
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}
             className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer'}
             title={'Schedule Audit'}
             onClick={() => navigate('/dashboard/stock-control/schedule')}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {/* KPI Cards Summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
-          <span className="text-xs font-medium text-gray-500">Total Audits</span>
-          <div className="text-2xl font-bold text-gray-900 mt-1">{mockCycleCounts.length}</div>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
-          <span className="text-xs font-medium text-gray-500">Pending Audits</span>
-          <div className="text-2xl font-bold text-amber-600 mt-1">
-            {mockCycleCounts.filter(c => c.status === 'Pending' || c.status === 'In Progress').length}
+      {!embedded && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-medium text-gray-500">Total Audits</span>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{mockCycleCounts.length}</div>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-medium text-gray-500">Pending Audits</span>
+            <div className="text-2xl font-bold text-amber-600 mt-1">
+              {mockCycleCounts.filter(c => c.status === 'Pending' || c.status === 'In Progress').length}
+            </div>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-medium text-gray-500">Total Variance Items</span>
+            <div className="text-2xl font-bold text-red-600 mt-1">
+              {mockCycleCounts.reduce((acc, c) => acc + Math.abs(c.varianceQty), 0)} pcs
+            </div>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-medium text-gray-500">Total Write-Off Value</span>
+            <div className="text-2xl font-bold text-[#155DFC] mt-1">
+              ₹{mockWriteOffs.reduce((acc, w) => acc + w.valueLost, 0).toLocaleString()}
+            </div>
           </div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
-          <span className="text-xs font-medium text-gray-500">Total Variance Items</span>
-          <div className="text-2xl font-bold text-red-600 mt-1">
-            {mockCycleCounts.reduce((acc, c) => acc + Math.abs(c.varianceQty), 0)} pcs
-          </div>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
-          <span className="text-xs font-medium text-gray-500">Total Write-Off Value</span>
-          <div className="text-2xl font-bold text-[#155DFC] mt-1">
-            ₹{mockWriteOffs.reduce((acc, w) => acc + w.valueLost, 0).toLocaleString()}
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Navigation Tabs Switcher */}
       <div className="flex items-center gap-2 border-b border-gray-200 mb-4">

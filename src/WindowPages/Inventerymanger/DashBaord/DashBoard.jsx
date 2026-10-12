@@ -428,7 +428,7 @@ const handleEditProduct = (row) => {
       </div>
 
       {/* Search + Filters */}
-      <div className="bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
+      <div className="relative z-20 bg-light border-bordrColor border rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap">
         {/* Search Input */}
         <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
@@ -447,7 +447,7 @@ const handleEditProduct = (row) => {
             <h1>{categoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke={'#000'} />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50">
             {categories.map((cat, idx) => (
               <div
                 key={idx}
@@ -466,7 +466,7 @@ const handleEditProduct = (row) => {
             <h1>{subcategoryFilter}</h1>
             <ChevronDown width={16} height={16} stroke={'#000'} />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50">
             {subcategories.map((sub, idx) => (
               <div
                 key={idx}
@@ -485,7 +485,7 @@ const handleEditProduct = (row) => {
             <h1>{statusFilter}</h1>
             <ChevronDown width={16} height={16} stroke={'#000'} />
           </div>
-          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+          <div className="absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50">
             {statusOptions.map((status, idx) => (
               <div
                 key={idx}

@@ -13,6 +13,8 @@ import {
   getProductByIdAndSlug,
   getProductBySlug
 } from '../../../lib/dummyData';
+import { GetSuppliers } from '../../../lib/CS_Api';
+import { getStoredRegionalSuppliers } from '../../SuperAdmin/Suppliers/regionalSupplierData';
 import { useAuth } from '../../../hooks/useAuth';
 
 const DEFAULT_VARIATIONS = ['Standard', 'Small', 'Medium', 'Large', 'Pack of 1', 'Pack of 2', 'Pack of 6', '100g', '250g', '500g', '1kg'];
@@ -34,21 +36,13 @@ const AddProduct = () => {
   const fileInputRef = useRef(null);
 
   const { user } = useAuth();
-  const rawRole = String(user?.user_type || user?.role || localStorage.getItem('user_role') || '').trim().toUpperCase();
-  const isCentralOrStore = [
-    'OPERATIONS_MANAGER',
-    'CENTRAL_HUB_ADMIN',
-    'CHA',
-    'CENTRAL_HUB_MANAGER',
-    'INVENTORY_MANAGER',
-    'IM',
-    'HUB_INVENTORY_MANAGER',
-    'CENTRAL_HUB_INVENTORY_MANAGER',
-    'STORE_ADMIN',
-    'STORE_MANAGER',
-    'AD'
-  ].includes(rawRole);
-  const isSuperAdmin = !isCentralOrStore;
+  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+
+  // Supplier pre-assigned from specific supplier's page
+  const defaultSupplierId = location.state?.supplier_id || location.state?.supplierId || location.state?.supplier?.id || location.state?.supplier?.supp_slug || '';
+  const defaultSupplierName = location.state?.supplier_name || location.state?.supplier?.supp_name || location.state?.supplier?.name || '';
+  const isFromSpecificSupplier = Boolean(defaultSupplierId);
 
   const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
   const editingProductId = location.state?.productId || location.state?.product?.id;
@@ -69,6 +63,8 @@ const AddProduct = () => {
   const [variation, setVariation] = useState('');
   const [productTag, setProductTag] = useState('');
   const [dispositionStatus, setDispositionStatus] = useState('Returned');
+  const [supplier, setSupplier] = useState('');
+  const [suppliersList, setSuppliersList] = useState([]);
   const [price, setPrice] = useState('');
   const [unit, setUnit] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -186,6 +182,58 @@ const AddProduct = () => {
     fetchSuggestions();
   }, []);
 
+  // Default supplier object from navigation state
+  const defaultSupplierObj = location.state?.supplier || null;
+
+  useEffect(() => {
+    if (isSuperAdmin && mode === 'add' && defaultSupplierId) {
+      setSupplier(String(defaultSupplierId));
+    }
+  }, [isSuperAdmin, mode, defaultSupplierId]);
+
+  // Fetch suppliers list for Super Admin only (top 3-4 suppliers)
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    const fetchSuppliers = async () => {
+      try {
+        const response = await GetSuppliers({ page: 1, length: 10, is_active: true });
+        const list = response?.data?.data || [];
+        const regional = getStoredRegionalSuppliers() || [];
+        const combined = [...list];
+        regional.forEach(r => {
+          if (!combined.some(s => s.id === r.id || s.supp_name === r.supp_name)) {
+            combined.push(r);
+          }
+        });
+        
+        let sliced = combined.slice(0, 4);
+
+        // If a default supplier is passed from Supplier Details and not in top 4, include it so the select shows it
+        if (defaultSupplierId) {
+          const match = combined.find(s => String(s.id) === String(defaultSupplierId) || s.supp_slug === defaultSupplierId || s.supp_name === defaultSupplierId);
+          if (match) {
+            if (!sliced.some(s => String(s.id) === String(match.id) || s.supp_slug === match.supp_slug)) {
+              sliced = [match, ...sliced];
+            }
+          } else if (defaultSupplierObj) {
+            sliced = [defaultSupplierObj, ...sliced];
+          }
+        }
+
+        setSuppliersList(sliced);
+      } catch (error) {
+        console.error('Error fetching suppliers:', error);
+        const regional = getStoredRegionalSuppliers() || [];
+        let sliced = regional.slice(0, 4);
+        if (defaultSupplierObj && !sliced.some(s => s.id === defaultSupplierObj.id)) {
+          sliced = [defaultSupplierObj, ...sliced];
+        }
+        setSuppliersList(sliced);
+      }
+    };
+    fetchSuppliers();
+  }, [isSuperAdmin, defaultSupplierId, defaultSupplierObj]);
+
   const populateForm = (product) => {
     setProductId(product.id || '');
     setProductSlug(product.slug || '');
@@ -199,6 +247,23 @@ const AddProduct = () => {
     setProductTag(product.tag?.toString() || '');
     setPrice(product.selling_price || product.price || '');
     setUnit(product.unit?.toString() || '');
+
+    // Supplier population (Super Admin only)
+    if (isSuperAdmin) {
+      try {
+        const suppMap = JSON.parse(localStorage.getItem('product_suppliers_map') || '{}');
+        const key = (product.product_sku || product.sku || product.slug || product.name || '').toLowerCase();
+        if (suppMap[key]) {
+          setSupplier(suppMap[key]);
+        } else if (product.supplier_id || product.supplier || product.supplier_slug) {
+          setSupplier(product.supplier_id || product.supplier || product.supplier_slug);
+        }
+      } catch {
+        if (product.supplier_id || product.supplier) {
+          setSupplier(product.supplier_id || product.supplier);
+        }
+      }
+    }
 
     try {
       const dispMap = JSON.parse(localStorage.getItem('product_disposition_status') || '{}');
@@ -420,7 +485,8 @@ const AddProduct = () => {
       end_date: endDate || null,
       discount_amount: discountAmount ? parseFloat(discountAmount) : 0,
       discount_type: discountType,
-      images: imageKeys
+      images: imageKeys,
+      ...(isSuperAdmin && supplier ? { supplier_id: supplier, supplier } : {})
     };
 
     try {
@@ -433,12 +499,22 @@ const AddProduct = () => {
       }
 
       try {
-        if (isSuperAdmin && (sku || name)) {
-          const dispMap = JSON.parse(localStorage.getItem('product_disposition_status') || '{}');
-          if (sku) dispMap[sku.trim().toLowerCase()] = dispositionStatus;
-          if (name) dispMap[name.trim().toLowerCase()] = dispositionStatus;
-          if (productSlug) dispMap[productSlug.trim().toLowerCase()] = dispositionStatus;
-          localStorage.setItem('product_disposition_status', JSON.stringify(dispMap));
+        if (isSuperAdmin) {
+          if (sku || name) {
+            const dispMap = JSON.parse(localStorage.getItem('product_disposition_status') || '{}');
+            if (sku) dispMap[sku.trim().toLowerCase()] = dispositionStatus;
+            if (name) dispMap[name.trim().toLowerCase()] = dispositionStatus;
+            if (productSlug) dispMap[productSlug.trim().toLowerCase()] = dispositionStatus;
+            localStorage.setItem('product_disposition_status', JSON.stringify(dispMap));
+          }
+
+          if (supplier && (sku || name)) {
+            const suppMap = JSON.parse(localStorage.getItem('product_suppliers_map') || '{}');
+            if (sku) suppMap[sku.trim().toLowerCase()] = supplier;
+            if (name) suppMap[name.trim().toLowerCase()] = supplier;
+            if (productSlug) suppMap[productSlug.trim().toLowerCase()] = supplier;
+            localStorage.setItem('product_suppliers_map', JSON.stringify(suppMap));
+          }
         }
       } catch {}
 
@@ -470,7 +546,9 @@ const AddProduct = () => {
               {mode === 'add' ? 'Add Product' : 'Edit Product'}
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              {mode === 'add' ? 'Add a new product to your inventory' : 'Update product details'}
+              {mode === 'add' 
+                ? (isFromSpecificSupplier && defaultSupplierName ? `Add a new product for ${defaultSupplierName}` : 'Add a new product to your inventory')
+                : 'Update product details'}
             </p>
           </div>
         </div>
@@ -536,7 +614,7 @@ const AddProduct = () => {
               </div>
 
               {/* Product Name */}
-              <div className="md:col-span-8">
+              <div className={(isSuperAdmin && !isFromSpecificSupplier) ? "md:col-span-4" : "md:col-span-8"}>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Product Name <span className="text-red-500">*</span>
                 </label>
@@ -552,6 +630,32 @@ const AddProduct = () => {
                   className={getInputClass('name')}
                 />
               </div>
+
+              {/* Supplier (Super Admin Only, and only when NOT already on a specific supplier page) */}
+              {isSuperAdmin && !isFromSpecificSupplier && (
+                <div className="md:col-span-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Supplier
+                  </label>
+                  <select
+                    name="supplier"
+                    value={supplier}
+                    onChange={(e) => setSupplier(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
+                  >
+                    <option value="">Select Supplier</option>
+                    {suppliersList.map((s, idx) => {
+                      const idVal = s.id || s.supp_slug || s.supp_name || idx;
+                      const displayName = s.supp_name || s.name || s.supplier_name || `Supplier #${s.id}`;
+                      return (
+                        <option key={idVal} value={idVal}>
+                          {displayName}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Description */}

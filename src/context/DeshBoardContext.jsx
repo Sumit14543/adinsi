@@ -19,6 +19,7 @@ const getTabFromPath = (pathname) => {
 
   // Other section routes
   if (pathname.startsWith('/dashboard/store')) return 'store';
+  if (pathname.startsWith('/dashboard/central-hub')) return 'central-hub';
   if (pathname.startsWith('/dashboard/customers')) return 'customers';
   if (pathname.startsWith('/dashboard/inventory')) return 'inventory';
   if (pathname.startsWith('/dashboard/suppliers')) return 'suppliers';

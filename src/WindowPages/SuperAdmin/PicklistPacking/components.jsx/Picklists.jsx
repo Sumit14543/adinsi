@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useState, useMemo, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import FilterWithDropDown from '../../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import { ClipBoardIcon, CubeIcon, PhoneIcon, ScannerIcon2, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
@@ -154,7 +154,7 @@ const initialPicklists = [
     }
 ];
 
-const Picklists = () => {
+const Picklists = ({ embedded = false }) => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const normalizedRole = String(user?.user_type || '').toUpperCase();
@@ -177,9 +177,26 @@ const Picklists = () => {
         return initialPicklists;
     });
 
+    const location = useLocation();
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All Status' });
+    const [activeFilter, setActiveFilter] = useState(() => {
+        if (location.state?.filter === 'Packed' || location.state?.tab === 'packed') {
+            return { value: 'packed', label: 'Packed' };
+        }
+        if (location.state?.filter === 'history' || location.state?.tab === 'packing_history') {
+            return { value: 'dispatched', label: 'Dispatched' };
+        }
+        return { value: 'all', label: 'All Status' };
+    });
+
+    useEffect(() => {
+        if (location.state?.filter === 'Packed' || location.state?.tab === 'packed') {
+            setActiveFilter({ value: 'packed', label: 'Packed' });
+        } else if (location.state?.filter === 'history' || location.state?.tab === 'packing_history') {
+            setActiveFilter({ value: 'dispatched', label: 'Dispatched' });
+        }
+    }, [location.state]);
     const rowsPerPage = 10;
 
     // Handle interactive status update for Central Hub Admin
@@ -310,7 +327,7 @@ const Picklists = () => {
         if (isSuperAdminOnly) {
             // Super Admin original columns preserved
             return [
-                {
+                ...(!embedded ? [{
                     header: 'CENTRAL HUB NAME',
                     accessor: 'store',
                     minWidth: '200px',
@@ -322,7 +339,7 @@ const Picklists = () => {
                             <span className="text-sm font-normal text-[#1A1C1E]">{row.store}</span>
                         </div>
                     )
-                },
+                }] : []),
                 {
                     header: 'PICKLIST',
                     accessor: 'picklist',

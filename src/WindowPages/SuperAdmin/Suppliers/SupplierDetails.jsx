@@ -13,40 +13,49 @@ import RecentPurchaseOrders from './componenets/RecentPurchaseOrders'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { getApiError } from '../../../lib/error'
 import { GetSupplierDetail } from '../../../lib/CS_Api'
+import { useAuth } from '../../../hooks/useAuth'
 
 const CustomerDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const slug = location?.state?.supplier_slug;
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+  const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug;
+  const initialSupplier = location?.state?.supplier || null;
 
   // Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [supplierData, setSupplierData] = useState(null);
+  const [loading, setLoading] = useState(!initialSupplier);
+  const [supplierData, setSupplierData] = useState(initialSupplier);
 
   useEffect(() => {
     if (!slug) {
-      toast.error('Supplier not found');
+      if (!initialSupplier) toast.error('Supplier not found');
       return;
     }
 
     const fetchSupplierDetails = async () => {
-      setLoading(true);
+      if (!initialSupplier) setLoading(true);
       try {
         const response = await GetSupplierDetail(slug);
-        setSupplierData(response.data?.data || null);
+        if (response.data?.data) {
+          setSupplierData(response.data.data);
+        }
       } catch (error) {
         console.error('Failed to fetch supplier details:', error);
-        toast.error(getApiError(error, 'Failed to load supplier details'));
-        setSupplierData(null);
+        if (!initialSupplier) {
+          toast.error(getApiError(error, 'Failed to load supplier details'));
+          setSupplierData(null);
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchSupplierDetails();
-  }, [slug]);
+  }, [slug, initialSupplier]);
 
   const handleEdit = () => {
     navigate('/dashboard/suppliers-add-edit', {
@@ -214,7 +223,7 @@ const CustomerDetails = () => {
 
         {/* right  */}
         <div className='flex gap-2 gap-4 py-4 flex-col '>
-          <ProductsSupplied />
+          <ProductsSupplied supplierData={supplierData} />
           <RecentPurchaseOrders />
         </div>
       </div>

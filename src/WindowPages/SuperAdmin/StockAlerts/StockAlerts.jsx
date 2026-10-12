@@ -89,26 +89,28 @@ const StockAlerts = ({ embedded = false }) => {
         </div>
       )}
 
-      {/* Status Cards - Clickable for filtering */}
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4'>
-        {badge.map((item, index) => (
-          <div
-            key={index}
-            className={`bg-white rounded-xl p-4 border transition-all cursor-pointer border-bordrColor`}
-          >
-            <div className='flex items-center justify-between mb-1'>
-              <span className='text-sm text-gray-600'>{item.title}</span>
-              {item.icon}
+      {/* Status Cards */}
+      {!embedded && (
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4'>
+          {badge.map((item, index) => (
+            <div
+              key={index}
+              className={`bg-white rounded-xl p-4 border transition-all border-bordrColor`}
+            >
+              <div className='flex items-center justify-between mb-1'>
+                <span className='text-sm text-gray-600'>{item.title}</span>
+                {item.icon}
+              </div>
+              <div className='flex items-baseline justify-between'>
+                <span className={`text-2xl font-bold item.title}`}>
+                  {item.value}
+                </span>
+              </div>
+              <span className='text-xs text-gray-500'>{item.des}</span>
             </div>
-            <div className='flex items-baseline justify-between'>
-              <span className={`text-2xl font-bold item.title}`}>
-                {item.value}
-              </span>
-            </div>
-            <span className='text-xs text-gray-500'>{item.des}</span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Tabs */}
       <div>

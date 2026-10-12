@@ -11,10 +11,12 @@ import { useAuth } from '../../../hooks/useAuth';
 // Remove this import if you're not using dialog
 // import BatchDetails from './BatchDetails';
 
-const BatchExpiry = () => {
+const BatchExpiry = ({ embedded = false }) => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+  const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || normalizedRole.includes('INVENTORY');
+  const shouldHideHubColumn = isCentralHubAdmin || isInventoryManager;
 
   // State management
   const [currentPage, setCurrentPage] = useState(1);
@@ -484,7 +486,7 @@ const BatchExpiry = () => {
   const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
 
   const columns = [
-    ...(!isCentralHubAdmin ? [{
+    ...(!shouldHideHubColumn && !embedded ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -499,8 +501,8 @@ const BatchExpiry = () => {
       id: 'product',
       header: 'PRODUCT',
       accessor: 'product',
-      headerClassName: `text-left ${isCentralHubAdmin ? 'pl-5' : ''} whitespace-nowrap`,
-      cellClassName: `text-left ${isCentralHubAdmin ? 'pl-5' : ''} whitespace-nowrap`,
+      headerClassName: `text-left ${shouldHideHubColumn || embedded ? 'pl-5' : ''} whitespace-nowrap`,
+      cellClassName: `text-left ${shouldHideHubColumn || embedded ? 'pl-5' : ''} whitespace-nowrap`,
       minWidth: '220px',
       render: (row) => (
         <div className="flex flex-col py-1">
@@ -648,39 +650,42 @@ const BatchExpiry = () => {
   }, [filteredBatchData]);
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
+    <div className={`w-full ${embedded ? 'px-0 py-0 pb-6' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'}`}>
       {/* Header */}
-      <div className='flex items-center justify-between px-4'>
-        <div>
-          <Title
-            title={'Batch & Expiry Management'}
-            des={'Track product batches and manage expiry dates'}
-            titleClassName={'font-bold text-2xl text-dark'}
-          />
+      {!embedded && (
+        <div className='flex items-center justify-between px-4'>
+          <div>
+            <Title
+              title={'Batch & Expiry Management'}
+              des={'Track product batches and manage expiry dates'}
+              titleClassName={'font-bold text-2xl text-dark'}
+            />
+          </div>
         </div>
-       
-      </div>
+      )}
 
       {/* Summary Cards */}
-      <div className='grid grid-cols-5 gap-4 mt-4'>
-        {summaryData.map((item, index) => {
-          let value = item.value;
-          if (item.title === "Total Batches") value = stats.total;
-          if (item.title === "Expired") value = stats.expired;
-          if (item.title === "Critical (≤3 days)") value = stats.critical;
-          if (item.title === "Warning (≤7 days)") value = stats.warning;
-          if (item.title === "Fresh") value = stats.fresh;
+      {!embedded && (
+        <div className='grid grid-cols-5 gap-4 mt-4'>
+          {summaryData.map((item, index) => {
+            let value = item.value;
+            if (item.title === "Total Batches") value = stats.total;
+            if (item.title === "Expired") value = stats.expired;
+            if (item.title === "Critical (≤3 days)") value = stats.critical;
+            if (item.title === "Warning (≤7 days)") value = stats.warning;
+            if (item.title === "Fresh") value = stats.fresh;
 
-          return (
-            <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
-              <h1 className='font-normal text-[#4A5565] text-sm leading-5 font-inter'>{item?.title}</h1>
-              <p className={`font-bold text-2xl leading-8 ${item.color}`}>
-                {value}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
+                <h1 className='font-normal text-[#4A5565] text-sm leading-5 font-inter'>{item?.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${item.color}`}>
+                  {value}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex items-center gap-3'>

@@ -234,7 +234,7 @@ const sampleInventoryData = [
   }
 ];
 
-const Inventory = () => {
+const Inventory = ({ embedded = false }) => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || '').toUpperCase();
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
@@ -247,11 +247,28 @@ const Inventory = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dialogMode, setDialogMode] = useState('add');
 
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.status-filter-container')) {
+        setIsStatusOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isCentralHubAdmin) {
+      navigate('/dashboard/inventory-details', { replace: true });
+    }
+  }, [isCentralHubAdmin, navigate]);
 
   const handleViewStore = (row) => {
     navigate('/dashboard/inventory-details', {
@@ -415,7 +432,7 @@ const Inventory = () => {
 
   // Columns configuration matching the reference image
   const columns = [
-    ...(!isCentralHubAdmin ? [{
+    ...(!isCentralHubAdmin && !embedded ? [{
       id: 'store',
       header: 'CENTRAL HUB NAME',
       accessor: 'store',
@@ -519,31 +536,35 @@ const Inventory = () => {
   ];
 
   return (
-    <div className='px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100'>
+    <div className={`w-full ${embedded ? 'px-0 py-0' : 'h-full px-6 py-3 overflow-y-auto hide-scrollbar bg-gray-100'}`}>
       {/* Header */}
-      <div className='flex items-center justify-between'>
-        <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
-      </div>
+      {!embedded && (
+        <div className='flex items-center justify-between'>
+          <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
+        </div>
+      )}
 
       {/* Status Cards */}
-      <div className='grid grid-cols-4 gap-4 mt-4'>
-        {badge.map((item, index) => (
-          <div key={index} className='bg-light flex flex-col justify-between px-6 py-4 w-full border rounded-2xl border-bordrColor gap-2'>
-            <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
-            <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
-              {item.title === "Total Inventory Value" ? '₹' : ''}{formatIndianNumber(item.value)}
-            </p>
-          </div>
-        ))}
-      </div>
+      {!embedded && (
+        <div className='grid grid-cols-4 gap-4 mt-4'>
+          {badge.map((item, index) => (
+            <div key={index} className='bg-light flex flex-col justify-between px-6 py-4 w-full border rounded-2xl border-bordrColor gap-2'>
+              <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+              <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+                {item.title === "Total Inventory Value" ? '₹' : ''}{formatIndianNumber(item.value)}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Search Bar and Filter */}
-      <div className='bg-light flex items-center gap-3 border-bordrColor border rounded-2xl mt-4 p-3'>
+      <div className='relative z-20 bg-light flex items-center gap-3 border-bordrColor border rounded-2xl mt-4 p-3'>
         <div className='px-4 py-2 flex gap-3 w-full items-center border rounded-xl border-bordrColor'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
             type='text'
-            placeholder='Search Store ...'
+            placeholder={embedded ? 'Search Inventory...' : 'Search Central Hub...'}
             className='w-full outline-none bg-transparent'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -551,22 +572,30 @@ const Inventory = () => {
         </div>
         {/* Status Filter */}
         <div className='flex justify-end'>
-          <div className='relative group'>
-            <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
+          <div className='relative status-filter-container'>
+            <div
+              className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none'
+              onClick={() => setIsStatusOpen(prev => !prev)}
+            >
               <h1 className='text-sm font-medium'>{statusFilter}</h1>
-              <ChevronDown width={16} height={16} stroke={'#000'} />
+              <ChevronDown width={16} height={16} stroke={'#000'} className={`transition-transform duration-200 ${isStatusOpen ? 'rotate-180' : ''}`} />
             </div>
-            <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10'>
-              {['All Status', 'In Stock', 'Low Stock', 'Critical'].map((status, index) => (
-                <div
-                  key={index}
-                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm'
-                  onClick={() => setStatusFilter(status)}
-                >
-                  {status}
-                </div>
-              ))}
-            </div>
+            {isStatusOpen && (
+              <div className='absolute right-0 w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
+                {['All Status', 'In Stock', 'Low Stock', 'Critical'].map((status, index) => (
+                  <div
+                    key={index}
+                    className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl text-sm'
+                    onClick={() => {
+                      setStatusFilter(status);
+                      setIsStatusOpen(false);
+                    }}
+                  >
+                    {status}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
