@@ -6,8 +6,19 @@ import { ChevronDown, Eye } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuth';
 
 const CycleCount = () => {
+  const { user } = useAuth();
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL'));
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -299,12 +310,14 @@ const CycleCount = () => {
           des={'Schedule and execute periodic store inventory stock audits'}
           titleClassName={'font-bold text-2xl text-dark'}
         />
-        <HeaderButton
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer'}
-          title={'Schedule Audit'}
-          onClick={handleScheduleAudit}
-        />
+        {!isStoreInventoryManager && (
+          <HeaderButton
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer'}
+            title={'Schedule Audit'}
+            onClick={handleScheduleAudit}
+          />
+        )}
       </div>
 
       {/* Summary KPI Cards */}

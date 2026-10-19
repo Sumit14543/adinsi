@@ -18,6 +18,7 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/units') || pathname.startsWith('/dashboard/add-unit')) return 'units';
 
   // Other section routes
+  if (pathname.startsWith('/dashboard/store-stock-orders')) return 'store-stock-orders';
   if (pathname.startsWith('/dashboard/store')) return 'store';
   if (pathname.startsWith('/dashboard/central-hub')) return 'central-hub';
   if (pathname.startsWith('/dashboard/customers')) return 'customers';
@@ -104,6 +105,7 @@ export const DashboardProvider = ({ children }) => {
   const tabsData = {
     dashboard: { title: 'Dashboard', icon: '📊', description: 'Overview of your analytics and metrics' },
     store: { title: 'Store', icon: '🏪', description: 'Manage store information and settings' },
+    'store-stock-orders': { title: 'Store Stock Order', icon: '📦', description: 'Inward replenishment order requests submitted by individual retail stores to this Central Hub' },
     customers: { title: 'Customers', icon: '👤', description: 'Manage customer database' },
     'customers-stock': { title: 'Customers', icon: '👤', description: 'Manage customer database' },
     products: { title: 'Products', icon: '📦', description: 'Manage all your products' },

@@ -190,8 +190,15 @@ const mockWriteOffs = [
 
 const StockControl = ({ embedded = false }) => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(normalizedRole);
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].includes(normalizedRole) && !normalizedRole.includes('INVENTORY');
   const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('STORE') && !normalizedRole.includes('SUPER'));
 
   const navigate = useNavigate();
@@ -641,6 +648,14 @@ const StockControl = ({ embedded = false }) => {
               des="Central hub stock audits, cycle counts, variances, and write-off records"
             />
           </div>
+          {(isSuperAdmin || isCentralHubAdmin) && (
+            <HeaderButton
+              icon={<PlusIcon width={16} height={16} />}
+              className="bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer"
+              title="Schedule Audit"
+              onClick={() => navigate('/dashboard/stock-control/schedule')}
+            />
+          )}
         </div>
       )}
 

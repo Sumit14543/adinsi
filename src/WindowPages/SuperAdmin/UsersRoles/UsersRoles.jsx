@@ -27,30 +27,10 @@ const UserActionMenu = ({ user, onClose, onAction }) => {
 
   const menuItems = [
     {
-      label: 'Make Store Admin',
-      icon: <StoreIcon width={16} height={16} stroke={'#4A5565'} />,
-      action: 'store-admin',
-      color: 'text-gray-700'
-    },
-    {
-      label: 'Make Customer Executive',
-      icon: <SupportIcon width={16} height={16} stroke={'#4A5565'} />,
-      action: 'customer-executive',
-      color: 'text-gray-700'
-    },
-    {
-      label: 'Make Delivery Partner',
-      icon: <TruckIcon width={16} height={16} stroke={'#4A5565'} />,
-      action: 'delivery-partner',
-      color: 'text-gray-700'
-    },
-    {
       label: 'Set Active',
       icon: <CheckCircleIcon width={16} height={16} stroke={'#00A63E'} />,
       action: 'active',
-      color: 'text-green-600',
-      borderTop: true
-
+      color: 'text-green-600'
     },
     {
       label: 'Set Inactive',
@@ -75,7 +55,7 @@ const UserActionMenu = ({ user, onClose, onAction }) => {
   return (
     <div
       ref={menuRef}
-      className="absolute  right-8 -top-2 mt-2 w-56 bg-white rounded-2xl shadow-lg border border-gray-200 py-1 z-100"
+      className="absolute right-8 -top-2 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-200 py-1 z-100"
       style={{
         boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)'
       }}
@@ -416,16 +396,16 @@ const UsersRoles = ({ embedded = false }) => {
         // Update user role logic here
         break;
       case 'active':
+        setUsersData(prev => prev.map(u => u.id === user.id ? { ...u, status: 'Active' } : u));
         toast.success(`${user.name} status set to Active`);
-        // Update user status logic here
         break;
       case 'inactive':
+        setUsersData(prev => prev.map(u => u.id === user.id ? { ...u, status: 'Inactive' } : u));
         toast.success(`${user.name} status set to Inactive`);
-        // Update user status logic here
         break;
       case 'suspend':
+        setUsersData(prev => prev.map(u => u.id === user.id ? { ...u, status: 'Suspended' } : u));
         toast.warning(`${user.name} has been suspended`);
-        // Update user status logic here
         break;
       default:
         break;
@@ -724,13 +704,6 @@ const UsersRoles = ({ embedded = false }) => {
           />
         )}
 
-        <button
-          onClick={handleFilter}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 transition-colors"
-        >
-          <Filter width={16} height={16} stroke={'#4A5565'} />
-          <span className="text-sm font-medium text-gray-700">Filter</span>
-        </button>
 
         <div className="relative">
           <select

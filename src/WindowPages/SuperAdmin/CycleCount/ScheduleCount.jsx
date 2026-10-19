@@ -144,6 +144,30 @@ const ScheduleCount = () => {
     }
 
     const generatedAuditId = `AUD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newAudit = {
+      countId: generatedAuditId,
+      requestedBy: { name: 'Central Hub Admin', role: 'Central Hub Admin' },
+      countedBy: { name: assignTo[0]?.split('(')[0]?.trim() || 'Priya Sharma', role: 'CH-Inventory Manager' },
+      auditType: countType === 'full' ? 'Full Count' : countType === 'partial' ? 'Partial Count' : countType === 'category' ? `Category Count (${selectedCategory || 'General'})` : `Location Count (${selectedLocation || 'Zone A'})`,
+      schedulePattern: scheduleType === 'once' ? 'Once' : repeatPattern === 'daily' ? 'Daily' : repeatPattern === 'weekly' ? 'Weekly' : repeatPattern === 'biweekly' ? 'Bi-Weekly' : 'Monthly',
+      scheduledDate: scheduledDate,
+      completedDate: '-',
+      store: 'Central Hub Bengaluru',
+      systemItems: getItemsToCount(),
+      physicalItems: 0,
+      varianceQty: 0,
+      damageQty: 0,
+      writeOffGenerated: false,
+      status: 'Pending',
+      itemsList: []
+    };
+    try {
+      const existing = JSON.parse(localStorage.getItem('adinsi_stock_audits') || 'null');
+      const base = existing && Array.isArray(existing) ? existing : [];
+      localStorage.setItem('adinsi_stock_audits', JSON.stringify([newAudit, ...base]));
+    } catch (e) {
+      console.error(e);
+    }
     toast.success(`Stock Audit ${generatedAuditId} scheduled successfully!`);
     navigate('/dashboard/stock-control');
   };

@@ -22,8 +22,18 @@ import { useAuth } from '../../../hooks/useAuth';
 const Suppliers = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(user?.user_type || user?.role || storedUserType || '').trim().toUpperCase();
   const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].includes(rawRole) ||
+    (rawRole.includes('CENTRAL_HUB') && !rawRole.includes('INVENTORY')) ||
+    rawRole === 'OM';
   const rowsPerPage = 10;
 
   // ==========================================
@@ -878,21 +888,23 @@ const Suppliers = () => {
           </button>
         </div>
 
-        {/* Add / Request Supplier Button */}
-        <HeaderButton
-          title={!isSuperAdmin ? 'Request Supplier' : 'Add Supplier'}
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00C900] rounded-2xl px-4'}
-          titleClass={'text-white font-normal text-sm leading-5'}
-          hoverClass='hover:bg-green-600'
-          onClick={() => {
-            if (!isSuperAdmin) {
-              navigate('/dashboard/suppliers-add-edit', { state: { isRegionalRequest: true, requestedBy: 'Central Hub Admin' } });
-            } else {
-              handleAdd();
-            }
-          }}
-        />
+        {/* Add / Request Supplier Button (Hidden specifically for Central Hub Admin on Central Suppliers tab) */}
+        {!(isCentralHubAdmin && mainTab === 'central') && (
+          <HeaderButton
+            title={!isSuperAdmin ? 'Request Supplier' : 'Add Supplier'}
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00C900] rounded-2xl px-4'}
+            titleClass={'text-white font-normal text-sm leading-5'}
+            hoverClass='hover:bg-green-600'
+            onClick={() => {
+              if (!isSuperAdmin) {
+                navigate('/dashboard/suppliers-add-edit', { state: { isRegionalRequest: true, requestedBy: 'Central Hub Admin' } });
+              } else {
+                handleAdd();
+              }
+            }}
+          />
+        )}
       </div>
 
       {/* ========================================================================= */}

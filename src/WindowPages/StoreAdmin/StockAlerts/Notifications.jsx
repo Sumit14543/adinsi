@@ -203,7 +203,7 @@ const Notifications = () => {
                     return (
                         <div
                             key={notification.id}
-                            className={`${notification.status === 'High' ? 'bg-[#B84F0A0D] border-[#B84F0A80]':'bg-white border-bordrColor'} border } ${!notification.read ? styles.cardBg : ''} 
+                            className={`${notification.status === 'High' ? 'bg-[#B84F0A0D] border-[#B84F0A80]':'bg-white border-bordrColor'} border ${!notification.read ? styles.cardBg : ''} 
                                       px-5 py-4 rounded-2xl flex gap-4 transition-all `}
                         >
                             {/* Icon with status-based background */}
@@ -218,12 +218,6 @@ const Notifications = () => {
                                         {notification.product}
                                     </span>
                                     <span className='text-xs text-gray-500'>{notification.sku}</span>
-                                    <div className={`${styles.badgeBg} border ${styles.badgeBorder} px-3 py-1 ${styles.badgeText} text-[12px] rounded-full`}>
-                                        {notification.status}
-                                    </div>
-                                    {!notification.read && (
-                                        <div className={`w-2 h-2 rounded-full ${styles.dotColor}`}></div>
-                                    )}
                                 </div>
 
                                 <div className='font-inter font-normal text-sm text-[#7E6F67] leading-5 mt-1'>

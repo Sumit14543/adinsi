@@ -491,7 +491,12 @@ const CycleCount = () => {
           des={'Schedule and execute periodic inventory counts'}
           titleClassName={'font-bold text-2xl text-dark'}
         />
-       
+        <HeaderButton
+          icon={<PlusIcon width={16} height={16} />}
+          className="bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer"
+          title="Schedule Audit"
+          onClick={() => navigate('/dashboard/stock-control/schedule')}
+        />
       </div>
 
       {/* Status Cards */}
