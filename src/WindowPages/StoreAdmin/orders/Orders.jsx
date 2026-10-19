@@ -45,6 +45,13 @@ const Orders = () => {
     applyAllFilters();
   }, [selectedStatus, filters, ordersData]);
 
+  // Sync status if navigated from sidebar with status state
+  useEffect(() => {
+    if (location.state?.status) {
+      setSelectedStatus(location.state.status);
+    }
+  }, [location.state]);
+
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -126,6 +133,8 @@ const Orders = () => {
     switch (status) {
       case 'Delivered': return 'bg-[#F8F8F8] text-[#496B5B]';
       case 'Preparing': return 'bg-[#E2DFF2] text-[#4A435C]';
+      case 'Packing': return 'bg-purple-100 text-purple-800';
+      case 'Packed': return 'bg-indigo-100 text-indigo-800';
       case 'Out for Delivery': return 'bg-[#FFF0DF] text-[#9D633E]';
       case 'Pending': return 'bg-[#E9E9E9] text-[#313131]';
       case 'Confirmed': return 'bg-blue-100 text-blue-800';

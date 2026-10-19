@@ -23,7 +23,7 @@ export const dummyOrdersData = [
     customer: 'Sarah Johnson',
     phone: '+1 (555) 234-5678',
     items: 5,
-    status: 'Preparing',
+    status: 'Packing',
     assignTo: 'Emma Davis',
     assignToPhoneNumber: '+91 8765432109',
     assignToImage: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=60',
@@ -55,7 +55,7 @@ export const dummyOrdersData = [
     customer: 'Emily Davis',
     phone: '+1 (555) 456-7890',
     items: 7,
-    status: 'Pending',
+    status: 'Confirmed',
     assignTo: 'Chris Lee',
     assignToPhoneNumber: '+91 6543210987',
     assignToImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=60',
@@ -87,7 +87,7 @@ export const dummyOrdersData = [
     customer: 'Lisa Anderson',
     phone: '+1 (555) 678-9012',
     items: 4,
-    status: 'Preparing',
+    status: 'Packed',
     assignTo: 'Emma Davis',
     assignToPhoneNumber: '+91 8765432109',
     assignToImage: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=60',
@@ -334,21 +334,21 @@ export const statusFilters = [
   },
   {
     id: 2,
-    name: "Pending",
-    status: "Pending",
-    getBadge: (data) => data.filter(o => o.status === 'Pending').length
-  },
-  {
-    id: 3,
     name: "Confirmed",
     status: "Confirmed",
     getBadge: (data) => data.filter(o => o.status === 'Confirmed').length
   },
   {
+    id: 3,
+    name: "Packing",
+    status: "Packing",
+    getBadge: (data) => data.filter(o => o.status === 'Packing' || o.status === 'Preparing').length
+  },
+  {
     id: 4,
-    name: "Preparing",
-    status: "Preparing",
-    getBadge: (data) => data.filter(o => o.status === 'Preparing').length
+    name: "Packed",
+    status: "Packed",
+    getBadge: (data) => data.filter(o => o.status === 'Packed').length
   },
   {
     id: 5,
@@ -367,6 +367,12 @@ export const statusFilters = [
     name: "Cancelled",
     status: "Cancelled",
     getBadge: (data) => data.filter(o => o.status === 'Cancelled').length
+  },
+  {
+    id: 8,
+    name: "Pending",
+    status: "Pending",
+    getBadge: (data) => data.filter(o => o.status === 'Pending').length
   }
 ];
 

@@ -6,6 +6,20 @@ import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/Sv
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
+import { toast } from 'sonner';
+
+const REASON_OPTIONS = [
+  'Matched',
+  'Leakage / Seal Broken',
+  'Packaging Torn',
+  'Near Expiry Spoilage',
+  'Transit Bag Leakage',
+  'Damaged in Handling',
+  'Missing / Shortage',
+  'Surplus / Excess Count',
+  'Other'
+];
+
 
 // Helper to render person (name on top, role on bottom)
 const renderPersonCell = (person) => {
@@ -176,9 +190,9 @@ const mockWriteOffs = [
 
 const StockControl = ({ embedded = false }) => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
-  const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole);
+  const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('STORE') && !normalizedRole.includes('SUPER'));
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -201,9 +215,144 @@ const StockControl = ({ embedded = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
 
+  // Stock Audits state with localStorage persistence
+  const [cycleCounts, setCycleCounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('adinsi_stock_audits');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load audits from localStorage', e);
+    }
+    return mockCycleCounts;
+  });
+
   // Modal State
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
+  const [editableItems, setEditableItems] = useState([]);
+
+  // Sync editable items when selectedAudit changes
+  useEffect(() => {
+    if (selectedAudit) {
+      const current = cycleCounts.find(c => c.countId === selectedAudit.countId) || selectedAudit;
+      setEditableItems(
+        (current.itemsList || []).map(item => {
+          const rawReason = item.reason || (item.variance === 0 ? 'Matched' : 'Damaged in Handling');
+          const isStandard = REASON_OPTIONS.filter(opt => opt !== 'Other').includes(rawReason);
+          return {
+            ...item,
+            physicalCount: item.physicalCount !== undefined ? item.physicalCount : (item.systemCount ?? 0),
+            variance: item.variance !== undefined ? item.variance : ((item.physicalCount ?? item.systemCount ?? 0) - (item.systemCount ?? 0)),
+            selectedReasonOption: isStandard ? rawReason : 'Other',
+            customReasonText: isStandard ? '' : rawReason,
+            reason: rawReason
+          };
+        })
+      );
+    } else {
+      setEditableItems([]);
+    }
+  }, [selectedAudit?.countId]);
+
+  const handlePhysicalChange = (idx, value) => {
+    setEditableItems(prev => {
+      const next = [...prev];
+      const parsedVal = value === '' ? '' : Number(value);
+      const system = Number(next[idx]?.systemCount) || 0;
+      const physical = value === '' ? 0 : Number(value);
+      const variance = physical - system;
+      next[idx] = {
+        ...next[idx],
+        physicalCount: parsedVal,
+        variance: variance
+      };
+      return next;
+    });
+  };
+
+  const handleReasonOptionChange = (idx, selectedOption) => {
+    setEditableItems(prev => {
+      const next = [...prev];
+      const current = next[idx];
+      let newReason = selectedOption;
+      const currentCustom = current.customReasonText || '';
+
+      if (selectedOption === 'Other') {
+        newReason = currentCustom ? currentCustom : 'Other';
+      } else {
+        newReason = selectedOption;
+      }
+
+      next[idx] = {
+        ...current,
+        selectedReasonOption: selectedOption,
+        customReasonText: currentCustom,
+        reason: newReason
+      };
+      return next;
+    });
+  };
+
+  const handleCustomReasonChange = (idx, customText) => {
+    setEditableItems(prev => {
+      const next = [...prev];
+      const current = next[idx];
+      next[idx] = {
+        ...current,
+        customReasonText: customText,
+        reason: customText ? customText : 'Other'
+      };
+      return next;
+    });
+  };
+
+  const handleSaveChanges = () => {
+    if (!selectedAudit) return;
+
+    const updatedItems = editableItems.map(item => {
+      const physical = item.physicalCount === '' ? 0 : Number(item.physicalCount);
+      const system = Number(item.systemCount) || 0;
+      let finalReason = item.selectedReasonOption === 'Other'
+        ? (item.customReasonText?.trim() || 'Other')
+        : (item.selectedReasonOption || item.reason || 'Matched');
+
+      return {
+        ...item,
+        physicalCount: physical,
+        variance: physical - system,
+        reason: finalReason
+      };
+    });
+
+    const totalPhysical = updatedItems.reduce((acc, curr) => acc + curr.physicalCount, 0);
+    const totalVariance = updatedItems.reduce((acc, curr) => acc + curr.variance, 0);
+    const totalDamage = updatedItems.filter(i => i.variance < 0).reduce((acc, curr) => acc + Math.abs(curr.variance), 0);
+
+    const updatedAudit = {
+      ...selectedAudit,
+      physicalItems: totalPhysical,
+      varianceQty: totalVariance,
+      damageQty: totalDamage,
+      itemsList: updatedItems
+    };
+
+    const nextCycleCounts = cycleCounts.map(c => 
+      c.countId === selectedAudit.countId ? updatedAudit : c
+    );
+
+    setCycleCounts(nextCycleCounts);
+    setSelectedAudit(updatedAudit);
+
+    try {
+      localStorage.setItem('adinsi_stock_audits', JSON.stringify(nextCycleCounts));
+    } catch (e) {
+      console.error('Failed to save audits to localStorage', e);
+    }
+
+    toast.success('Stock audit details saved successfully');
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -221,7 +370,7 @@ const StockControl = ({ embedded = false }) => {
     }
   };
 
-  const filteredCycleCounts = mockCycleCounts.filter(item => {
+  const filteredCycleCounts = cycleCounts.filter(item => {
     const reqStr = typeof item.requestedBy === 'object' ? `${item.requestedBy.name} ${item.requestedBy.role}` : item.requestedBy;
     const countStr = typeof item.countedBy === 'object' ? `${item.countedBy.name} ${item.countedBy.role}` : item.countedBy;
     const matchesSearch =
@@ -378,7 +527,8 @@ const StockControl = ({ embedded = false }) => {
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setSelectedAudit(row);
+            const latestAudit = cycleCounts.find(c => c.countId === row.countId) || row;
+            setSelectedAudit(latestAudit);
           }}
           className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1 shadow-xs hover:shadow"
         >
@@ -488,15 +638,9 @@ const StockControl = ({ embedded = false }) => {
           <div>
             <Title
               title="Stock Audit"
-              des="Unified Super Admin view for central hub stock audits, cycle counts, variances, and write-off records"
+              des="Central hub stock audits, cycle counts, variances, and write-off records"
             />
           </div>
-          <HeaderButton
-            icon={<PlusIcon width={16} height={16} />}
-            className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer'}
-            title={'Schedule Audit'}
-            onClick={() => navigate('/dashboard/stock-control/schedule')}
-          />
         </div>
       )}
 
@@ -505,18 +649,18 @@ const StockControl = ({ embedded = false }) => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
             <span className="text-xs font-medium text-gray-500">Total Audits</span>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{mockCycleCounts.length}</div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{cycleCounts.length}</div>
           </div>
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
             <span className="text-xs font-medium text-gray-500">Pending Audits</span>
             <div className="text-2xl font-bold text-amber-600 mt-1">
-              {mockCycleCounts.filter(c => c.status === 'Pending' || c.status === 'In Progress').length}
+              {cycleCounts.filter(c => c.status === 'Pending' || c.status === 'In Progress').length}
             </div>
           </div>
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
             <span className="text-xs font-medium text-gray-500">Total Variance Items</span>
             <div className="text-2xl font-bold text-red-600 mt-1">
-              {mockCycleCounts.reduce((acc, c) => acc + Math.abs(c.varianceQty), 0)} pcs
+              {cycleCounts.reduce((acc, c) => acc + Math.abs(c.varianceQty || 0), 0)} pcs
             </div>
           </div>
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
@@ -560,7 +704,7 @@ const StockControl = ({ embedded = false }) => {
           <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
             type="text"
-            placeholder={activeTab === 'cycle_counts' ? (embedded ? "Search by Audit ID, requester, or assignee..." : "Search by Audit ID, Central Hub, requester, or assignee...") : (embedded ? "Search by Write-off ID, SKU, or Product..." : "Search by Write-off ID, SKU, Product, or Central Hub...")}
+            placeholder={activeTab === 'cycle_counts' ? (embedded || isCHInventoryManager ? "Search by Audit ID, requester, or assignee..." : "Search by Audit ID, Central Hub, requester, or assignee...") : (embedded || isCHInventoryManager ? "Search by Write-off ID, SKU, or Product..." : "Search by Write-off ID, SKU, Product, or Central Hub...")}
             className="w-full outline-none bg-transparent text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -586,7 +730,7 @@ const StockControl = ({ embedded = false }) => {
       {/* Data Tables */}
       {activeTab === 'cycle_counts' ? (
         <DataTable
-          title={embedded ? "Stock Audit Records" : "Central Hub Stock Audit Records"}
+          title={embedded || isCHInventoryManager ? "Stock Audit Records" : "Central Hub Stock Audit Records"}
           data={filteredCycleCounts}
           columns={finalCycleCountColumns}
           emptyMessage="No stock audits found matching filters"
@@ -605,14 +749,14 @@ const StockControl = ({ embedded = false }) => {
       {/* Audit Detail Modal */}
       {selectedAudit && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
             <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
                 <h3 className="text-lg font-inter font-bold text-dark">
                   Stock Audit Details
                 </h3>
                 <p className="text-xs font-inter font-normal text-[#7E6F67] mt-0.5">
-                  Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>{!embedded && <> • Central Hub: <span className="font-medium text-dark">{selectedAudit.store}</span></>}
+                  Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>{!embedded && !isCHInventoryManager && <> • Central Hub: <span className="font-medium text-dark">{selectedAudit.store}</span></>}
                 </p>
               </div>
               <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer p-1 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center">✕</button>
@@ -652,7 +796,7 @@ const StockControl = ({ embedded = false }) => {
                   <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Status</span>
                   <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.status || '-'}</p>
                 </div>
-                {!embedded && (
+                {!embedded && !isCHInventoryManager && (
                   <div>
                     <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Central Hub</span>
                     <p className="font-inter font-medium text-[13px] text-dark mt-1 truncate" title={selectedAudit.store}>{selectedAudit.store}</p>
@@ -663,9 +807,9 @@ const StockControl = ({ embedded = false }) => {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <h4 className="font-inter font-bold text-dark text-sm">Item Variance & Damage Log</h4>
-                  {selectedAudit.itemsList && (
+                  {editableItems && (
                     <span className="text-xs text-gray-500 font-medium">
-                      {selectedAudit.itemsList.length} items logged
+                      {editableItems.length} items logged
                     </span>
                   )}
                 </div>
@@ -676,37 +820,38 @@ const StockControl = ({ embedded = false }) => {
                       <table className="w-full text-left border-collapse">
                         <thead className="bg-[#F8FAFC] border-b border-gray-200">
                           <tr>
-                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-[#4A5565] tracking-wider min-w-[190px]">
+                            <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-[#4A5565] tracking-wider min-w-[200px]">
                               Product & SKU
                             </th>
-                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[85px]">
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[90px]">
                               System
                             </th>
-                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[85px]">
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[120px]">
                               Physical
                             </th>
                             <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[90px]">
                               Variance
                             </th>
-                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[150px]">
+                            <th scope="col" className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] tracking-wider min-w-[180px]">
                               Reason
                             </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100 bg-white">
-                          {(!selectedAudit.itemsList || selectedAudit.itemsList.length === 0) ? (
+                          {(!editableItems || editableItems.length === 0) ? (
                             <tr>
                               <td colSpan={5} className="px-4 py-6 text-center text-xs text-gray-500">
                                 No item variance or damage records found for this audit.
                               </td>
                             </tr>
                           ) : (
-                            selectedAudit.itemsList.map((item, idx) => {
-                              const isNegativeVariance = item.variance < 0;
-                              const isPositiveVariance = item.variance > 0;
+                            editableItems.map((item, idx) => {
+                              const varianceNum = Number(item.variance) || 0;
+                              const isNegativeVariance = varianceNum < 0;
+                              const isPositiveVariance = varianceNum > 0;
                               return (
                                 <tr key={idx} className="hover:bg-gray-50/70 transition-colors">
-                                  {/* Product & SKU Column */}
+                                  {/* Product & SKU Column (Unchanged / Read-only) */}
                                   <td className="px-4 py-3.5">
                                     <div className="flex flex-col">
                                       <span className="font-semibold text-dark text-sm leading-tight">
@@ -718,21 +863,25 @@ const StockControl = ({ embedded = false }) => {
                                     </div>
                                   </td>
 
-                                  {/* System Column */}
+                                  {/* System Column (Unchanged / Read-only) */}
                                   <td className="px-4 py-3.5 text-center whitespace-nowrap">
                                     <span className="font-bold text-sm text-dark">
                                       {item.systemCount ?? '-'}
                                     </span>
                                   </td>
 
-                                  {/* Physical Column */}
-                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                                    <span className="font-bold text-sm text-[#155DFC]">
-                                      {item.physicalCount ?? '-'}
-                                    </span>
+                                  {/* Physical Column (Editable) */}
+                                  <td className="px-4 py-3 text-center whitespace-nowrap">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={item.physicalCount === '' ? '' : item.physicalCount}
+                                      onChange={(e) => handlePhysicalChange(idx, e.target.value)}
+                                      className="w-24 px-3 py-1.5 border border-gray-300 rounded-lg text-center font-bold text-sm text-[#155DFC] focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs"
+                                    />
                                   </td>
 
-                                  {/* Variance Column */}
+                                  {/* Variance Column (Auto-calculated) */}
                                   <td className="px-4 py-3.5 text-center whitespace-nowrap">
                                     <span className={`font-bold text-sm ${
                                       isNegativeVariance 
@@ -741,19 +890,42 @@ const StockControl = ({ embedded = false }) => {
                                           ? 'text-[#008236]' 
                                           : 'text-gray-700'
                                     }`}>
-                                      {isPositiveVariance ? `+${item.variance}` : item.variance}
+                                      {isPositiveVariance ? `+${varianceNum}` : varianceNum}
                                     </span>
                                   </td>
 
-                                  {/* Reason Column */}
-                                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
-                                      item.reason === 'Matched' || item.reason === 'None'
-                                        ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
-                                        : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
-                                    }`}>
-                                      {item.reason || '-'}
-                                    </span>
+                                  {/* Reason Column (Dropdown + Conditional Custom Input on 'Other') */}
+                                  <td className="px-4 py-3 text-center whitespace-nowrap min-w-[210px]">
+                                    <div className="flex flex-col gap-1.5 items-center justify-center">
+                                      <select
+                                        value={item.selectedReasonOption || 'Matched'}
+                                        onChange={(e) => handleReasonOptionChange(idx, e.target.value)}
+                                        className={`w-full max-w-[200px] px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 cursor-pointer ${
+                                          item.selectedReasonOption === 'Matched'
+                                            ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
+                                            : item.selectedReasonOption === 'Other'
+                                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                              : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                        }`}
+                                      >
+                                        {REASON_OPTIONS.map((opt) => (
+                                          <option key={opt} value={opt} className="bg-white text-gray-900">
+                                            {opt}
+                                          </option>
+                                        ))}
+                                      </select>
+
+                                      {item.selectedReasonOption === 'Other' && (
+                                        <input
+                                          type="text"
+                                          autoFocus
+                                          placeholder="Type reason here..."
+                                          value={item.customReasonText || ''}
+                                          onChange={(e) => handleCustomReasonChange(idx, e.target.value)}
+                                          className="w-full max-w-[200px] px-2.5 py-1.5 border border-blue-300 rounded-lg text-xs font-inter text-dark focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs placeholder:text-gray-400"
+                                        />
+                                      )}
+                                    </div>
                                   </td>
                                 </tr>
                               );
@@ -766,9 +938,20 @@ const StockControl = ({ embedded = false }) => {
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end">
-              <button onClick={() => setSelectedAudit(null)} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-inter font-medium hover:bg-gray-800 cursor-pointer">
-                Close
+            <div className="mt-6 flex justify-end gap-3 items-center border-t border-gray-100 pt-4">
+              <button 
+                type="button"
+                onClick={() => setSelectedAudit(null)} 
+                className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-inter font-medium transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button 
+                type="button"
+                onClick={handleSaveChanges} 
+                className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-inter font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
+              >
+                Save Changes
               </button>
             </div>
           </div>
@@ -792,7 +975,7 @@ const StockControl = ({ embedded = false }) => {
                 <span className="text-gray-500">Product:</span>
                 <span className="font-bold text-gray-900">{selectedWriteOff.product} ({selectedWriteOff.sku})</span>
               </div>
-              {!embedded && (
+              {!embedded && !isCHInventoryManager && (
                 <div className="flex justify-between py-1 border-b">
                   <span className="text-gray-500">Central Hub:</span>
                   <span className="font-semibold text-gray-900">{selectedWriteOff.store}</span>

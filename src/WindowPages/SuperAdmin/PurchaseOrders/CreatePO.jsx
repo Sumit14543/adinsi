@@ -4,7 +4,10 @@ import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { DusterbeenIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
 
-const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
+const CreatePOModal = ({ isOpen, onClose, onCreatePO, isCentralHubAdmin: propIsCentralHubAdmin }) => {
+  const rawRole = String(localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isCentralHubAdmin = propIsCentralHubAdmin ?? (['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY'));
+
   const [formData, setFormData] = useState({
     supplier: '',
     expectedDelivery: '',
@@ -104,7 +107,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
         items: processedItems,
         itemsCount: processedItems.length,
         id: Date.now(),
-        poNumber: `PO-${new Date().getFullYear()}-${uniqueSuffix}`,
+        poNumber: `${isCentralHubAdmin ? 'RO' : 'PO'}-${new Date().getFullYear()}-${uniqueSuffix}`,
         grnNumber: `GRN-${new Date().getFullYear()}-${uniqueSuffix}`,
         createdDate: new Date().toISOString().split('T')[0],
         status: 'pending',
@@ -125,7 +128,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
       } catch (err) {}
 
       onCreatePO?.(newPO);
-      toast.success('Purchase Order and Linked GRN created successfully');
+      toast.success(isCentralHubAdmin ? 'Restock Order created successfully' : 'Purchase Order and Linked GRN created successfully');
       
       // Reset loading state
       setIsLoading(false);
@@ -164,7 +167,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
             <span>Creating...</span>
           </>
         ) : (
-          'Create Purchase Order'
+          isCentralHubAdmin ? 'Request Restock' : 'Create Purchase Order'
         )}
       </button>
     </div>
@@ -174,7 +177,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Purchase Order"
+      title={isCentralHubAdmin ? "Request Restock" : "Create Purchase Order"}
       size="full"
       footer={footer}
     >

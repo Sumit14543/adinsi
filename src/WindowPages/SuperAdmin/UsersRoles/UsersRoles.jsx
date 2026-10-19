@@ -675,12 +675,6 @@ const UsersRoles = ({ embedded = false }) => {
               titleClassName={'font-bold text-2xl text-dark'}
             />
           </div>
-          <HeaderButton
-            icon={<PlusIcon width={16} height={16} />}
-            className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
-            title={'Add New User'}
-            onClick={handleAddUser}
-          />
         </div>
       )}
 

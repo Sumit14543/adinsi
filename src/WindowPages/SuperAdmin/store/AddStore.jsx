@@ -34,12 +34,24 @@ const AddStore = () => {
         panNumber: '',
         aadhaarNumber: '',
         companyRegistrationNumber: '',
+        fssaiNumber: '',
+        fssaiExpiryDate: '',
+        tradeLicenseNumber: '',
+        tradeLicenseExpiryDate: '',
+        fireSafetyNumber: '',
+        fireSafetyExpiryDate: '',
+        pollutionCertificateNumber: '',
+        pollutionCertificateExpiryDate: '',
     });
 
     const [gstFile, setGstFile] = useState(null);
     const [panFile, setPanFile] = useState(null);
     const [aadhaarFile, setAadhaarFile] = useState(null);
     const [companyRegFile, setCompanyRegFile] = useState(null);
+    const [fssaiFile, setFssaiFile] = useState(null);
+    const [tradeLicenseFile, setTradeLicenseFile] = useState(null);
+    const [fireSafetyFile, setFireSafetyFile] = useState(null);
+    const [pollutionCertFile, setPollutionCertFile] = useState(null);
 
     useEffect(() => {
         GetStates().then(setStatesList);
@@ -96,7 +108,7 @@ const AddStore = () => {
         if (!formData.aadhaarNumber.trim() || !/^\d{12}$/.test(formData.aadhaarNumber)) { toast.error('Valid 12-digit Aadhaar is required'); return; }
         if (!formData.companyRegistrationNumber.trim()) { toast.error('Company Registration is required'); return; }
 
-        const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile);
+        const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile || fssaiFile || tradeLicenseFile || fireSafetyFile || pollutionCertFile);
         let data;
         let isFormData = false;
         if (hasFiles) {
@@ -120,10 +132,23 @@ const AddStore = () => {
             data.append('cs_pan', formData.panNumber.toUpperCase());
             data.append('cs_aadhaar', formData.aadhaarNumber);
             data.append('cs_company_reg', formData.companyRegistrationNumber);
+            if (formData.fssaiNumber) data.append('cs_fssai', formData.fssaiNumber);
+            if (formData.fssaiExpiryDate) data.append('cs_fssai_expiry', formData.fssaiExpiryDate);
+            if (formData.tradeLicenseNumber) data.append('cs_trade_license', formData.tradeLicenseNumber);
+            if (formData.tradeLicenseExpiryDate) data.append('cs_trade_license_expiry', formData.tradeLicenseExpiryDate);
+            if (formData.fireSafetyNumber) data.append('cs_fire_safety', formData.fireSafetyNumber);
+            if (formData.fireSafetyExpiryDate) data.append('cs_fire_safety_expiry', formData.fireSafetyExpiryDate);
+            if (formData.pollutionCertificateNumber) data.append('cs_pollution_cert', formData.pollutionCertificateNumber);
+            if (formData.pollutionCertificateExpiryDate) data.append('cs_pollution_cert_expiry', formData.pollutionCertificateExpiryDate);
+
             if (gstFile) data.append('cs_gst_document', gstFile);
             if (panFile) data.append('cs_pan_document', panFile);
             if (aadhaarFile) data.append('cs_aadhaar_document', aadhaarFile);
             if (companyRegFile) data.append('cs_company_reg_document', companyRegFile);
+            if (fssaiFile) data.append('cs_fssai_document', fssaiFile);
+            if (tradeLicenseFile) data.append('cs_trade_license_document', tradeLicenseFile);
+            if (fireSafetyFile) data.append('cs_fire_safety_document', fireSafetyFile);
+            if (pollutionCertFile) data.append('cs_pollution_cert_document', pollutionCertFile);
         } else {
             data = {
                 cs_name: formData.storeName,
@@ -144,8 +169,32 @@ const AddStore = () => {
                 cs_pan: formData.panNumber.toUpperCase(),
                 cs_aadhaar: formData.aadhaarNumber,
                 cs_company_reg: formData.companyRegistrationNumber,
+                cs_fssai: formData.fssaiNumber,
+                cs_fssai_expiry: formData.fssaiExpiryDate,
+                cs_trade_license: formData.tradeLicenseNumber,
+                cs_trade_license_expiry: formData.tradeLicenseExpiryDate,
+                cs_fire_safety: formData.fireSafetyNumber,
+                cs_fire_safety_expiry: formData.fireSafetyExpiryDate,
+                cs_pollution_cert: formData.pollutionCertificateNumber,
+                cs_pollution_cert_expiry: formData.pollutionCertificateExpiryDate,
             }
         }
+
+        // Cache store compliance details in localStorage for frontend persistence
+        try {
+            const storeDocsCache = JSON.parse(localStorage.getItem('store_compliance_docs') || '{}');
+            storeDocsCache[formData.storeName] = {
+                fssaiNumber: formData.fssaiNumber,
+                fssaiExpiryDate: formData.fssaiExpiryDate,
+                tradeLicenseNumber: formData.tradeLicenseNumber,
+                tradeLicenseExpiryDate: formData.tradeLicenseExpiryDate,
+                fireSafetyNumber: formData.fireSafetyNumber,
+                fireSafetyExpiryDate: formData.fireSafetyExpiryDate,
+                pollutionCertificateNumber: formData.pollutionCertificateNumber,
+                pollutionCertificateExpiryDate: formData.pollutionCertificateExpiryDate,
+            };
+            localStorage.setItem('store_compliance_docs', JSON.stringify(storeDocsCache));
+        } catch (e) {}
 
         try {
             const response = await CreateCloudStore(data);
@@ -480,6 +529,78 @@ const AddStore = () => {
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-4'>
                         <FileField label="Aadhaar File" file={aadhaarFile} onChange={handleFileChange(setAadhaarFile)} required />
                         <FileField label="Company Registration Document" file={companyRegFile} onChange={handleFileChange(setCompanyRegFile)} required />
+                    </div>
+
+                    {/* FSSAI License */}
+                    <div className='mt-6 pt-6 border-t border-gray-200'>
+                        <h2 className='font-inter font-medium text-[15px] text-dark mb-3'>FSSAI License</h2>
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">FSSAI License Number</h1>
+                                <input type="text" name="fssaiNumber" value={formData.fssaiNumber} onChange={handleInputChange} placeholder='11521999000123' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">FSSAI Expiry Date</h1>
+                                <input type="date" name="fssaiExpiryDate" value={formData.fssaiExpiryDate} onChange={handleInputChange} className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                        </div>
+                        <div className='mt-3'>
+                            <FileField label="FSSAI License Document" file={fssaiFile} onChange={handleFileChange(setFssaiFile)} />
+                        </div>
+                    </div>
+
+                    {/* Trade License */}
+                    <div className='mt-6 pt-6 border-t border-gray-200'>
+                        <h2 className='font-inter font-medium text-[15px] text-dark mb-3'>Trade License</h2>
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Trade License Number</h1>
+                                <input type="text" name="tradeLicenseNumber" value={formData.tradeLicenseNumber} onChange={handleInputChange} placeholder='TL/BLR/2026/9821' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Trade License Expiry Date</h1>
+                                <input type="date" name="tradeLicenseExpiryDate" value={formData.tradeLicenseExpiryDate} onChange={handleInputChange} className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                        </div>
+                        <div className='mt-3'>
+                            <FileField label="Trade License Document" file={tradeLicenseFile} onChange={handleFileChange(setTradeLicenseFile)} />
+                        </div>
+                    </div>
+
+                    {/* Fire Safety */}
+                    <div className='mt-6 pt-6 border-t border-gray-200'>
+                        <h2 className='font-inter font-medium text-[15px] text-dark mb-3'>Fire Safety</h2>
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Fire Safety Certificate Number</h1>
+                                <input type="text" name="fireSafetyNumber" value={formData.fireSafetyNumber} onChange={handleInputChange} placeholder='FS-NOC-2026-4412' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Fire Safety Expiry Date</h1>
+                                <input type="date" name="fireSafetyExpiryDate" value={formData.fireSafetyExpiryDate} onChange={handleInputChange} className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                        </div>
+                        <div className='mt-3'>
+                            <FileField label="Fire Safety Certificate Document" file={fireSafetyFile} onChange={handleFileChange(setFireSafetyFile)} />
+                        </div>
+                    </div>
+
+                    {/* Pollution Certificate */}
+                    <div className='mt-6 pt-6 border-t border-gray-200'>
+                        <h2 className='font-inter font-medium text-[15px] text-dark mb-3'>Pollution Certificate</h2>
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Pollution Certificate Number</h1>
+                                <input type="text" name="pollutionCertificateNumber" value={formData.pollutionCertificateNumber} onChange={handleInputChange} placeholder='PCB/NOC/2026/1029' className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                            <div>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">Pollution Certificate Expiry Date</h1>
+                                <input type="date" name="pollutionCertificateExpiryDate" value={formData.pollutionCertificateExpiryDate} onChange={handleInputChange} className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent' />
+                            </div>
+                        </div>
+                        <div className='mt-3'>
+                            <FileField label="Pollution Certificate Document" file={pollutionCertFile} onChange={handleFileChange(setPollutionCertFile)} />
+                        </div>
                     </div>
                 </div>
             </form>

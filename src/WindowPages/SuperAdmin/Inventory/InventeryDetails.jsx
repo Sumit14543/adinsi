@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { CubeIcon, PlusIcon, SearchIcon, EditIcon, GrowIcon, LowStockIcon, ErrorIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
-import { ChevronDown, Package, Scale, Box, Droplet } from 'lucide-react'
+import { ChevronDown, Package, Scale, Box, Droplet, Eye } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
@@ -368,8 +368,9 @@ const sampleInventoryData = [
 ];
 const InventeryDetails = () => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
+  const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('SUPER') && !normalizedRole.includes('STORE'));
+  const isCentralHubAdmin = !isInventoryManager && (['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('CENTRAL_HUB') && !normalizedRole.includes('INVENTORY')));
 
   // State management
   const [currentPage, setCurrentPage] = useState(1);
@@ -421,6 +422,12 @@ const InventeryDetails = () => {
     setIsAddProductOpen(true);
   };
 
+  const handleViewProduct = (row) => {
+    setSelectedProduct(row);
+    setDialogMode('view');
+    setIsAddProductOpen(true);
+  };
+
   const handleCloseDialog = () => {
     setIsAddProductOpen(false);
     setSelectedProduct(null);
@@ -433,18 +440,13 @@ const InventeryDetails = () => {
   };
 
   const handleProductSuccess = (newProduct) => {
-    // Refresh your inventory data here
-    // You can either:
-    // 1. Refetch from API
+    // Update local inventory state immediately
+    if (newProduct?.id) {
+      setInventoryData(prev => prev.map(p => 
+        p.id === newProduct.id ? { ...p, ...newProduct } : p
+      ));
+    }
     fetchInventory();
-    // 2. Or update local state (if using local data)
-    // if (dialogMode === 'add') {
-    //   setInventoryData(prev => [...prev, newProduct]);
-    // } else {
-    //   setInventoryData(prev => prev.map(p => 
-    //     p.id === newProduct.id ? newProduct : p
-    //   ));
-    // }
   };
 
   // Badge data with updated values
@@ -798,14 +800,25 @@ const InventeryDetails = () => {
       render: (row) => {
         return (
           <div className='flex justify-center items-center h-full gap-2'>
-            <button
-              className="text-dark px-4 py-2 flex items-center gap-3 rounded-xl border border-bordrColor hover:bg-gray-50"
-              onClick={() => handleEditProduct(row)}
-              title="Edit Product"
-            >
-              <EditIcon width={16} height={16} />
-              <p>Edit</p>
-            </button>
+            {isInventoryManager ? (
+              <button
+                className="text-dark px-3 py-1.5 flex items-center gap-2 rounded-xl border border-bordrColor hover:bg-gray-50 transition-colors cursor-pointer"
+                onClick={() => handleViewProduct(row)}
+                title="View Product Details"
+              >
+                <Eye width={16} height={16} className="text-[#6A7282]" />
+                <p>View</p>
+              </button>
+            ) : (
+              <button
+                className="text-dark px-4 py-2 flex items-center gap-3 rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+                onClick={() => handleEditProduct(row)}
+                title="Edit Product"
+              >
+                <EditIcon width={16} height={16} />
+                <p>Edit</p>
+              </button>
+            )}
           </div>
         );
       }
@@ -817,7 +830,7 @@ const InventeryDetails = () => {
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3'>
-          {!isCentralHubAdmin && <BackButton fallbackPath='/dashboard/inventory'/>}
+          {!isCentralHubAdmin && !isInventoryManager && <BackButton fallbackPath='/dashboard/inventory'/>}
           <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
         </div>
       </div>
@@ -923,6 +936,7 @@ const InventeryDetails = () => {
         product={selectedProduct}
         mode={dialogMode}
         onSuccess={handleProductSuccess}
+        isCentralHubAdmin={isCentralHubAdmin}
       />
       {/* Image Modal */}
       <ImageModal

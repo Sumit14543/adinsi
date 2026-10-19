@@ -67,6 +67,7 @@ const StoreAdminRoutes = () => {
 
       <Route path="inventory" element={<Inventery />} />
       <Route path="purchase-orders" element={<PurchaseOreders />} />
+      <Route path="stock-orders" element={<PurchaseOreders />} />
 
       {/* Supplier */}
       <Route path="suppliers" element={<Suppliers />} />

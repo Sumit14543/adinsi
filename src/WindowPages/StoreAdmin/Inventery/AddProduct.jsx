@@ -5,6 +5,7 @@ import { CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { getApiError } from '../../../lib/error'
 
 const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
+  const isViewOnly = mode === 'view';
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -15,7 +16,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
     unit: 'units',
     reorderLevel: '',
     status: 'in_stock',
-    images: [], // Changed from single image to array
+    images: [],
     description: ''
   });
 
@@ -46,19 +47,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
     { value: 'out_of_stock', label: 'Out of Stock' }
   ];
 
-  // Load product data when in edit mode
+  // Load product data when in edit or view mode
   useEffect(() => {
-    if (mode === 'edit' && product) {
+    if ((mode === 'edit' || mode === 'view') && product) {
       setFormData({
         name: product.name || '',
         category: product.category || '',
         sku: product.sku || '',
-        price: product.price || '',
-        stock: product.stock || '',
+        price: product.price !== undefined ? product.price : '',
+        stock: product.stock !== undefined ? product.stock : '',
         unit: product.unit || 'units',
-        reorderLevel: product.reorderLevel || '',
+        reorderLevel: product.reorderLevel !== undefined ? product.reorderLevel : '',
         status: product.status || 'in_stock',
-        images: product.images || (product.image ? [product.image] : []), // Handle both formats
+        images: product.images || (product.image ? [product.image] : []),
         description: product.description || ''
       });
     } else {
@@ -79,6 +80,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   }, [mode, product, isOpen]);
 
   const handleChange = (e) => {
+    if (isViewOnly) return;
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -87,6 +89,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   };
 
   const handleImageUpload = (e) => {
+    if (isViewOnly) return;
     const files = Array.from(e.target.files);
     
     files.forEach(file => {
@@ -101,6 +104,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   };
 
   const removeImage = (indexToRemove) => {
+    if (isViewOnly) return;
     setFormData(prev => ({
       ...prev,
       images: prev.images.filter((_, index) => index !== indexToRemove)
@@ -137,6 +141,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isViewOnly) return;
     
     if (!validateForm()) return;
     
@@ -152,7 +157,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
         stock: parseInt(formData.stock),
         reorderLevel: parseInt(formData.reorderLevel),
         lastUpdated: new Date().toISOString().split('T')[0],
-        image: formData.images.length > 0 ? formData.images[0] : null // Keep first image as main for backward compatibility
+        image: formData.images.length > 0 ? formData.images[0] : null
       };
 
       toast.success(
@@ -178,7 +183,17 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
     }
   };
 
-  const footer = (
+  const footer = isViewOnly ? (
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={onClose}
+        className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
     <div className="flex justify-end gap-3">
       <button
         type="button"
@@ -213,7 +228,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
-      title={mode === 'edit' ? 'Edit Product' : 'Add New Product'}
+      title={isViewOnly ? 'Product Details' : mode === 'edit' ? 'Edit Product' : 'Add New Product'}
       size="lg"
       footer={footer}
     >
@@ -236,15 +251,17 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeImage(index)}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+                {!isViewOnly && (
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
                 {index === 0 && (
                   <span className="absolute bottom-1 left-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
                     Main
@@ -253,8 +270,15 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
               </div>
             ))}
 
-            {/* Upload placeholder - Show if less than 8 images */}
-            {formData.images.length < 8 && (
+            {/* If no images in view mode */}
+            {isViewOnly && formData.images.length === 0 && (
+              <div className="col-span-4 p-4 text-center rounded-xl bg-gray-50 border border-gray-200 text-gray-400 text-sm">
+                No images available
+              </div>
+            )}
+
+            {/* Upload placeholder - Show if less than 8 images and not view-only */}
+            {!isViewOnly && formData.images.length < 8 && (
               <div className="relative">
                 <input
                   type="file"
@@ -280,38 +304,51 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           </div>
 
           {/* Image Upload Info */}
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            <p>Supported formats: JPG, PNG, GIF (Max 5MB each)</p>
-            <p>{formData.images.length} / 8 images uploaded</p>
-          </div>
+          {!isViewOnly && (
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              <p>Supported formats: JPG, PNG, GIF (Max 5MB each)</p>
+              <p>{formData.images.length} / 8 images uploaded</p>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           {/* Product Name */}
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product Name <span className="text-red-500">*</span>
+              Product Name {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="Enter product name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           {/* Category */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category <span className="text-red-500">*</span>
+              Category {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <select
               name="category"
               value={formData.category}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isViewOnly}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               <option value="">Select Category</option>
               {categoryOptions.map(cat => (
@@ -323,45 +360,62 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           {/* SKU */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              SKU <span className="text-red-500">*</span>
+              SKU {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="sku"
               value={formData.sku}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="Enter SKU"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           {/* Price */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Price (₹) <span className="text-red-500">*</span>
+              Price (₹) {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="price"
               value={formData.price}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="0.00"
               min="0"
               step="0.01"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           {/* Unit */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Unit <span className="text-red-500">*</span>
+              Unit {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <select
               name="unit"
               value={formData.unit}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isViewOnly}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               {unitOptions.map(unit => (
                 <option key={unit.value} value={unit.value}>{unit.label}</option>
@@ -372,32 +426,44 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           {/* Stock Quantity */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Stock Quantity <span className="text-red-500">*</span>
+              Stock Quantity {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="stock"
               value={formData.stock}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="0"
               min="0"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           {/* Reorder Level */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Reorder Level <span className="text-red-500">*</span>
+              Reorder Level {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="reorderLevel"
               value={formData.reorderLevel}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="0"
               min="0"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
@@ -410,7 +476,12 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
               name="status"
               value={formData.status}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isViewOnly}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               {statusOptions.map(status => (
                 <option key={status.value} value={status.value}>{status.label}</option>
@@ -427,17 +498,25 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
               name="description"
               value={formData.description}
               onChange={handleChange}
+              disabled={isViewOnly}
+              readOnly={isViewOnly}
               placeholder="Enter product description..."
               rows="3"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none resize-none ${
+                isViewOnly 
+                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
         </div>
 
         {/* Form Note */}
-        <p className="text-xs text-gray-500">
-          <span className="text-red-500">*</span> Required fields
-        </p>
+        {!isViewOnly && (
+          <p className="text-xs text-gray-500">
+            <span className="text-red-500">*</span> Required fields
+          </p>
+        )}
       </form>
     </Dialog>
   );

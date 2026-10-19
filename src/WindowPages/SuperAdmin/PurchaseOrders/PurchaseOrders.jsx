@@ -19,7 +19,10 @@ import {
   AlertCircle,
   ChevronDown,
   Check,
-  Clock
+  Clock,
+  ChevronRight,
+  Package,
+  Store
 } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
@@ -635,6 +638,126 @@ const standardDummyPOData = [
 ];
 
 // =========================================================================================================
+// HELPER FUNCTIONS: SUPPLIER MAPPING FOR CENTRAL HUB PURCHASE ORDERS
+// =========================================================================================================
+const getDefaultSupplierForProduct = (productName = '') => {
+  const name = productName.toLowerCase();
+  if (name.includes('amul') || name.includes('paneer') || name.includes('milk') || name.includes('ghee') || name.includes('butter') || name.includes('cheese')) {
+    if (name.includes('mother dairy')) return 'Mother Dairy Fruit & Vegetable';
+    return 'Amul Dairy India';
+  }
+  if (name.includes('atta') || name.includes('aashirvaad') || name.includes('sunfeast')) {
+    return 'ITC Foods Limited';
+  }
+  if (name.includes('tata') || name.includes('salt') || name.includes('dal') || name.includes('sampann') || name.includes('tea')) {
+    return 'Tata Consumer Products';
+  }
+  if (name.includes('parle') || name.includes('biscuit') || name.includes('krackjack')) {
+    return 'Parle Products Pvt Ltd';
+  }
+  if (name.includes('maggi') || name.includes('nescafe') || name.includes('kitkat') || name.includes('noodles')) {
+    return 'Nestlé India Limited';
+  }
+  if (name.includes('oil') || name.includes('fortune') || name.includes('daawat') || name.includes('rice') || name.includes('basmati')) {
+    return 'Adani Wilmar Limited';
+  }
+  if (name.includes('tomato') || name.includes('potato') || name.includes('onion') || name.includes('capsicum') || name.includes('apple') || name.includes('vegetable') || name.includes('fruit')) {
+    return 'Green Valley Fresh Produce';
+  }
+  if (name.includes('britannia') || name.includes('good day')) {
+    return 'Britannia Industries Ltd';
+  }
+  if (name.includes('dettol') || name.includes('lizol') || name.includes('harpic')) {
+    return 'Reckitt Benckiser India';
+  }
+  if (name.includes('surf') || name.includes('vim') || name.includes('kissan') || name.includes('dove') || name.includes('rin')) {
+    return 'Hindustan Unilever Limited';
+  }
+  if (name.includes('cadbury') || name.includes('bournvita') || name.includes('silk') || name.includes('oreo')) {
+    return 'Mondelez India Foods';
+  }
+  if (name.includes('haldiram') || name.includes('bhujia') || name.includes('lay')) {
+    return 'Haldiram Snacks Pvt Ltd';
+  }
+  if (name.includes('colgate')) {
+    return 'Colgate-Palmolive India';
+  }
+  if (name.includes('catch') || name.includes('dhaniya') || name.includes('mirch') || name.includes('spice')) {
+    return 'DS Group (Catch Spices)';
+  }
+  if (name.includes('saffola')) {
+    return 'Marico Limited';
+  }
+  if (name.includes('tropicana')) {
+    return 'PepsiCo India Holdings';
+  }
+  if (name.includes('ariel')) {
+    return 'Procter & Gamble India';
+  }
+  return 'Reliance Retail & FMCG Suppliers';
+};
+
+const getDefaultCategoryForSupplier = (supplierName = '') => {
+  const name = supplierName.toLowerCase();
+  if (name.includes('amul') || name.includes('dairy') || name.includes('mother')) return 'Dairy & Milk Products';
+  if (name.includes('itc') || name.includes('tata')) return 'Staples, Grains & Pulses';
+  if (name.includes('parle') || name.includes('britannia')) return 'Bakery & Confectionery';
+  if (name.includes('nestle') || name.includes('mondelez') || name.includes('haldiram') || name.includes('pepsico')) return 'Packaged Foods & Beverages';
+  if (name.includes('adani') || name.includes('marico')) return 'Edible Oils & Commodities';
+  if (name.includes('green valley') || name.includes('produce')) return 'Fresh Farm Produce';
+  if (name.includes('reckitt') || name.includes('unilever') || name.includes('procter') || name.includes('colgate')) return 'Home & Personal Care';
+  if (name.includes('catch') || name.includes('ds group')) return 'Spices & Condiments';
+  return 'FMCG & Groceries';
+};
+
+const getDefaultContactForSupplier = (supplierName = '') => {
+  const name = supplierName.toLowerCase();
+  if (name.includes('amul')) return { phone: '+91 98765 00010', email: 'orders@amuldairy.com', city: 'Anand' };
+  if (name.includes('itc')) return { phone: '+91 98765 00011', email: 'sales@itcportal.com', city: 'Kolkata' };
+  if (name.includes('tata')) return { phone: '+91 98765 00012', email: 'b2b@tataconsumer.com', city: 'Mumbai' };
+  if (name.includes('parle')) return { phone: '+91 98765 00013', email: 'supply@parle.biz', city: 'Mumbai' };
+  if (name.includes('nestle')) return { phone: '+91 98765 00014', email: 'institutional@nestle.in', city: 'Gurugram' };
+  if (name.includes('adani')) return { phone: '+91 98765 00015', email: 'orders@adaniwilmar.in', city: 'Ahmedabad' };
+  if (name.includes('green valley')) return { phone: '+91 98765 00016', email: 'fresh@greenvalleyfarms.in', city: 'Nashik' };
+  if (name.includes('britannia')) return { phone: '+91 98765 00017', email: 'sales@britannia.co.in', city: 'Bengaluru' };
+  if (name.includes('reckitt')) return { phone: '+91 98765 00018', email: 'b2b@reckitt.com', city: 'Gurugram' };
+  if (name.includes('unilever')) return { phone: '+91 98765 00019', email: 'supply@hul.com', city: 'Mumbai' };
+  if (name.includes('haldiram')) return { phone: '+91 98765 00020', email: 'orders@haldirams.com', city: 'Noida' };
+  if (name.includes('mother dairy')) return { phone: '+91 98765 00021', email: 'care@motherdairy.com', city: 'Delhi' };
+  return { phone: '+91 98765 00099', email: 'supply@adinsi-vendors.in', city: 'Bengaluru' };
+};
+
+const getSuppliersForHub = (hub) => {
+  if (!hub || !hub.products) return [];
+  const map = new Map();
+  const supplierStatuses = hub.supplierStatuses || {};
+
+  hub.products.forEach((p) => {
+    const suppName = p.supplier_name || getDefaultSupplierForProduct(p.product);
+    if (!map.has(suppName)) {
+      const contactInfo = getDefaultContactForSupplier(suppName);
+      const defaultStatus = hub.status === 'Stock Ordered' ? 'Stock Ordered' : 'Pending';
+      const currentStatus = supplierStatuses[suppName] || p.supplier_order_status || defaultStatus;
+
+      map.set(suppName, {
+        id: `SUP-${suppName.replace(/[^a-zA-Z0-9]/g, '-').toUpperCase()}`,
+        supplier_name: suppName,
+        category: p.supplier_category || getDefaultCategoryForSupplier(suppName),
+        phone: p.supplier_phone || contactInfo.phone,
+        email: p.supplier_email || contactInfo.email,
+        city: p.supplier_city || contactInfo.city,
+        status: currentStatus,
+        products: []
+      });
+    }
+    const supp = map.get(suppName);
+    supp.products.push(p);
+  });
+
+  return Array.from(map.values());
+};
+
+// =========================================================================================================
 // 3. COMPONENT: SUPER ADMIN CENTRAL HUB-WISE PURCHASE ORDERS VIEW
 // =========================================================================================================
 const SuperAdminCentralHubPO = () => {
@@ -648,13 +771,19 @@ const SuperAdminCentralHubPO = () => {
   });
 
   const [selectedHubForView, setSelectedHubForView] = useState(null);
+  const [selectedSupplierForView, setSelectedSupplierForView] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 10;
 
-  // Detail View State (Table from user's screenshot)
+  // Supplier View State (Level 2: Hub's Suppliers List)
+  const [supplierSearch, setSupplierSearch] = useState('');
+  const [supplierStatusFilter, setSupplierStatusFilter] = useState('All');
+  const [supplierPage, setSupplierPage] = useState(1);
+
+  // Detail View State (Level 3: Products of Selected Supplier)
   const [detailSearch, setDetailSearch] = useState('');
   const [detailStatusFilter, setDetailStatusFilter] = useState('All');
   const [detailPage, setDetailPage] = useState(1);
@@ -689,6 +818,42 @@ const SuperAdminCentralHubPO = () => {
     toast.success(`"${currentHub?.hub_name}" status updated to ${newStatus}`);
   };
 
+  const handleToggleSupplierOrderStatus = (hubId, supplierName) => {
+    const updated = hubOrders.map((h) => {
+      if (h.id === hubId) {
+        const nextSupplierStatuses = { ...(h.supplierStatuses || {}) };
+        const current = nextSupplierStatuses[supplierName] || (h.status === 'Stock Ordered' ? 'Stock Ordered' : 'Pending');
+        const next = current === 'Stock Ordered' ? 'Pending' : 'Stock Ordered';
+        nextSupplierStatuses[supplierName] = next;
+
+        const supps = getSuppliersForHub({ ...h, supplierStatuses: nextSupplierStatuses });
+        const allOrdered = supps.every((s) => s.status === 'Stock Ordered');
+        const newHubStatus = allOrdered ? 'Stock Ordered' : 'Not Ordered';
+
+        return {
+          ...h,
+          status: newHubStatus,
+          supplierStatuses: nextSupplierStatuses
+        };
+      }
+      return h;
+    });
+
+    saveHubOrders(updated);
+
+    if (selectedHubForView && selectedHubForView.id === hubId) {
+      const current = updated.find((h) => h.id === hubId);
+      setSelectedHubForView(current);
+      if (selectedSupplierForView && selectedSupplierForView.supplier_name === supplierName) {
+        const supps = getSuppliersForHub(current);
+        const freshSupp = supps.find((s) => s.supplier_name === supplierName);
+        if (freshSupp) setSelectedSupplierForView(freshSupp);
+      }
+    }
+
+    toast.success(`"${supplierName}" status updated`);
+  };
+
   const summaryMetrics = useMemo(() => {
     const totalHubs = hubOrders.length;
     const stockOrdered = hubOrders.filter((h) => h.status === 'Stock Ordered').length;
@@ -709,8 +874,13 @@ const SuperAdminCentralHubPO = () => {
 
   const filteredHubs = useMemo(() => {
     return hubOrders.filter((hub) => {
-      if (statusFilter !== 'All' && hub.status !== statusFilter) {
-        return false;
+      if (statusFilter !== 'All') {
+        if (statusFilter === 'Pending' && hub.status !== 'Pending' && hub.status !== 'Not Ordered') {
+          return false;
+        }
+        if (statusFilter === 'Stock Ordered' && hub.status !== 'Stock Ordered') {
+          return false;
+        }
       }
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -802,7 +972,7 @@ const SuperAdminCentralHubPO = () => {
               ) : (
                 <>
                   <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Not Ordered</span>
+                  <span>Pending</span>
                 </>
               )}
             </button>
@@ -822,12 +992,13 @@ const SuperAdminCentralHubPO = () => {
             type="button"
             onClick={() => {
               setSelectedHubForView(row);
-              setDetailSearch('');
-              setDetailStatusFilter('All');
-              setDetailPage(1);
+              setSelectedSupplierForView(null);
+              setSupplierSearch('');
+              setSupplierStatusFilter('All');
+              setSupplierPage(1);
             }}
             className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white"
-            title="View products table"
+            title="View suppliers table"
           >
             <Eye className="w-4 h-4 text-dark" />
             <span className="font-inter font-medium text-sm">View</span>
@@ -969,10 +1140,202 @@ const SuperAdminCentralHubPO = () => {
     }
   ];
 
-  const filteredDetailProducts = useMemo(() => {
+  // -------------------------------------------------------------------------------------------------
+  // LEVEL 2: SUPPLIERS FOR THE SELECTED CENTRAL HUB
+  // -------------------------------------------------------------------------------------------------
+  const hubSuppliers = useMemo(() => {
     if (!selectedHubForView) return [];
+    return getSuppliersForHub(selectedHubForView);
+  }, [selectedHubForView]);
 
-    return selectedHubForView.products.filter((p) => {
+  const filteredHubSuppliers = useMemo(() => {
+    return hubSuppliers.filter((s) => {
+      if (supplierStatusFilter !== 'All') {
+        if (supplierStatusFilter === 'Stock Ordered' && s.status !== 'Stock Ordered') return false;
+        if (supplierStatusFilter === 'Pending' && s.status === 'Stock Ordered') return false;
+      }
+      if (supplierSearch.trim()) {
+        const q = supplierSearch.toLowerCase();
+        const matchName = s.supplier_name.toLowerCase().includes(q);
+        const matchCat = s.category.toLowerCase().includes(q);
+        const matchCity = s.city.toLowerCase().includes(q);
+        const matchPhone = s.phone.includes(q);
+        if (!matchName && !matchCat && !matchCity && !matchPhone) return false;
+      }
+      return true;
+    });
+  }, [hubSuppliers, supplierStatusFilter, supplierSearch]);
+
+  const totalSupplierResults = filteredHubSuppliers.length;
+  const totalSupplierPages = Math.max(Math.ceil(totalSupplierResults / rowsPerPage), 1);
+  const paginatedHubSuppliers = useMemo(() => {
+    const start = (supplierPage - 1) * rowsPerPage;
+    return filteredHubSuppliers.slice(start, start + rowsPerPage);
+  }, [filteredHubSuppliers, supplierPage]);
+
+  // Columns for Level 2 (Suppliers Table)
+  const supplierColumns = [
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      accessor: 'supplier_name',
+      minWidth: '220px',
+      headerClassName: 'text-left pl-5',
+      cellClassName: 'text-left pl-5',
+      render: (row) => (
+        <div className="flex items-center gap-3 py-2">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center flex-shrink-0 text-blue-700 font-semibold text-xs">
+            {row.supplier_name?.substring(0, 2).toUpperCase() || 'SP'}
+          </div>
+          <div className="flex flex-col">
+            <span className="font-inter font-medium text-sm text-dark leading-5">{row.supplier_name}</span>
+            <span className="font-inter font-normal text-xs text-[#7E6F67] mt-0.5">{row.category}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'contact',
+      header: 'CONTACT & LOCATION',
+      accessor: 'phone',
+      minWidth: '180px',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
+      render: (row) => (
+        <div className="flex flex-col py-2">
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#008236]" />
+            <span className="font-inter text-sm text-[#434241]">{row.phone}</span>
+          </div>
+          <span className="font-inter text-xs text-[#7E6F67] mt-0.5">{row.city} • {row.email}</span>
+        </div>
+      )
+    },
+    {
+      id: 'products_count',
+      header: 'PRODUCTS TO RESTOCK',
+      accessor: 'products',
+      minWidth: '180px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const productPreview = row.products.map((p) => p.product).slice(0, 2).join(', ') + (row.products.length > 2 ? '...' : '');
+        return (
+          <div className="flex flex-col items-center justify-center py-2">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-dark border border-gray-200">
+              {row.products.length} {row.products.length === 1 ? 'Product' : 'Products'}
+            </span>
+            <span className="font-inter text-[11px] text-[#7E6F67] mt-1 max-w-[170px] truncate" title={row.products.map((p) => p.product).join(', ')}>
+              {productPreview}
+            </span>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'stock_health',
+      header: 'STOCK HEALTH',
+      accessor: 'products',
+      minWidth: '180px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const critical = row.products.filter((p) => p.status === 'Critical').length;
+        const low = row.products.filter((p) => p.status === 'Low Stock').length;
+        const other = row.products.length - critical - low;
+
+        return (
+          <div className="flex items-center justify-center gap-1.5 py-2 flex-wrap">
+            {critical > 0 && (
+              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-[#DC28281A] text-[#DC2828] border border-[#DC282833]">
+                {critical} Critical
+              </span>
+            )}
+            {low > 0 && (
+              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA]">
+                {low} Low
+              </span>
+            )}
+            {other > 0 && (
+              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#DCFCE7]">
+                {other} Safe
+              </span>
+            )}
+          </div>
+        );
+      }
+    },
+    {
+      id: 'order_status',
+      header: 'ORDER STATUS',
+      accessor: 'status',
+      minWidth: '180px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const isOrdered = row.status === 'Stock Ordered';
+        return (
+          <div className="flex items-center justify-center py-2">
+            <button
+              type="button"
+              onClick={() => handleToggleSupplierOrderStatus(selectedHubForView.id, row.supplier_name)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
+                isOrdered
+                  ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0] hover:bg-[#bbf7d0]'
+                  : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#fde68a]'
+              }`}
+              title="Click to toggle supplier order status"
+            >
+              {isOrdered ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Stock Ordered</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>Pending</span>
+                </>
+              )}
+            </button>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      minWidth: '140px',
+      render: (row) => (
+        <div className="flex items-center justify-center py-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedSupplierForView(row);
+              setDetailSearch('');
+              setDetailStatusFilter('All');
+              setDetailPage(1);
+            }}
+            className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white"
+            title="View products under this supplier"
+          >
+            <Eye className="w-4 h-4 text-dark" />
+            <span className="font-inter font-medium text-sm">View Products</span>
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  // -------------------------------------------------------------------------------------------------
+  // LEVEL 3: PRODUCTS FOR THE SELECTED SUPPLIER UNDER THIS CENTRAL HUB
+  // -------------------------------------------------------------------------------------------------
+  const filteredDetailProducts = useMemo(() => {
+    if (!selectedSupplierForView) return [];
+
+    return selectedSupplierForView.products.filter((p) => {
       if (detailStatusFilter !== 'All' && p.status !== detailStatusFilter) {
         return false;
       }
@@ -986,7 +1349,7 @@ const SuperAdminCentralHubPO = () => {
       }
       return true;
     });
-  }, [selectedHubForView, detailSearch, detailStatusFilter]);
+  }, [selectedSupplierForView, detailSearch, detailStatusFilter]);
 
   const totalDetailResults = filteredDetailProducts.length;
   const totalDetailPages = Math.max(Math.ceil(totalDetailResults / rowsPerPage), 1);
@@ -995,66 +1358,75 @@ const SuperAdminCentralHubPO = () => {
     return filteredDetailProducts.slice(start, start + rowsPerPage);
   }, [filteredDetailProducts, detailPage]);
 
-  // Detail View: Screen matches the exact screenshot provided
-  if (selectedHubForView) {
-    const isOrdered = selectedHubForView.status === 'Stock Ordered';
+  // =================================================================================================
+  // LEVEL 3 VIEW: PRODUCTS UNDER A SPECIFIC SUPPLIER
+  // =================================================================================================
+  if (selectedHubForView && selectedSupplierForView) {
+    const isSupplierOrdered = selectedSupplierForView.status === 'Stock Ordered';
 
     return (
       <div className="flex flex-col w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
-        {/* Header with Back button and Hub Info */}
+        {/* Breadcrumb Navigation */}
+        <div className="flex items-center gap-2 text-xs font-inter text-gray-500 mb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedHubForView(null);
+              setSelectedSupplierForView(null);
+            }}
+            className="hover:text-dark hover:underline cursor-pointer"
+          >
+            Central Hubs
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <button
+            type="button"
+            onClick={() => setSelectedSupplierForView(null)}
+            className="hover:text-dark hover:underline cursor-pointer"
+          >
+            {selectedHubForView.hub_name} (Suppliers)
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <span className="text-green font-semibold">{selectedSupplierForView.supplier_name}</span>
+        </div>
+
+        {/* Header with Back button and Supplier Info */}
         <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setSelectedHubForView(null)}
+              onClick={() => setSelectedSupplierForView(null)}
               className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
-              title="Back to Central Hubs"
+              title="Back to Suppliers"
             >
               <BackArrowIcon />
             </button>
             <div>
-              <div className="flex items-center gap-3">
-                <Title
-                  title={selectedHubForView.hub_name}
-                  des={`${selectedHubForView.hub_code} , ${selectedHubForView.city}, ${selectedHubForView.state}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer mt-1 ${
-                    isOrdered
-                      ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
-                      : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
-                  }`}
-                  title="Click to toggle status"
-                >
-                  {isOrdered ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Stock Ordered</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>Not Ordered</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <Title
+                title={selectedSupplierForView.supplier_name}
+                des={`${selectedSupplierForView.category} • Supplying to ${selectedHubForView.hub_name} (${selectedHubForView.hub_code})`}
+              />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                isOrdered
-                  ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+              onClick={() => handleToggleSupplierOrderStatus(selectedHubForView.id, selectedSupplierForView.supplier_name)}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5 ${
+                isSupplierOrdered
+                  ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0] hover:bg-[#bbf7d0]'
                   : 'bg-green-600 text-white border-green-600 hover:bg-green-700'
               }`}
             >
-              {isOrdered ? 'Mark as Not Ordered' : 'Mark as Stock Ordered'}
+              {isSupplierOrdered ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Stock Ordered</span>
+                </>
+              ) : (
+                <span>Mark as Stock Ordered</span>
+              )}
             </button>
           </div>
         </div>
@@ -1108,7 +1480,7 @@ const SuperAdminCentralHubPO = () => {
           </div>
         </div>
 
-        {/* Products Table (EXACT MATCH TO THE UPLOADED SCREENSHOT) */}
+        {/* Products Table (Supplier's Products) */}
         <div className="bg-white rounded-2xl border border-[#E9E9E9]">
           <DataTable
             data={paginatedDetailProducts}
@@ -1118,7 +1490,190 @@ const SuperAdminCentralHubPO = () => {
             totalPages={totalDetailPages}
             totalResults={totalDetailResults}
             onPageChange={setDetailPage}
-            emptyMessage="No products found matching criteria"
+            emptyMessage="No products found for this supplier matching criteria"
+            rowsPerPage={rowsPerPage}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // =================================================================================================
+  // LEVEL 2 VIEW: SUPPLIERS TABLE FOR THE SELECTED CENTRAL HUB
+  // =================================================================================================
+  if (selectedHubForView) {
+    const isOrdered = selectedHubForView.status === 'Stock Ordered';
+    const hubSupplierCount = hubSuppliers.length;
+    const criticalCount = selectedHubForView.products.filter((p) => p.status === 'Critical').length;
+    const pendingSupplierCount = hubSuppliers.filter((s) => s.status !== 'Stock Ordered').length;
+
+    return (
+      <div className="flex flex-col w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
+        {/* Breadcrumb Navigation */}
+        <div className="flex items-center gap-2 text-xs font-inter text-gray-500 mb-2">
+          <button
+            type="button"
+            onClick={() => setSelectedHubForView(null)}
+            className="hover:text-dark hover:underline cursor-pointer"
+          >
+            Central Hubs
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <span className="text-green font-semibold">{selectedHubForView.hub_name}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <span className="text-dark font-medium">Suppliers List</span>
+        </div>
+
+        {/* Header with Back button and Hub Info */}
+        <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setSelectedHubForView(null)}
+              className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+              title="Back to Central Hubs"
+            >
+              <BackArrowIcon />
+            </button>
+            <div>
+              <Title
+                title={selectedHubForView.hub_name}
+                des={`${selectedHubForView.hub_code} • ${selectedHubForView.city}, ${selectedHubForView.state} • Supplier-wise Purchase Orders`}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {!isOrdered ? (
+              <button
+                type="button"
+                onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-green-600 text-white border border-green-600 hover:bg-green-700 transition-all cursor-pointer shadow-xs"
+              >
+                Mark Hub as Stock Ordered
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#008236] border border-[#BBF7D0] inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Hub Stock Ordered
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50 transition-all cursor-pointer"
+                  title="Reset order status"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Summary KPI Cards for this Central Hub */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-dark">
+              {hubSupplierCount}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Total Suppliers
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#008236]">
+              {selectedHubForView.products.length}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Products to Restock
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#DC2828]">
+              {criticalCount}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Critical Items
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#D97706]">
+              {pendingSupplierCount}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Pending Supplier Orders
+            </p>
+          </div>
+        </div>
+
+        {/* Search & Filter Bar for suppliers */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4 mb-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white">
+              <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+              <input
+                type="text"
+                placeholder="Search supplier by name, category, contact, city..."
+                className="w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]"
+                value={supplierSearch}
+                onChange={(e) => {
+                  setSupplierSearch(e.target.value);
+                  setSupplierPage(1);
+                }}
+              />
+              {supplierSearch && (
+                <button
+                  type="button"
+                  onClick={() => setSupplierSearch('')}
+                  className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Status pills inside table filter */}
+            <div className="flex items-center gap-2">
+              {[
+                { value: 'All', label: 'All Suppliers' },
+                { value: 'Pending', label: 'Pending Orders' },
+                { value: 'Stock Ordered', label: 'Stock Ordered' }
+              ].map((st) => (
+                <button
+                  key={st.value}
+                  type="button"
+                  onClick={() => {
+                    setSupplierStatusFilter(st.value);
+                    setSupplierPage(1);
+                  }}
+                  className={`px-3 py-1.5 text-xs rounded-xl font-medium transition cursor-pointer border ${
+                    supplierStatusFilter === st.value
+                      ? 'bg-dark text-white border-dark font-semibold'
+                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Suppliers Table for this Central Hub */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9]">
+          <DataTable
+            data={paginatedHubSuppliers}
+            columns={supplierColumns}
+            showPagination={true}
+            currentPage={supplierPage}
+            totalPages={totalSupplierPages}
+            totalResults={totalSupplierResults}
+            onPageChange={setSupplierPage}
+            emptyMessage="No suppliers found matching criteria for this central hub"
             rowsPerPage={rowsPerPage}
           />
         </div>
@@ -1164,7 +1719,7 @@ const SuperAdminCentralHubPO = () => {
             {summaryMetrics.notOrdered}
           </p>
           <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
-            Not Ordered (Pending)
+            Pending Orders
           </p>
         </div>
 
@@ -1221,7 +1776,7 @@ const SuperAdminCentralHubPO = () => {
                 {[
                   { value: 'All', label: 'All Status' },
                   { value: 'Stock Ordered', label: 'Stock Ordered' },
-                  { value: 'Not Ordered', label: 'Not Ordered' }
+                  { value: 'Pending', label: 'Pending' }
                 ].map((item) => (
                   <button
                     key={item.value}
@@ -1268,7 +1823,7 @@ const StandardPurchaseOrders = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole);
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
@@ -1400,7 +1955,7 @@ const StandardPurchaseOrders = () => {
     }
   };
 
-  const columns = [
+  const standardColumns = [
     {
       id: 'store',
       header: 'STORE',
@@ -1462,16 +2017,16 @@ const StandardPurchaseOrders = () => {
       id: 'action',
       header: 'ACTION',
       accessor: 'action',
-      minWidth: '100px',
-      headerClassName: 'text-center',
-      cellClassName: 'text-center',
+      minWidth: '110px',
+      headerClassName: 'flex justify-center items-center text-center',
+      cellClassName: 'flex justify-center items-center text-center',
       render: (row) => (
         <button
           type="button"
           onClick={() => {
             navigate('/dashboard/purchase-order-details', { state: { poData: row } });
           }}
-          className="px-3 py-1.5 border border-bordrColor rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-1 mx-auto cursor-pointer"
+          className="px-3.5 py-1.5 border border-bordrColor rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-1.5 cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5" />
           <span>View</span>
@@ -1479,6 +2034,93 @@ const StandardPurchaseOrders = () => {
       )
     }
   ];
+
+  // Restock Orders columns specifically requested for Central Hub Admin:
+  // • Request ID
+  // • Date
+  // • Items
+  // • Amount
+  // • Status
+  // • View
+  const centralHubAdminColumns = [
+    {
+      id: 'requestId',
+      header: 'Request ID',
+      accessor: 'poNumber',
+      minWidth: '140px',
+      render: (row) => (
+        <span className="font-mono text-xs font-bold text-[#00A63E] bg-green-50 px-2.5 py-1 rounded-md border border-green-200">
+          {row.poNumber || `RO-${row.id}`}
+        </span>
+      )
+    },
+    {
+      id: 'date',
+      header: 'Date',
+      accessor: 'createdDate',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="text-sm font-medium text-gray-700">
+          {row.createdDate ? new Date(row.createdDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
+        </span>
+      )
+    },
+    {
+      id: 'items',
+      header: 'Items',
+      accessor: 'itemsCount',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="text-sm font-semibold text-gray-900">
+          {row.itemsCount || row.itemsList?.length || (Array.isArray(row.items) ? row.items.length : 1)} Items
+        </span>
+      )
+    },
+    {
+      id: 'amount',
+      header: 'Amount',
+      accessor: 'totalAmount',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="font-bold text-gray-900">
+          ₹{row.totalAmount?.toLocaleString()}
+        </span>
+      )
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      accessor: 'status',
+      minWidth: '130px',
+      render: (row) => (
+        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${getStatusStyle(row.status)}`}>
+          {row.status}
+        </span>
+      )
+    },
+    {
+      id: 'view',
+      header: 'View',
+      accessor: 'action',
+      minWidth: '110px',
+      headerClassName: 'flex justify-center items-center text-center',
+      cellClassName: 'flex justify-center items-center text-center',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => {
+            navigate('/dashboard/purchase-order-details', { state: { poData: row } });
+          }}
+          className="px-3.5 py-1.5 border border-bordrColor rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-1.5 cursor-pointer text-gray-700 shadow-2xs hover:text-gray-900 transition-colors"
+        >
+          <Eye className="w-3.5 h-3.5 text-gray-500" />
+          <span>View</span>
+        </button>
+      )
+    }
+  ];
+
+  const columns = isCentralHubAdmin ? centralHubAdminColumns : standardColumns;
 
   return (
     <div className="w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-50">
@@ -1533,7 +2175,7 @@ const StandardPurchaseOrders = () => {
           totalResults={totalResults}
           onPageChange={setCurrentPage}
           isLoading={loading}
-          emptyMessage="No purchase orders found"
+          emptyMessage={isCentralHubAdmin ? "No restock orders found" : "No purchase orders found"}
           rowsPerPage={10}
         />
       </div>
@@ -1545,8 +2187,17 @@ const StandardPurchaseOrders = () => {
 // 5. ROOT COMPONENT: ROLE-AWARE PURCHASE ORDERS
 // =========================================================================================================
 const PurchaseOrders = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
+
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
+
+  useEffect(() => {
+    if (isCentralHubAdmin) {
+      navigate('/dashboard/purchase-order-details', { replace: true });
+    }
+  }, [isCentralHubAdmin, navigate]);
 
   // Strict check: ONLY Super Admin gets the Central Hub-wise PO view.
   // All other roles (Operations Manager, Inventory Manager, Store Admin, etc.) get the standard PO view.

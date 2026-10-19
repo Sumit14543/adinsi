@@ -7,6 +7,10 @@ const PING_DEDUPE_MS = 5000;
 
 let lastPingAt = 0;
 
+const isMockToken = (token) => {
+  return typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_'));
+};
+
 export const useTokenManager = (onTokenRefreshed, onLogout) => {
   const pingIntervalRef = useRef(null);
   const isRefreshingRef = useRef(false);
@@ -26,11 +30,15 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
     isRefreshingRef.current = true;
 
     try {
+      const accessToken = Cookies.get("access-token") || localStorage.getItem("access-token");
+      if (isMockToken(accessToken)) {
+        return true;
+      }
+
       const refreshToken = Cookies.get("refresh-token") || localStorage.getItem("refresh-token");
 
-      if (!refreshToken) {
-        console.warn('No refresh token available');
-        if (onLogoutRef.current) onLogoutRef.current();
+      if (!refreshToken || isMockToken(refreshToken)) {
+        if (!refreshToken) console.warn('No refresh token available');
         return false;
       }
 
@@ -69,6 +77,11 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
   }, []);
 
   const pingAndValidate = useCallback(async (force = false) => {
+    const accessToken = Cookies.get("access-token") || localStorage.getItem("access-token");
+    if (isMockToken(accessToken)) {
+      return true;
+    }
+
     const now = Date.now();
     if (!force && now - lastPingAt < PING_DEDUPE_MS) {
       return true;
@@ -137,7 +150,7 @@ export const useTokenManager = (onTokenRefreshed, onLogout) => {
   useEffect(() => {
     const accessToken = Cookies.get("access-token") || localStorage.getItem("access-token");
 
-    if (!accessToken) {
+    if (!accessToken || isMockToken(accessToken)) {
       return undefined;
     }
 

@@ -26,7 +26,7 @@ const REQUIRED_FIELDS = {
   category: 'Product Category',
   subcategory: 'Sub Category',
   variation: 'Variations',
-  price: 'Product Price',
+  price: 'MRP',
   unit: 'Product Unit'
 };
 
@@ -835,12 +835,12 @@ const AddProduct = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Product Price <span className="text-red-500">*</span>
+                MRP <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 name="price"
-                placeholder="Enter Price"
+                placeholder="Enter MRP"
                 value={price}
                 onChange={(e) => {
                   setPrice(e.target.value);

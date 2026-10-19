@@ -1,5 +1,5 @@
-import { ChevronDown } from 'lucide-react';
-import React, { useEffect, useState } from 'react'
+import { ChevronDown, Search, Check, X, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { partnersData } from '../../constants/orderConstants';
 import Table from '../../components/DeshBoardComponents/DataTable';
 import { PhoneIcon, StoreIcon } from '../../assets/SvgIcons/SvgIcons';
@@ -33,9 +33,11 @@ const AllPartnersComp = () => {
 
     }, []);
     useEffect(() => {
-        const handleClickOutside = () => {
-            setShowStatusDropdown(false);
-            setShowAvailabilityDropdown(false);
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.dropdown-container')) {
+                setShowStatusDropdown(false);
+                setShowAvailabilityDropdown(false);
+            }
         };
         document.addEventListener('click', handleClickOutside);
         return () => document.removeEventListener('click', handleClickOutside);
@@ -419,77 +421,137 @@ const AllPartnersComp = () => {
             </div>
 
             {/* Search and Filters */}
-            <div className='bg-white border border-gray-200 rounded-xl mt-6 px-4 py-3 flex flex-row items-center gap-3 flex-wrap'>
-                <input
-                    placeholder='Search by name, phone or store...'
-                    value={searchTerm}
-                    onChange={handleSearchChange}
-                    className='border border-gray-200 py-2.5 px-4 min-w-80 rounded-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent flex-1 text-sm'
-                />
+            <div className='bg-white border border-gray-200 rounded-2xl mt-6 p-3.5 flex flex-row items-center gap-3 flex-wrap relative z-30 shadow-sm'>
+                {/* Search Input */}
+                <div className='flex-1 relative flex items-center min-w-[260px]'>
+                    <div className='absolute left-3.5 flex items-center pointer-events-none text-gray-400'>
+                        <Search className="w-4 h-4" />
+                    </div>
+                    <input
+                        type="text"
+                        placeholder='Search by name, phone or store...'
+                        value={searchTerm}
+                        onChange={handleSearchChange}
+                        className='w-full bg-gray-50/70 hover:bg-white focus:bg-white border border-gray-200 focus:border-[#00A63E] focus:ring-2 focus:ring-green-100 rounded-xl py-2.5 pl-10 pr-9 text-sm text-gray-800 placeholder:text-gray-400 transition-all outline-none'
+                    />
+                    {searchTerm && (
+                        <button
+                            type="button"
+                            onClick={() => { setSearchTerm(''); setCurrentPage(1); }}
+                            className='absolute right-3 text-gray-400 hover:text-gray-600 transition-colors p-0.5 rounded-full hover:bg-gray-100'
+                            title="Clear search"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
 
                 {/* Status Filter Dropdown */}
-                <div className="relative">
-                    <div
-                        className='border border-gray-200 rounded-lg py-2.5 px-4 flex flex-row items-center gap-6 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
+                <div className="relative dropdown-container">
+                    <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             setShowStatusDropdown(!showStatusDropdown);
                             setShowAvailabilityDropdown(false);
                         }}
+                        className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all min-w-[160px] bg-white cursor-pointer ${
+                            showStatusDropdown
+                                ? 'border-[#00A63E] ring-2 ring-green-100 shadow-sm text-gray-900'
+                                : statusFilter !== 'All Status'
+                                    ? 'border-green-300 bg-green-50/40 text-green-800'
+                                    : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                        }`}
                     >
-                        <span className='font-normal text-gray-700 text-sm'>
-                            {statusFilter}
-                        </span>
-                        <ChevronDown width={16} height={16} stroke={'#9CA3AF'} className={`transition-transform duration-200 ${showStatusDropdown ? 'rotate-180' : 'rotate-0'}`} />
-                    </div>
+                        <span className="truncate">{statusFilter}</span>
+                        <ChevronDown
+                            className={`w-4 h-4 text-gray-400 transition-transform duration-200 flex-shrink-0 ${
+                                showStatusDropdown ? 'rotate-180 text-[#00A63E]' : ''
+                            }`}
+                        />
+                    </button>
 
                     {showStatusDropdown && (
-                        <div className='absolute top-12 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-48 py-1'>
-                            {statusOptions.map((option) => (
-                                <div
-                                    key={option}
-                                    className={`px-4 py-2 cursor-pointer hover:bg-gray-100 text-sm ${statusFilter === option ? 'bg-gray-100 font-medium' : ''}`}
-                                    onClick={() => handleStatusSelect(option)}
-                                >
-                                    {option}
-                                </div>
-                            ))}
+                        <div className='absolute top-full mt-1.5 left-0 w-52 bg-white border border-gray-100 rounded-xl shadow-xl z-50 py-1.5 ring-1 ring-black/5'>
+                            {statusOptions.map((option) => {
+                                const isSelected = statusFilter === option;
+                                return (
+                                    <button
+                                        type="button"
+                                        key={option}
+                                        onClick={() => handleStatusSelect(option)}
+                                        className={`w-full text-left px-3.5 py-2 text-sm flex items-center justify-between transition-colors ${
+                                            isSelected
+                                                ? 'bg-green-50 text-[#00A63E] font-medium'
+                                                : 'text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2.5">
+                                            {option === 'Active' && <span className="w-2 h-2 rounded-full bg-green-500"></span>}
+                                            {option === 'Inactive' && <span className="w-2 h-2 rounded-full bg-gray-400"></span>}
+                                            {option === 'Suspended' && <span className="w-2 h-2 rounded-full bg-red-500"></span>}
+                                            {option === 'Pending Approval' && <span className="w-2 h-2 rounded-full bg-amber-500"></span>}
+                                            {option === 'All Status' && <span className="w-2 h-2 rounded-full bg-gray-300"></span>}
+                                            <span>{option}</span>
+                                        </div>
+                                        {isSelected && <Check className="w-4 h-4 text-[#00A63E]" />}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
 
                 {/* Availability Filter Dropdown */}
-                <div className="relative">
-                    <div
-                        className='border border-gray-200 rounded-lg py-2.5 px-4 flex flex-row items-center gap-6 cursor-pointer hover:bg-gray-50 min-w-40 justify-between'
+                <div className="relative dropdown-container">
+                    <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             setShowAvailabilityDropdown(!showAvailabilityDropdown);
                             setShowStatusDropdown(false);
                         }}
+                        className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all min-w-[160px] bg-white cursor-pointer ${
+                            showAvailabilityDropdown
+                                ? 'border-[#00A63E] ring-2 ring-green-100 shadow-sm text-gray-900'
+                                : availabilityFilter !== 'All Availability'
+                                    ? 'border-blue-300 bg-blue-50/40 text-blue-800'
+                                    : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                        }`}
                     >
-                        <span className='font-normal text-gray-700 text-sm'>
-                            {availabilityFilter}
-                        </span>
+                        <span className="truncate">{availabilityFilter}</span>
                         <ChevronDown
-                            width={16}
-                            height={16}
-                            stroke={'#9CA3AF'}
-                            className={`transition-transform duration-200 ${showAvailabilityDropdown ? 'rotate-180' : 'rotate-0'}`}
+                            className={`w-4 h-4 text-gray-400 transition-transform duration-200 flex-shrink-0 ${
+                                showAvailabilityDropdown ? 'rotate-180 text-[#00A63E]' : ''
+                            }`}
                         />
-                    </div>
+                    </button>
 
                     {showAvailabilityDropdown && (
-                        <div className='absolute top-12 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-40 py-1'>
-                            {availabilityOptions.map((option) => (
-                                <div
-                                    key={option}
-                                    className={`px-4 py-2 cursor-pointer hover:bg-gray-100 text-sm ${availabilityFilter === option ? 'bg-gray-100 font-medium' : ''}`}
-                                    onClick={() => handleAvailabilitySelect(option)}
-                                >
-                                    {option}
-                                </div>
-                            ))}
+                        <div className='absolute top-full mt-1.5 left-0 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-50 py-1.5 ring-1 ring-black/5'>
+                            {availabilityOptions.map((option) => {
+                                const isSelected = availabilityFilter === option;
+                                return (
+                                    <button
+                                        type="button"
+                                        key={option}
+                                        onClick={() => handleAvailabilitySelect(option)}
+                                        className={`w-full text-left px-3.5 py-2 text-sm flex items-center justify-between transition-colors ${
+                                            isSelected
+                                                ? 'bg-green-50 text-[#00A63E] font-medium'
+                                                : 'text-gray-700 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2.5">
+                                            {option === 'Online' && <span className="w-2 h-2 rounded-full bg-green-500"></span>}
+                                            {option === 'Offline' && <span className="w-2 h-2 rounded-full bg-gray-400"></span>}
+                                            {option === 'All Availability' && <span className="w-2 h-2 rounded-full bg-gray-300"></span>}
+                                            <span>{option}</span>
+                                        </div>
+                                        {isSelected && <Check className="w-4 h-4 text-[#00A63E]" />}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
@@ -498,9 +560,11 @@ const AllPartnersComp = () => {
                 {(statusFilter !== 'All Status' || availabilityFilter !== 'All Availability' || searchTerm) && (
                     <button
                         onClick={clearFilters}
-                        className='text-sm text-[#F54900] hover:text-[#d13d00] font-medium px-3 py-2'
+                        className='flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 transition-all'
+                        title="Reset all filters"
                     >
-                        Clear Filters
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Filters</span>
                     </button>
                 )}
             </div>

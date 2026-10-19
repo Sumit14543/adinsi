@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { CubeIcon, PlusIcon, SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
-import { ChevronDown, Package, Scale, Box, Droplet } from 'lucide-react'
+import { ChevronDown, Package, Scale, Box, Droplet, Eye } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
 import CHAddProductModal from './CHAddProductModal'
@@ -434,7 +434,7 @@ const CHInventoryProducts = () => {
 
   const handleEditProduct = (row) => {
     setSelectedProduct(row);
-    setDialogMode('edit');
+    setDialogMode('view');
     setIsAddProductOpen(true);
   };
 
@@ -610,10 +610,10 @@ const CHInventoryProducts = () => {
             <button
               className="text-dark px-3 py-1.5 flex items-center gap-2 rounded-lg border border-bordrColor hover:bg-gray-50 text-sm transition"
               onClick={() => handleEditProduct(row)}
-              title="Edit Product"
+              title="View Product"
             >
-              <EditIcon width={14} height={14} />
-              <p>Edit</p>
+              <Eye width={14} height={14} />
+              <p>View</p>
             </button>
           </div>
         );
@@ -628,11 +628,6 @@ const CHInventoryProducts = () => {
         <div className='flex items-center gap-3'>
           <Title title={'Products'} des={'Track and manage product stock levels & inventory'} />
         </div>
-        <HeaderButton
-          title='Add Product'
-          icon={<PlusIcon width={16} height={16} stroke={'#fff'} />}
-          onClick={handleAddClick}
-        />
       </div>
 
       {/* Status Cards */}

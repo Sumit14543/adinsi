@@ -1,8 +1,7 @@
 // BatchExpiry/index.jsx
 import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { SearchIcon, PlusIcon, IIcon, AlertIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { SearchIcon, IIcon, AlertIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Filter } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
@@ -296,13 +295,6 @@ const BatchExpiry = () => {
     navigate('/dashboard/batch-expiry-details', { state: { batch: cleanBatch } });
   };
 
-
-
-  const handleAddBatch = () => {
-    toast.success('Navigate to add new batch');
-    navigate('/dashboard/batch-expiry/add');
-  };
-
   const handleFilter = () => {
     toast.info('Opening filter options');
   };
@@ -453,12 +445,6 @@ const BatchExpiry = () => {
             titleClassName={'font-bold text-2xl text-dark'}
           />
         </div>
-        <HeaderButton
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
-          title={'Add New Batch'}
-          onClick={handleAddBatch}
-        />
       </div>
 
       {/* Summary Cards */}

@@ -8,9 +8,15 @@ const AuthContext = createContext(null);
 
 export { AuthContext };
 
+// Helper to check if token is a mock/development token
+const isMockToken = (token) => {
+  return typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_'));
+};
+
 // Helper to check if JWT is expired
 const isTokenExpired = (token) => {
   if (!token) return true;
+  if (isMockToken(token)) return false; // Mock tokens for frontend demo/dev do not expire
   try {
     const decoded = jwtDecode(token);
     const currentTime = Date.now() / 1000;
@@ -65,8 +71,8 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      // If access token is missing or expired, try to refresh
-      if (refreshToken) {
+      // If access token is missing or expired, try to refresh (only for real tokens)
+      if (refreshToken && !isMockToken(refreshToken)) {
         try {
           const response = await refreshtokenApi(refreshToken);
           const newAccessToken = response?.data?.access_token || response?.data?.access;
@@ -235,7 +241,7 @@ export const AuthProvider = ({ children }) => {
           'superadmin@adinsi.com': { id: 1, username: 'superadmin@adinsi.com', first_name: 'Super', last_name: 'Admin', user_type: 'SUPER_ADMIN' },
           'om@adinsi.com': { id: 2, username: 'om@adinsi.com', first_name: 'Central Hub', last_name: 'Admin', user_type: 'OPERATIONS_MANAGER' },
           'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'Hub Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
-          'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Manager', user_type: 'STORE_MANAGER' },
+          'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Admin', user_type: 'STORE_ADMIN' },
           'inventrycs1@adinsi.com': { id: 5, username: 'inventrycs1@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'INVENTORY_MANAGER' },
         };
 
@@ -263,7 +269,7 @@ export const AuthProvider = ({ children }) => {
         'superadmin@adinsi.com': { id: 1, username: 'superadmin@adinsi.com', first_name: 'Super', last_name: 'Admin', user_type: 'SUPER_ADMIN' },
         'om@adinsi.com': { id: 2, username: 'om@adinsi.com', first_name: 'Central Hub', last_name: 'Admin', user_type: 'OPERATIONS_MANAGER' },
         'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'Hub Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
-        'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Manager', user_type: 'STORE_MANAGER' },
+        'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Admin', user_type: 'STORE_ADMIN' },
         'inventrycs1@adinsi.com': { id: 5, username: 'inventrycs1@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'INVENTORY_MANAGER' },
       };
 

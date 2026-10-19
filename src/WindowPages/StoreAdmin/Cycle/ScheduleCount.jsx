@@ -106,6 +106,10 @@ const ScheduleCount = () => {
       count++;
       if (repeatPattern === 'daily') {
         currentDate.setDate(currentDate.getDate() + 1);
+      } else if (repeatPattern === 'alternate') {
+        currentDate.setDate(currentDate.getDate() + 2);
+      } else if (repeatPattern === 'three_days') {
+        currentDate.setDate(currentDate.getDate() + 3);
       } else if (repeatPattern === 'weekly') {
         currentDate.setDate(currentDate.getDate() + 7);
       } else if (repeatPattern === 'biweekly') {
@@ -394,6 +398,8 @@ const ScheduleCount = () => {
                     className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
                   >
                     <option value="daily">Daily</option>
+                    <option value="alternate">Alternative Days (Every 2 Days)</option>
+                    <option value="three_days">Once in 3 Days (Every 3 Days)</option>
                     <option value="weekly">Weekly (Every 7 Days)</option>
                     <option value="biweekly">Bi-Weekly (Every 14 Days)</option>
                     <option value="monthly">Monthly (1st of Month)</option>
@@ -488,7 +494,15 @@ const ScheduleCount = () => {
 
                 <div className="flex justify-between items-center border-b pb-2">
                   <span className="text-xs text-gray-500">Schedule Pattern:</span>
-                  <span className="font-semibold text-gray-900 capitalize">{scheduleType === 'once' ? 'Once' : `Recurring (${repeatPattern})`}</span>
+                  <span className="font-semibold text-gray-900 capitalize">
+                    {scheduleType === 'once'
+                      ? 'Once'
+                      : repeatPattern === 'alternate'
+                      ? 'Recurring (Alternative Days)'
+                      : repeatPattern === 'three_days'
+                      ? 'Recurring (Once in 3 Days)'
+                      : `Recurring (${repeatPattern})`}
+                  </span>
                 </div>
 
                 <div className="flex justify-between items-center border-b pb-2">

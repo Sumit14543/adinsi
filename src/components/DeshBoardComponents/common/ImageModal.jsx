@@ -6,8 +6,8 @@ const ImageModal = ({ images, currentIndex, onClose, onNext, onPrev }) => {
   if (!images || images.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="relative max-w-5xl w-full mx-4" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+      <div className="relative max-w-5xl w-full mx-4">
         {/* Close button */}
         <button
           onClick={onClose}

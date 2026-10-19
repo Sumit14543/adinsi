@@ -20,7 +20,11 @@ const CustomerDetails = () => {
   const location = useLocation();
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
-  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN', 'ADMIN'].includes(rawRole);
+  const isCentralHubAdmin = !isSuperAdmin && (
+    ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER'].includes(rawRole) ||
+    Boolean(user?.hub_id || user?.hub_name)
+  );
   const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug;
   const initialSupplier = location?.state?.supplier || null;
 
@@ -218,7 +222,7 @@ const CustomerDetails = () => {
         {/* left  */}
         <div className='flex gap-4 py-4 flex-col '>
           <ContectInfirmation supplierData={supplierData} />
-          <BusinessInformation supplierData={supplierData} />
+          <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} />
         </div>
 
         {/* right  */}

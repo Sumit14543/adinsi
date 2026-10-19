@@ -4,7 +4,7 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
 import Card from '../DeliveryPartners/components/Card';
 import { StoreIcon, CubeIcon, ClockIcon, CheckCircleIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye, CheckCircle2, Clock, Truck, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Eye, CheckCircle2, Clock, Truck, AlertCircle, ShoppingBag, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 // Mock initial Store Stock Orders dataset received from Stores
@@ -206,17 +206,46 @@ const StoreStockOrders = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Pending':
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Pending</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+            Pending
+          </span>
+        );
       case 'Processing':
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Processing</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+            Processing
+          </span>
+        );
       case 'Ready for Dispatch':
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800">Ready for Dispatch</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#7E22CE]" />
+            Ready for Dispatch
+          </span>
+        );
       case 'Dispatched':
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800">Dispatched</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#6D28D9]" />
+            Dispatched
+          </span>
+        );
       case 'Delivered':
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Delivered</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-[#DCFCE7] text-[#008236] border border-[#BBF7D0]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#008236]" />
+            Delivered
+          </span>
+        );
       default:
-        return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">{status}</span>;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-inter font-medium rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+            {status}
+          </span>
+        );
     }
   };
 
@@ -272,13 +301,6 @@ const StoreStockOrders = () => {
           <span className="text-xs text-gray-500">{row.totalQty} Units total</span>
         </div>
       )
-    },
-    {
-      id: 'priority',
-      header: 'PRIORITY',
-      accessor: 'priority',
-      minWidth: '110px',
-      render: (row) => getPriorityBadge(row.priority)
     },
     {
       id: 'amount',
@@ -374,117 +396,166 @@ const StoreStockOrders = () => {
 
       {/* Order Review Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-4 shadow-xl">
-            <div className="flex items-start justify-between border-b pb-3">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-2xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border border-bordrColor animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-bordrColor flex items-start justify-between bg-white">
               <div>
-                <h3 className="text-lg font-bold text-dark flex items-center gap-2">
-                  <span>Store Order: {selectedOrder.orderId}</span>
-                  {getPriorityBadge(selectedOrder.priority)}
-                </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <div className="flex items-center gap-2.5">
+                  <h3 className="font-inter font-semibold text-lg text-dark">
+                    Store Order:
+                  </h3>
+                  <span className="font-mono text-sm font-bold text-[#00A63E] bg-green-50 px-2.5 py-0.5 rounded-lg border border-green-200">
+                    {selectedOrder.orderId}
+                  </span>
+                </div>
+                <p className="font-inter font-normal text-xs text-[#7E6F67] mt-1">
                   Requested by <span className="font-semibold text-dark">{selectedOrder.requestedBy}</span> for <span className="font-semibold text-dark">{selectedOrder.storeName}</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="text-gray-400 hover:text-dark p-1 rounded-lg hover:bg-gray-100 text-lg"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-dark hover:bg-gray-100 transition-colors cursor-pointer"
+                title="Close"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Quick status bar */}
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between">
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-5 flex-1">
+              {/* Quick Status Bar Card */}
+              <div className="bg-[#F8FAFC] border border-bordrColor rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-inter text-xs text-[#7E6F67] font-medium">Current Status:</span>
+                  <div>{getStatusBadge(selectedOrder.status)}</div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="font-inter text-xs text-[#7E6F67] font-medium">Update Status:</span>
+                  <select
+                    value={selectedOrder.status}
+                    onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
+                    className="bg-white border border-bordrColor rounded-xl px-3 py-1.5 font-inter text-xs font-semibold text-dark outline-none cursor-pointer focus:ring-1 focus:ring-[#00A63E] focus:border-[#00A63E] shadow-2xs"
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Ready for Dispatch">Ready for Dispatch</option>
+                    <option value="Dispatched">Dispatched</option>
+                    <option value="Delivered">Delivered</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Product items list */}
               <div>
-                <span className="text-xs text-gray-500 font-medium">Current Status:</span>
-                <div className="mt-0.5">{getStatusBadge(selectedOrder.status)}</div>
+                <h4 className="font-inter font-semibold text-sm text-dark mb-3">
+                  Requested Products ({selectedOrder.itemsList.length})
+                </h4>
+                <div className="border border-bordrColor rounded-2xl overflow-hidden bg-white shadow-2xs">
+                  <div className="overflow-x-auto max-h-[300px]">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-[#F8FAFC] border-b border-bordrColor sticky top-0 z-10">
+                        <tr>
+                          <th className="px-4 py-3 font-inter font-medium text-xs text-[#7E6F67] uppercase tracking-wider">Product Name</th>
+                          <th className="px-4 py-3 font-inter font-medium text-xs text-[#7E6F67] uppercase tracking-wider">SKU</th>
+                          <th className="px-4 py-3 text-center font-inter font-medium text-xs text-[#7E6F67] uppercase tracking-wider">Requested Qty</th>
+                          <th className="px-4 py-3 text-right font-inter font-medium text-xs text-[#7E6F67] uppercase tracking-wider">Unit Price</th>
+                          <th className="px-4 py-3 text-right font-inter font-medium text-xs text-[#7E6F67] uppercase tracking-wider">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 bg-white">
+                        {selectedOrder.itemsList.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-gray-50/70 transition-colors">
+                            <td className="px-4 py-3 font-inter font-medium text-sm text-dark leading-tight">
+                              {item.product}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs text-[#7E6F67] whitespace-nowrap">
+                              {item.sku}
+                            </td>
+                            <td className="px-4 py-3 text-center whitespace-nowrap font-inter">
+                              <span className="border-2 rounded-full border-bordrColor py-1 px-3 text-xs font-inter font-bold text-dark inline-block">
+                                {item.requestedQty} {item.unit}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-inter font-normal text-xs text-[#7E6F67] whitespace-nowrap">
+                              ₹{item.unitPrice}
+                            </td>
+                            <td className="px-4 py-3 text-right font-inter font-bold text-sm text-dark whitespace-nowrap">
+                              ₹{(item.requestedQty * item.unitPrice).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-[#F8FAFC] border-t border-bordrColor">
+                        <tr>
+                          <td colSpan="4" className="px-4 py-3 text-right font-inter font-semibold text-xs text-[#7E6F67]">
+                            Total Order Value:
+                          </td>
+                          <td className="px-4 py-3 text-right font-inter font-bold text-base text-[#00A63E] whitespace-nowrap">
+                            ₹{selectedOrder.totalAmount.toLocaleString()}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
               </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-bordrColor bg-gray-50/60 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-inter text-xs text-[#7E6F67]">
+                Order Date: <strong className="text-dark font-medium">{selectedOrder.orderDate}, {selectedOrder.orderTime}</strong>
+              </span>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-600 font-medium">Update Status:</span>
-                <select
-                  value={selectedOrder.status}
-                  onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
-                  className="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-dark outline-none cursor-pointer"
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="Processing">Processing</option>
-                  <option value="Ready for Dispatch">Ready for Dispatch</option>
-                  <option value="Dispatched">Dispatched</option>
-                  <option value="Delivered">Delivered</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Product items list */}
-            <div>
-              <h4 className="text-sm font-bold text-dark mb-2">Requested Products ({selectedOrder.itemsList.length})</h4>
-              <div className="border border-gray-200 rounded-xl overflow-hidden">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-gray-50 text-gray-600 border-b">
-                    <tr>
-                      <th className="px-3 py-2">Product Name</th>
-                      <th className="px-3 py-2">SKU</th>
-                      <th className="px-3 py-2 text-right">Requested Qty</th>
-                      <th className="px-3 py-2 text-right">Unit Price</th>
-                      <th className="px-3 py-2 text-right">Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {selectedOrder.itemsList.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 font-medium text-dark">{item.product}</td>
-                        <td className="px-3 py-2 font-mono text-gray-500">{item.sku}</td>
-                        <td className="px-3 py-2 text-right font-semibold text-dark">{item.requestedQty} {item.unit}</td>
-                        <td className="px-3 py-2 text-right text-gray-600">₹{item.unitPrice}</td>
-                        <td className="px-3 py-2 text-right font-bold text-dark">₹{(item.requestedQty * item.unitPrice).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50 font-bold border-t">
-                    <tr>
-                      <td colSpan="4" className="px-3 py-2 text-right text-dark">Total Order Value:</td>
-                      <td className="px-3 py-2 text-right text-emerald-700">₹{selectedOrder.totalAmount.toLocaleString()}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end gap-2 border-t pt-3 mt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="px-4 py-2 border rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-100"
-              >
-                Close
-              </button>
-              {selectedOrder.status === 'Pending' && (
                 <button
                   type="button"
-                  onClick={() => {
-                    handleStatusChange(selectedOrder.id, 'Processing');
-                    setSelectedOrder(null);
-                  }}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700"
+                  onClick={() => setSelectedOrder(null)}
+                  className="px-4 py-2 font-inter font-medium text-xs text-dark bg-white hover:bg-gray-100 border border-bordrColor rounded-xl transition-colors cursor-pointer"
                 >
-                  Accept & Process Order
+                  Close
                 </button>
-              )}
-              {selectedOrder.status === 'Processing' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleStatusChange(selectedOrder.id, 'Ready for Dispatch');
-                    setSelectedOrder(null);
-                  }}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-semibold hover:bg-purple-700"
-                >
-                  Mark Ready for Dispatch
-                </button>
-              )}
+                {selectedOrder.status === 'Pending' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleStatusChange(selectedOrder.id, 'Processing');
+                      setSelectedOrder(null);
+                    }}
+                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Accept & Process Order</span>
+                  </button>
+                )}
+                {selectedOrder.status === 'Processing' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleStatusChange(selectedOrder.id, 'Ready for Dispatch');
+                      setSelectedOrder(null);
+                    }}
+                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Truck className="w-4 h-4" />
+                    <span>Mark Ready for Dispatch</span>
+                  </button>
+                )}
+                {selectedOrder.status === 'Ready for Dispatch' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleStatusChange(selectedOrder.id, 'Dispatched');
+                      setSelectedOrder(null);
+                    }}
+                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Truck className="w-4 h-4" />
+                    <span>Dispatch Order</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

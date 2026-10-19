@@ -14,7 +14,7 @@ import UpdateGRNModal from './components/UpdateGRNModal';
 
 const GRN = ({ embedded = false, hideStoreColumn = false }) => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
   const isCentralHubAdmin = [
     'OPERATIONS_MANAGER',
     'CENTRAL_HUB_ADMIN',
@@ -69,33 +69,33 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
     } catch (e) {}
 
     const defaultList = [
-      { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
-    { id: 2, store: "Indiranagar Store", grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
-    { id: 3, store: "Whitefield Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
-    { id: 4, store: "JP Nagar Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 5, store: "HSR Layout Store", grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
-    { id: 6, store: "MG Road Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
-    { id: 7, store: "Bannerghatta Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 8, store: "Electronic City Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 9, store: "Marathahalli Store", grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
-    { id: 10, store: "Bellandur Store", grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
-    { id: 11, store: "Sarjapur Store", grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
-    { id: 12, store: "Hebbal Store", grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
-    { id: 13, store: "Yeshwanthpur Store", grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Partial" },
-    { id: 14, store: "Rajajinagar Store", grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
-    { id: 15, store: "Malleshwaram Store", grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
-    { id: 16, store: "Jayanagar Store", grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
-    { id: 17, store: "Basavanagudi Store", grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
-    { id: 18, store: "Vijayanagar Store", grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
-    { id: 19, store: "R T Nagar Store", grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
-    { id: 20, store: "Kammanahalli Store", grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
-    { id: 21, store: "Frazer Town Store", grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
-    { id: 22, store: "Cox Town Store", grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
-    { id: 23, store: "Richmond Town Store", grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Completed" },
-    { id: 24, store: "Langford Town Store", grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
-    { id: 25, store: "Shivajinagar Store", grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
-    { id: 26, store: "Vasanth Nagar Store", grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
-    { id: 27, store: "Seshadripuram Store", grnNumber: "GRN027", poNumber: "PO024", supplier: "Meat Masters", date: "20 Jan 2026", items: 15, expectedQty: 200, receivedQty: 190, amount: "₹17,300", status: "Partial" },
+      { id: 1, store: "Koramangala Store", grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Active" },
+      { id: 2, store: "Indiranagar Store", grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
+      { id: 3, store: "Whitefield Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Active" },
+      { id: 4, store: "JP Nagar Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 5, store: "HSR Layout Store", grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
+      { id: 6, store: "MG Road Store", grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
+      { id: 7, store: "Bannerghatta Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 8, store: "Electronic City Store", grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Active" },
+      { id: 9, store: "Marathahalli Store", grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
+      { id: 10, store: "Bellandur Store", grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
+      { id: 11, store: "Sarjapur Store", grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
+      { id: 12, store: "Hebbal Store", grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
+      { id: 13, store: "Yeshwanthpur Store", grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Active" },
+      { id: 14, store: "Rajajinagar Store", grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
+      { id: 15, store: "Malleshwaram Store", grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
+      { id: 16, store: "Jayanagar Store", grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
+      { id: 17, store: "Basavanagudi Store", grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
+      { id: 18, store: "Vijayanagar Store", grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
+      { id: 19, store: "R T Nagar Store", grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
+      { id: 20, store: "Kammanahalli Store", grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
+      { id: 21, store: "Frazer Town Store", grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
+      { id: 22, store: "Cox Town Store", grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
+      { id: 23, store: "Richmond Town Store", grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Completed" },
+      { id: 24, store: "Langford Town Store", grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
+      { id: 25, store: "Shivajinagar Store", grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
+      { id: 26, store: "Vasanth Nagar Store", grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
+      { id: 27, store: "Seshadripuram Store", grnNumber: "GRN027", poNumber: "PO024", supplier: "Meat Masters", date: "20 Jan 2026", items: 15, expectedQty: 200, receivedQty: 190, amount: "₹17,300", status: "Partial" },
     ];
 
     return [
@@ -112,7 +112,7 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
 
   // Compute tab counts dynamically from master data with useMemo
   const counts = useMemo(() => {
-    const res = { all: grnData.length, pending: 0, partial: 0, completed: 0, returned: 0 };
+    const res = { all: grnData.length, active: 0, pending: 0, partial: 0, completed: 0, returned: 0 };
     for (let i = 0; i < grnData.length; i++) {
       const st = grnData[i].status?.toLowerCase();
       if (res[st] !== undefined) res[st]++;
@@ -123,6 +123,7 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
   // Define tabs array
   const tabs = useMemo(() => [
     { id: 'all', label: 'All', count: counts.all },
+    { id: 'active', label: 'Active', count: counts.active },
     { id: 'pending', label: 'Pending', count: counts.pending },
     { id: 'partial', label: 'Partial', count: counts.partial },
     { id: 'completed', label: 'Completed', count: counts.completed },
@@ -174,8 +175,10 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
     }
   };
 
-  const getStatusColor = (status) => {
+  const getStatusColor = (status = '') => {
     switch (status.toLowerCase()) {
+      case 'active':
+        return 'bg-[#E0F2FE] text-[#0284C7]';
       case 'completed':
         return 'bg-[#DCFCE7] text-[#008236]';
       case 'pending':
@@ -320,8 +323,10 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
       accessor: 'actions',
       headerClassName: "text-center flex justify-center",
       minWidth: isCentralHubAdmin ? '80px' : '100px',
-      render: (row) => (
-        isCentralHubAdmin ? (
+      render: (row) => {
+        const isActive = (row.status || '').toLowerCase() === 'active';
+
+        return isCentralHubAdmin ? (
           <div className='flex justify-center items-center gap-3 h-full'>
             <button
               onClick={() => handleViewDetails(row)}
@@ -330,16 +335,18 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
             >
               <ViewIcon width={20} height={20} />
             </button>
-            <button
-              onClick={() => {
-                setSelectedGRNForUpdate(row);
-                setIsUpdateModalOpen(true);
-              }}
-              className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
-              title="Update GRN"
-            >
-              <EditIcon width={18} height={18} />
-            </button>
+            {isActive && (
+              <button
+                onClick={() => {
+                  setSelectedGRNForUpdate(row);
+                  setIsUpdateModalOpen(true);
+                }}
+                className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
+                title="Edit / Update GRN"
+              >
+                <EditIcon width={18} height={18} />
+              </button>
+            )}
           </div>
         ) : (
           <div className='flex justify-center items-center h-full relative'>
@@ -350,8 +357,8 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
               View Details
             </button>
           </div>
-        )
-      )
+        );
+      }
     }
   ];
 

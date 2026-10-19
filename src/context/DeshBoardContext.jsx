@@ -148,7 +148,26 @@ export const DashboardProvider = ({ children }) => {
 
   const getCurrentTabData = () => {
     const pathTab = getTabFromPath(location.pathname);
-    return tabsData[pathTab] || tabsData[selectedTab] || tabsData.dashboard;
+    const tabData = tabsData[pathTab] || tabsData[selectedTab] || tabsData.dashboard;
+
+    let storedUserType = '';
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      storedUserType = u?.user_type || u?.role || '';
+    } catch (e) {}
+
+    const rawRole = String(localStorage.getItem('role') || localStorage.getItem('userRole') || storedUserType || userData?.role || '').toUpperCase();
+    const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
+
+    if (isCentralHubAdmin && (pathTab === 'purchase-orders' || location.pathname.includes('purchase-order'))) {
+      return {
+        ...tabData,
+        title: 'Restock',
+        description: 'Manage restock orders'
+      };
+    }
+
+    return tabData;
   };
 
   const contextValue = {

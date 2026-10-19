@@ -236,7 +236,8 @@ const sampleInventoryData = [
 
 const Inventory = ({ embedded = false }) => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
+  const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('SUPER') && !normalizedRole.includes('STORE'));
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
 
   // State management
@@ -265,10 +266,10 @@ const Inventory = ({ embedded = false }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isCentralHubAdmin) {
+    if (isCentralHubAdmin || isInventoryManager) {
       navigate('/dashboard/inventory-details', { replace: true });
     }
-  }, [isCentralHubAdmin, navigate]);
+  }, [isCentralHubAdmin, isInventoryManager, navigate]);
 
   const handleViewStore = (row) => {
     navigate('/dashboard/inventory-details', {

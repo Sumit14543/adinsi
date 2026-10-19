@@ -10,11 +10,11 @@ const Dialog = ({
   footer,
   size = 'sm', // sm, md, lg, xl, full
   showCloseButton = true,
-  closeOnClickOutside = true,
-  closeOnEsc = true,
+  closeOnClickOutside = false,
+  closeOnEsc = false,
 }) => {
   
-  // Handle ESC key press
+  // Handle ESC key press (disabled by default so popups only close via cross/buttons)
   useEffect(() => {
     const handleEscKey = (event) => {
       if (closeOnEsc && event.key === 'Escape') {
@@ -34,11 +34,10 @@ const Dialog = ({
     };
   }, [isOpen, closeOnEsc, onClose]);
 
-  // Handle click outside
+  // Handle click outside - disabled globally so dialogs only close via cross, close, save or cancel
   const handleOutsideClick = (e) => {
-    if (closeOnClickOutside && e.target === e.currentTarget) {
-      onClose();
-    }
+    // Popup should never close when clicking outside
+    return;
   };
 
   if (!isOpen) return null;
@@ -58,7 +57,6 @@ const Dialog = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 bg-opacity-50 transition-opacity"
-      onClick={handleOutsideClick}
     >
       <div
         className={`bg-white rounded-2xl pb-5 shadow-xl w-full ${sizeClasses[size]} transform transition-all`}

@@ -178,7 +178,7 @@ const PicklistDetails = () => {
     ];
 
     return (
-        <div className="w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
+        <div className="w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50 font-inter">
             {/* Header Section */}
             <div className="flex items-center gap-4 mb-6">
                 <BackButton fallbackPath={fallbackPath} />
@@ -187,9 +187,9 @@ const PicklistDetails = () => {
                         <div className="flex items-center gap-2.5">
                             <Title
                                 title={`Picklist Details`}
-                                titleClassName="font-bold text-2xl text-dark"
+                                titleClassName="font-inter font-bold text-2xl text-dark"
                             />
-                            <span className="font-bold text-base text-gray-700 bg-white border border-gray-200 px-2.5 py-0.5 rounded-lg shadow-2xs font-mono">
+                            <span className="font-inter font-bold text-base text-gray-700 bg-white border border-gray-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
                                 {isSuperAdminOnly ? (picklist.picklist || picklist.order) : picklist.order}
                             </span>
                         </div>
@@ -197,20 +197,20 @@ const PicklistDetails = () => {
 
                     {/* Central Hub Admin Status Update Selector (available for Central Hub Admin) */}
                     {!isSuperAdminOnly && (
-                        <div className="flex items-center gap-2.5 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-2xs">
-                            <span className="text-xs font-semibold text-gray-600">Update Status:</span>
-                            <div className="relative inline-block">
+                        <div className="flex items-center gap-2.5 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-2xs font-inter">
+                            <span className="text-xs font-semibold text-gray-600 font-inter">Update Status:</span>
+                            <div className="relative inline-block font-inter">
                                 <select
                                     value={currentStatus}
                                     onChange={(e) => handleStatusChange(e.target.value)}
-                                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg border appearance-none pr-7 cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-[#00A63E]/30 ${getStatusStyle(currentStatus)}`}
+                                    className={`font-inter text-xs font-semibold px-3 py-1.5 rounded-lg border appearance-none pr-7 cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-[#00A63E]/30 ${getStatusStyle(currentStatus)}`}
                                     title="Change picklist status"
                                 >
-                                    <option value="Pending" className="text-dark bg-white">Pending</option>
-                                    <option value="Picking" className="text-dark bg-white">Picking</option>
-                                    <option value="Packing" className="text-dark bg-white">Packing</option>
-                                    <option value="Packed" className="text-dark bg-white">Packed</option>
-                                    <option value="Dispatched" className="text-dark bg-white">Dispatched</option>
+                                    <option value="Pending" className="text-dark bg-white font-inter">Pending</option>
+                                    <option value="Picking" className="text-dark bg-white font-inter">Picking</option>
+                                    <option value="Packing" className="text-dark bg-white font-inter">Packing</option>
+                                    <option value="Packed" className="text-dark bg-white font-inter">Packed</option>
+                                    <option value="Dispatched" className="text-dark bg-white font-inter">Dispatched</option>
                                 </select>
                                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-current opacity-70">
                                     <ChevronDown width={12} height={12} />
@@ -229,10 +229,10 @@ const PicklistDetails = () => {
                         className="bg-white border border-gray-200 rounded-xl p-4 flex items-start justify-between shadow-2xs hover:shadow-xs transition-shadow"
                     >
                         <div className="flex-1 min-w-0 pr-2">
-                            <p className="text-xs font-medium text-gray-500 mb-1 truncate">{card.title}</p>
-                            <p className={`font-bold truncate ${card.color}`}>{card.value}</p>
+                            <p className="font-inter text-xs font-medium text-gray-500 mb-1 truncate">{card.title}</p>
+                            <p className={`font-inter font-bold truncate ${card.color}`}>{card.value}</p>
                             {card.subValue && (
-                                <p className="text-xs text-gray-400 mt-1 truncate">{card.subValue}</p>
+                                <p className="font-inter text-xs text-gray-400 mt-1 truncate">{card.subValue}</p>
                             )}
                         </div>
                         <div className={`p-2.5 rounded-xl flex-shrink-0 flex items-center justify-center ${card.iconBg}`}>
@@ -243,42 +243,42 @@ const PicklistDetails = () => {
             </div>
 
             {/* Picked Products & SKU Details Table Card */}
-            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-5">
+            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 font-inter">
                 <div className="mb-4">
-                    <h3 className="font-bold text-lg text-dark">
+                    <h3 className="font-inter font-bold text-lg text-dark">
                         Picked Products & SKU Details
                     </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="font-inter text-xs text-gray-500 mt-0.5">
                         Detailed list of all products, SKU identification, required quantities, and fulfillment status
                     </p>
                 </div>
 
                 {/* Responsive Table */}
-                <div className="w-full overflow-x-auto rounded-xl border border-gray-200">
-                    <table className="min-w-full divide-y divide-gray-200">
+                <div className="w-full overflow-x-auto rounded-xl border border-gray-200 font-inter">
+                    <table className="min-w-full divide-y divide-gray-200 font-inter">
                         <thead>
                             <tr className="bg-[#BFE9F6]">
-                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider w-16">
+                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-inter font-semibold text-dark uppercase tracking-wider w-16">
                                     #
                                 </th>
-                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[260px]">
+                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-inter font-semibold text-dark uppercase tracking-wider min-w-[260px]">
                                     Product Name
                                 </th>
-                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[180px]">
+                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-inter font-semibold text-dark uppercase tracking-wider min-w-[180px]">
                                     SKU Number
                                 </th>
-                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[130px]">
+                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-inter font-semibold text-dark uppercase tracking-wider min-w-[130px]">
                                     Quantity
                                 </th>
-                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-semibold text-dark uppercase tracking-wider min-w-[140px]">
+                                <th scope="col" className="px-4 py-3.5 text-left text-xs font-inter font-semibold text-dark uppercase tracking-wider min-w-[140px]">
                                     Status
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-100">
+                        <tbody className="bg-white divide-y divide-gray-100 font-inter">
                             {products.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                                    <td colSpan={5} className="px-4 py-8 text-center text-sm font-inter text-gray-500">
                                         No products found in this picklist.
                                     </td>
                                 </tr>
@@ -287,9 +287,9 @@ const PicklistDetails = () => {
                                     const isPicked = prod.status === 'Picked';
                                     return (
                                         <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
-                                            {/* # Column */}
+                                             {/* # Column */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
-                                                <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                                                <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-inter font-bold text-xs ${
                                                     isPicked
                                                         ? 'bg-green-100 text-[#00A63E]'
                                                         : 'bg-gray-100 text-gray-600'
@@ -301,11 +301,11 @@ const PicklistDetails = () => {
                                             {/* Product Name Column */}
                                             <td className="px-4 py-3.5">
                                                 <div className="flex flex-col">
-                                                    <span className="font-semibold text-dark text-sm">
+                                                    <span className="font-inter font-semibold text-dark text-sm">
                                                         {prod.name}
                                                     </span>
                                                     {prod.category && (
-                                                        <span className="text-xs text-gray-500 mt-0.5">
+                                                        <span className="font-inter text-xs text-gray-500 mt-0.5">
                                                             {prod.category}
                                                         </span>
                                                     )}
@@ -314,21 +314,21 @@ const PicklistDetails = () => {
 
                                             {/* SKU Number Column */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
-                                                <span className="font-mono text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-md inline-block">
+                                                <span className="font-inter text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-md inline-block">
                                                     {prod.sku}
                                                 </span>
                                             </td>
 
                                             {/* Quantity Column */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
-                                                <span className="text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg shadow-2xs inline-block">
+                                                <span className="font-inter text-xs font-medium text-gray-700 bg-white border border-gray-200 px-2.5 py-1 rounded-lg shadow-2xs inline-block">
                                                     {prod.qty}
                                                 </span>
                                             </td>
 
                                             {/* Status Column */}
                                             <td className="px-4 py-3.5 whitespace-nowrap">
-                                                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${getStatusStyle(prod.status)}`}>
+                                                <span className={`inline-flex items-center gap-1.5 text-xs font-inter font-semibold px-2.5 py-1 rounded-full border ${getStatusStyle(prod.status)}`}>
                                                     {isPicked && <CheckCircleIcon width={13} height={13} stroke="#00A63E" />}
                                                     {prod.status || 'Pending'}
                                                 </span>

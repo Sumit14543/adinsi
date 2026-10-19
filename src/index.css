@@ -6,6 +6,10 @@
 /* styles/globals.css */
 @import "tailwindcss";
 
+html, body {
+  font-family: var(--font-inter), "Inter", sans-serif;
+}
+
 * {
   -webkit-user-select: text;
   user-select: text;
@@ -17,10 +21,11 @@ input, textarea, [contenteditable] {
 }
 
 @theme {
-  /* fonts? */
+  /* Standard UI Font (Inter) for all fonts to prevent slashed/code-style zeros */
   --font-inter: "Inter", sans-serif;
-  --font-space-mono: "Space Mono", monospace;
-  --font-Inconsolata: "Inconsolata", monospace;
+  --font-mono: "Inter", sans-serif;
+  --font-space-mono: "Inter", sans-serif;
+  --font-Inconsolata: "Inter", sans-serif;
 
 
 

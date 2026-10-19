@@ -202,7 +202,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       {selectedModalOrder && (
         <div 
           className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4'
-          onClick={() => setSelectedModalOrder(null)}
         >
           <div 
             className='bg-white rounded-3xl w-full max-w-[480px] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto'

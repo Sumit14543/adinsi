@@ -32,6 +32,11 @@ apiClient.interceptors.response.use(
                                    error.config?.url?.includes('/accounts/ping/');
             
             if (!isAuthEndpoint) {
+                const token = Cookies.get("access-token") || localStorage.getItem("access-token");
+                if (typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_'))) {
+                    // Do not logout or redirect if using mock token in frontend development
+                    return Promise.reject(error);
+                }
                 Cookies.remove("access-token");
                 Cookies.remove("refresh-token");
                 localStorage.removeItem("access-token");

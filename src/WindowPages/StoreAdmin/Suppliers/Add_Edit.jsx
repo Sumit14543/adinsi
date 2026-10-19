@@ -374,13 +374,15 @@ const Add_Edit = () => {
           // Sync into regional_suppliers_list so Super Admin sees it under Regional Suppliers Pending Approval
           try {
             const currentReg = JSON.parse(localStorage.getItem('regional_suppliers_list') || '[]');
+            const currentRegV2 = JSON.parse(localStorage.getItem('regional_suppliers_list_v2') || '[]');
             const newRegional = {
               id: `REG-${Date.now().toString().slice(-4)}`,
               supp_name: payload.supp_name,
               supp_slug: String(payload.supp_name).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
               category_name: payload.category?.[0]?.category_name || 'General Products',
               materialType: 'FMCG',
-              requested_by_store: 'Koramangala Store',
+              requested_by_store: 'Koramangala Store #105',
+              requested_by_source: 'Koramangala Store #105',
               requested_by_admin: 'Store Admin',
               supp_city: payload.supp_city || 'Bengaluru',
               supp_state: payload.supp_state || 'Karnataka',
@@ -400,9 +402,19 @@ const Add_Edit = () => {
               is_active: false,
               total_purchase: 0,
               supp_orders: 0,
-              created_at: new Date().toISOString().split('T')[0]
+              created_at: new Date().toISOString().split('T')[0],
+              comments: [
+                {
+                  id: 'c_' + Date.now(),
+                  author: 'Store Admin',
+                  role: 'Store Admin',
+                  text: `Onboarding request for ${payload.supp_name} submitted by Koramangala Store #105.`,
+                  date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+                }
+              ]
             };
             localStorage.setItem('regional_suppliers_list', JSON.stringify([newRegional, ...currentReg]));
+            localStorage.setItem('regional_suppliers_list_v2', JSON.stringify([newRegional, ...currentRegV2]));
           } catch (syncErr) {
             console.error('Failed to sync regional supplier:', syncErr);
           }

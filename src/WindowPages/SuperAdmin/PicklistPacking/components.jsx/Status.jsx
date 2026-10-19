@@ -596,7 +596,7 @@ const StatusScreen = ({ onClick, order }) => {
                                 <div className='space-y-3 border-b pb-4 border-bordrColor'>
                                     <div className='flex items-center justify-between'>
                                         <p className='font-inter font-normal text-sm text-[#7E6F67]'>Order ID</p>
-                                        <p className='font-inter font-bold text-sm text-dark font-mono'>{order?.orderId || 'ORD-2024-1241'}</p>
+                                        <p className='font-inter font-bold text-sm text-dark'>{order?.orderId || 'ORD-2024-1241'}</p>
                                     </div>
 
                                     <div className='flex items-center justify-between'>
@@ -674,7 +674,7 @@ const StatusScreen = ({ onClick, order }) => {
                         hoverClass='hover:bg-gray-100'
                         onClick={status !== 'Verify Items' ? handlePreviousStep : onClick}
                     />
-                    <span className='font-inter font-bold text-[16px] text-dark font-mono'>{order?.orderId || 'ORD-2024-1241'}</span>
+                    <span className='font-inter font-bold text-[16px] text-dark'>{order?.orderId || 'ORD-2024-1241'}</span>
                     <span className='font-inter text-sm text-[#7E6F67] font-medium'>— {storeInfo.name}</span>
                     <div className='bg-[#DC28281A] rounded-full px-4 py-1'>
                         <p className='text-[#DC2828] text-xs font-inter font-medium'>{order?.priority || 'EXPRESS'}</p>

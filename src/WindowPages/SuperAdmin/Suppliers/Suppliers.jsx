@@ -27,7 +27,8 @@ const Suppliers = () => {
   const rowsPerPage = 10;
 
   // ==========================================
-  // TOP MAIN TAB: 'central' | 'regional'
+  // ==========================================
+  // TOP MAIN TAB: 'central' | 'regional' | 'requests'
   // ==========================================
   const [mainTab, setMainTab] = useState('central');
 
@@ -52,6 +53,13 @@ const Suppliers = () => {
   const [regionalActiveTab, setRegionalActiveTab] = useState('all');
   const [regionalSearchTerm, setRegionalSearchTerm] = useState('');
   const [regionalCurrentPage, setRegionalCurrentPage] = useState(1);
+
+  // ==========================================
+  // SUPPLIER REQUESTS STATE
+  // ==========================================
+  const [requestActiveTab, setRequestActiveTab] = useState('pending');
+  const [requestSearchTerm, setRequestSearchTerm] = useState('');
+  const [requestCurrentPage, setRequestCurrentPage] = useState(1);
   const [selectedReviewSupplier, setSelectedReviewSupplier] = useState(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -192,14 +200,18 @@ const Suppliers = () => {
     switch (title) {
       case "Total Suppliers":
       case "Total Regional Suppliers":
+      case "Total Requests":
         return "text-dark";
       case "Active Suppliers":
       case "Approved Suppliers":
+      case "Approved Requests":
         return "text-[#00A63E]";
       case "Inactive Suppliers":
         return "text-[#4A5565]";
       case "Pending Approval":
         return "text-[#D97706]";
+      case "Rejected Requests":
+        return "text-[#DC2626]";
       case "Total Purchases":
       case "Total Regional Purchases":
         return "text-[#9810FA]";
@@ -343,58 +355,103 @@ const Suppliers = () => {
   ];
 
   // ==========================================
-  // REGIONAL SUPPLIERS LOGIC & STATS
+  // REGIONAL SUPPLIERS (DIRECTORY / LIST)
+  // Shows only approved/active regional suppliers
   // ==========================================
-  const pendingRegionalCount = useMemo(() => {
+  const approvedRegionalSuppliers = useMemo(() => {
+    return regionalSuppliers.filter(s => s.approval_status === 'Approved');
+  }, [regionalSuppliers]);
+
+  const activeRegionalCount = useMemo(() => {
+    return approvedRegionalSuppliers.filter(s => s.is_active).length;
+  }, [approvedRegionalSuppliers]);
+
+  const inactiveRegionalCount = useMemo(() => {
+    return approvedRegionalSuppliers.filter(s => !s.is_active).length;
+  }, [approvedRegionalSuppliers]);
+
+  const regionalBadges = useMemo(() => {
+    const totalPurchases = approvedRegionalSuppliers.reduce((sum, s) => sum + (s.total_purchase || 0), 0);
+    return [
+      { title: "Total Regional Suppliers", value: approvedRegionalSuppliers.length },
+      { title: "Active Suppliers", value: activeRegionalCount },
+      { title: "Inactive Suppliers", value: inactiveRegionalCount },
+      { title: "Total Regional Purchases", value: totalPurchases },
+    ];
+  }, [approvedRegionalSuppliers, activeRegionalCount, inactiveRegionalCount]);
+
+  const regionalFilterTabs = useMemo(() => [
+    { id: 'all', label: 'All Suppliers', count: approvedRegionalSuppliers.length },
+    { id: 'active', label: 'Active', count: activeRegionalCount },
+    { id: 'inactive', label: 'Inactive', count: inactiveRegionalCount },
+  ], [approvedRegionalSuppliers, activeRegionalCount, inactiveRegionalCount]);
+
+  const filteredRegionalSuppliers = useMemo(() => {
+    let list = [...approvedRegionalSuppliers];
+
+    if (regionalActiveTab === 'active') {
+      list = list.filter(s => s.is_active);
+    } else if (regionalActiveTab === 'inactive') {
+      list = list.filter(s => !s.is_active);
+    }
+
+    if (regionalSearchTerm.trim()) {
+      const q = regionalSearchTerm.toLowerCase();
+      list = list.filter(s =>
+        s.supp_name?.toLowerCase().includes(q) ||
+        s.supp_email?.toLowerCase().includes(q) ||
+        s.supp_mobile?.includes(q) ||
+        s.supp_city?.toLowerCase().includes(q) ||
+        s.category_name?.toLowerCase().includes(q)
+      );
+    }
+
+    return list;
+  }, [approvedRegionalSuppliers, regionalActiveTab, regionalSearchTerm]);
+
+  // ==========================================
+  // SUPPLIER REQUESTS (ONBOARDING & APPROVALS)
+  // Shows requests submitted by Central Hub Admin & Store Admin
+  // ==========================================
+  const pendingRequestsCount = useMemo(() => {
     return regionalSuppliers.filter(s => s.approval_status === 'Pending Approval').length;
   }, [regionalSuppliers]);
 
-  const approvedRegionalCount = useMemo(() => {
+  const approvedRequestsCount = useMemo(() => {
     return regionalSuppliers.filter(s => s.approval_status === 'Approved').length;
   }, [regionalSuppliers]);
 
-  const regionalBadges = useMemo(() => {
-    const totalPurchases = regionalSuppliers.reduce((sum, s) => sum + (s.total_purchase || 0), 0);
-    return [
-      { title: "Total Regional Suppliers", value: regionalSuppliers.length },
-      { title: "Approved Suppliers", value: approvedRegionalCount },
-      { title: "Pending Approval", value: pendingRegionalCount },
-      { title: "Total Regional Purchases", value: totalPurchases },
-    ];
-  }, [regionalSuppliers, approvedRegionalCount, pendingRegionalCount]);
-
-  // Tab counts for standard Filter component in Regional view
-  const regionalTabCounts = useMemo(() => {
-    return {
-      all: regionalSuppliers.length,
-      approved: regionalSuppliers.filter(s => s.approval_status === 'Approved').length,
-      pending: regionalSuppliers.filter(s => s.approval_status === 'Pending Approval').length,
-      inactive: regionalSuppliers.filter(s => !s.is_active || s.approval_status === 'Rejected').length,
-    };
+  const rejectedRequestsCount = useMemo(() => {
+    return regionalSuppliers.filter(s => s.approval_status === 'Rejected').length;
   }, [regionalSuppliers]);
 
-  const regionalFilterTabs = useMemo(() => [
-    { id: 'all', label: 'All Regional', count: regionalTabCounts.all },
-    { id: 'approved', label: 'Approved', count: regionalTabCounts.approved },
-    { id: 'pending', label: 'Pending Approval', count: regionalTabCounts.pending },
-    { id: 'inactive', label: 'Inactive / Rejected', count: regionalTabCounts.inactive },
-  ], [regionalTabCounts]);
+  const requestBadges = useMemo(() => [
+    { title: "Total Requests", value: regionalSuppliers.length },
+    { title: "Pending Approval", value: pendingRequestsCount },
+    { title: "Approved Requests", value: approvedRequestsCount },
+    { title: "Rejected Requests", value: rejectedRequestsCount },
+  ], [regionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
 
-  const filteredRegionalSuppliers = useMemo(() => {
+  const requestFilterTabs = useMemo(() => [
+    { id: 'all', label: 'All Requests', count: regionalSuppliers.length },
+    { id: 'pending', label: 'Pending Approval', count: pendingRequestsCount },
+    { id: 'approved', label: 'Approved', count: approvedRequestsCount },
+    { id: 'rejected', label: 'Rejected', count: rejectedRequestsCount },
+  ], [regionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+
+  const filteredRequestSuppliers = useMemo(() => {
     let list = [...regionalSuppliers];
 
-    // Filter by tab
-    if (regionalActiveTab === 'approved') {
-      list = list.filter(s => s.approval_status === 'Approved');
-    } else if (regionalActiveTab === 'pending') {
+    if (requestActiveTab === 'pending') {
       list = list.filter(s => s.approval_status === 'Pending Approval');
-    } else if (regionalActiveTab === 'inactive') {
-      list = list.filter(s => !s.is_active || s.approval_status === 'Rejected');
+    } else if (requestActiveTab === 'approved') {
+      list = list.filter(s => s.approval_status === 'Approved');
+    } else if (requestActiveTab === 'rejected') {
+      list = list.filter(s => s.approval_status === 'Rejected');
     }
 
-    // Filter by search term
-    if (regionalSearchTerm.trim()) {
-      const q = regionalSearchTerm.toLowerCase();
+    if (requestSearchTerm.trim()) {
+      const q = requestSearchTerm.toLowerCase();
       list = list.filter(s =>
         s.supp_name?.toLowerCase().includes(q) ||
         s.supp_email?.toLowerCase().includes(q) ||
@@ -407,7 +464,7 @@ const Suppliers = () => {
     }
 
     return list;
-  }, [regionalSuppliers, regionalActiveTab, regionalSearchTerm]);
+  }, [regionalSuppliers, requestActiveTab, requestSearchTerm]);
 
   // Handle Comment Modal
   const handleOpenCommentsModal = (supplier) => {
@@ -492,9 +549,11 @@ const Suppliers = () => {
     }, 250);
   };
 
-  // Regional Table Columns - REQUESTED BY & COMMENTS strictly visible only to Super Admin
-  const regionalColumns = useMemo(() => {
-    const cols = [
+  // ==========================================
+  // REGIONAL DIRECTORY COLUMNS (Approved suppliers list)
+  // ==========================================
+  const regionalDirectoryColumns = useMemo(() => {
+    return [
       {
         id: 'supplier',
         header: 'SUPPLIER',
@@ -511,6 +570,7 @@ const Suppliers = () => {
               <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
                 {row.supp_name}
               </span>
+              <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
             </div>
           </div>
         )
@@ -550,103 +610,18 @@ const Suppliers = () => {
           </div>
         )
       },
-    ];
-
-    // REQUESTED BY column strictly only for Super Admin
-    if (isSuperAdmin) {
-      cols.push({
-        id: 'requested_by',
-        header: 'REQUESTED BY',
-        accessor: 'requested_by_admin',
-        minWidth: '175px',
-        headerClassName: "text-left pl-3",
-        cellClassName: "pl-3",
-        render: (row) => {
-          const isStoreAdmin = String(row.requested_by_admin || '').toLowerCase().includes('store');
-          return (
-            <div className="flex items-center py-1">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold w-fit border ${
-                isStoreAdmin
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-purple-50 text-purple-700 border-purple-200'
-              }`}>
-                {isStoreAdmin ? (
-                  <Store className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <Building2 className="w-3.5 h-3.5 shrink-0" />
-                )}
-                {isStoreAdmin ? 'Store Admin' : 'Central Hub Admin'}
-              </span>
-            </div>
-          );
-        }
-      });
-    }
-
-    cols.push({
-      id: 'approval_status',
-      header: 'APPROVAL STATUS',
-      accessor: 'approval_status',
-      minWidth: '150px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: "flex justify-center items-center",
-      render: (row) => {
-        if (row.approval_status === 'Approved') {
-          return (
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#DCFCE7] text-[#008236] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Approved
-            </span>
-          );
-        }
-        if (row.approval_status === 'Pending Approval') {
-          return (
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#D97706] flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              Pending Approval
-            </span>
-          );
-        }
-        return (
-          <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 flex items-center gap-1">
-            <X className="w-3.5 h-3.5" />
-            Rejected
+      {
+        id: 'total_purchase',
+        header: 'TOTAL PURCHASES',
+        accessor: 'total_purchase',
+        minWidth: '140px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <span className="font-semibold text-sm text-dark font-inter">
+            ₹{(row.total_purchase || 0).toLocaleString()}
           </span>
-        );
-      }
-    });
-
-    // COMMENTS column strictly only for Super Admin
-    if (isSuperAdmin) {
-      cols.push({
-        id: 'comments',
-        header: 'COMMENTS',
-        accessor: 'comments',
-        minWidth: '130px',
-        headerClassName: "text-center flex justify-center",
-        cellClassName: "flex justify-center items-center",
-        render: (row) => {
-          const count = Array.isArray(row.comments) ? row.comments.length : 0;
-          return (
-            <button
-              type="button"
-              onClick={() => handleOpenCommentsModal(row)}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                count > 0
-                  ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:text-dark'
-              }`}
-              title="View or add comments for this request"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>{count > 0 ? `${count} ${count === 1 ? 'Comment' : 'Comments'}` : 'Add Comment'}</span>
-            </button>
-          );
-        }
-      });
-    }
-
-    cols.push(
+        )
+      },
       {
         id: 'status',
         header: 'STATUS',
@@ -654,26 +629,23 @@ const Suppliers = () => {
         minWidth: '80px',
         headerClassName: "flex justify-center",
         cellClassName: "flex justify-center items-center",
-        render: (row) => {
-          const isApproved = row.approval_status === 'Approved';
-          return (
-            <button
-              type="button"
-              onClick={() => isApproved && isSuperAdmin && handleToggleRegionalActive(row.id)}
-              disabled={!isApproved || !isSuperAdmin || togglingRegionalId === row.id}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                row.is_active ? 'bg-green' : 'bg-gray-300'
-              } ${!isApproved || !isSuperAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-              title={!isSuperAdmin ? 'Only Super Admin can change status' : !isApproved ? 'Approval required to activate' : row.is_active ? 'Active' : 'Inactive'}
-            >
-              <span
-                className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
-                  row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
-                }`}
-              />
-            </button>
-          );
-        }
+        render: (row) => (
+          <button
+            type="button"
+            onClick={() => isSuperAdmin && handleToggleRegionalActive(row.id)}
+            disabled={!isSuperAdmin || togglingRegionalId === row.id}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              row.is_active ? 'bg-green' : 'bg-gray-300'
+            } ${!isSuperAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+            title={!isSuperAdmin ? 'Only Super Admin can change status' : row.is_active ? 'Active' : 'Inactive'}
+          >
+            <span
+              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+              }`}
+            />
+          </button>
+        )
       },
       {
         id: 'actions',
@@ -685,13 +657,7 @@ const Suppliers = () => {
         render: (row) => (
           <div className="flex justify-center">
             <button
-              onClick={() => {
-                if (row.approval_status === 'Pending Approval') {
-                  handleOpenReviewModal(row);
-                } else {
-                  handleViewDetails(row);
-                }
-              }}
+              onClick={() => handleViewDetails(row)}
               className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
             >
               <Eye width={16} height={16} />
@@ -700,10 +666,168 @@ const Suppliers = () => {
           </div>
         )
       }
-    );
+    ];
+  }, [isSuperAdmin, togglingRegionalId]);
+
+  // ==========================================
+  // REQUEST TABLE COLUMNS (Onboarding requests list)
+  // ==========================================
+  const requestTableColumns = useMemo(() => {
+    const cols = [
+      {
+        id: 'supplier',
+        header: 'SUPPLIER',
+        accessor: 'supp_name',
+        minWidth: '200px',
+        cellClassName: "pl-3",
+        headerClassName: "text-left pl-3",
+        render: (row) => (
+          <div className="flex items-center gap-3 py-1">
+            <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
+              {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+                {row.supp_name}
+              </span>
+              <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
+            </div>
+          </div>
+        )
+      },
+      {
+        id: 'location',
+        header: 'LOCATION',
+        accessor: 'supp_city',
+        minWidth: '140px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <div className="flex items-start gap-1.5">
+            <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+            <div className="flex flex-col">
+              <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
+              <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
+            </div>
+          </div>
+        )
+      },
+      {
+        id: 'contact',
+        header: 'CONTACT',
+        accessor: 'supp_mobile',
+        minWidth: '180px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <div className="flex gap-2 items-start py-1">
+            <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+                <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+              </div>
+              <span className="text-xs text-[#7E6F67] truncate max-w-[150px] mt-0.5">{row.supp_email || 'N/A'}</span>
+            </div>
+          </div>
+        )
+      },
+      {
+        id: 'requested_by',
+        header: 'REQUESTED BY',
+        accessor: 'requested_by_admin',
+        minWidth: '185px',
+        headerClassName: "text-left pl-3",
+        cellClassName: "pl-3",
+        render: (row) => {
+          const isStoreAdmin = String(row.requested_by_admin || '').toLowerCase().includes('store');
+          const sourceName = row.requested_by_source || row.requested_by_store || (
+            isStoreAdmin ? 'Koramangala Store #105' : 'Central Hub Pune'
+          );
+          return (
+            <div className="flex flex-col items-start gap-1 py-1">
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit border ${
+                isStoreAdmin
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-purple-50 text-purple-700 border-purple-200'
+              }`}>
+                {isStoreAdmin ? (
+                  <Store className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                {isStoreAdmin ? 'Store Admin' : 'Central Hub Admin'}
+              </span>
+              <span className="font-inter text-xs text-[#52525B] font-medium pl-0.5 truncate max-w-[185px]" title={sourceName}>
+                {sourceName}
+              </span>
+            </div>
+          );
+        }
+      },
+      {
+        id: 'approval_status',
+        header: 'APPROVAL STATUS',
+        accessor: 'approval_status',
+        minWidth: '150px',
+        headerClassName: "text-center flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => {
+          if (row.approval_status === 'Approved') {
+            return (
+              <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#DCFCE7] text-[#008236] flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Approved
+              </span>
+            );
+          }
+          if (row.approval_status === 'Pending Approval') {
+            return (
+              <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#D97706] flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                Pending Approval
+              </span>
+            );
+          }
+          return (
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 flex items-center gap-1">
+              <X className="w-3.5 h-3.5" />
+              Rejected
+            </span>
+          );
+        }
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        accessor: 'actions',
+        minWidth: '110px',
+        headerClassName: "flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => (
+          <div className="flex justify-center">
+            {row.approval_status === 'Pending Approval' ? (
+              <button
+                onClick={() => handleOpenReviewModal(row)}
+                className="bg-[#00A63E] text-white flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-green-700 transition-colors text-xs font-semibold shadow-xs cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Review
+              </button>
+            ) : (
+              <button
+                onClick={() => handleViewDetails(row)}
+                className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
+              >
+                <Eye width={16} height={16} />
+                View
+              </button>
+            )}
+          </div>
+        )
+      }
+    ];
 
     return cols;
-  }, [isSuperAdmin, togglingRegionalId]);
+  }, []);
 
   const handleAdd = () => {
     navigate('/dashboard/suppliers-add-edit');
@@ -728,16 +852,27 @@ const Suppliers = () => {
           <button
             type="button"
             onClick={() => setMainTab('regional')}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 relative cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer ${
               mainTab === 'regional'
                 ? 'bg-white text-dark shadow-sm'
                 : 'text-[#7E6F67] hover:text-dark'
             }`}
           >
             Regional Suppliers
-            {pendingRegionalCount > 0 && (
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab('requests')}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 relative cursor-pointer ${
+              mainTab === 'requests'
+                ? 'bg-white text-dark shadow-sm'
+                : 'text-[#7E6F67] hover:text-dark'
+            }`}
+          >
+            Supplier Requests
+            {pendingRequestsCount > 0 && (
               <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-[#00A63E] text-white">
-                {pendingRegionalCount}
+                {pendingRequestsCount}
               </span>
             )}
           </button>
@@ -745,13 +880,13 @@ const Suppliers = () => {
 
         {/* Add / Request Supplier Button */}
         <HeaderButton
-          title={!isSuperAdmin && mainTab === 'regional' ? 'Request Supplier' : 'Add Supplier'}
+          title={!isSuperAdmin ? 'Request Supplier' : 'Add Supplier'}
           icon={<PlusIcon width={16} height={16} />}
           className={'bg-[#00C900] rounded-2xl px-4'}
           titleClass={'text-white font-normal text-sm leading-5'}
           hoverClass='hover:bg-green-600'
           onClick={() => {
-            if (!isSuperAdmin && mainTab === 'regional') {
+            if (!isSuperAdmin) {
               navigate('/dashboard/suppliers-add-edit', { state: { isRegionalRequest: true, requestedBy: 'Central Hub Admin' } });
             } else {
               handleAdd();
@@ -863,19 +998,19 @@ const Suppliers = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* REGIONAL SUPPLIERS VIEW (CLIENT REQUIRED EXACT SECTION & SUBTITLE)        */}
+      {/* REGIONAL SUPPLIERS DIRECTORY (VERIFIED & APPROVED REGIONAL SUPPLIERS ONLY) */}
       {/* ========================================================================= */}
       {mainTab === 'regional' && (
         <>
-          {/* Header with Exact Client Required Subtitle */}
+          {/* Header */}
           <div className='flex items-center justify-between px-1'>
             <Title
               title={'Regional Suppliers'}
-              des={'Here, you can find the list of supplier requests submitted by the Central Hub Admin and Store Admin for Super Admin approval.'}
+              des={'List of active and approved regional suppliers contracted with Central Hubs and Stores.'}
             />
           </div>
 
-          {/* Top 4 KPI Cards for Regional Suppliers */}
+          {/* Top KPI Cards for Approved Regional Suppliers */}
           <div className='grid grid-cols-4 gap-4 mt-1'>
             {regionalBadges.map((item, index) => (
               <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
@@ -887,7 +1022,7 @@ const Suppliers = () => {
             ))}
           </div>
 
-          {/* Standard Project Filter Component */}
+          {/* Filter for Regional Directory */}
           <div className="mt-2">
             <Filter
               tabs={regionalFilterTabs}
@@ -901,22 +1036,84 @@ const Suppliers = () => {
                 setRegionalSearchTerm(term);
                 setRegionalCurrentPage(1);
               }}
-              searchPlaceholder="Search regional suppliers by name, store, contact, city..."
+              searchPlaceholder="Search regional suppliers by name, contact, city..."
             />
           </div>
 
-          {/* Regional Suppliers Data Table */}
+          {/* Regional Suppliers Directory Table */}
           <div className='mt-2'>
             <DataTable
               title="Regional Suppliers Directory"
               data={filteredRegionalSuppliers}
-              columns={regionalColumns}
+              columns={regionalDirectoryColumns}
               showPagination={true}
               currentPage={regionalCurrentPage}
               totalPages={Math.ceil(filteredRegionalSuppliers.length / rowsPerPage) || 1}
               totalResults={filteredRegionalSuppliers.length}
               onPageChange={(p) => setRegionalCurrentPage(p)}
-              emptyMessage="No regional suppliers found matching criteria"
+              emptyMessage="No approved regional suppliers found matching criteria"
+              rowsPerPage={rowsPerPage}
+              maxHeight="600px"
+            />
+          </div>
+        </>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SUPPLIER REQUESTS VIEW (ONBOARDING REQUESTS SUBMITTED FOR APPROVAL)         */}
+      {/* ========================================================================= */}
+      {mainTab === 'requests' && (
+        <>
+          {/* Header with Subtitle */}
+          <div className='flex items-center justify-between px-1'>
+            <Title
+              title={'Supplier Requests'}
+              des={'Here, you can review and approve supplier onboarding requests submitted by Central Hub Admin and Store Admin.'}
+            />
+          </div>
+
+          {/* Top KPI Cards for Supplier Requests */}
+          <div className='grid grid-cols-4 gap-4 mt-1'>
+            {requestBadges.map((item, index) => (
+              <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
+                <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Filter for Requests */}
+          <div className="mt-2">
+            <Filter
+              tabs={requestFilterTabs}
+              defaultTab="pending"
+              onFilterChange={(filters) => {
+                setRequestActiveTab(filters.tab);
+                setRequestSearchTerm(filters.search || '');
+                setRequestCurrentPage(1);
+              }}
+              onSearch={(term) => {
+                setRequestSearchTerm(term);
+                setRequestCurrentPage(1);
+              }}
+              searchPlaceholder="Search requests by supplier name, store, hub, contact, city..."
+            />
+          </div>
+
+          {/* Supplier Requests Data Table */}
+          <div className='mt-2'>
+            <DataTable
+              title="Supplier Onboarding Requests"
+              data={filteredRequestSuppliers}
+              columns={requestTableColumns}
+              showPagination={true}
+              currentPage={requestCurrentPage}
+              totalPages={Math.ceil(filteredRequestSuppliers.length / rowsPerPage) || 1}
+              totalResults={filteredRequestSuppliers.length}
+              onPageChange={(p) => setRequestCurrentPage(p)}
+              emptyMessage="No supplier requests found matching criteria"
               rowsPerPage={rowsPerPage}
               maxHeight="600px"
             />
@@ -963,10 +1160,6 @@ const Suppliers = () => {
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706] flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                {selectedReviewSupplier.approval_status || 'Pending Verification'}
-              </span>
             </div>
 
             {/* Supplier Details Grid */}

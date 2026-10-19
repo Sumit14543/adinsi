@@ -16,7 +16,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
     const store_id = location?.state?.store_id;
 
     const { user } = useAuth();
-    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
     const isCentralHubAdmin = [
         'OPERATIONS_MANAGER',
         'CENTRAL_HUB_ADMIN',
@@ -49,6 +49,8 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
 
     const getStatusColor = (status = '') => {
         switch (status.toLowerCase()) {
+            case 'active':
+                return 'bg-[#E0F2FE] text-[#0284C7]';
             case 'completed':
             case 'total amount':
                 return 'bg-[#DCFCE7] text-[#008236]';
@@ -253,7 +255,7 @@ const GRNDetails = ({ embedded = false, grnData = null, onClose = null }) => {
                         <span>{displayStatus}</span>
                     </div>
 
-                    {isCentralHubAdmin && (
+                    {isCentralHubAdmin && String(displayStatus).toLowerCase() === 'active' && (
                         <button
                             onClick={() => setIsUpdateModalOpen(true)}
                             className="bg-green text-white px-3.5 py-1.5 rounded-lg hover:bg-opacity-90 transition-colors text-sm font-medium flex items-center gap-1.5 cursor-pointer shadow-sm"

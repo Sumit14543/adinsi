@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
-import { CheckCircleIcon, DeliveredIcon, FileIcon, HorizontalMoreIcon, PlusIcon, PrinterIcon, RupeeIcon, SuppliersIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { BackArrowIcon, CheckCircleIcon, DeliveredIcon, FileIcon, HorizontalMoreIcon, PlusIcon, PrinterIcon, RupeeIcon, SuppliersIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { toast } from 'sonner'
 import Card from '../DeliveryPartners/components/Card'
@@ -11,6 +11,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import PODetails from './PODetails'
 import CreatePOModal from './CreatePO'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
+import { useAuth } from '../../../hooks/useAuth'
 
 const dummyPOData = [
   {
@@ -534,10 +535,81 @@ const dummyPOData = [
   }
 ];
 
+const initialRequestsData = [
+  {
+    id: 1,
+    requestId: 'REQ-2024-001',
+    poNumber: 'REQ-2024-001',
+    createdDate: '2024-01-15',
+    itemsCount: 40,
+    items: ['Mixed Vegetables', 'Fruits', 'Dairy Products'],
+    totalAmount: 45000,
+    status: 'delivered'
+  },
+  {
+    id: 2,
+    requestId: 'REQ-2024-002',
+    poNumber: 'REQ-2024-002',
+    createdDate: '2024-01-18',
+    itemsCount: 28,
+    items: ['Milk', 'Cheese', 'Yogurt', 'Paneer'],
+    totalAmount: 38500,
+    status: 'shipped'
+  },
+  {
+    id: 3,
+    requestId: 'REQ-2024-003',
+    poNumber: 'REQ-2024-003',
+    createdDate: '2024-01-20',
+    itemsCount: 31,
+    items: ['Bakery Flour', 'Sugar', 'Baking Powder'],
+    totalAmount: 22400,
+    status: 'pending'
+  },
+  {
+    id: 4,
+    requestId: 'REQ-2024-004',
+    poNumber: 'REQ-2024-004',
+    createdDate: '2024-01-10',
+    itemsCount: 41,
+    items: ['Beverages', 'Juices', 'Soda'],
+    totalAmount: 52000,
+    status: 'delivered'
+  },
+  {
+    id: 5,
+    requestId: 'REQ-2024-005',
+    poNumber: 'REQ-2024-005',
+    createdDate: '2024-01-22',
+    itemsCount: 35,
+    items: ['Meat', 'Poultry', 'Eggs'],
+    totalAmount: 67800,
+    status: 'pending'
+  },
+  {
+    id: 6,
+    requestId: 'REQ-2024-006',
+    poNumber: 'REQ-2024-006',
+    createdDate: '2024-01-25',
+    itemsCount: 50,
+    items: ['Rice', 'Wheat Atta', 'Pulses'],
+    totalAmount: 89000,
+    status: 'confirmed'
+  }
+];
+
 const PurchaseOrderDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const poFromState = location.state?.store;
+  const { user } = useAuth();
+  const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
+  const poFromState = location.state?.poData || location.state?.store;
+
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [requestsSearch, setRequestsSearch] = useState('');
+  const [requestsFilter, setRequestsFilter] = useState({ value: 'all', label: 'All Status' });
+  const [requestsPage, setRequestsPage] = useState(1);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -619,11 +691,13 @@ const PurchaseOrderDetails = () => {
         }
 
         if (searchQuery) {
-          filteredData = filteredData.filter(po =>
-            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.items.toLowerCase().includes(searchQuery.toLowerCase())
-          );
+          filteredData = filteredData.filter(po => {
+            const roId = po.poNumber?.replace(/^PO-/, 'RO-') || '';
+            return po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              roId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              po.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              po.items.toLowerCase().includes(searchQuery.toLowerCase())
+          });
         }
 
         setOrdersData(filteredData);
@@ -652,8 +726,9 @@ const PurchaseOrderDetails = () => {
   };
 
   const handleViewDetails = (row) => {
-    toast.info(`Viewing PO: ${row.poNumber}`);
-    console.log('View PO details:', row);
+    const displayNum = isCentralHubAdmin ? (row.poNumber?.replace(/^PO-/, 'RO-') || row.poNumber) : row.poNumber;
+    toast.info(`Viewing ${isCentralHubAdmin ? 'Restock Order' : 'PO'}: ${displayNum}`);
+    console.log('View details:', row);
     setSelectedPOData(row);
     setIsPODetailsOpen(true);
     setActiveActionDropdown(null);
@@ -661,8 +736,9 @@ const PurchaseOrderDetails = () => {
 
 
   const handlePrintPO = (row) => {
-    console.log('Print PO:', row);
-    toast.info(`Printing PO: ${row.poNumber}`);
+    const displayNum = isCentralHubAdmin ? (row.poNumber?.replace(/^PO-/, 'RO-') || row.poNumber) : row.poNumber;
+    console.log('Print:', row);
+    toast.info(`Printing ${isCentralHubAdmin ? 'Restock Order' : 'PO'}: ${displayNum}`);
     setActiveActionDropdown(null);
   };
 
@@ -675,7 +751,8 @@ const PurchaseOrderDetails = () => {
 
     // Show success message
     const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label;
-    toast.success(`PO ${row.poNumber} status updated to ${statusLabel}`);
+    const displayNum = isCentralHubAdmin ? (row.poNumber?.replace(/^PO-/, 'RO-') || row.poNumber) : row.poNumber;
+    toast.success(`${isCentralHubAdmin ? 'Restock Order' : 'PO'} ${displayNum} status updated to ${statusLabel}`);
 
     // Close dropdown
     setActiveStatusDropdown(null);
@@ -763,6 +840,7 @@ const PurchaseOrderDetails = () => {
   const getValueColor = (title) => {
     switch (title) {
       case 'Total Orders':
+      case 'Total Requests':
         return 'text-[#2563EB]';
       case 'Pending':
         return 'text-[#CA8A04]';
@@ -822,8 +900,8 @@ const PurchaseOrderDetails = () => {
     return new Date(dateString).toLocaleDateString('en-IN', options);
   };
 
-  // Define columns for DataTable
-  const columns = [
+  // Define standard columns for Super Admin & other roles
+  const standardColumns = [
     {
       id: 'poNumber',
       header: 'PO Number',
@@ -835,7 +913,6 @@ const PurchaseOrderDetails = () => {
         <div className='flex flex-col ml-3 h-full'>
           <p className='font-normal text-[16px] text-dark leading-6'>{row.poNumber}</p>
           <p className='font-normal text-[12px] text-[#6A7282] leading-4'>ID: {row.id}</p>
-
         </div>
       )
     },
@@ -936,7 +1013,6 @@ const PurchaseOrderDetails = () => {
                   className="fixed inset-0 z-10"
                   onClick={() => setActiveActionDropdown(null)}
                 />
-                {/* Change from right-0 to left-0 with transform to shift left */}
                 <div className="absolute left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-20 -translate-x-3/4">
                   <button
                     onClick={() => handleViewDetails(row)}
@@ -961,6 +1037,515 @@ const PurchaseOrderDetails = () => {
     }
   ];
 
+  // Specific columns strictly for Central Hub Admin Initial Request Table (Step 1)
+  const requestColumns = [
+    {
+      id: 'requestId',
+      header: 'Request ID',
+      accessor: 'requestId',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '160px',
+      render: (row) => (
+        <div className='flex flex-col items-center justify-center text-center'>
+          <p className='font-normal text-[16px] text-dark leading-6'>{row.requestId || row.poNumber}</p>
+          {row.id && <p className='font-normal text-[12px] text-[#6A7282] leading-4'>ID: {row.id}</p>}
+        </div>
+      )
+    },
+    {
+      id: 'date',
+      header: 'Date',
+      accessor: 'createdDate',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '130px',
+      render: (row) => (
+        <div className='flex justify-center items-center'>
+          <p className='font-normal text-sm text-[#7E6F67] leading-5'>{formatDate(row.createdDate)}</p>
+        </div>
+      )
+    },
+    {
+      id: 'items',
+      header: 'Items',
+      accessor: 'items',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '120px',
+      render: (row) => {
+        const count = row.itemsCount || (Array.isArray(row.items) ? row.items.length : 1);
+        return (
+          <div className='flex justify-center items-center'>
+            <div className='border-bordrColor rounded-2xl border-2 px-3 py-1 flex justify-center items-center'>
+              <p className='font-inter font-medium text-xs text-dark leading-4'>{count} items</p>
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'amount',
+      header: 'Amount',
+      accessor: 'totalAmount',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '130px',
+      render: (row) => (
+        <div className='flex justify-center items-center'>
+          <p className='font-normal text-[14px] text-dark leading-5'>{formatCurrency(row.totalAmount)}</p>
+        </div>
+      )
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      accessor: 'status',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '130px',
+      render: (row) => (
+        <div className='flex justify-center items-center'>
+          <span className={`px-3 py-1.5 rounded-full text-xs font-medium inline-block ${getStatusStyle(row.status)}`}>
+            {getStatusText(row.status)}
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'view',
+      header: 'View',
+      accessor: 'action',
+      headerClassName: 'justify-center text-center',
+      cellClassName: 'justify-center text-center',
+      minWidth: '110px',
+      render: (row) => (
+        <div className='flex justify-center items-center'>
+          <button
+            type="button"
+            onClick={() => setSelectedRequest(row)}
+            className="px-3.5 py-1.5 border border-bordrColor rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-1.5 cursor-pointer text-gray-700 shadow-2xs hover:text-gray-900 transition-colors"
+          >
+            <Eye className="w-3.5 h-3.5 text-gray-500" />
+            <span>View</span>
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  // Specific columns strictly for Central Hub Admin Restock Orders Table (Step 2 - Image 2)
+  const restockOrderDetailsColumns = [
+    {
+      id: 'poNumber',
+      header: 'RESTOCK ID',
+      accessor: 'poNumber',
+      headerClassName: "flex justify-center",
+      cellClassName: 'text-sm font-medium text-gray-900',
+      minWidth: '180px',
+      render: (row) => {
+        const displayId = row.poNumber?.startsWith('PO-')
+          ? row.poNumber.replace(/^PO-/, 'RO-')
+          : (row.poNumber || `RO-2024-${String(row.id).padStart(3, '0')}`);
+        return (
+          <div className='flex flex-col ml-3 h-full'>
+            <p className='font-normal text-[16px] text-dark leading-6'>{displayId}</p>
+            <p className='font-normal text-[12px] text-[#6A7282] leading-4'>ID: {row.id}</p>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      headerClassName: "flex justify-center",
+      accessor: 'supplier',
+      minWidth: '250px',
+      render: (row) => (
+        <div className='flex flex-row gap-2 items-center justify-start h-full '>
+          <SuppliersIcon width={16} height={16} stroke={'#7E6F67'} />
+          <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
+        </div>
+      )
+    },
+    {
+      id: 'items',
+      header: 'ITEMS',
+      accessor: 'items',
+      headerClassName: "flex justify-center",
+      render: (row) => {
+        const count = Array.isArray(row.items) ? row.items.length : (row.itemsList ? row.itemsList.length : 4);
+        return (
+          <div className='flex justify-center h-full items-center '>
+            <div className='border-bordrColor rounded-2xl border-2 px-3 py-1 flex justify-center items-center'>
+              <p className='font-inter font-medium text-xs text-dark leading-4 '>{count} items</p>
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'totalAmount',
+      header: 'TOTAL AMOUNT',
+      accessor: 'totalAmount',
+      headerClassName: "flex justify-center",
+      render: (row) => (
+        <div className='flex justify-center items-center h-full'>
+          <p className='font-normal text-[14px] text-dark leading-5'>{formatCurrency(row.totalAmount)}</p>
+        </div>
+      )
+    },
+    {
+      id: 'createdDate',
+      header: 'CREATED',
+      accessor: 'createdDate',
+      headerClassName: "flex justify-center",
+      minWidth: '120px',
+      render: (row) => (
+        <div className='flex justify-center items-center h-full'>
+          <p className='font-normal text-sm text-[#7E6F67] leading-5'>{formatDate(row.createdDate)}</p>
+        </div>
+      )
+    },
+    {
+      id: 'expectedDelivery',
+      header: 'EXPECTED DELIVERY',
+      accessor: 'expectedDelivery',
+      headerClassName: "flex justify-center",
+      minWidth: '150px',
+      render: (row) => (
+        <div className='flex justify-center items-center h-full'>
+          <p className='font-normal text-sm text-dark leading-5'>{formatDate(row.expectedDelivery)}</p>
+        </div>
+      )
+    },
+    {
+      id: 'status',
+      header: 'STATUS',
+      accessor: 'status',
+      headerClassName: "flex justify-center",
+      minWidth: '140px',
+      render: (row) => (
+        <div className='flex justify-center items-center h-full relative'>
+          <span className={`px-3 py-1.5 rounded-full text-xs font-medium inline-block ${getStatusStyle(row.status)}`}>
+            {getStatusText(row.status)}
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      headerClassName: "flex justify-center",
+      accessor: 'action',
+      render: (row) => {
+        return (
+          <div className='flex justify-center items-center h-full relative'>
+            <button
+              onClick={() => setActiveActionDropdown(activeActionDropdown === row.id ? null : row.id)}
+              className="text-dark border border-bordrColor p-2 rounded-xl hover:bg-gray-50 transition-colors"
+            >
+              <HorizontalMoreIcon className="text-gray-500" />
+            </button>
+
+            {activeActionDropdown === row.id && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setActiveActionDropdown(null)}
+                />
+                <div className="absolute left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-20 -translate-x-3/4">
+                  <button
+                    onClick={() => handleViewDetails(row)}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 first:rounded-t-lg"
+                  >
+                    <Eye size={16} className="text-gray-500" />
+                    View Details
+                  </button>
+                  <button
+                    onClick={() => handlePrintPO(row)}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2 last:rounded-b-lg"
+                  >
+                    <PrinterIcon width={16} size={16} className="text-gray-500" />
+                    Print
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      }
+    }
+  ];
+
+  // Requests filtering and pagination logic for Step 1
+  const filteredRequests = useMemo(() => {
+    let list = [...initialRequestsData];
+    try {
+      const stored = JSON.parse(localStorage.getItem('restocking_requests') || '[]');
+      if (Array.isArray(stored) && stored.length > 0) {
+        const formatted = stored.map((r, i) => ({
+          id: `REQ-LOCAL-${i}`,
+          requestId: r.requestId || r.id || `REQ-00${i + 7}`,
+          poNumber: r.requestId || r.id || `REQ-00${i + 7}`,
+          createdDate: r.createdAt ? new Date(r.createdAt).toISOString().split('T')[0] : '2026-10-14',
+          itemsCount: r.totalItems || (r.items ? r.items.length : 1),
+          items: r.items ? r.items.map(it => it.product || it.name || 'Item') : ['Item'],
+          totalAmount: r.totalAmount || (r.items ? r.items.reduce((s, it) => s + (it.price || 100) * (it.quantity || 1), 0) : 15000),
+          status: String(r.status || 'Pending').toLowerCase()
+        }));
+        list = [...formatted, ...list];
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    if (requestsFilter.value !== 'all') {
+      list = list.filter(r => r.status === requestsFilter.value);
+    }
+    if (requestsSearch) {
+      const q = requestsSearch.toLowerCase();
+      list = list.filter(r =>
+        (r.requestId && r.requestId.toLowerCase().includes(q)) ||
+        (Array.isArray(r.items) && r.items.some(it => it.toLowerCase().includes(q))) ||
+        (r.status && r.status.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [requestsFilter, requestsSearch]);
+
+  const paginatedRequests = useMemo(() => {
+    return filteredRequests.slice((requestsPage - 1) * 10, requestsPage * 10);
+  }, [filteredRequests, requestsPage]);
+
+  const requestBadges = useMemo(() => [
+    {
+      title: 'Total Requests',
+      value: filteredRequests.length,
+      icon: <FileIcon width={24} height={24} stroke={'#2563EB'} />
+    },
+    {
+      title: 'Pending',
+      value: filteredRequests.filter(r => r.status === 'pending').length,
+      icon: <Clock width={24} height={24} stroke={'#CA8A04'} />
+    },
+    {
+      title: 'Shipped',
+      value: filteredRequests.filter(r => r.status === 'shipped').length,
+      icon: <TruckIcon width={24} height={24} stroke={'#9333EA'} />
+    },
+    {
+      title: 'Confirmed',
+      value: filteredRequests.filter(r => r.status === 'confirmed').length,
+      icon: <CheckCircleIcon width={24} height={24} stroke={'#2563EB'} />
+    },
+    {
+      title: 'Delivered',
+      value: filteredRequests.filter(r => r.status === 'delivered').length,
+      icon: <DeliveredIcon width={24} height={24} stroke={'#16A34A'} />
+    },
+    {
+      title: 'Total Value',
+      value: filteredRequests.reduce((sum, r) => sum + (r.totalAmount || 0), 0),
+      icon: <RupeeIcon width={24} height={24} stroke={'#B84F0A'} />
+    }
+  ], [filteredRequests]);
+
+  const requestFilterOptions = useMemo(() => [
+    { value: 'all', label: 'All Status', count: filteredRequests.length, icon: <FileIcon width={16} height={16} stroke={'#6B7280'} /> },
+    { value: 'pending', label: 'Pending', count: filteredRequests.filter(r => r.status === 'pending').length, icon: <Clock width={16} height={16} stroke={'#CA8A04'} /> },
+    { value: 'shipped', label: 'Shipped', count: filteredRequests.filter(r => r.status === 'shipped').length, icon: <TruckIcon width={16} height={16} stroke={'#9333EA'} /> },
+    { value: 'confirmed', label: 'Confirmed', count: filteredRequests.filter(r => r.status === 'confirmed').length, icon: <CheckCircleIcon width={16} height={16} stroke={'#2563EB'} /> },
+    { value: 'delivered', label: 'Delivered', count: filteredRequests.filter(r => r.status === 'delivered').length, icon: <DeliveredIcon width={16} height={16} stroke={'#16A34A'} /> }
+  ], [filteredRequests]);
+
+  const paginatedData = ordersData.slice(
+    (currentPage - 1) * 10,
+    currentPage * 10
+  );
+
+  // =========================================================================
+  // CENTRAL HUB ADMIN TWO-STEP VIEW
+  // =========================================================================
+  if (isCentralHubAdmin) {
+    // STEP 1: INITIAL REQUEST TABLE (when no request is selected for viewing)
+    if (!selectedRequest) {
+      return (
+        <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
+          {/* Header */}
+          <div className='flex justify-between items-center'>
+            <div className='flex items-center gap-3'>
+              <BackButton />
+              <Title
+                title={'Restock Orders'}
+                des={'Create and track supplier orders for restocking'}
+              />
+            </div>
+            <HeaderButton
+              onClick={handleCreatePO}
+              icon={<PlusIcon width={20} height={20} />}
+              title={'Request Restock'}
+              titleClass={'text-white'}
+              hoverClass={'hover:bg-green-600'}
+              className={'bg-[#00C900] rounded-xl'}
+            />
+          </div>
+
+          {/* Status Cards */}
+          <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3'>
+            {requestBadges.map((item, index) => (
+              <Card key={index} className='w-30 flex gap-3 flex-col p-4'>
+                <div className='flex items-center justify-between'>
+                  <span className='font-inter text-sm text-[#7E6F67] leading-5'>{item.title}</span>
+                  {item.icon}
+                </div>
+                <span className={`font-inter font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
+                  {item.title === "Total Value" ? formatCurrency(item.value) : item.value}
+                </span>
+              </Card>
+            ))}
+          </div>
+
+          {/* Filter */}
+          <FilterWithDropDown
+            onSearch={(query) => {
+              setRequestsSearch(query);
+              setRequestsPage(1);
+            }}
+            onFilterChange={(filter) => {
+              setRequestsFilter(filter);
+              setRequestsPage(1);
+            }}
+            filters={requestFilterOptions}
+            searchPlaceholder="Search by Request ID, items, or status..."
+            showSearch={true}
+            showFilterCount={true}
+          />
+
+          {/* Data Table */}
+          <div className='mt-2'>
+            <DataTable
+              title="Restock Orders List"
+              data={paginatedRequests}
+              columns={requestColumns}
+              showPagination={true}
+              currentPage={requestsPage}
+              totalPages={Math.ceil(filteredRequests.length / 10) || 1}
+              totalResults={filteredRequests.length}
+              onPageChange={(page) => setRequestsPage(page)}
+              isLoading={loading}
+              emptyMessage="No restock requests found"
+              rowsPerPage={10}
+            />
+          </div>
+
+          <CreatePOModal
+            isOpen={isCreatePOModalOpen}
+            onClose={() => setIsCreatePOModalOpen(false)}
+            onCreatePO={handleCreatePOModal}
+            isCentralHubAdmin={isCentralHubAdmin}
+          />
+        </div>
+      );
+    }
+
+    // STEP 2: RESTOCK ORDERS TABLE (Displayed when clicking View on a request - EXACT Image 2!)
+    return (
+      <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
+        {/* Header */}
+        <div className='flex justify-between items-center'>
+          <div className='flex items-center gap-3'>
+            <div
+              onClick={() => setSelectedRequest(null)}
+              className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+              role="button"
+              tabIndex={0}
+              aria-label="Go back to Restock Orders"
+              title="Back to Restock Orders"
+            >
+              <BackArrowIcon width={20} height={20} />
+            </div>
+            <Title
+              title={'Restock Orders'}
+              des={'Create and track supplier orders for restocking'}
+            />
+          </div>
+          <HeaderButton
+            onClick={handleCreatePO}
+            icon={<PlusIcon width={20} height={20} />}
+            title={'Request Restock'}
+            titleClass={'text-white'}
+            hoverClass={'hover:bg-green-600'}
+            className={'bg-[#00C900] rounded-xl'}
+          />
+        </div>
+
+        {/* Status Cards (Exact Image 2 cards) */}
+        <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3'>
+          {badge.map((item, index) => (
+            <Card key={index} className='w-30 flex gap-3 flex-col p-4'>
+              <div className='flex items-center justify-between'>
+                <span className='font-inter text-sm text-[#7E6F67] leading-5'>{item.title}</span>
+                {item.icon}
+              </div>
+              <span className={`font-inter font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
+                {item.title === "Total Value" ? formatCurrency(item.value) : item.value}
+              </span>
+            </Card>
+          ))}
+        </div>
+
+        {/* Filter */}
+        <FilterWithDropDown
+          onSearch={handleSearch}
+          onFilterChange={handleFilterChange}
+          filters={filterOptions}
+          searchPlaceholder="Search by Restock ID, supplier, or items..."
+          showSearch={true}
+          showFilterCount={true}
+        />
+
+        {/* Data Table */}
+        <div className='mt-2'>
+          <DataTable
+            title="Restock Orders List"
+            data={paginatedData}
+            columns={restockOrderDetailsColumns}
+            showPagination={true}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalResults={totalResults}
+            onPageChange={(page) => setCurrentPage(page)}
+            isLoading={loading}
+            emptyMessage="No restock orders found"
+            rowsPerPage={10}
+          />
+        </div>
+
+        {/* Individual PO Details Modal on View Details */}
+        <PODetails
+          isOpen={isPODetailsOpen}
+          onClose={() => {
+            setIsPODetailsOpen(false);
+            setSelectedPOData(null);
+          }}
+          poData={selectedPOData}
+          isCentralHubAdmin={isCentralHubAdmin}
+        />
+
+        <CreatePOModal
+          isOpen={isCreatePOModalOpen}
+          onClose={() => setIsCreatePOModalOpen(false)}
+          onCreatePO={handleCreatePOModal}
+          isCentralHubAdmin={isCentralHubAdmin}
+        />
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // SUPER ADMIN & OTHER ROLES VIEW (UNCHANGED)
+  // =========================================================================
   const activePO = poFromState || selectedPOData;
 
   if (activePO) {
@@ -968,26 +1553,27 @@ const PurchaseOrderDetails = () => {
       <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
         <div className='flex items-center gap-3'>
           <BackButton />
-          <Title title={`Purchase Order Details - ${activePO.poNumber || ''}`} des={'View purchase order details'} />
+          <Title
+            title={`Purchase Order Details - ${activePO.poNumber || ''}`}
+            des={'View purchase order details'}
+          />
         </div>
         <PODetails embedded={true} poData={activePO} />
       </div>
     );
   }
 
-  const paginatedData = ordersData.slice(
-    (currentPage - 1) * 10,
-    currentPage * 10
-  );
-
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header  */}
       <div className='flex justify-between items-center'>
         <div className='flex items-center gap-3'>
-            <BackButton />
-        <Title title={'Purchase Orders'} des={'Create and track supplier orders for restocking'} />
-       </div>
+          <BackButton />
+          <Title
+            title={'Purchase Orders'}
+            des={'Create and track supplier orders for restocking'}
+          />
+        </div>
         <HeaderButton
           onClick={handleCreatePO}
           icon={<PlusIcon width={20} height={20} />}
@@ -1028,7 +1614,7 @@ const PurchaseOrderDetails = () => {
         <DataTable
           title="Purchase Orders List"
           data={paginatedData}
-          columns={columns}
+          columns={standardColumns}
           showPagination={true}
           currentPage={currentPage}
           totalPages={totalPages}

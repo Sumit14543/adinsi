@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon, ViewIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2, XCircle } from 'lucide-react';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon, ViewIcon, DoubleCheckIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2, XCircle, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
@@ -87,6 +87,14 @@ const StoreDetails = () => {
         if (isCentralHubAdmin) {
             if (st === 'inventory') return 'Inventory';
             if (st === 'product-requests' || st === 'product requests' || st === 'product-request' || st === 'product_requests') return 'Product Requests';
+            if (st === 'stock-order' || st === 'stock order' || st === 'stock-orders' || st === 'stock orders' || st === 'stock_order' || st === 'stock_orders') return 'Stock Order';
+            try {
+                const params = new URLSearchParams(location.search || window.location.search);
+                const q = (params.get('tab') || '').toLowerCase();
+                if (q === 'inventory') return 'Inventory';
+                if (q === 'product-requests' || q === 'product requests' || q === 'product-request' || q === 'product_requests') return 'Product Requests';
+                if (q === 'stock-order' || q === 'stock order' || q === 'stock-orders' || q === 'stock orders' || q === 'stock_order' || q === 'stock_orders') return 'Stock Order';
+            } catch {}
             return 'Details';
         }
         // Allow direct landing on GRN/PO via navigation state or ?tab=grn / ?tab=purchase-orders (for Store nested shortcut)
@@ -146,6 +154,18 @@ const StoreDetails = () => {
     const [productRequestsStatusFilter, setProductRequestsStatusFilter] = useState('All Status');
     const [productRequestsTypeFilter, setProductRequestsTypeFilter] = useState('All Types');
 
+    // Stock Order tab state
+    const [selectedStockOrder, setSelectedStockOrder] = useState(null);
+    const [stockOrderSearchTerm, setStockOrderSearchTerm] = useState('');
+    const [stockOrderStatusFilter, setStockOrderStatusFilter] = useState('All Status');
+    const [pickedStockOrderItems, setPickedStockOrderItems] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('central_hub_stock_orders_picked') || '{}');
+        } catch {
+            return {};
+        }
+    });
+
     useEffect(() => {
         setProductRequestsList(getStoredProductRequests());
         const onFocus = () => setProductRequestsList(getStoredProductRequests());
@@ -193,10 +213,24 @@ const StoreDetails = () => {
                 cs_pan_document: data.cs_pan_document || data.cs__cs_pan_document || data.pan_document,
                 cs_aadhaar_document: data.cs_aadhaar_document || data.cs__cs_aadhaar_document || data.aadhaar_document,
                 cs_company_reg_document: data.cs_company_reg_document || data.cs__cs_company_reg_document || data.company_reg_document,
+                cs_fssai: data.cs_fssai || data.fssaiNumber || data.fssai_number,
+                cs_fssai_expiry: data.cs_fssai_expiry || data.fssaiExpiryDate || data.fssai_expiry,
+                cs_fssai_document: data.cs_fssai_document || data.fssai_document,
+                cs_trade_license: data.cs_trade_license || data.tradeLicenseNumber || data.trade_license_number,
+                cs_trade_license_expiry: data.cs_trade_license_expiry || data.tradeLicenseExpiryDate || data.trade_license_expiry,
+                cs_trade_license_document: data.cs_trade_license_document || data.trade_license_document,
+                cs_fire_safety: data.cs_fire_safety || data.fireSafetyNumber || data.fire_safety_number,
+                cs_fire_safety_expiry: data.cs_fire_safety_expiry || data.fireSafetyExpiryDate || data.fire_safety_expiry,
+                cs_fire_safety_document: data.cs_fire_safety_document || data.fire_safety_document,
+                cs_pollution_cert: data.cs_pollution_cert || data.pollutionCertificateNumber || data.pollution_certificate_number,
+                cs_pollution_cert_expiry: data.cs_pollution_cert_expiry || data.pollutionCertificateExpiryDate || data.pollution_certificate_expiry,
+                cs_pollution_cert_document: data.cs_pollution_cert_document || data.pollution_certificate_document,
             });
         } catch (error) {
             console.error('Failed to fetch store details:', error);
             const dummy = dummyStores.find(s => s.cs__id === id || s.id === id || String(s.cs__id) === String(id) || String(s.id) === String(id)) || dummyStores[0];
+            const storeName = dummy?.cs_name || dummy?.cs__cs_name || '';
+            const cachedDocs = JSON.parse(localStorage.getItem('store_compliance_docs') || '{}')[storeName] || {};
             if (dummy) {
                 setStoreData({
                     ...dummy,
@@ -215,6 +249,14 @@ const StoreDetails = () => {
                     first_name: dummy.first_name,
                     last_name: dummy.last_name,
                     mobile: dummy.mobile,
+                    cs_fssai: cachedDocs.fssaiNumber || '11521999000123',
+                    cs_fssai_expiry: cachedDocs.fssaiExpiryDate || '2027-06-30',
+                    cs_trade_license: cachedDocs.tradeLicenseNumber || 'TL/BLR/2026/9821',
+                    cs_trade_license_expiry: cachedDocs.tradeLicenseExpiryDate || '2028-03-31',
+                    cs_fire_safety: cachedDocs.fireSafetyNumber || 'FS-NOC-2026-4412',
+                    cs_fire_safety_expiry: cachedDocs.fireSafetyExpiryDate || '2026-12-15',
+                    cs_pollution_cert: cachedDocs.pollutionCertificateNumber || 'PCB/NOC/2026/1029',
+                    cs_pollution_cert_expiry: cachedDocs.pollutionCertificateExpiryDate || '2027-11-20',
                 });
             } else {
                 toast.error(getApiError(error, 'Failed to load store details'));
@@ -229,7 +271,7 @@ const StoreDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', ...(isCentralHubAdmin ? ['Stock Order'] : []), 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -240,10 +282,14 @@ const StoreDetails = () => {
     // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or ?tab=product-requests to auto-open
     useEffect(() => {
         if (isCentralHubAdmin) {
-            if (selectedTab !== 'Details' && selectedTab !== 'Inventory' && selectedTab !== 'Product Requests') {
+            if (selectedTab !== 'Details' && selectedTab !== 'Inventory' && selectedTab !== 'Product Requests' && selectedTab !== 'Stock Order') {
                 setselectedTab('Details');
             }
             return;
+        } else {
+            if (selectedTab === 'Stock Order') {
+                setselectedTab('Details');
+            }
         }
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const params = new URLSearchParams(location.search || window.location.search);
@@ -357,7 +403,8 @@ const StoreDetails = () => {
     const tabs = isCentralHubAdmin ? [
         { title: 'Details' },
         { title: 'Inventory' },
-        { title: 'Product Requests' }
+        { title: 'Product Requests' },
+        { title: 'Stock Order' }
     ] : [
         { title: 'Details' },
         { title: 'GRN' },
@@ -542,7 +589,7 @@ const StoreDetails = () => {
     ];
 
     const membersData = [
-        { id: '201', name: 'Rohan Gupta', role: 'Store Manager', email: 'rohan.gupta@gmail.com', phone: '+91 98980 11223', joined: '12 Jan 2024', status: 'Active', image: 'https://picsum.photos/seed/rohan/80/80' },
+        { id: '201', name: 'Rohan Gupta', role: 'Store Admin', email: 'rohan.gupta@gmail.com', phone: '+91 98980 11223', joined: '12 Jan 2024', status: 'Active', image: 'https://picsum.photos/seed/rohan/80/80' },
         { id: '202', name: 'Meera Iyer', role: 'Assistant Manager', email: 'meera.iyer@gmail.com', phone: '+91 98981 22334', joined: '03 Mar 2024', status: 'Active', image: 'https://picsum.photos/seed/meera/80/80' },
         { id: '203', name: 'Arjun Nanda', role: 'Inventory Staff', email: 'arjun.nanda@gmail.com', phone: '+91 98982 33445', joined: '21 Jun 2024', status: 'Active', image: 'https://picsum.photos/seed/arjun/80/80' },
         { id: '204', name: 'Farah Khan', role: 'Cashier', email: 'farah.khan@gmail.com', phone: '+91 98983 44556', joined: '15 Sep 2024', status: 'Inactive', image: 'https://picsum.photos/seed/farah/80/80' },
@@ -1709,6 +1756,185 @@ const StoreDetails = () => {
         }
     ];
 
+    // Stock Orders data tailored for current store
+    const storeStockOrdersData = React.useMemo(() => {
+        const storeCode = storeData?.cs_code || '';
+        const storeName = storeData?.cs_name || 'Store';
+        let savedOrders = [];
+        try {
+            const saved = localStorage.getItem('central_hub_store_stock_orders');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    savedOrders = parsed.filter(o =>
+                        (o.storeCode && o.storeCode === storeCode) ||
+                        (o.storeName && o.storeName.toLowerCase().includes(storeName.toLowerCase()))
+                    );
+                }
+            }
+        } catch (e) {}
+
+        const sampleOrderItems = [
+            { product: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', qty: 2, location: 'A-02-01', status: 'Pending' },
+            { product: 'Capsicum (Green)', sku: 'VEG-CAP-001', qty: 1, location: 'A-02-03', status: 'Pending' },
+            { product: 'Cucumber 500g', sku: 'VEG-CUC-001', qty: 2, location: 'A-03-01', status: 'Pending' },
+            { product: 'Amul Paneer 200g', sku: 'DAI-PNR-001', qty: 2, location: 'C-04-02', status: 'Pending' }
+        ];
+
+        const defaultStoreOrders = [
+            {
+                id: 'REQ-SO-2026-001',
+                requestId: 'REQ-SO-2026-001',
+                orderId: 'SSO-2026-001',
+                storeName: storeName,
+                storeCode: storeCode,
+                date: '14 Oct 2026',
+                itemsCount: 4,
+                totalQty: 7,
+                status: 'Pending',
+                itemsList: sampleOrderItems
+            },
+            {
+                id: 'REQ-SO-2026-002',
+                requestId: 'REQ-SO-2026-002',
+                orderId: 'SSO-2026-002',
+                storeName: storeName,
+                storeCode: storeCode,
+                date: '12 Oct 2026',
+                itemsCount: 4,
+                totalQty: 7,
+                status: 'Processing',
+                itemsList: sampleOrderItems
+            },
+            {
+                id: 'REQ-SO-2026-003',
+                requestId: 'REQ-SO-2026-003',
+                orderId: 'SSO-2026-003',
+                storeName: storeName,
+                storeCode: storeCode,
+                date: '10 Oct 2026',
+                itemsCount: 4,
+                totalQty: 7,
+                status: 'Ready for Dispatch',
+                itemsList: sampleOrderItems
+            },
+            {
+                id: 'REQ-SO-2026-004',
+                requestId: 'REQ-SO-2026-004',
+                orderId: 'SSO-2026-004',
+                storeName: storeName,
+                storeCode: storeCode,
+                date: '08 Oct 2026',
+                itemsCount: 4,
+                totalQty: 7,
+                status: 'Dispatched',
+                itemsList: sampleOrderItems
+            },
+            {
+                id: 'REQ-SO-2026-005',
+                requestId: 'REQ-SO-2026-005',
+                orderId: 'SSO-2026-005',
+                storeName: storeName,
+                storeCode: storeCode,
+                date: '05 Oct 2026',
+                itemsCount: 4,
+                totalQty: 7,
+                status: 'Delivered',
+                itemsList: sampleOrderItems
+            }
+        ];
+
+        return savedOrders.length > 0 ? savedOrders : defaultStoreOrders;
+    }, [storeData]);
+
+    const filteredStockOrders = React.useMemo(() => {
+        const term = (stockOrderSearchTerm || '').toLowerCase().trim();
+        const status = stockOrderStatusFilter;
+        return storeStockOrdersData.filter(item => {
+            const matchesSearch = !term ||
+                (item.requestId && item.requestId.toLowerCase().includes(term)) ||
+                (item.orderId && item.orderId.toLowerCase().includes(term)) ||
+                (item.date && item.date.toLowerCase().includes(term)) ||
+                (item.itemsList && item.itemsList.some(p => p.product && p.product.toLowerCase().includes(term)));
+            const matchesStatus = status === 'All Status' || item.status?.toLowerCase() === status.toLowerCase();
+            return matchesSearch && matchesStatus;
+        });
+    }, [storeStockOrdersData, stockOrderSearchTerm, stockOrderStatusFilter]);
+
+    const stockOrderColumns = [
+        {
+            id: 'requestId',
+            header: 'REQUEST ID',
+            accessor: 'requestId',
+            minWidth: '150px',
+            render: (row) => (
+                <span className="font-semibold text-dark text-sm">{row.requestId || row.orderId || row.id}</span>
+            )
+        },
+        {
+            id: 'numberOfItems',
+            header: 'NUMBER OF ITEMS',
+            accessor: 'itemsCount',
+            minWidth: '160px',
+            render: (row) => (
+                <span className="text-sm text-[#434241]">
+                    {row.itemsCount || (row.itemsList ? row.itemsList.length : 0)} Items
+                </span>
+            )
+        },
+        {
+            id: 'status',
+            header: 'STATUS',
+            accessor: 'status',
+            minWidth: '140px',
+            render: (row) => {
+                const st = (row.status || 'Pending').toLowerCase();
+                let colorCls = 'bg-[#FEF3C7] text-[#D97706]';
+                if (st === 'processing') colorCls = 'bg-[#DBEAFE] text-[#1447E6]';
+                else if (st === 'ready for dispatch' || st === 'ready') colorCls = 'bg-[#F3E8FF] text-[#7E22CE]';
+                else if (st === 'dispatched') colorCls = 'bg-[#E0E7FF] text-[#4338CA]';
+                else if (st === 'delivered' || st === 'completed' || st === 'approved') colorCls = 'bg-[#DCFCE7] text-[#008236]';
+                return (
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold inline-block ${colorCls}`}>
+                        {row.status}
+                    </span>
+                );
+            }
+        },
+        {
+            id: 'date',
+            header: 'DATE',
+            accessor: 'date',
+            minWidth: '140px',
+            render: (row) => (
+                <span className="text-sm text-[#434241]">{row.date || row.orderDate}</span>
+            )
+        },
+        {
+            id: 'action',
+            header: 'ACTION',
+            accessor: 'action',
+            headerClassName: 'text-center flex justify-center',
+            minWidth: '100px',
+            render: (row) => (
+                <div className="flex justify-center items-center h-full">
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedStockOrder(row);
+                        }}
+                        className="border border-bordrColor px-3.5 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm text-dark font-medium flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        title="View Products Requested"
+                    >
+                        <EyeIcon />
+                        <span>View</span>
+                    </button>
+                </div>
+            )
+        }
+    ];
+
     const kpiCards = React.useMemo(() => {
         switch (selectedTab) {
             case 'Details': {
@@ -1717,6 +1943,19 @@ const StoreDetails = () => {
                     { title: 'Revenue', value: storeData?.revenue ? `₹${Number(storeData.revenue).toLocaleString()}` : '₹0', icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
                     { title: 'Avg Rating', value: storeData?.rating ?? 'n/a', icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
                     { title: 'Delivery Partners', value: storeData?.delivery_partners ?? deliveryPartnersData.length, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                ];
+            }
+            case 'Stock Order': {
+                if (!isCentralHubAdmin) return [];
+                const total = storeStockOrdersData.length;
+                const pending = storeStockOrdersData.filter(o => o.status === 'Pending').length;
+                const processing = storeStockOrdersData.filter(o => o.status === 'Processing' || o.status === 'Ready for Dispatch').length;
+                const completed = storeStockOrdersData.filter(o => o.status === 'Dispatched' || o.status === 'Delivered').length;
+                return [
+                    { title: 'Total Stock Orders', value: total, colorClass: 'text-dark', icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
+                    { title: 'Pending Requests', value: pending, colorClass: 'text-[#D97706]', icon: <ClockIcon width={16} height={16} stroke={'#D97706'} /> },
+                    { title: 'In Processing', value: processing, colorClass: 'text-[#155DFC]', icon: <TruckIcon width={16} height={16} stroke={'#155DFC'} /> },
+                    { title: 'Dispatched / Delivered', value: completed, colorClass: 'text-[#00A63E]', icon: <CheckCircleIcon width={16} height={16} stroke={'#00A63E'} /> },
                 ];
             }
             case 'Picklist':
@@ -1860,7 +2099,7 @@ const StoreDetails = () => {
             default:
                 return [];
         }
-    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData, grnMockData, poMockData, storeProductRequests]);
+    }, [selectedTab, storeData, payoutsData, inventoryData, customersData, membersData, revenueData, categoriesData, subcategoriesData, deliveryPartnersData, batchExpiryData, grnMockData, poMockData, storeProductRequests, storeStockOrdersData]);
 
     if (loading) {
         return <Skeleton />;
@@ -1911,7 +2150,7 @@ const StoreDetails = () => {
 
             {/* Tabs - Full width matching cards below */}
             <div className="w-full bg-[#E1E2E080] p-1 rounded-2xl overflow-x-auto hide-scrollbar">
-                <div className={`flex items-center gap-1 ${isCentralHubAdmin ? 'w-full sm:max-w-md' : 'w-full min-w-[800px] justify-between'}`}>
+                <div className={`flex items-center gap-1 ${isCentralHubAdmin ? 'w-full sm:max-w-xl' : 'w-full min-w-[800px] justify-between'}`}>
                     {tabs.map((item, index) => (
                         <button
                             key={index}
@@ -1965,13 +2204,13 @@ const StoreDetails = () => {
                                     {storeData?.cs_code || 'ADN32SQ0X0337'}
                                 </h1>
 
-                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Manager Name</h1>
+                                <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Admin Name</h1>
                                 <div className='flex gap-2 items-center mt-1'>
                                     <CustomersIcon width={14} height={14} stroke={'#7E6F67'} />
                                     <h1 className="font-inter flex items-center gap-2 font-medium text-[14px] text-dark leading-5">
                                         {storeData?.first_name && storeData?.last_name
                                             ? `${storeData.first_name} ${storeData.last_name}`
-                                            : storeData?.first_name || storeData?.last_name || 'Tom Store Manager'}
+                                            : storeData?.first_name || storeData?.last_name || 'Tom Store Admin'}
                                         <div className={`w-2 h-2 ${storeData?.is_active ? 'bg-green-500' : 'bg-red-500'} rounded-full`}></div>
                                     </h1>
                                 </div>
@@ -2218,6 +2457,170 @@ const StoreDetails = () => {
                                     </button>
                                 </div>
                             </div>
+
+                            {/* FSSAI License Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>
+                                            FSSAI License
+                                        </span>
+                                        {storeData?.cs_fssai_expiry && (
+                                            <span className='text-[10px] font-mono text-gray-500'>
+                                                Exp: {storeData.cs_fssai_expiry}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-1'>
+                                        {storeData?.cs_fssai || '11521999000123'}
+                                    </p>
+                                    <span className='text-[11px] text-gray-500 block mb-3'>
+                                        Expiry Date: <strong className='text-gray-800 font-medium'>{storeData?.cs_fssai_expiry || '30 Jun 2027'}</strong>
+                                    </span>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        FSSAI Certificate
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_fssai_document) {
+                                                window.open(storeData.cs_fssai_document, '_blank');
+                                            } else {
+                                                toast.info(`FSSAI License: ${storeData?.cs_fssai || '11521999000123'}.pdf`);
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Trade License Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>
+                                            Trade License
+                                        </span>
+                                        {storeData?.cs_trade_license_expiry && (
+                                            <span className='text-[10px] font-mono text-gray-500'>
+                                                Exp: {storeData.cs_trade_license_expiry}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-1'>
+                                        {storeData?.cs_trade_license || 'TL/BLR/2026/9821'}
+                                    </p>
+                                    <span className='text-[11px] text-gray-500 block mb-3'>
+                                        Expiry Date: <strong className='text-gray-800 font-medium'>{storeData?.cs_trade_license_expiry || '31 Mar 2028'}</strong>
+                                    </span>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Trade License Cert.
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_trade_license_document) {
+                                                window.open(storeData.cs_trade_license_document, '_blank');
+                                            } else {
+                                                toast.info(`Trade License: ${storeData?.cs_trade_license || 'TL/BLR/2026/9821'}.pdf`);
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Fire Safety Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>
+                                            Fire Safety
+                                        </span>
+                                        {storeData?.cs_fire_safety_expiry && (
+                                            <span className='text-[10px] font-mono text-gray-500'>
+                                                Exp: {storeData.cs_fire_safety_expiry}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-1'>
+                                        {storeData?.cs_fire_safety || 'FS-NOC-2026-4412'}
+                                    </p>
+                                    <span className='text-[11px] text-gray-500 block mb-3'>
+                                        Expiry Date: <strong className='text-gray-800 font-medium'>{storeData?.cs_fire_safety_expiry || '15 Dec 2026'}</strong>
+                                    </span>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Fire NOC Document
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_fire_safety_document) {
+                                                window.open(storeData.cs_fire_safety_document, '_blank');
+                                            } else {
+                                                toast.info(`Fire Safety NOC: ${storeData?.cs_fire_safety || 'FS-NOC-2026-4412'}.pdf`);
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Pollution Certificate Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>
+                                            Pollution Certificate
+                                        </span>
+                                        {storeData?.cs_pollution_cert_expiry && (
+                                            <span className='text-[10px] font-mono text-gray-500'>
+                                                Exp: {storeData.cs_pollution_cert_expiry}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-1'>
+                                        {storeData?.cs_pollution_cert || 'PCB/NOC/2026/1029'}
+                                    </p>
+                                    <span className='text-[11px] text-gray-500 block mb-3'>
+                                        Expiry Date: <strong className='text-gray-800 font-medium'>{storeData?.cs_pollution_cert_expiry || '20 Nov 2027'}</strong>
+                                    </span>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Pollution NOC File
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_pollution_cert_document) {
+                                                window.open(storeData.cs_pollution_cert_document, '_blank');
+                                            } else {
+                                                toast.info(`Pollution Certificate: ${storeData?.cs_pollution_cert || 'PCB/NOC/2026/1029'}.pdf`);
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     )}
@@ -2431,6 +2834,66 @@ const StoreDetails = () => {
                                             state: { request: row, id: row.id, fallbackPath: '/dashboard/store-details', store_id: id }
                                         });
                                     }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isCentralHubAdmin && selectedTab === 'Stock Order' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        {/* Search & Filter Container Box */}
+                        <div className='bg-white border border-gray-200 rounded-xl mb-4 p-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-3'>
+                            <div className='flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white'>
+                                <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+                                <input
+                                    type='text'
+                                    placeholder='Search by Request ID, status, date, or product...'
+                                    className='w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]'
+                                    value={stockOrderSearchTerm}
+                                    onChange={(e) => setStockOrderSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                                <div className="relative">
+                                    <select
+                                        value={stockOrderStatusFilter}
+                                        onChange={(e) => setStockOrderStatusFilter(e.target.value)}
+                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
+                                    >
+                                        <option value="All Status">All Status</option>
+                                        <option value="Pending">Pending</option>
+                                        <option value="Processing">Processing</option>
+                                        <option value="Ready for Dispatch">Ready for Dispatch</option>
+                                        <option value="Dispatched">Dispatched</option>
+                                        <option value="Delivered">Delivered</option>
+                                    </select>
+                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                                {(stockOrderSearchTerm || stockOrderStatusFilter !== 'All Status') && (
+                                    <button
+                                        onClick={() => {
+                                            setStockOrderSearchTerm('');
+                                            setStockOrderStatusFilter('All Status');
+                                        }}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer font-inter text-dark"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Stock Orders Table Container */}
+                        <div className="w-full overflow-x-auto">
+                            <div className="min-w-[800px]">
+                                <DemoPagedTable
+                                    data={filteredStockOrders}
+                                    columns={stockOrderColumns}
+                                    emptyMessage="No stock order requests found for this store"
+                                    onRowClick={(row) => setSelectedStockOrder(row)}
                                 />
                             </div>
                         </div>
@@ -3450,6 +3913,165 @@ const StoreDetails = () => {
             )}
 
 
+
+            {/* Stock Order View Details Dialog - Picking Checklist Modal */}
+            {isCentralHubAdmin && selectedStockOrder && (() => {
+                const orderKey = selectedStockOrder?.requestId || selectedStockOrder?.orderId || selectedStockOrder?.id || 'order-default';
+                const currentPicked = pickedStockOrderItems[orderKey] || [];
+                const orderItems = (selectedStockOrder?.itemsList && selectedStockOrder.itemsList.length > 0)
+                    ? selectedStockOrder.itemsList
+                    : [
+                        { product: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', qty: 2, location: 'A-02-01', status: 'Pending' },
+                        { product: 'Capsicum (Green)', sku: 'VEG-CAP-001', qty: 1, location: 'A-02-03', status: 'Pending' },
+                        { product: 'Cucumber 500g', sku: 'VEG-CUC-001', qty: 2, location: 'A-03-01', status: 'Pending' },
+                        { product: 'Amul Paneer 200g', sku: 'DAI-PNR-001', qty: 2, location: 'C-04-02', status: 'Pending' }
+                    ];
+
+                const allSkus = orderItems.map(i => i.sku);
+                const allPicked = allSkus.length > 0 && allSkus.every(sku => currentPicked.includes(sku));
+
+                const handleTogglePick = (sku) => {
+                    const isPicked = currentPicked.includes(sku);
+                    const updated = isPicked
+                        ? currentPicked.filter(s => s !== sku)
+                        : [...currentPicked, sku];
+                    const newMap = { ...pickedStockOrderItems, [orderKey]: updated };
+                    setPickedStockOrderItems(newMap);
+                    try {
+                        localStorage.setItem('central_hub_stock_orders_picked', JSON.stringify(newMap));
+                    } catch {}
+                };
+
+                const handleToggleAllPick = () => {
+                    const updated = allPicked ? [] : allSkus;
+                    const newMap = { ...pickedStockOrderItems, [orderKey]: updated };
+                    setPickedStockOrderItems(newMap);
+                    try {
+                        localStorage.setItem('central_hub_stock_orders_picked', JSON.stringify(newMap));
+                    } catch {}
+                };
+
+                return (
+                    <Dialog
+                        isOpen={true}
+                        onClose={() => setSelectedStockOrder(null)}
+                        title=""
+                        size="xl"
+                    >
+                        <div className="w-full">
+                            {/* Modal Header */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 -mt-2">
+                                <div 
+                                    onClick={handleToggleAllPick}
+                                    className="flex items-center gap-2.5 cursor-pointer select-none hover:opacity-90"
+                                    title="Click to check/uncheck all items"
+                                >
+                                    <DoubleCheckIcon width={20} height={20} stroke={'#B84F0A'} />
+                                    <h2 className="font-inter font-medium text-lg text-dark">Verify All Items</h2>
+                                </div>
+
+                                <div className="flex items-center gap-2.5">
+                                    <span className="text-xs font-medium text-[#7E6F67]">
+                                        Picking Checklist:
+                                    </span>
+                                    <span className={`text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
+                                        allPicked
+                                            ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
+                                            : currentPicked.length > 0
+                                                ? 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
+                                                : 'bg-gray-100 text-[#7E6F67] border-gray-200'
+                                    }`}>
+                                        {currentPicked.length} of {orderItems.length} Picked
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Checklist Table */}
+                            <div className="w-full overflow-x-auto">
+                                <table className="w-full text-left">
+                                    <thead className="bg-gray-50">
+                                        <tr className="bg-[#F6F5F466] border-t border-b border-bordrColor">
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67] w-12">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleToggleAllPick}
+                                                    className="cursor-pointer ml-1 text-[#7E6F67] hover:text-dark transition-colors"
+                                                    title={allPicked ? "Uncheck All Items" : "Check Off All Items"}
+                                                >
+                                                    <Check className={`w-5 h-5 ${allPicked ? 'text-[#008236]' : 'text-[#7E6F67]'}`} />
+                                                </button>
+                                            </th>
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Product</th>
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">SKU</th>
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Qty</th>
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Location</th>
+                                            <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {orderItems.map((item, index) => {
+                                            const isPicked = currentPicked.includes(item.sku);
+                                            return (
+                                                <tr
+                                                    key={item.sku || index}
+                                                    onClick={() => handleTogglePick(item.sku)}
+                                                    className={`border-b border-bordrColor transition-colors cursor-pointer ${
+                                                        isPicked ? 'bg-green-50/40 hover:bg-green-50/60' : 'hover:bg-gray-50/60'
+                                                    }`}
+                                                    title={isPicked ? 'Item Picked (Click to mark Not Picked)' : 'Click to check off as Picked'}
+                                                >
+                                                    <td className="p-3" onClick={(e) => e.stopPropagation()}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleTogglePick(item.sku)}
+                                                            className={`w-7 h-7 flex items-center justify-center border-2 rounded-full cursor-pointer transition-colors ${
+                                                                isPicked
+                                                                    ? 'bg-[#00A63E] border-[#00A63E] text-white'
+                                                                    : 'bg-white border-gray-400 text-transparent hover:border-gray-500'
+                                                            }`}
+                                                            title={isPicked ? 'Mark as Not Picked' : 'Check off as Picked'}
+                                                        >
+                                                            <Check className={`w-4 h-4 text-white ${isPicked ? 'opacity-100' : 'opacity-0'}`} />
+                                                        </button>
+                                                    </td>
+
+                                                    <td className="p-3 font-inter font-medium text-sm text-dark">
+                                                        <span className={isPicked ? 'text-gray-900 font-semibold' : 'text-dark'}>
+                                                            {item.product}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3 font-normal font-mono text-sm text-[#7E6F67]">{item.sku}</td>
+                                                    <td className="p-3 font-inter font-bold text-xs">
+                                                        <div className="border-2 rounded-full flex items-center py-1 justify-center border-bordrColor max-w-[68px]">
+                                                            x{item.qty || item.requestedQty || 1}
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-3 font-mono font-bold text-xs">
+                                                        <span className="border-2 rounded-full flex items-center justify-center border-bordrColor py-1 px-4 max-w-[125px]">
+                                                            {item.location || 'A-02-01'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3" onClick={(e) => e.stopPropagation()}>
+                                                        {isPicked ? (
+                                                            <span className="text-[#008236] font-inter font-semibold text-xs leading-4 border rounded-full px-2.5 py-1 border-[#BBF7D0] bg-[#DCFCE7] inline-flex items-center gap-1">
+                                                                <Check className="w-3 h-3 text-[#008236]" /> Picked
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-[#D97706] font-inter font-medium text-xs leading-4 border rounded-full px-2.5 py-1 border-[#FDE68A] bg-[#FEF3C7] inline-block">
+                                                                Not Picked
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </Dialog>
+                );
+            })()}
 
             {/* Delete Confirmation Dialog */}
             <Dialog

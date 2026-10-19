@@ -47,7 +47,7 @@ const SuperAdminSideBar = () => {
     const location = useLocation();
     const { sidebarExpanded, toggleSidebar, setSelectedTab, selectedTab } = useDashboard();
     const { user } = useAuth();
-    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
     const isOperationsManager = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
     const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || normalizedRole.includes('INVENTORY');
     const shouldHideRestricted = isOperationsManager || isInventoryManager;
@@ -120,6 +120,15 @@ const SuperAdminSideBar = () => {
         if (normMenu === '/dashboard/purchase-orders' && normCurrent.startsWith('/dashboard/manual-purchase-order')) {
             return true;
         }
+        if (normMenu === '/dashboard/picklist-packing' && (normCurrent.startsWith('/dashboard/picklist-packing') || normCurrent.startsWith('/dashboard/picklist-details'))) {
+            return true;
+        }
+        if (normMenu === '/dashboard/grn' && (normCurrent.startsWith('/dashboard/grn') || normCurrent.startsWith('/dashboard/grn-details'))) {
+            return true;
+        }
+        if ((normMenu === '/dashboard/inventory' || normMenu === '/dashboard/inventory-details') && (normCurrent.startsWith('/dashboard/inventory') || normCurrent.startsWith('/dashboard/inventory-details'))) {
+            return true;
+        }
         return normCurrent === normMenu ||
             normCurrent.startsWith(normMenu + '/') ||
             normCurrent.startsWith(normMenu + '-');
@@ -185,97 +194,33 @@ const SuperAdminSideBar = () => {
         'profile',
     ], []);
 
-    // Central Hub Admin (OPERATIONS_MANAGER / CENTRAL_HUB_ADMIN / CHA) exact specified order
+    // Central Hub Admin (OPERATIONS_MANAGER / CENTRAL_HUB_ADMIN / CHA) exact specified order (flat layout without subsections)
     const centralHubAdminMenuItems = useMemo(() => [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'store', label: 'Store', icon: <StoreIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store' },
         { id: 'products', label: 'Product', icon: <BagIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/products' },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory-details' },
         { id: 'suppliers', label: 'Supplier', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
-        { id: 'purchase-orders', label: 'Restock Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-orders' },
+        { id: 'purchase-orders', label: 'Restock Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-order-details' },
         { id: 'grn', label: 'GRN', icon: <GRNIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/grn' },
-        {
-            id: 'stock-control',
-            label: 'Stock Audit',
-            icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/stock-control',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'stock-audit-add-request', label: 'Add Request', path: '/dashboard/stock-control/schedule' },
-                { id: 'stock-audit-view-history', label: 'View All Past Request History', path: '/dashboard/stock-control', state: { tab: 'write_offs' } }
-            ]
-        },
+        { id: 'stock-control', label: 'Stock Audit', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
         { id: 'stock-ledger', label: 'Stock Ledger', icon: <StockLedgerIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-ledger' },
-        {
-            id: 'stock-alerts',
-            label: 'Stock Alert',
-            icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/stock-alerts',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'stock-alert-raise-restock', label: 'Raise Restock Request', path: '/dashboard/stock-alerts', state: { action: 'raise_restock', openRestock: true } }
-            ]
-        },
+        { id: 'stock-alerts', label: 'Stock Alert', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
         { id: 'store-stock-orders', label: 'Store Stock Order', icon: <OrdersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store-stock-orders' },
-        {
-            id: 'picklist-packing',
-            label: 'Picklist & Packing',
-            icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/picklist-packing',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'picklist-assign', label: 'Assign', path: '/dashboard/picklist-packing', state: { tab: 'picklists' } },
-                { id: 'picklist-review', label: 'Review', path: '/dashboard/picklist-packing', state: { tab: 'review' } }
-            ]
-        },
+        { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
         { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/Batch-Expiry' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' }
     ], []);
 
-    // Central Hub Inventory Manager (INVENTORY_MANAGER / IM / HUB_INVENTORY_MANAGER) exact specified order
+    // Central Hub Inventory Manager (INVENTORY_MANAGER / IM / HUB_INVENTORY_MANAGER) exact specified order (flat layout without subsections)
     const inventoryManagerMenuItems = useMemo(() => [
         { id: 'dashboard', label: 'Dashboard', icon: <DeshboardIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard' },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory-details' },
         { id: 'grn', label: 'GRN', icon: <GRNIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/grn' },
-        {
-            id: 'stock-control',
-            label: 'Stock Audit',
-            icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/stock-control',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'im-stock-audit-receive-request', label: 'Receive Request', path: '/dashboard/stock-control', state: { tab: 'receive_request' } },
-                { id: 'im-stock-audit-past-history', label: 'View All Past History', path: '/dashboard/stock-control', state: { tab: 'past_history' } }
-            ]
-        },
+        { id: 'stock-control', label: 'Stock Audit', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
         { id: 'stock-ledger', label: 'Stock Ledger', icon: <StockLedgerIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-ledger' },
-        {
-            id: 'stock-alerts',
-            label: 'Stock Alert',
-            icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/stock-alerts',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'im-stock-alert-notify', label: 'Send Restock Notification to Central Hub Admin', path: '/dashboard/stock-alerts', state: { action: 'send_restock_notification', openRestock: true } }
-            ]
-        },
-        {
-            id: 'picklist-packing',
-            label: 'Picklist & Packing',
-            icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />,
-            notification: 0,
-            path: '/dashboard/picklist-packing',
-            hasSubmenu: true,
-            subItems: [
-                { id: 'im-picklist-packed', label: 'Packed', path: '/dashboard/picklist-packing', state: { tab: 'packed', filter: 'Packed' } },
-                { id: 'im-picklist-history', label: 'View Packing History', path: '/dashboard/picklist-packing', state: { tab: 'packing_history', filter: 'history' } }
-            ]
-        },
+        { id: 'stock-alerts', label: 'Stock Alert', icon: <StockAlertsIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-alerts' },
+        { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
         { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/Batch-Expiry' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' }
     ], []);

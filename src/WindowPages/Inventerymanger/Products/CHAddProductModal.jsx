@@ -43,8 +43,10 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
     { value: 'out_of_stock', label: 'Out of Stock' }
   ];
 
+  const isView = mode === 'view';
+
   useEffect(() => {
-    if (mode === 'edit' && product) {
+    if ((mode === 'edit' || mode === 'view') && product) {
       setFormData({
         name: product.name || '',
         category: product.category || '',
@@ -170,7 +172,17 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
     }
   };
 
-  const footer = (
+  const footer = isView ? (
+    <div className="flex justify-end gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
     <div className="flex justify-end gap-3">
       <button
         type="button"
@@ -205,7 +217,7 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
-      title={mode === 'edit' ? 'Edit Product' : 'Add New Product'}
+      title={isView ? 'Product Details' : mode === 'edit' ? 'Edit Product' : 'Add New Product'}
       size="lg"
       footer={footer}
     >
@@ -226,15 +238,17 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeImage(index)}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+                {!isView && (
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
                 {index === 0 && (
                   <span className="absolute bottom-1 left-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
                     Main
@@ -243,7 +257,7 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
               </div>
             ))}
 
-            {formData.images.length < 8 && (
+            {!isView && formData.images.length < 8 && (
               <div className="relative">
                 <input
                   type="file"
@@ -268,36 +282,49 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
             )}
           </div>
 
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            <p>Supported formats: JPG, PNG, GIF (Max 5MB each)</p>
-            <p>{formData.images.length} / 8 images uploaded</p>
-          </div>
+          {!isView && (
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              <p>Supported formats: JPG, PNG, GIF (Max 5MB each)</p>
+              <p>{formData.images.length} / 8 images uploaded</p>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product Name <span className="text-red-500">*</span>
+              Product Name {!isView && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="Enter product name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category <span className="text-red-500">*</span>
+              Category {!isView && <span className="text-red-500">*</span>}
             </label>
             <select
               name="category"
               value={formData.category}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isView}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               <option value="">Select Category</option>
               {categoryOptions.map(cat => (
@@ -308,43 +335,60 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              SKU <span className="text-red-500">*</span>
+              SKU {!isView && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="sku"
               value={formData.sku}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="Enter SKU"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Price (₹) <span className="text-red-500">*</span>
+              Price (₹) {!isView && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="price"
               value={formData.price}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="0.00"
               min="0"
               step="0.01"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Unit <span className="text-red-500">*</span>
+              Unit {!isView && <span className="text-red-500">*</span>}
             </label>
             <select
               name="unit"
               value={formData.unit}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isView}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               {unitOptions.map(unit => (
                 <option key={unit.value} value={unit.value}>{unit.label}</option>
@@ -354,31 +398,43 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Stock Quantity <span className="text-red-500">*</span>
+              Stock Quantity {!isView && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="stock"
               value={formData.stock}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="0"
               min="0"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Reorder Level <span className="text-red-500">*</span>
+              Reorder Level {!isView && <span className="text-red-500">*</span>}
             </label>
             <input
               type="number"
               name="reorderLevel"
               value={formData.reorderLevel}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="0"
               min="0"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
 
@@ -390,7 +446,12 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
               name="status"
               value={formData.status}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isView}
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             >
               {statusOptions.map(status => (
                 <option key={status.value} value={status.value}>{status.label}</option>
@@ -406,16 +467,24 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
               name="description"
               value={formData.description}
               onChange={handleChange}
+              disabled={isView}
+              readOnly={isView}
               placeholder="Enter product description..."
               rows="3"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none resize-none transition-colors ${
+                isView 
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+              }`}
             />
           </div>
         </div>
 
-        <p className="text-xs text-gray-500">
-          <span className="text-red-500">*</span> Required fields
-        </p>
+        {!isView && (
+          <p className="text-xs text-gray-500">
+            <span className="text-red-500">*</span> Required fields
+          </p>
+        )}
       </form>
     </Dialog>
   );

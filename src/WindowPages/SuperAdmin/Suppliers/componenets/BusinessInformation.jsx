@@ -1,7 +1,16 @@
 import React from 'react'
 import Card from '../../DeliveryPartners/components/Card'
+import { useAuth } from '../../../../hooks/useAuth'
 
-const BusinessInformation = ({ supplierData }) => {
+const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHubAdmin }) => {
+    const { user } = useAuth();
+    const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+    const isSuperAdmin = ['SA', 'SUPER_ADMIN', 'ADMIN'].includes(rawRole);
+    const isCentralHubAdmin = propIsCentralHubAdmin ?? (!isSuperAdmin && (
+        ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER'].includes(rawRole) ||
+        Boolean(user?.hub_id || user?.hub_name)
+    ));
+
     const accountNo = supplierData?.supp_bank_account_no || '';
     const maskedAccount = accountNo ? `**** ${accountNo.slice(-4)}` : 'N/A';
     const categories = Array.isArray(supplierData?.category) ? supplierData.category : [];
@@ -44,9 +53,11 @@ const BusinessInformation = ({ supplierData }) => {
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
                             materialType === 'Raw Material'
                                 ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : materialType === 'Both'
+                                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${materialType === 'Raw Material' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                            <span className={`w-1.5 h-1.5 rounded-full ${materialType === 'Raw Material' ? 'bg-amber-500' : materialType === 'Both' ? 'bg-blue-500' : 'bg-emerald-500'}`} />
                             {materialType}
                         </span>
                     </div>
@@ -80,56 +91,60 @@ const BusinessInformation = ({ supplierData }) => {
                     </div>
                 </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Number</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_gst || 'N/A'}</span>
-                </div>
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Document</span>
-                    <DocLink url={gstDoc} fallback="Not uploaded" />
-                </div>
+                {!isCentralHubAdmin && (
+                    <>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Number</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_gst || 'N/A'}</span>
+                        </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Document</span>
+                            <DocLink url={gstDoc} fallback="Not uploaded" />
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Number</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_pan || 'N/A'}</span>
-                </div>
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Document</span>
-                    <DocLink url={panDoc} fallback="Not uploaded" />
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Number</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_pan || 'N/A'}</span>
+                        </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>PAN Document</span>
+                            <DocLink url={panDoc} fallback="Not uploaded" />
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Number</span>
-                    <span className='font-normal text-dark text-[16px] leading-6 tracking-wider'>{aadhaarNumber}</span>
-                </div>
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Document</span>
-                    <DocLink url={aadhaarDoc} fallback="Not uploaded" />
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Number</span>
+                            <span className='font-normal text-dark text-[16px] leading-6 tracking-wider'>{aadhaarNumber}</span>
+                        </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Aadhaar Document</span>
+                            <DocLink url={aadhaarDoc} fallback="Not uploaded" />
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{companyReg}</span>
-                </div>
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration Document</span>
-                    <DocLink url={companyDoc} fallback="Not uploaded" />
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{companyReg}</span>
+                        </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Company Registration Document</span>
+                            <DocLink url={companyDoc} fallback="Not uploaded" />
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Bank Name & Branch</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_bank_name_branch || 'N/A'}</span>
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Bank Name & Branch</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_bank_name_branch || 'N/A'}</span>
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>IFSC Code</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_bank_ifsc || 'N/A'}</span>
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>IFSC Code</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{supplierData?.supp_bank_ifsc || 'N/A'}</span>
+                        </div>
 
-                <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Bank Account</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>{maskedAccount}</span>
-                </div>
+                        <div className='flex flex-col'>
+                            <span className='font-normal text-sm leading-5 text-[#4A5565]'>Bank Account</span>
+                            <span className='font-normal text-dark text-[16px] leading-6'>{maskedAccount}</span>
+                        </div>
+                    </>
+                )}
             </div>
 
         </Card>

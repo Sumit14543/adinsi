@@ -26,6 +26,10 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       console.error("Authentication error: Token may be expired or invalid");
+      const token = Cookies.get("access-token") || localStorage.getItem("access-token");
+      if (typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_'))) {
+        return Promise.reject(error);
+      }
       Cookies.remove("access-token");
       sessionStorage.clear();
       if (typeof window !== "undefined" && !window.location.pathname.includes('/login')) {

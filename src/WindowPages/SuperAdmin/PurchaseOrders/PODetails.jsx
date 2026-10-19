@@ -3,9 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { PrinterIcon, XIcon, FileIcon } from '../../../assets/SvgIcons/SvgIcons'
 
-const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
+const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentralHubAdmin: propIsCentralHubAdmin }) => {
   const navigate = useNavigate();
   if (!poData) return null;
+
+  const rawRole = String(localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isCentralHubAdmin = propIsCentralHubAdmin ?? (['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY'));
+
+  const displayId = isCentralHubAdmin && poData.poNumber?.startsWith('PO-')
+    ? poData.poNumber.replace(/^PO-/, 'RO-')
+    : (poData.poNumber || (isCentralHubAdmin ? `RO-${poData.id}` : `PO-${poData.id}`));
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
@@ -37,7 +44,7 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <p className="text-2xl leading-8 font-bold text-dark">{poData.poNumber}</p>
+              <p className="text-2xl leading-8 font-bold text-dark">{displayId}</p>
               <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block
                 ${poData.status === 'delivered' ? 'bg-[#DCFCE7] text-[#008236]' :
                   poData.status === 'in_transit' || poData.status === 'shipped' ? 'bg-[#F3E8FF] text-[#8200DB]' :
@@ -203,7 +210,7 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false }) => {
   return (
     <Dialog
       isOpen={isOpen}
-      title={'Purchase Order Details'}
+      title={isCentralHubAdmin ? 'Restock Order Details' : 'Purchase Order Details'}
       onClose={onClose}
       size="xl"
       showCloseButton={true}

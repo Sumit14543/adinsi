@@ -303,7 +303,7 @@ const ProductRequestDetails = () => {
 
           <div>
             <span className="text-xs font-normal text-[#7E6F67] leading-4 font-inter">Contact / Applicant</span>
-            <p className="text-sm font-medium text-dark mt-0.5 font-inter">{request.applicantName || 'Store Manager'}</p>
+            <p className="text-sm font-medium text-dark mt-0.5 font-inter">{request.applicantName || 'Store Admin'}</p>
           </div>
 
           <div>

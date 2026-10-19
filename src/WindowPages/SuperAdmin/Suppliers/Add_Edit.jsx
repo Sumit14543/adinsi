@@ -40,7 +40,9 @@ const mapSupplierToForm = (supplier) => {
   const localType = savedMap[String(slugOrEmail).toLowerCase()];
 
   const raw = supplier?.material_type || supplier?.materialType || supplier?.supp_material_type || localType || 'FMGC';
-  const resolved = String(raw).toUpperCase().includes('RAW') ? 'Raw Material' : 'FMGC';
+  const isBoth = String(raw).toUpperCase().includes('BOTH');
+  const isRaw = String(raw).toUpperCase().includes('RAW');
+  const resolved = isBoth ? 'Both' : (isRaw ? 'Raw Material' : 'FMGC');
 
   return {
     supplierName: supplier?.supp_name || '',
@@ -69,7 +71,7 @@ const emptyForm = {
   supplierName: '',
   email: '',
   mobile: '',
-  materialType: 'FMGC', // FMGC or Raw Material
+  materialType: 'FMGC', // FMGC, Raw Material, or Both (Super Admin only)
   categoryIds: '',
   address: '',
   city: '',
@@ -91,8 +93,12 @@ const Add_Edit = () => {
   const location = useLocation();
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
-  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
-  const isRegionalRequest = !isSuperAdmin && (location.state?.isRegionalRequest || location.state?.requestedBy === 'Central Hub Admin');
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].includes(rawRole) ||
+                            rawRole.includes('CENTRAL_HUB') ||
+                            Boolean(location.state?.isRegionalRequest) ||
+                            location.state?.requestedBy === 'Central Hub Admin';
+  const isSuperAdmin = !isCentralHubAdmin;
+  const isRegionalRequest = !isSuperAdmin;
 
   const isEditMode = location.state?.isEditMode || !!id;
   const supplierData = useMemo(() => location.state?.supplierData || {}, [location.state]);
@@ -460,6 +466,7 @@ const Add_Edit = () => {
               >
                 <option value='FMGC'>FMGC</option>
                 <option value='Raw Material'>Raw Material</option>
+                {isSuperAdmin && <option value='Both'>Both</option>}
               </select>
               {errors.materialType && (
                 <p className='mt-1 text-xs text-red-500'>{errors.materialType}</p>

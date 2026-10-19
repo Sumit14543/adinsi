@@ -13,7 +13,7 @@ import { getApiError } from '../../../lib/error';
 import { useAuth } from '../../../hooks/useAuth';
 const Products = () => {
   const { user } = useAuth();
-  const normalizedRole = String(user?.user_type || '').toUpperCase();
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
   const isCentralHubAdmin = [
     'OPERATIONS_MANAGER',
     'CENTRAL_HUB_ADMIN',
@@ -197,6 +197,7 @@ const Products = () => {
   };
 
   const filteredProducts = products.filter((product) => {
+    if (isCentralHubAdmin) return true;
     const productStatus = getStatus(product);
     return statusFilter === 'All Status' || productStatus === statusFilter;
   });
@@ -209,7 +210,7 @@ const Products = () => {
     advancedFilters.is_expire,
     categoryFilter !== 'All Categories' ? categoryFilter : null,
     subcategoryFilter !== 'All Subcategories' ? subcategoryFilter : null,
-    statusFilter !== 'All Status' ? statusFilter : null,
+    !isCentralHubAdmin && statusFilter !== 'All Status' ? statusFilter : null,
     debouncedSearchTerm || null,
   ].filter(Boolean).length;
 
@@ -600,34 +601,36 @@ const Products = () => {
           )}
         </div>
 
-        <div className="relative">
-          <div
-            onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
-            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-          >
-            <h1>{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke="#000" />
-          </div>
-          {openDropdown === 'status' && (
-            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-              {statusOptions.map((status, idx) => (
-                <div
-                  key={idx}
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                  onClick={() => {
-                    setStatusFilter(status);
-                    setCurrentPage(1);
-                    setOpenDropdown(null);
-                  }}
-                >
-                  {status}
-                </div>
-              ))}
+        {!isCentralHubAdmin && (
+          <div className="relative">
+            <div
+              onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
+              className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+            >
+              <h1>{statusFilter}</h1>
+              <ChevronDown width={16} height={16} stroke="#000" />
             </div>
-          )}
-        </div>
+            {openDropdown === 'status' && (
+              <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+                {statusOptions.map((status, idx) => (
+                  <div
+                    key={idx}
+                    className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                    onClick={() => {
+                      setStatusFilter(status);
+                      setCurrentPage(1);
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    {status}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-        {(categoryFilter !== 'All Categories' || statusFilter !== 'All Status' || searchTerm !== '') && (
+        {(categoryFilter !== 'All Categories' || (!isCentralHubAdmin && statusFilter !== 'All Status') || searchTerm !== '') && (
           <div
             onClick={() => {
               setCategoryFilter('All Categories');

@@ -19,6 +19,8 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'DM': 'Delivery Man',
         'SUPER_ADMIN': 'Super Admin',
         'STORE_ADMIN': 'Store Admin',
+        'STORE_MANAGER': 'Store Admin',
+        'SM': 'Store Admin',
         'STORE_INVENTORY_MANAGER': 'Store Inventory Manager',
         'SIM': 'Store Inventory Manager',
         'INVENTORY_MANAGER': 'CH-Inventory Manager',
@@ -80,8 +82,10 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
                         }
 
                         <div className="ml-3 min-w-0 max-w-45">
-                            <p className="text-sm font-medium font-inter truncate text-gray-900">{user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'User Name'}</p>
-                            <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{roleMap[user?.user_type] || user?.user_type || 'User Role'}</p>
+                            <p className="text-sm font-medium font-inter truncate text-gray-900">
+                                {((user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'User Name')).replace(/Store Manager/gi, 'Store Admin')}
+                            </p>
+                            <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{roleMap[user?.user_type] || (user?.user_type === 'STORE_MANAGER' ? 'Store Admin' : user?.user_type || 'User Role')}</p>
                         </div>
                     </div>
 

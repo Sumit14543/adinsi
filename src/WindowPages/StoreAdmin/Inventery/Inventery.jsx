@@ -3,9 +3,10 @@ import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { CubeIcon, PlusIcon, SearchIcon, EditIcon, GrowIcon, LowStockIcon, ErrorIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
-import { ChevronDown, Package, Scale, Box, Droplet } from 'lucide-react'
+import { ChevronDown, Package, Scale, Box, Droplet, Eye } from 'lucide-react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../hooks/useAuth'
 import AddProduct from './AddProduct'
 import ImageModal from './ImageModal'
 
@@ -381,7 +382,16 @@ const Inventery = () => {
 
 
   const navigate = useNavigate();
+  const { user } = useAuth();
 
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(user?.user_type || user?.role || storedUserType || '').toUpperCase();
+  const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM';
 
   // Add these handler functions
   const handleAddClick = () => {
@@ -393,6 +403,12 @@ const Inventery = () => {
   const handleEditProduct = (row) => {
     setSelectedProduct(row);
     setDialogMode('edit');
+    setIsAddProductOpen(true);
+  };
+
+  const handleViewProduct = (row) => {
+    setSelectedProduct(row);
+    setDialogMode('view');
     setIsAddProductOpen(true);
   };
 
@@ -758,6 +774,21 @@ const Inventery = () => {
       headerClassName: "flex justify-center",
       accessor: 'action',
       render: (row) => {
+        if (isStoreInventoryManager) {
+          return (
+            <div className='flex justify-center items-center h-full gap-2'>
+              <button
+                className="text-dark px-4 py-2 flex items-center gap-2 rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
+                onClick={() => handleViewProduct(row)}
+                title="View Product"
+              >
+                <Eye width={16} height={16} />
+                <p>View</p>
+              </button>
+            </div>
+          );
+        }
+
         return (
           <div className='flex justify-center items-center h-full gap-2'>
             <button

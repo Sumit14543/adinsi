@@ -306,6 +306,7 @@ const AppRoutes = () => {
                             <Route path="customers-edit" element={<CustomerEdit />} />
                             <Route path="inventory" element={<Inventery />} />
                             <Route path="purchase-orders" element={<PurchaseOreders />} />
+                            <Route path="stock-orders" element={<PurchaseOreders />} />
                             <Route path="suppliers" element={<Suppliers />} />
                             <Route path="suppliers-details" element={<SupplierDetails />} />
                             <Route path="suppliers-add-edit" element={<Add_Edit />} />

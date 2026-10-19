@@ -270,6 +270,28 @@ export const getStoredRegionalSuppliers = () => {
       } else if (!clean.requested_by_admin) {
         clean.requested_by_admin = 'Central Hub Admin';
       }
+
+      // Ensure requested_by_source always has specific Central Hub or Store name
+      if (!clean.requested_by_source) {
+        if (clean.requested_by_store) {
+          clean.requested_by_source = clean.requested_by_store;
+        } else if (clean.id === 'REG-101') {
+          clean.requested_by_source = 'Central Hub Moradabad';
+        } else if (clean.id === 'REG-102') {
+          clean.requested_by_source = 'Indiranagar Store #102';
+        } else if (clean.id === 'REG-103' || clean.supp_name?.includes('Metro')) {
+          clean.requested_by_source = 'Central Hub Pune';
+        } else if (clean.id === 'REG-104' || clean.supp_name?.includes('Kisan Fresh')) {
+          clean.requested_by_source = 'Koramangala Store #105';
+        } else if (clean.id === 'REG-105') {
+          clean.requested_by_source = 'Central Hub Moradabad';
+        } else if (clean.id === 'REG-106' || clean.supp_name?.includes('Balaji')) {
+          clean.requested_by_source = 'Whitefield Store #108';
+        } else {
+          clean.requested_by_source = clean.requested_by_admin === 'Store Admin' ? 'Indiranagar Store #102' : 'Central Hub Pune';
+        }
+      }
+
       if (!Array.isArray(clean.comments)) {
         clean.comments = [];
       }
