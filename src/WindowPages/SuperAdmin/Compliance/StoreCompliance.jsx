@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useEffect, useState } from 'react'
 import { NotificationIcon, AlertIcon, BellIcon2, WarningIcon, GrowIcon, SearchIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons'
 import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2';
@@ -268,18 +269,12 @@ const StoreCompliance = () => {
                 </div>
 
                 {/* Filter Dropdown */}
-                <div className="relative min-w-44">
-                    <select
-                        value={filterType}
-                        onChange={(e) => setFilterType(e.target.value)}
-                        className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer w-full"
-                    >
-                        {filterOptions.map((option, index) => (
-                            <option key={index} value={option}>{option}</option>
-                        ))}
-                    </select>
-                    <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-                </div>
+                <CustomDropdown
+          value={filterType}
+          onChange={(val) => setFilterType(val)}
+          options={filterOptions}
+          className="min-w-44"
+        />
             </div>
 
             {/* Data Table */}

@@ -6,8 +6,16 @@ import Card from '../DeliveryPartners/components/Card';
 import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIcon, TruckIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
+import { useAuth } from '../../../hooks/useAuth';
 
 const GRNDetails = () => {
+    const { user } = useAuth();
+    const rawRole = (user?.user_type || user?.role || user?.role_name || '').toUpperCase();
+    const isStoreInventoryManager = 
+        rawRole === 'STORE_INVENTORY_MANAGER' || 
+        rawRole === 'SIM' || 
+        (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
+
     const location = useLocation();
     const grnData = location?.state?.grnData;
 
@@ -106,26 +114,25 @@ const GRNDetails = () => {
             value: effectiveGrnData?.updatedAt ? new Date(effectiveGrnData.updatedAt).toLocaleString('en-GB') : `${displayDate} 10:30 AM`,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-        {
+        ...(!isStoreInventoryManager ? [{
             title: 'Supplier',
             value: displaySupplier,
             icon: <SuppliersIcon width={20} height={20} stroke={'#99A1AF'} />
-        },
+        }] : []),
         {
             title: 'Invoice Number',
             value: effectiveGrnData?.invoiceNumber || "INV-2026-001",
             icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-        {
+        ...(!isStoreInventoryManager ? [{
             title: 'Vehicle Number',
             value: effectiveGrnData?.vehicleNumber || "MH-02-AB-1234",
             icon: <TruckIcon width={20} height={20} stroke={'#99A1AF'} />
-        },
+        }] : []),
     ];
 
     return (
         <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-
 
             {/* Header  */}
             <div className='flex items-center justify-between'>
@@ -139,9 +146,11 @@ const GRNDetails = () => {
 
                 {/* Buttons  */}
                 <div className='flex items-center gap-3'>
-                    <div className='bg-white border border-bordrColor rounded-lg px-3 py-1'>
-                        <span className='font-normal text-[16px] text-dark'>Supplier: <span>{displaySupplier}</span></span>
-                    </div>
+                    {!isStoreInventoryManager && (
+                        <div className='bg-white border border-bordrColor rounded-lg px-3 py-1'>
+                            <span className='font-normal text-[16px] text-dark'>Supplier: <span>{displaySupplier}</span></span>
+                        </div>
+                    )}
                     <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor(displayStatus)} `}>
                         <span>{displayStatus}</span>
                     </div>

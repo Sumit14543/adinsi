@@ -132,3 +132,16 @@ export const updateRestockRequestStatus = (requestId, newStatus, superAdminNotes
     return [];
   }
 };
+
+export const updateRestockRequest = (updatedReq) => {
+  try {
+    const current = getStoredRestockRequests();
+    const updated = current.map(req => (req.id === updatedReq.id ? updatedReq : req));
+    localStorage.setItem('restock_alert_requests', JSON.stringify(updated));
+    window.dispatchEvent(new Event('storage'));
+    return updated;
+  } catch (e) {
+    console.error('Failed to update restock request', e);
+    return [];
+  }
+};

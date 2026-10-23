@@ -15,22 +15,13 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
   const [isLoading, setIsLoading] = useState(false);
 
   // Map role text (dropdown) to user_type code (API)
-  const getRoleCode = (role) => {
-    switch (role) {
-      case 'sub admin': return 'AD';
-      case 'ch-inventory manager':
-      case 'inventory manager': return 'IM';
-      default: return '';
-    }
+  const getRoleCode = () => {
+    return 'IM';
   };
 
   // Map user_type code (API) to role text (dropdown)
-  const getRoleText = (userType) => {
-    switch (userType) {
-      case 'AD': return 'sub admin';
-      case 'IM': return 'inventory manager';
-      default: return '';
-    }
+  const getRoleText = () => {
+    return 'store inventory manager';
   };
 
   // Validations
@@ -58,7 +49,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: user.last_name || user.lastName || '',
         email: user.email || '',
         phone: user.mobile || user.phone || '',
-        role: getRoleText(user.role)
+        role: 'store inventory manager'
       });
     } else {
       // Reset for add mode
@@ -68,7 +59,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: '',
         email: '',
         phone: '',
-        role: ''
+        role: 'store inventory manager'
       });
     }
     setIsLoading(false);
@@ -209,8 +200,8 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
 
   const dialogTitle = mode === 'edit' ? 'Edit User' : 'Add New User';
   const dialogDescription = mode === 'edit'
-    ? 'Update user account details, roles and permissions'
-    : 'Create a new admin user account with roles and permissions';
+    ? 'Update user account details and roles'
+    : 'Create a new admin user account and role';
 
   return (
     <Dialog
@@ -288,9 +279,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               required
               disabled={isLoading}
             >
-              <option value="">Select Role</option>
-              <option value="sub admin">Admin</option>
-              <option value="inventory manager">CH-Inventory Manager</option>
+              <option value="store inventory manager">Store Inventory Manager</option>
             </select>
           </div>
         </div>

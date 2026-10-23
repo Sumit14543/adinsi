@@ -2,12 +2,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { SearchIcon, PlusIcon, IIcon, CheckCircleIcon, EmailIcon, PhoneIcon, SuperAdminicon, StoreIcon, TruckIcon, UserIcon, SupportIcon, BlockIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Filter, MoreVertical } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AddUserModal from './conponents/AddUserModal';
+import CHUserManagement from '../CentralHub/CHUserManagement';
+import { useAuth } from '../../../hooks/useAuth';
 import { RiCloudOffLine, RiMicOffLine } from 'react-icons/ri';
 
 // Dropdown Menu Component
@@ -81,6 +84,19 @@ const UserActionMenu = ({ user, onClose, onAction }) => {
 };
 
 const UsersRoles = ({ embedded = false }) => {
+  const { user } = useAuth();
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+  const rawRole = String(user?.user_type || user?.role || user?.role_name || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole);
+
+  if (isCentralHubAdmin && !embedded) {
+    return <CHUserManagement />;
+  }
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -705,31 +721,19 @@ const UsersRoles = ({ embedded = false }) => {
         )}
 
 
-        <div className="relative">
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {uniqueRoles.map((role, index) => (
-              <option key={index} value={role}>{role}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={roleFilter}
+          onChange={(val) => setRoleFilter(val)}
+          options={uniqueRoles}
+          className="min-w-40"
+        />
 
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {statusFilters.map((status, index) => (
-              <option key={index} value={status}>{status}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={statusFilters}
+          className="min-w-40"
+        />
       </div>
 
       {/* Table */}

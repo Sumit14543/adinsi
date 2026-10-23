@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import SuccessfullDialog from '../../../components/DeshBoardComponents/common/SuccessfullDiloag';
@@ -42,6 +43,9 @@ const AddStore = () => {
         fireSafetyExpiryDate: '',
         pollutionCertificateNumber: '',
         pollutionCertificateExpiryDate: '',
+        agreementNumber: '',
+        agreementStartDate: '',
+        agreementExpiryDate: '',
     });
 
     const [gstFile, setGstFile] = useState(null);
@@ -52,6 +56,7 @@ const AddStore = () => {
     const [tradeLicenseFile, setTradeLicenseFile] = useState(null);
     const [fireSafetyFile, setFireSafetyFile] = useState(null);
     const [pollutionCertFile, setPollutionCertFile] = useState(null);
+    const [agreementFile, setAgreementFile] = useState(null);
 
     useEffect(() => {
         GetStates().then(setStatesList);
@@ -108,7 +113,7 @@ const AddStore = () => {
         if (!formData.aadhaarNumber.trim() || !/^\d{12}$/.test(formData.aadhaarNumber)) { toast.error('Valid 12-digit Aadhaar is required'); return; }
         if (!formData.companyRegistrationNumber.trim()) { toast.error('Company Registration is required'); return; }
 
-        const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile || fssaiFile || tradeLicenseFile || fireSafetyFile || pollutionCertFile);
+        const hasFiles = !!(gstFile || panFile || aadhaarFile || companyRegFile || fssaiFile || tradeLicenseFile || fireSafetyFile || pollutionCertFile || agreementFile);
         let data;
         let isFormData = false;
         if (hasFiles) {
@@ -149,6 +154,10 @@ const AddStore = () => {
             if (tradeLicenseFile) data.append('cs_trade_license_document', tradeLicenseFile);
             if (fireSafetyFile) data.append('cs_fire_safety_document', fireSafetyFile);
             if (pollutionCertFile) data.append('cs_pollution_cert_document', pollutionCertFile);
+            if (formData.agreementNumber) data.append('cs_agreement_number', formData.agreementNumber);
+            if (formData.agreementStartDate) data.append('cs_agreement_start_date', formData.agreementStartDate);
+            if (formData.agreementExpiryDate) data.append('cs_agreement_expiry_date', formData.agreementExpiryDate);
+            if (agreementFile) data.append('cs_agreement_document', agreementFile);
         } else {
             data = {
                 cs_name: formData.storeName,
@@ -177,6 +186,9 @@ const AddStore = () => {
                 cs_fire_safety_expiry: formData.fireSafetyExpiryDate,
                 cs_pollution_cert: formData.pollutionCertificateNumber,
                 cs_pollution_cert_expiry: formData.pollutionCertificateExpiryDate,
+                cs_agreement_number: formData.agreementNumber,
+                cs_agreement_start_date: formData.agreementStartDate,
+                cs_agreement_expiry_date: formData.agreementExpiryDate,
             }
         }
 
@@ -192,6 +204,10 @@ const AddStore = () => {
                 fireSafetyExpiryDate: formData.fireSafetyExpiryDate,
                 pollutionCertificateNumber: formData.pollutionCertificateNumber,
                 pollutionCertificateExpiryDate: formData.pollutionCertificateExpiryDate,
+                agreementNumber: formData.agreementNumber,
+                agreementStartDate: formData.agreementStartDate,
+                agreementExpiryDate: formData.agreementExpiryDate,
+                agreementFileName: agreementFile?.name || null,
             };
             localStorage.setItem('store_compliance_docs', JSON.stringify(storeDocsCache));
         } catch (e) {}
@@ -308,20 +324,14 @@ const AddStore = () => {
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
                                 State <span className="text-red-500">*</span>
                             </h1>
-                            <select
-                                name="state"
+                            <CustomDropdown
                                 value={formData.state}
-                                onChange={handleInputChange}
-                                required
-                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 bg-light focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                            >
-                                <option value="">Select State</option>
-                                {statesList.map((state) => (
-                                    <option key={state} value={state}>
-                                        {state}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(val) => setFormData(prev => ({ ...prev, state: val }))}
+                                placeholder="Select State"
+                                className="w-full mt-2"
+                                triggerClassName="w-full !rounded-2xl border-bordrColor !px-4 !py-3 font-inter font-normal text-[16px] text-dark leading-6 bg-light"
+                                options={statesList}
+                            />
                         </div>
                         <div>
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
@@ -601,6 +611,55 @@ const AddStore = () => {
                         <div className='mt-3'>
                             <FileField label="Pollution Certificate Document" file={pollutionCertFile} onChange={handleFileChange(setPollutionCertFile)} />
                         </div>
+                    </div>
+                </div>
+
+                {/* Store Agreement Section */}
+                <div className='bg-light border w-full p-8 py-10 border-bordrColor rounded-2xl mt-4'>
+                    <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Agreement</h1>
+                    
+                    <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
+                                Agreement / Contract Number
+                            </h1>
+                            <input
+                                type="text"
+                                name="agreementNumber"
+                                value={formData.agreementNumber}
+                                onChange={handleInputChange}
+                                placeholder="e.g. AGR-BLR-2026-0042"
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            />
+                        </div>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
+                                Agreement Effective Date
+                            </h1>
+                            <input
+                                type="date"
+                                name="agreementStartDate"
+                                value={formData.agreementStartDate}
+                                onChange={handleInputChange}
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            />
+                        </div>
+                        <div>
+                            <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
+                                Agreement Expiry Date
+                            </h1>
+                            <input
+                                type="date"
+                                name="agreementExpiryDate"
+                                value={formData.agreementExpiryDate}
+                                onChange={handleInputChange}
+                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            />
+                        </div>
+                    </div>
+
+                    <div className='mt-4'>
+                        <FileField label="Agreement Document" file={agreementFile} onChange={handleFileChange(setAgreementFile)} />
                     </div>
                 </div>
             </form>

@@ -2,7 +2,7 @@ import React from 'react'
 import Card from '../../DeliveryPartners/components/Card'
 import { useAuth } from '../../../../hooks/useAuth'
 
-const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHubAdmin }) => {
+const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHubAdmin, isRegionalSupplier: propIsRegionalSupplier }) => {
     const { user } = useAuth();
     const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
     const isSuperAdmin = ['SA', 'SUPER_ADMIN', 'ADMIN'].includes(rawRole);
@@ -10,6 +10,20 @@ const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHub
         ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER'].includes(rawRole) ||
         Boolean(user?.hub_id || user?.hub_name)
     ));
+
+    // Strictly detect if this is a Regional Supplier
+    const isRegional = Boolean(
+        propIsRegionalSupplier ||
+        supplierData?.is_regional ||
+        (supplierData?.supplier_scope && String(supplierData.supplier_scope).toUpperCase().includes('REGIONAL')) ||
+        (supplierData?.id && String(supplierData.id).startsWith('REG-')) ||
+        supplierData?.requested_by_admin ||
+        supplierData?.requested_by_source
+    );
+
+    // Show business documents ONLY for Super Admin OR for Regional Suppliers in Central Hub.
+    // For Central Suppliers in Central Hub, keep these fields hidden!
+    const showBusinessDocuments = isSuperAdmin || (isCentralHubAdmin && isRegional);
 
     const accountNo = supplierData?.supp_bank_account_no || '';
     const maskedAccount = accountNo ? `**** ${accountNo.slice(-4)}` : 'N/A';
@@ -91,7 +105,7 @@ const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHub
                     </div>
                 </div>
 
-                {!isCentralHubAdmin && (
+                {showBusinessDocuments && (
                     <>
                         <div className='flex flex-col'>
                             <span className='font-normal text-sm leading-5 text-[#4A5565]'>GST Number</span>

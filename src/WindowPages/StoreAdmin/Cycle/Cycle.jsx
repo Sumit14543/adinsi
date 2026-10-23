@@ -1,12 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { ClipBoardIcon, PlusIcon, SearchIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown, Eye } from 'lucide-react';
+import { ChevronDown, Eye, X } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
+
+const modalReasonOptions = [
+  'Matched',
+  'Leakage / Seal Broken',
+  'Packaging Torn',
+  'Near Expiry Spoilage',
+  'Damaged (Handling)',
+  'Expired / Spoilage',
+  'Lost in Transit',
+  'Shortage / Missing',
+  'Other'
+];
 
 const CycleCount = () => {
   const { user } = useAuth();
@@ -19,13 +32,25 @@ const CycleCount = () => {
   const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
   const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL'));
 
+  // Active tab state for Store Inventory Manager ('audits' | 'writeoffs')
+  const [activeTab, setActiveTab] = useState('audits');
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [selectedAudit, setSelectedAudit] = useState(null);
+  const [modalAuditItems, setModalAuditItems] = useState([]);
+  const [selectedWriteOff, setSelectedWriteOff] = useState(null);
 
   const navigate = useNavigate();
+
+  // Helper to determine logged-in manager name
+  const currentManagerName = useMemo(() => {
+    return user?.name ||
+      ([user?.first_name, user?.last_name].filter(Boolean).join(' ')) ||
+      'Priya Sharma';
+  }, [user]);
 
   // Helper to render person (name on top, role on bottom)
   const renderPersonCell = (person) => {
@@ -48,94 +73,378 @@ const CycleCount = () => {
     );
   };
 
-  // Mock data for Stock Audits with all required columns
+  // Mock data for Stock Audits
   const [mockAuditData, setMockAuditData] = useState([
     {
       countId: 'AUD-2026-001',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'Store Inventory Manager' },
       auditType: 'Full Count',
       schedulePattern: 'Once',
       scheduledDate: '24 Sep 2026',
       completedDate: '24 Sep 2026',
       status: 'Completed',
+      assignedTo: 'Priya Sharma',
+      isAssignedToCurrentManager: true,
+      items: [
+        {
+          product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+          sku: 'SKU-OIL-1024',
+          systemQty: 45,
+          physicalQty: 42,
+          variance: -3,
+          reason: 'Leakage / Seal Broken',
+          reasonType: 'amber',
+          isOther: false
+        },
+        {
+          product: 'Aashirvaad Select Sharbati Atta 5kg',
+          sku: 'SKU-ATT-5082',
+          systemQty: 60,
+          physicalQty: 58,
+          variance: -2,
+          reason: 'Packaging Torn',
+          reasonType: 'amber',
+          isOther: false
+        },
+        {
+          product: 'Amul Salted Butter Pasteurized 500g',
+          sku: 'SKU-BTR-2041',
+          systemQty: 35,
+          physicalQty: 33,
+          variance: -2,
+          reason: 'Near Expiry Spoilage',
+          reasonType: 'amber',
+          isOther: false
+        },
+        {
+          product: 'Tata Tea Gold Premium Leaf Tea 500g',
+          sku: 'SKU-TEA-3301',
+          systemQty: 50,
+          physicalQty: 50,
+          variance: 0,
+          reason: 'Matched',
+          reasonType: 'green',
+          isOther: false
+        }
+      ]
     },
     {
       countId: 'AUD-2026-002',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Rajesh Kumar', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'Store Inventory Manager' },
       auditType: 'Category Count (Dairy)',
       schedulePattern: 'Weekly',
       scheduledDate: '25 Sep 2026',
       completedDate: '-',
       status: 'In Progress',
+      assignedTo: 'Priya Sharma',
+      isAssignedToCurrentManager: true,
+      items: [
+        {
+          product: 'Fresh Whole Milk 1L',
+          sku: 'SKU-MLK-001',
+          systemQty: 25,
+          physicalQty: 24,
+          variance: -1,
+          reason: 'Leakage / Seal Broken',
+          reasonType: 'amber',
+          isOther: false
+        },
+        {
+          product: 'Amul Butter 500g',
+          sku: 'SKU-BTR-2041',
+          systemQty: 30,
+          physicalQty: 30,
+          variance: 0,
+          reason: 'Matched',
+          reasonType: 'green',
+          isOther: false
+        }
+      ]
     },
     {
       countId: 'AUD-2026-003',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Suresh Gowda', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'Store Inventory Manager' },
       auditType: 'Partial Count',
       schedulePattern: 'Once',
       scheduledDate: '26 Sep 2026',
       completedDate: '-',
       status: 'Pending',
+      assignedTo: 'Priya Sharma',
+      isAssignedToCurrentManager: true,
+      items: [
+        {
+          product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+          sku: 'SKU-OIL-1024',
+          systemQty: 50,
+          physicalQty: 47,
+          variance: -3,
+          reason: 'Leakage / Seal Broken',
+          reasonType: 'amber',
+          isOther: false
+        }
+      ]
     },
     {
       countId: 'AUD-2026-004',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Priya Sharma', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'Store Inventory Manager' },
       auditType: 'Location Count (Zone A)',
       schedulePattern: 'Monthly',
       scheduledDate: '28 Sep 2026',
       completedDate: '-',
       status: 'Partial',
+      assignedTo: 'Priya Sharma',
+      isAssignedToCurrentManager: true,
+      items: [
+        {
+          product: 'Aashirvaad Select Sharbati Atta 5kg',
+          sku: 'SKU-ATT-5082',
+          systemQty: 40,
+          physicalQty: 39,
+          variance: -1,
+          reason: 'Packaging Torn',
+          reasonType: 'amber',
+          isOther: false
+        }
+      ]
     },
     {
       countId: 'AUD-2026-005',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Vikram Mehta', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Priya Sharma', role: 'Store Inventory Manager' },
       auditType: 'Full Count',
       schedulePattern: 'Bi-Weekly',
       scheduledDate: '20 Sep 2026',
-      completedDate: '21 Sep 2026',
-      status: 'Completed',
+      completedDate: '-',
+      status: 'Pending',
+      assignedTo: 'Priya Sharma',
+      isAssignedToCurrentManager: true,
+      items: [
+        {
+          product: 'Brown Eggs (Pack of 12)',
+          sku: 'SKU-EGG-108',
+          systemQty: 40,
+          physicalQty: 32,
+          variance: -8,
+          reason: 'Lost in Transit',
+          reasonType: 'amber',
+          isOther: false
+        }
+      ]
     },
     {
       countId: 'AUD-2026-006',
       requestedBy: { name: 'Rahul Verma', role: 'Store Admin' },
-      countedBy: { name: 'Amit Patel', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Amit Patel', role: 'Store Inventory Assistant' },
       auditType: 'Category Count (Produce)',
       schedulePattern: 'Once',
       scheduledDate: '18 Sep 2026',
       completedDate: '18 Sep 2026',
       status: 'Completed',
+      assignedTo: 'Amit Patel',
+      isAssignedToCurrentManager: false,
     },
     {
       countId: 'AUD-2026-007',
       requestedBy: { name: 'Ananya Deshmukh', role: 'Super Admin' },
-      countedBy: { name: 'Neha Singh', role: 'CH-Inventory Manager' },
+      countedBy: { name: 'Neha Singh', role: 'Store Inventory Assistant' },
       auditType: 'Location Count (Cold Storage)',
       schedulePattern: 'Weekly',
       scheduledDate: '15 Sep 2026',
       completedDate: '15 Sep 2026',
       status: 'Completed',
+      assignedTo: 'Neha Singh',
+      isAssignedToCurrentManager: false,
     }
   ]);
 
-  const [selectedAudit, setSelectedAudit] = useState(null);
+  // Update countedBy name for assigned audits to reflect the logged in manager name if different
+  useEffect(() => {
+    if (isStoreInventoryManager && currentManagerName) {
+      setMockAuditData(prev =>
+        prev.map(item =>
+          item.isAssignedToCurrentManager
+            ? {
+                ...item,
+                countedBy: { name: currentManagerName, role: 'Store Inventory Manager' },
+                assignedTo: currentManagerName
+              }
+            : item
+        )
+      );
+    }
+  }, [isStoreInventoryManager, currentManagerName]);
+
+  // Mock data for Tab 2: Stock Write-Offs & Variances (matching Image 2)
+  const [mockWriteOffData, setMockWriteOffData] = useState([
+    {
+      writeOffId: 'WO-1001',
+      auditId: 'AUD-2026-001',
+      product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+      sku: 'SKU-OIL-1024',
+      qtyLost: '3 pcs',
+      totalValue: '₹435',
+      reason: 'Leakage / Seal Broken',
+      status: 'Approved',
+      approvedBy: 'Super Admin'
+    },
+    {
+      writeOffId: 'WO-1002',
+      auditId: 'AUD-2026-003',
+      product: 'Aashirvaad Select Sharbati Atta 5kg',
+      sku: 'SKU-ATT-5082',
+      qtyLost: '5 pcs',
+      totalValue: '₹700',
+      reason: 'Packaging Torn',
+      status: 'Pending',
+      approvedBy: 'Pending Approval'
+    },
+    {
+      writeOffId: 'WO-1003',
+      auditId: 'AUD-2026-005',
+      product: 'Brown Eggs (Pack of 12)',
+      sku: 'EGG-108',
+      qtyLost: '8 pcs',
+      totalValue: '₹200',
+      reason: 'Lost in Transit',
+      status: 'Pending',
+      approvedBy: 'Pending Approval'
+    }
+  ]);
 
   const handleScheduleAudit = () => {
     navigate('/dashboard/cycle-count/schedule');
   };
 
-  const handleViewDetails = (row) => {
+  const handleViewAuditDetails = (row) => {
     setSelectedAudit(row);
+    const defaultItems = [
+      {
+        product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+        sku: 'SKU-OIL-1024',
+        systemQty: 45,
+        physicalQty: 42,
+        variance: -3,
+        reason: 'Leakage / Seal Broken',
+        reasonType: 'amber',
+        isOther: false
+      },
+      {
+        product: 'Aashirvaad Select Sharbati Atta 5kg',
+        sku: 'SKU-ATT-5082',
+        systemQty: 60,
+        physicalQty: 58,
+        variance: -2,
+        reason: 'Packaging Torn',
+        reasonType: 'amber',
+        isOther: false
+      },
+      {
+        product: 'Amul Salted Butter Pasteurized 500g',
+        sku: 'SKU-BTR-2041',
+        systemQty: 35,
+        physicalQty: 33,
+        variance: -2,
+        reason: 'Near Expiry Spoilage',
+        reasonType: 'amber',
+        isOther: false
+      },
+      {
+        product: 'Tata Tea Gold Premium Leaf Tea 500g',
+        sku: 'SKU-TEA-3301',
+        systemQty: 50,
+        physicalQty: 50,
+        variance: 0,
+        reason: 'Matched',
+        reasonType: 'green',
+        isOther: false
+      }
+    ];
+    setModalAuditItems(row.items ? JSON.parse(JSON.stringify(row.items)) : defaultItems);
+  };
+
+  const handleModalPhysicalChange = (idx, value) => {
+    const val = value === '' ? 0 : parseInt(value, 10) || 0;
+    setModalAuditItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[idx] };
+      item.physicalQty = val;
+      item.variance = val - item.systemQty;
+      if (item.variance === 0) {
+        item.reason = 'Matched';
+        item.reasonType = 'green';
+        item.isOther = false;
+      } else if (item.reason === 'Matched') {
+        item.reason = 'Leakage / Seal Broken';
+        item.reasonType = 'amber';
+      }
+      updated[idx] = item;
+      return updated;
+    });
+  };
+
+  const handleModalReasonSelect = (idx, value) => {
+    setModalAuditItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[idx] };
+      item.reason = value;
+      item.reasonType = value === 'Matched' ? 'green' : 'amber';
+      item.isOther = false;
+      updated[idx] = item;
+      return updated;
+    });
+  };
+
+  const handleToggleOtherReason = (idx, isOther) => {
+    setModalAuditItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[idx] };
+      item.isOther = isOther;
+      if (isOther && (!item.reason || item.reason === 'Matched')) {
+        item.reason = '';
+      }
+      item.reasonType = 'amber';
+      updated[idx] = item;
+      return updated;
+    });
+  };
+
+  const handleCustomReasonTextChange = (idx, text) => {
+    setModalAuditItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[idx] };
+      item.reason = text;
+      item.reasonType = 'amber';
+      updated[idx] = item;
+      return updated;
+    });
+  };
+
+  const handleSaveModalAudit = () => {
+    if (!selectedAudit) return;
+    setMockAuditData(prev =>
+      prev.map(a =>
+        a.countId === selectedAudit.countId
+          ? { ...a, items: modalAuditItems }
+          : a
+      )
+    );
+    toast.success(`Audit counts for ${selectedAudit.countId} updated successfully!`);
+    setSelectedAudit(null);
+  };
+
+  const handleViewWriteOffDetails = (row) => {
+    setSelectedWriteOff(row);
   };
 
   // Status Pill Styling Helper
   const getStatusColor = (status) => {
     switch (status) {
       case 'Completed':
+      case 'Approved':
         return 'text-[#008236] bg-[#DCFCE7] border border-green-300';
       case 'In Progress':
         return 'text-[#CA3500] bg-[#FFEDD4] border border-amber-300';
@@ -148,25 +457,55 @@ const CycleCount = () => {
     }
   };
 
-  // Filter audit records
-  const filteredAuditData = mockAuditData.filter(item => {
-    const reqStr = typeof item.requestedBy === 'object' ? `${item.requestedBy.name} ${item.requestedBy.role}` : item.requestedBy;
-    const countStr = typeof item.countedBy === 'object' ? `${item.countedBy.name} ${item.countedBy.role}` : item.countedBy;
-    const matchesSearch =
-      searchTerm === '' ||
-      item.countId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      reqStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      countStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.auditType.toLowerCase().includes(searchTerm.toLowerCase());
+  // 1. Filtered Audits: For Store Inventory Manager, show ONLY assigned audits and exclude Completed audits
+  const baseAuditList = useMemo(() => {
+    if (isStoreInventoryManager) {
+      return mockAuditData.filter(
+        item => item.isAssignedToCurrentManager && item.status?.toLowerCase() !== 'completed'
+      );
+    }
+    return mockAuditData;
+  }, [isStoreInventoryManager, mockAuditData]);
 
-    const matchesStatus =
-      statusFilter === 'All Status' || item.status === statusFilter;
+  // Search & Status filter for Stock Audits
+  const filteredAuditData = useMemo(() => {
+    return baseAuditList.filter(item => {
+      const reqStr = typeof item.requestedBy === 'object' ? `${item.requestedBy.name} ${item.requestedBy.role}` : item.requestedBy;
+      const countStr = typeof item.countedBy === 'object' ? `${item.countedBy.name} ${item.countedBy.role}` : item.countedBy;
+      const matchesSearch =
+        searchTerm === '' ||
+        item.countId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        reqStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        countStr.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.auditType.toLowerCase().includes(searchTerm.toLowerCase());
 
-    return matchesSearch && matchesStatus;
-  });
+      const matchesStatus =
+        statusFilter === 'All Status' || item.status === statusFilter;
 
-  // Table Columns as specified by user
-  const columns = [
+      return matchesSearch && matchesStatus;
+    });
+  }, [baseAuditList, searchTerm, statusFilter]);
+
+  // Search & Status filter for Stock Write-Offs & Variances (Tab 2)
+  const filteredWriteOffData = useMemo(() => {
+    return mockWriteOffData.filter(item => {
+      const matchesSearch =
+        searchTerm === '' ||
+        item.writeOffId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.auditId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.product.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.reason.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesStatus =
+        statusFilter === 'All Status' || item.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [mockWriteOffData, searchTerm, statusFilter]);
+
+  // Table Columns for Stock Audits (Tab 1)
+  const auditColumns = [
     {
       id: 'countId',
       header: 'AUDIT ID',
@@ -179,7 +518,12 @@ const CycleCount = () => {
           <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
             <ClipBoardIcon width={16} height={16} stroke={'#155DFC'} />
           </div>
-          <span className="font-inter font-medium text-[13px] text-blue-600 tracking-wide">{row.countId}</span>
+          <span
+            onClick={() => handleViewAuditDetails(row)}
+            className="font-inter font-medium text-[13px] text-blue-600 tracking-wide hover:underline cursor-pointer"
+          >
+            {row.countId}
+          </span>
         </div>
       )
     },
@@ -275,7 +619,132 @@ const CycleCount = () => {
           className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1 shadow-xs hover:shadow"
           onClick={(e) => {
             e.stopPropagation();
-            handleViewDetails(row);
+            handleViewAuditDetails(row);
+          }}
+        >
+          <Eye className="w-3.5 h-3.5" />
+          View
+        </button>
+      )
+    }
+  ];
+
+  // Table Columns for Stock Write-Offs & Variances (Tab 2, matching Image 2)
+  const writeOffColumns = [
+    {
+      id: 'writeOffId',
+      header: 'WRITE-OFF ID',
+      accessor: 'writeOffId',
+      headerClassName: "text-left pl-4 whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-sm font-medium pl-4 whitespace-nowrap',
+      minWidth: '160px',
+      render: (row) => (
+        <div className='flex items-center gap-2'>
+          <span className="font-inter font-semibold text-xs text-[#D92D20]">{row.writeOffId}</span>
+        </div>
+      )
+    },
+    {
+      id: 'auditId',
+      header: 'AUDIT ID',
+      accessor: 'auditId',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-xs text-blue-600 font-medium whitespace-nowrap',
+      minWidth: '150px',
+      render: (row) => (
+        <span
+          onClick={() => {
+            const matchedAudit = mockAuditData.find(a => a.countId === row.auditId);
+            if (matchedAudit) {
+              handleViewAuditDetails(matchedAudit);
+            }
+          }}
+          className="hover:underline cursor-pointer"
+        >
+          {row.auditId}
+        </span>
+      )
+    },
+    {
+      id: 'product',
+      header: 'PRODUCT & SKU',
+      accessor: 'product',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
+      minWidth: '220px',
+      render: (row) => (
+        <div className="flex flex-col py-0.5 justify-center">
+          <span className="font-inter font-bold text-[13px] text-dark leading-tight">{row.product}</span>
+          <span className="font-inter font-normal text-[11px] text-[#7E6F67] leading-tight mt-0.5">SKU: {row.sku}</span>
+        </div>
+      )
+    },
+    {
+      id: 'qtyLost',
+      header: 'QTY LOST',
+      accessor: 'qtyLost',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
+      minWidth: '120px',
+      render: (row) => (
+        <span className="font-inter font-medium text-xs text-[#D92D20]">{row.qtyLost}</span>
+      )
+    },
+    {
+      id: 'totalValue',
+      header: 'TOTAL VALUE',
+      accessor: 'totalValue',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="font-inter font-semibold text-xs text-dark">{row.totalValue}</span>
+      )
+    },
+    {
+      id: 'reason',
+      header: 'REASON',
+      accessor: 'reason',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-xs whitespace-nowrap',
+      minWidth: '180px',
+      render: (row) => (
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-700 border border-gray-200">
+          {row.reason}
+        </span>
+      )
+    },
+    {
+      id: 'status',
+      header: 'STATUS',
+      accessor: 'status',
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-center whitespace-nowrap',
+      minWidth: '130px',
+      render: (row) => (
+        <span className={`px-3 py-1 rounded-full text-xs font-inter font-medium ${
+          row.status === 'Approved'
+            ? 'text-[#008236] bg-[#DCFCE7] border border-green-300'
+            : 'text-[#CA3500] bg-[#FFEDD4] border border-amber-300'
+        }`}>
+          {row.status}
+        </span>
+      )
+    },
+    {
+      id: 'action',
+      header: 'VIEW',
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider bg-[#BFE9F6]",
+      cellClassName: "flex items-center justify-center whitespace-nowrap",
+      accessor: 'action',
+      minWidth: '110px',
+      render: (row) => (
+        <button
+          type="button"
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1 shadow-xs hover:shadow"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleViewWriteOffDetails(row);
           }}
         >
           <Eye className="w-3.5 h-3.5" />
@@ -286,14 +755,15 @@ const CycleCount = () => {
   ];
 
   const itemsPerPage = 10;
-  const paginatedData = filteredAuditData.slice(
+  const currentDataset = isStoreInventoryManager && activeTab === 'writeoffs' ? filteredWriteOffData : filteredAuditData;
+  const paginatedData = currentDataset.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-  const totalPages = Math.max(1, Math.ceil(filteredAuditData.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(currentDataset.length / itemsPerPage));
 
-  // Badge statistics summary
-  const stats = {
+  // Store Admin original stats
+  const adminStats = {
     total: mockAuditData.length,
     completed: mockAuditData.filter(a => a.status === 'Completed').length,
     inProgress: mockAuditData.filter(a => a.status === 'In Progress').length,
@@ -310,6 +780,7 @@ const CycleCount = () => {
           des={'Schedule and execute periodic store inventory stock audits'}
           titleClassName={'font-bold text-2xl text-dark'}
         />
+        {/* Requirement 1: Remove "+ Stock Audit" button for Store Inventory Manager */}
         {!isStoreInventoryManager && (
           <HeaderButton
             icon={<PlusIcon width={16} height={16} />}
@@ -320,29 +791,89 @@ const CycleCount = () => {
         )}
       </div>
 
-      {/* Summary KPI Cards */}
-      <div className='grid grid-cols-2 md:grid-cols-5 gap-3 mt-4'>
-        <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
-          <span className='text-xs font-medium text-gray-500'>Total Audits</span>
-          <p className='font-bold text-2xl text-gray-900 mt-1'>{stats.total}</p>
+      {/* KPI Cards: Custom 4 cards for Store Inventory Manager matching Image 1 & 2 */}
+      {isStoreInventoryManager ? (
+        <div className='grid grid-cols-2 md:grid-cols-4 gap-3 mt-4'>
+          <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
+            <span className='text-xs font-medium text-gray-500'>Total Audits</span>
+            <p className='font-bold text-2xl text-gray-900 mt-1'>{baseAuditList.length}</p>
+          </div>
+          <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-amber-700'>Pending Audits</span>
+            <p className='font-bold text-2xl text-amber-700 mt-1'>
+              {baseAuditList.filter(a => a.status === 'Pending').length}
+            </p>
+          </div>
+          <div className='bg-white p-4 border border-red-200 bg-red-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-red-600'>Total Variance Items</span>
+            <p className='font-bold text-2xl text-red-600 mt-1'>25 pcs</p>
+          </div>
+          <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-blue-600'>Total Write-Off Value</span>
+            <p className='font-bold text-2xl text-blue-600 mt-1'>₹1,335</p>
+          </div>
         </div>
-        <div className='bg-white p-4 border border-green-200 bg-green-50/20 rounded-2xl shadow-xs'>
-          <span className='text-xs font-semibold text-green-700'>Completed</span>
-          <p className='font-bold text-2xl text-green-700 mt-1'>{stats.completed}</p>
+      ) : (
+        /* Store Admin original 5 KPI cards preserved completely */
+        <div className='grid grid-cols-2 md:grid-cols-5 gap-3 mt-4'>
+          <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
+            <span className='text-xs font-medium text-gray-500'>Total Audits</span>
+            <p className='font-bold text-2xl text-gray-900 mt-1'>{adminStats.total}</p>
+          </div>
+          <div className='bg-white p-4 border border-green-200 bg-green-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-green-700'>Completed</span>
+            <p className='font-bold text-2xl text-green-700 mt-1'>{adminStats.completed}</p>
+          </div>
+          <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-amber-700'>In Progress</span>
+            <p className='font-bold text-2xl text-amber-700 mt-1'>{adminStats.inProgress}</p>
+          </div>
+          <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-blue-700'>Pending</span>
+            <p className='font-bold text-2xl text-blue-700 mt-1'>{adminStats.pending}</p>
+          </div>
+          <div className='bg-white p-4 border border-purple-200 bg-purple-50/20 rounded-2xl shadow-xs'>
+            <span className='text-xs font-semibold text-purple-700'>Partial</span>
+            <p className='font-bold text-2xl text-purple-700 mt-1'>{adminStats.partial}</p>
+          </div>
         </div>
-        <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
-          <span className='text-xs font-semibold text-amber-700'>In Progress</span>
-          <p className='font-bold text-2xl text-amber-700 mt-1'>{stats.inProgress}</p>
+      )}
+
+      {/* Tabs for Store Inventory Manager */}
+      {isStoreInventoryManager && (
+        <div className="flex border-b border-gray-200 mt-5 gap-8 px-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('audits');
+              setCurrentPage(1);
+              setStatusFilter('All Status');
+            }}
+            className={`pb-3 text-sm font-semibold transition-colors relative cursor-pointer ${
+              activeTab === 'audits'
+                ? 'text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Stock Audits ({baseAuditList.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('writeoffs');
+              setCurrentPage(1);
+              setStatusFilter('All Status');
+            }}
+            className={`pb-3 text-sm font-semibold transition-colors relative cursor-pointer ${
+              activeTab === 'writeoffs'
+                ? 'text-blue-600 border-b-2 border-blue-600 font-bold'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Stock Write-Offs & Variances ({mockWriteOffData.length})
+          </button>
         </div>
-        <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
-          <span className='text-xs font-semibold text-blue-700'>Pending</span>
-          <p className='font-bold text-2xl text-blue-700 mt-1'>{stats.pending}</p>
-        </div>
-        <div className='bg-white p-4 border border-purple-200 bg-purple-50/20 rounded-2xl shadow-xs'>
-          <span className='text-xs font-semibold text-purple-700'>Partial</span>
-          <p className='font-bold text-2xl text-purple-700 mt-1'>{stats.partial}</p>
-        </div>
-      </div>
+      )}
 
       {/* Search and Filters */}
       <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap'>
@@ -350,7 +881,11 @@ const CycleCount = () => {
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
             type='text'
-            placeholder='Search by Audit ID, requester, assignee, or audit type...'
+            placeholder={
+              isStoreInventoryManager && activeTab === 'writeoffs'
+                ? 'Search by Write-Off ID, Audit ID, product, or reason...'
+                : 'Search by Audit ID, requester, assignee, or audit type...'
+            }
             className='w-full outline-none bg-transparent text-sm'
             value={searchTerm}
             onChange={(e) => {
@@ -360,130 +895,316 @@ const CycleCount = () => {
           />
         </div>
 
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            <option value="All Status">All Status</option>
-            <option value="Completed">Completed</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Pending">Pending</option>
-            <option value="Partial">Partial</option>
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
-      </div>
-
-      {/* Audit Listing Table */}
-      <div className='mt-4 w-full overflow-x-auto'>
-        <DataTable
-          data={paginatedData}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={filteredAuditData.length}
-          onPageChange={setCurrentPage}
-          rowsPerPage={itemsPerPage}
-          maxHeight="600px"
-          hideScrollBar={false}
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => {
+            setStatusFilter(val);
+            setCurrentPage(1);
+          }}
+          options={
+            isStoreInventoryManager && activeTab === 'writeoffs'
+              ? ['All Status', 'Approved', 'Pending']
+              : isStoreInventoryManager
+                ? ['All Status', 'In Progress', 'Pending', 'Partial']
+                : ['All Status', 'Completed', 'In Progress', 'Pending', 'Partial']
+          }
+          className="min-w-40"
         />
       </div>
+
+      {/* Table Listing */}
+      <div className='mt-4 w-full overflow-x-auto'>
+        {isStoreInventoryManager && activeTab === 'writeoffs' ? (
+          <DataTable
+            data={paginatedData}
+            columns={writeOffColumns}
+            showPagination={true}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalResults={filteredWriteOffData.length}
+            onPageChange={setCurrentPage}
+            rowsPerPage={itemsPerPage}
+            maxHeight="600px"
+            hideScrollBar={false}
+            emptyMessage="No stock write-offs or variances found"
+          />
+        ) : (
+          <DataTable
+            data={paginatedData}
+            columns={auditColumns}
+            showPagination={true}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalResults={filteredAuditData.length}
+            onPageChange={setCurrentPage}
+            rowsPerPage={itemsPerPage}
+            maxHeight="600px"
+            hideScrollBar={false}
+            emptyMessage="No assigned stock audits found"
+          />
+        )}
+      </div>
+
+      {/* 1. Stock Audit Details Modal (Matching Image 1, NO Central Hub name, Custom Reason Dropdown with Other, Editable Physical & Reason, NO Go to Execution Sheet) */}
       {selectedAudit && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl overflow-hidden">
-            <div className="flex justify-between items-center border-b pb-3 mb-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
               <div>
-                <h3 className="text-lg font-inter font-bold text-dark">
+                <h2 className="text-xl font-bold font-inter text-gray-900">
                   Stock Audit Details
-                </h3>
-                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-0.5">
-                  Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>
+                </h2>
+                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
+                  Audit ID: <span className="font-bold text-blue-600">{selectedAudit.countId}</span>
                 </p>
               </div>
-              <button onClick={() => setSelectedAudit(null)} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
+              <button
+                type="button"
+                onClick={() => setSelectedAudit(null)}
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F9FAFB] p-4 rounded-xl border border-gray-100">
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Requested By</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
-                    {typeof selectedAudit.requestedBy === 'object' ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})` : selectedAudit.requestedBy}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Counted By</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">
-                    {typeof selectedAudit.countedBy === 'object' ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})` : selectedAudit.countedBy}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Audit Type</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.auditType}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Schedule Pattern</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.schedulePattern}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Scheduled Date</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.scheduledDate || '-'}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Completion Date</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.completedDate || '-'}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Status</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.status || '-'}</p>
-                </div>
+            {/* Audit Metadata Summary Grid (Central Hub explicitly omitted) */}
+            <div className="bg-[#F9FAFB] rounded-2xl p-4 border border-gray-100 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">REQUESTED BY</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">
+                  {typeof selectedAudit.requestedBy === 'object'
+                    ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})`
+                    : selectedAudit.requestedBy}
+                </p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COUNTED BY</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">
+                  {typeof selectedAudit.countedBy === 'object'
+                    ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})`
+                    : selectedAudit.countedBy}
+                </p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">AUDIT TYPE</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.auditType}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULE PATTERN</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.schedulePattern}</p>
               </div>
 
               <div>
-                <h4 className="font-inter font-bold text-dark text-sm mb-2.5">Item Variance & Damage Log</h4>
-                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
-                  <div className="p-3 flex justify-between items-center bg-white">
-                    <div>
-                      <p className="font-inter font-bold text-dark text-sm">Fresh Whole Milk 1L</p>
-                      <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: MLK-001 • Reason: Damaged (Leaking)</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-inter font-medium text-xs text-dark">Sys Qty: 20 | Physical: 18</p>
-                      <p className="font-inter font-bold text-xs text-red-600">Variance: -2</p>
-                    </div>
-                  </div>
-                  <div className="p-3 flex justify-between items-center bg-white">
-                    <div>
-                      <p className="font-inter font-bold text-dark text-sm">Organic White Bread</p>
-                      <p className="text-[12px] font-inter font-normal text-[#7E6F67]">SKU: BRD-002 • Reason: Expired</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-inter font-medium text-xs text-dark">Sys Qty: 30 | Physical: 29</p>
-                      <p className="font-inter font-bold text-xs text-red-600">Variance: -1</p>
-                    </div>
-                  </div>
-                </div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULED DATE</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.scheduledDate}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COMPLETION DATE</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.completedDate || '-'}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">STATUS</span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.status}</p>
               </div>
             </div>
 
+            {/* Item Variance & Damage Log Section */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-bold text-sm text-gray-900">Item Variance & Damage Log</h3>
+                <span className="text-xs text-gray-500 font-medium">{modalAuditItems.length} items logged</span>
+              </div>
+
+              <div className="border border-gray-200 rounded-xl overflow-visible">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F9FAFB] border-b border-gray-200 text-[#7E6F67] text-[11px] font-semibold uppercase tracking-wider">
+                      <th className="py-2.5 px-4 font-semibold">Product & SKU</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">System</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Physical</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Variance</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 text-xs">
+                    {modalAuditItems.map((item, idx) => (
+                      <tr key={idx} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="py-3 px-4">
+                          <p className="font-bold text-xs text-gray-900 leading-tight">{item.product}</p>
+                          <p className="text-[11px] text-[#7E6F67] mt-0.5">SKU: {item.sku}</p>
+                        </td>
+                        <td className="py-3 px-4 text-center font-bold text-gray-900">
+                          {item.systemQty}
+                        </td>
+                        {/* Editable Physical Quantity */}
+                        <td className="py-3 px-4 text-center">
+                          <input
+                            type="number"
+                            min="0"
+                            value={item.physicalQty}
+                            onChange={(e) => handleModalPhysicalChange(idx, e.target.value)}
+                            className="w-18 mx-auto text-center font-bold text-blue-600 bg-blue-50/60 border border-blue-300 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition shadow-2xs"
+                          />
+                        </td>
+                        {/* Auto-recalculated Variance */}
+                        <td className="py-3 px-4 text-center font-bold">
+                          <span className={item.variance === 0 ? 'text-gray-900' : item.variance < 0 ? 'text-red-600' : 'text-green-600'}>
+                            {item.variance > 0 ? `+${item.variance}` : item.variance}
+                          </span>
+                        </td>
+                        {/* CustomDropdown from image with Other (type custom) support */}
+                        <td className="py-3 px-4 text-center relative">
+                          {item.isOther ? (
+                            <div className="flex items-center gap-1.5 min-w-[190px] justify-center mx-auto">
+                              <input
+                                type="text"
+                                autoFocus
+                                placeholder="Type custom reason..."
+                                value={item.reason || ''}
+                                onChange={(e) => handleCustomReasonTextChange(idx, e.target.value)}
+                                className="w-full text-xs border border-gray-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-600 focus:bg-white font-medium text-gray-900 shadow-2xs transition"
+                              />
+                              <button
+                                type="button"
+                                title="Back to dropdown options"
+                                onClick={() => handleToggleOtherReason(idx, false)}
+                                className="p-1.5 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition flex-shrink-0"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <CustomDropdown
+                              value={item.reason}
+                              options={modalReasonOptions}
+                              onChange={(val) => {
+                                if (val === 'Other') {
+                                  handleToggleOtherReason(idx, true);
+                                } else {
+                                  handleModalReasonSelect(idx, val);
+                                }
+                              }}
+                              direction={idx >= 2 ? 'up' : 'down'}
+                              className="w-full min-w-[170px]"
+                              triggerClassName="py-1.5 px-3 text-xs rounded-xl border-gray-300 h-9 font-medium"
+                              menuClassName="min-w-[190px] text-xs shadow-xl"
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
             <div className="mt-6 flex justify-end gap-3">
               <button
-                onClick={() => {
-                  const currentAudit = selectedAudit;
-                  setSelectedAudit(null);
-                  navigate('/dashboard/cycle-count-details', { state: { cycleCount: currentAudit } });
-                }}
-                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-inter font-medium hover:bg-blue-700 cursor-pointer"
+                type="button"
+                onClick={() => setSelectedAudit(null)}
+                className="px-5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-xl transition cursor-pointer shadow-xs"
               >
-                Full Details Page →
+                Close
               </button>
-              <button onClick={() => setSelectedAudit(null)} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-inter font-medium hover:bg-gray-800 cursor-pointer">
+              <button
+                type="button"
+                onClick={handleSaveModalAudit}
+                className="px-6 py-2 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Write-Off Record Details Modal */}
+      {selectedWriteOff && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
+              <div>
+                <h2 className="text-xl font-bold font-inter text-gray-900">
+                  Write-Off Record Details
+                </h2>
+                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
+                  ID: <span className="font-semibold text-gray-900">{selectedWriteOff.writeOffId}</span> • Linked Audit: <span className="font-bold text-blue-600">{selectedWriteOff.auditId}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedWriteOff(null)}
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Metadata Summary Grid matching Stock Audit Details UI */}
+            <div className="bg-[#F9FAFB] rounded-2xl p-4 border border-gray-100 grid grid-cols-2 md:grid-cols-3 gap-4 text-xs font-inter">
+              <div className="col-span-2 md:col-span-3">
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  PRODUCT
+                </span>
+                <p className="font-bold text-xs text-gray-900 mt-1">
+                  {selectedWriteOff.product} <span className="text-gray-500 font-normal">({selectedWriteOff.sku})</span>
+                </p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  QTY LOST / DAMAGED
+                </span>
+                <p className="font-bold text-xs text-red-600 mt-1">{selectedWriteOff.qtyLost}</p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  TOTAL VALUE LOST
+                </span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedWriteOff.totalValue}</p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  STATUS
+                </span>
+                <p
+                  className={`font-bold text-xs mt-1 ${
+                    selectedWriteOff.status === 'Approved' ? 'text-green-600' : 'text-amber-600'
+                  }`}
+                >
+                  {selectedWriteOff.status || 'Pending'}
+                </p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  LOSS REASON
+                </span>
+                <p className="font-bold text-xs text-gray-900 mt-1">{selectedWriteOff.reason}</p>
+              </div>
+
+              <div className="col-span-2 md:col-span-2">
+                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
+                  APPROVED BY
+                </span>
+                <p className="font-bold text-xs text-gray-900 mt-1">
+                  {selectedWriteOff.approvedBy || 'Super Admin'}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedWriteOff(null)}
+                className="px-5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-xl transition cursor-pointer shadow-xs"
+              >
                 Close
               </button>
             </div>

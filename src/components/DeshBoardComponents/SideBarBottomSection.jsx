@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner';
 import { logoutApi } from '../../lib/api';
 import Cookies from 'js-cookie';
+
 export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) => {
     // Function to get initials from store name
     const { logout, user } = useAuth();
@@ -15,7 +16,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'AD': 'Store Admin',
         'IM': 'CH-Inventory Manager',
         'CE': 'Executive',
-        'CU': 'Customer',
+        'CU': 'Executive',
         'DM': 'Delivery Man',
         'SUPER_ADMIN': 'Super Admin',
         'STORE_ADMIN': 'Store Admin',
@@ -24,8 +25,9 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         'STORE_INVENTORY_MANAGER': 'Store Inventory Manager',
         'SIM': 'Store Inventory Manager',
         'INVENTORY_MANAGER': 'CH-Inventory Manager',
+        'HUB_INVENTORY_MANAGER': 'CH-Inventory Manager',
         'EXECUTIVE': 'Executive',
-        'CUSTOMER': 'Customer',
+        'CUSTOMER': 'Executive',
         'DELIVERY_MAN': 'Delivery Man',
         'OPERATIONS_MANAGER': 'Central Hub Admin',
         'CENTRAL_HUB_ADMIN': 'Central Hub Admin',
@@ -47,6 +49,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         // Navigate to login page
         navigate('/login', { replace: true });
     }
+
     const getInitials = (name) => {
         if (!name || typeof name !== 'string') return 'U';
 
@@ -61,6 +64,11 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
         // Take first letter of first two words
         return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
     };
+
+    let displayName = ((user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'User Name')).replace(/Store Manager/gi, 'Store Admin');
+    if (/customer/i.test(displayName) && (user?.user_type === 'CUSTOMER' || user?.user_type === 'CU' || user?.user_type === 'EXECUTIVE' || user?.user_type === 'CE' || !user?.user_type)) {
+        displayName = displayName.replace(/Customer/gi, 'Executive');
+    }
 
     return (
         <>
@@ -77,13 +85,13 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
                                 />
                                 :
                                 <div className="w-10 h-10 bg-green/20 text-green rounded-full flex items-center justify-center font-bold font-inter text-[16px] flex-shrink-0">
-                                    {getInitials(`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'User Name')}
+                                    {getInitials(displayName)}
                                 </div>
                         }
 
                         <div className="ml-3 min-w-0 max-w-45">
                             <p className="text-sm font-medium font-inter truncate text-gray-900">
-                                {((user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'User Name')).replace(/Store Manager/gi, 'Store Admin')}
+                                {displayName}
                             </p>
                             <p className="text-xs font-inter font-normal truncate text-[#7E6F67]">{roleMap[user?.user_type] || (user?.user_type === 'STORE_MANAGER' ? 'Store Admin' : user?.user_type || 'User Role')}</p>
                         </div>
@@ -111,7 +119,7 @@ export const SideBarBottomSection = ({ sidebarExpanded, StoreName, onClick }) =>
                     {/* User Icon - Collapsed */}
                     <div className="flex justify-center">
                         <div onClick={onClick} title="Profile" className="w-10 h-10 cursor-pointer bg-green/20 font-inter text-[16px] font-bold rounded-full flex items-center justify-center text-green">
-                            {getInitials(`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'User Name')}
+                            {getInitials(displayName)}
                         </div>
                     </div>
 

@@ -1,4 +1,5 @@
 // StockLedger/index.jsx
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
@@ -521,39 +522,19 @@ const StockLedger = () => {
           />
         </div>
 
-        <button
-          onClick={handleFilter}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 transition-colors"
-        >
-          <Filter width={16} height={16} stroke={'#4A5565'} />
-          <span className="text-sm font-medium text-gray-700">Filter</span>
-        </button>
+        <CustomDropdown
+          value={typeFilter}
+          onChange={(val) => setTypeFilter(val)}
+          options={uniqueTypes}
+          className="min-w-40"
+        />
 
-        <div className="relative">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {uniqueTypes.map((type, index) => (
-              <option key={index} value={type}>{type}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
-
-        <div className="relative">
-          <select
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {dateFilters.map((filter, index) => (
-              <option key={index} value={filter}>{filter}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={dateFilter}
+          onChange={(val) => setDateFilter(val)}
+          options={dateFilters}
+          className="min-w-40"
+        />
 
         {dateFilter === 'Custom Range' && (
           <div className="flex items-center gap-2">

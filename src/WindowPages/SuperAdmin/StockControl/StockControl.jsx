@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
@@ -726,20 +727,12 @@ const StockControl = ({ embedded = false }) => {
           />
         </div>
 
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-8 text-sm font-medium text-gray-700 outline-none cursor-pointer"
-          >
-            <option value="All Status">All Status</option>
-            <option value="Completed">Completed</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Pending">Pending</option>
-            <option value="Partial">Partial</option>
-          </select>
-          <ChevronDown width={16} height={16} stroke="#000" className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={['All Status', 'Completed', 'In Progress', 'Pending', 'Partial']}
+          className="min-w-40"
+        />
       </div>
 
       {/* Data Tables */}

@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 // BatchExpiry/index.jsx
 import React, { useState, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
@@ -481,39 +482,19 @@ const BatchExpiry = () => {
           />
         </div>
 
-        <button
-          onClick={handleFilter}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 transition-colors"
-        >
-          <Filter width={16} height={16} stroke={'#4A5565'} />
-          <span className="text-sm font-medium text-gray-700">Filter</span>
-        </button>
+                <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={statusFilters}
+          className="min-w-40"
+        />
 
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {statusFilters.map((status, index) => (
-              <option key={index} value={status}>{status}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
-
-        <div className="relative">
-          <select
-            value={supplierFilter}
-            onChange={(e) => setSupplierFilter(e.target.value)}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer min-w-40"
-          >
-            {uniqueSuppliers.map((supplier, index) => (
-              <option key={index} value={supplier}>{supplier}</option>
-            ))}
-          </select>
-          <ChevronDown width={16} height={16} stroke={'#000'} className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={supplierFilter}
+          onChange={(val) => setSupplierFilter(val)}
+          options={uniqueSuppliers}
+          className="min-w-40"
+        />
       </div>
 
       {/* Table */}

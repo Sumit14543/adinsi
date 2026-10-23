@@ -1381,14 +1381,6 @@ const PurchaseOrderDetails = () => {
                 des={'Create and track supplier orders for restocking'}
               />
             </div>
-            <HeaderButton
-              onClick={handleCreatePO}
-              icon={<PlusIcon width={20} height={20} />}
-              title={'Request Restock'}
-              titleClass={'text-white'}
-              hoverClass={'hover:bg-green-600'}
-              className={'bg-[#00C900] rounded-xl'}
-            />
           </div>
 
           {/* Status Cards */}
@@ -1470,14 +1462,6 @@ const PurchaseOrderDetails = () => {
               des={'Create and track supplier orders for restocking'}
             />
           </div>
-          <HeaderButton
-            onClick={handleCreatePO}
-            icon={<PlusIcon width={20} height={20} />}
-            title={'Request Restock'}
-            titleClass={'text-white'}
-            hoverClass={'hover:bg-green-600'}
-            className={'bg-[#00C900] rounded-xl'}
-          />
         </div>
 
         {/* Status Cards (Exact Image 2 cards) */}

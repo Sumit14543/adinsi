@@ -6,7 +6,8 @@ import { CheckCircleIcon, AlertIcon, ClockIcon, PlusIcon, CubeIcon, FileIcon } f
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, FileText, ArrowRight, DollarSign } from 'lucide-react';
+import { AlertTriangle, Check, FileText, ArrowRight, DollarSign, Edit3, X } from 'lucide-react';
+import { useAuth } from '../../../hooks/useAuth';
 
 const reasonOptions = [
     'None',
@@ -20,19 +21,35 @@ const reasonOptions = [
 const CycleCountDetails = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const { user } = useAuth();
+
+    let storedUserType = '';
+    try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        storedUserType = u?.user_type || u?.role || '';
+    } catch (e) {}
+
+    const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+    const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL'));
 
     const initialCycleCount = useMemo(() => location.state?.cycleCount || {
-        countId: 'CC001',
+        countId: 'AUD-2026-001',
         status: 'In Progress',
-        scheduledDate: '12 Feb 2026',
-        scheduledBy: 'Admin',
-        countedBy: 'Rajesh Kumar'
+        scheduledDate: '24 Sep 2026',
+        completedDate: '-',
+        requestedBy: 'Rahul Verma',
+        countedBy: 'Priya Sharma'
     }, [location.state?.cycleCount]);
 
     const [cycleCount, setCycleCount] = useState(initialCycleCount);
     const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
+    
+    // State to toggle editing recorded counts after submission
+    const [isEditingCount, setIsEditingCount] = useState(false);
+    const [originalItemsBeforeEdit, setOriginalItemsBeforeEdit] = useState(null);
+
     const [linkedWriteOff, setLinkedWriteOff] = useState(
-        initialCycleCount.status === 'Completed' ? { id: 'WO-CC001', status: 'Approved', totalValue: 430 } : null
+        initialCycleCount.status === 'Completed' ? { id: `WO-${initialCycleCount.countId || '1001'}`, status: 'Approved', totalValue: 435 } : null
     );
 
     const [countItems, setCountItems] = useState([
@@ -71,10 +88,10 @@ const CycleCountDetails = () => {
         },
         {
             id: 4,
-            product: 'Milk',
+            product: 'Fresh Whole Milk 1L',
             systemQty: 23,
-            actualQty: 21,
-            damagedQty: 2,
+            actualQty: 20,
+            damagedQty: 3,
             damageReason: 'Leakage / Seal Broken',
             status: 'Counted',
             unit: '1l',
@@ -104,18 +121,18 @@ const CycleCountDetails = () => {
         },
         {
             id: 7,
-            product: 'Bread',
+            product: 'Organic White Bread',
             systemQty: 22,
             actualQty: 20,
             damagedQty: 2,
-            damageReason: 'Expired / Mold',
+            damageReason: 'Expired / Spoilage',
             status: 'Counted',
             unit: '1 Pcs',
             unitPrice: 40
         },
         {
             id: 8,
-            product: 'Rice',
+            product: 'Basmati Rice',
             systemQty: 5,
             actualQty: 5,
             damagedQty: 0,
@@ -168,10 +185,11 @@ const CycleCountDetails = () => {
     }, [countItems]);
 
     const handleCompleteAndWriteOff = useCallback(() => {
-        setCycleCount(prev => ({ ...prev, status: 'Completed' }));
+        const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        setCycleCount(prev => ({ ...prev, status: 'Completed', completedDate: todayStr }));
         const generatedWO = {
             id: `WO-${cycleCount.countId}`,
-            date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+            date: todayStr,
             status: 'Approved',
             totalValue: stats.estimatedWriteOffValue,
             itemsCount: stats.itemsForWriteOff.length,
@@ -179,21 +197,22 @@ const CycleCountDetails = () => {
         };
         setLinkedWriteOff(generatedWO);
         setIsCompleteModalOpen(false);
-        toast.success(`Cycle count completed! Stock Write-Off ${generatedWO.id} auto-generated.`);
+        setIsEditingCount(false);
+        toast.success(`Stock audit completed! Stock Write-Off ${generatedWO.id} generated.`);
     }, [cycleCount.countId, stats.estimatedWriteOffValue, stats.itemsForWriteOff]);
 
     const getStatusColor = useCallback((status) => {
         switch (status?.toLowerCase()) {
             case 'in progress':
-                return 'text-[#CA3500] bg-[#FFEDD4]';
+                return 'text-[#CA3500] bg-[#FFEDD4] border border-amber-300';
             case 'completed':
-                return 'text-[#008236] bg-[#DCFCE7]';
+                return 'text-[#008236] bg-[#DCFCE7] border border-green-300';
             case 'pending':
-                return 'text-[#6B21A8] bg-[#F3E8FF]';
-            case 'returned':
-                return 'text-[#B91C1C] bg-[#FEE2E2]';
+                return 'text-blue-700 bg-blue-50 border border-blue-200';
+            case 'partial':
+                return 'text-purple-700 bg-purple-50 border border-purple-200';
             default:
-                return 'text-[#364153] bg-[#F3F4F6]';
+                return 'text-gray-700 bg-gray-100 border border-gray-200';
         }
     }, []);
 
@@ -221,7 +240,7 @@ const CycleCountDetails = () => {
         {
             title: 'Auto Write-Off Value',
             value: `₹${stats.estimatedWriteOffValue.toLocaleString()}`,
-            subValue: `${stats.totalDamagedQty} units damaged/lost`,
+            subValue: `${stats.totalDamagedQty} units damaged/shortage`,
             icon: <AlertIcon width={24} height={24} stroke={'#E7000B'} />,
             color: 'text-[#E7000B]'
         }
@@ -250,7 +269,7 @@ const CycleCountDetails = () => {
             cellClassName: 'text-sm text-center font-medium',
             minWidth: '110px',
             render: (row) => (
-                <span className="px-2.5 py-1 bg-gray-100 rounded-md text-gray-800">{row.systemQty}</span>
+                <span className="px-2.5 py-1 bg-gray-100 rounded-md text-gray-800 font-semibold">{row.systemQty}</span>
             )
         },
         {
@@ -259,9 +278,10 @@ const CycleCountDetails = () => {
             accessor: 'actualQty',
             headerClassName: 'text-center flex justify-center',
             cellClassName: 'text-sm text-center',
-            minWidth: '120px',
-            render: (row) => (
-                cycleCount.status === 'Completed' ? (
+            minWidth: '130px',
+            render: (row) => {
+                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                return !isEditable ? (
                     <span className="font-semibold text-gray-900">{row.actualQty}</span>
                 ) : (
                     <input
@@ -269,10 +289,12 @@ const CycleCountDetails = () => {
                         min="0"
                         value={row.actualQty}
                         onChange={(e) => handleActualQtyChange(row.id, e.target.value)}
-                        className="w-16 border border-gray-300 rounded-lg px-2 py-1 text-center font-medium text-sm focus:outline-none focus:border-blue-500 bg-white"
+                        className={`w-20 border rounded-lg px-2 py-1 text-center font-medium text-sm focus:outline-none bg-white ${
+                            isEditingCount ? 'border-blue-400 focus:border-blue-600 bg-blue-50/30' : 'border-gray-300 focus:border-blue-500'
+                        }`}
                     />
-                )
-            )
+                );
+            }
         },
         {
             id: 'variance',
@@ -285,7 +307,7 @@ const CycleCountDetails = () => {
                 const diff = row.actualQty - row.systemQty;
                 if (diff === 0) return <span className="text-green-600 font-medium">0</span>;
                 return (
-                    <span className={`font-semibold px-2 py-0.5 rounded-full text-xs ${diff > 0 ? 'text-green-700 bg-green-50' : 'text-red-700 bg-red-50'}`}>
+                    <span className={`font-semibold px-2 py-0.5 rounded-full text-xs ${diff > 0 ? 'text-green-700 bg-green-50 border border-green-200' : 'text-red-700 bg-red-50 border border-red-200'}`}>
                         {diff > 0 ? `+${diff}` : diff}
                     </span>
                 );
@@ -297,20 +319,21 @@ const CycleCountDetails = () => {
             accessor: 'damagedQty',
             headerClassName: 'text-center flex justify-center',
             cellClassName: 'text-sm text-center',
-            minWidth: '120px',
-            render: (row) => (
-                cycleCount.status === 'Completed' ? (
-                    <span className={`font-medium ${row.damagedQty > 0 ? 'text-red-600' : 'text-gray-500'}`}>{row.damagedQty}</span>
+            minWidth: '130px',
+            render: (row) => {
+                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                return !isEditable ? (
+                    <span className={`font-medium ${row.damagedQty > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>{row.damagedQty}</span>
                 ) : (
                     <input
                         type="number"
                         min="0"
                         value={row.damagedQty}
                         onChange={(e) => handleDamagedQtyChange(row.id, e.target.value)}
-                        className="w-16 border border-red-200 rounded-lg px-2 py-1 text-center font-medium text-sm focus:outline-none focus:border-red-500 bg-red-50/50"
+                        className="w-20 border border-red-200 rounded-lg px-2 py-1 text-center font-medium text-sm focus:outline-none focus:border-red-500 bg-red-50/50"
                     />
-                )
-            )
+                );
+            }
         },
         {
             id: 'damageReason',
@@ -318,20 +341,21 @@ const CycleCountDetails = () => {
             accessor: 'damageReason',
             headerClassName: 'text-left pl-2',
             cellClassName: 'text-sm pl-2',
-            minWidth: '170px',
-            render: (row) => (
-                cycleCount.status === 'Completed' ? (
-                    <span className="text-xs text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg">{row.damageReason}</span>
+            minWidth: '190px',
+            render: (row) => {
+                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                return !isEditable ? (
+                    <span className="text-xs text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg inline-block">{row.damageReason}</span>
                 ) : (
                     <select
                         value={row.damageReason}
                         onChange={(e) => handleReasonChange(row.id, e.target.value)}
-                        className="text-xs border border-gray-300 rounded-lg px-2 py-1 bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                        className="text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs"
                     >
                         {reasonOptions.map((opt, i) => <option key={i} value={opt}>{opt}</option>)}
                     </select>
-                )
-            )
+                );
+            }
         },
         {
             id: 'status',
@@ -341,17 +365,17 @@ const CycleCountDetails = () => {
             cellClassName: 'text-center',
             minWidth: '100px',
             render: (row) => (
-                <span className="px-3 py-1 rounded-full text-xs font-medium text-[#008236] bg-[#DCFCE7]">
+                <span className="px-3 py-1 rounded-full text-xs font-medium text-[#008236] bg-[#DCFCE7] border border-green-200">
                     {row.status}
                 </span>
             )
         }
-    ], [cycleCount.status, handleActualQtyChange, handleDamagedQtyChange, handleReasonChange]);
+    ], [cycleCount.status, isEditingCount, handleActualQtyChange, handleDamagedQtyChange, handleReasonChange]);
 
     return (
-        <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
+        <div className='w-full h-full px-5 py-4 overflow-y-auto hide-scrollbar bg-gray-50 pb-20'>
             {/* Header with Back Button */}
-            <div className='flex items-center justify-between mb-4'>
+            <div className='flex items-center justify-between mb-4 flex-wrap gap-3'>
                 <div className='flex items-center gap-4'>
                     <BackButton fallbackPath='/dashboard/cycle-count' />
                     <div>
@@ -360,7 +384,7 @@ const CycleCountDetails = () => {
                                 title={`${cycleCount.countId} Details`}
                                 titleClassName={'font-bold text-2xl text-dark'}
                             />
-                            <span className={`px-4 py-1 rounded-full text-xs font-medium ${getStatusColor(cycleCount.status)}`}>
+                            <span className={`px-3.5 py-1 rounded-full text-xs font-semibold ${getStatusColor(cycleCount.status)}`}>
                                 {cycleCount.status}
                             </span>
                         </div>
@@ -370,19 +394,22 @@ const CycleCountDetails = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                     {linkedWriteOff && (
                         <button
-                            onClick={() => navigate('/dashboard/stock-writeoff')}
-                            className="flex items-center gap-2 bg-purple-50 text-purple-700 border border-purple-200 px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-purple-100 transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => navigate('/dashboard/cycle-count')}
+                            className="flex items-center gap-2 bg-purple-50 text-purple-700 border border-purple-200 px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-purple-100 transition-colors cursor-pointer shadow-xs"
                         >
                             <FileIcon width={16} height={16} stroke="#7E22CE" />
                             <span>Linked Write-Off: <strong>{linkedWriteOff.id}</strong> ({linkedWriteOff.status})</span>
                         </button>
                     )}
 
+                    {/* Submit count button if not yet completed */}
                     {cycleCount.status !== 'Completed' && (
                         <button
+                            type="button"
                             onClick={() => setIsCompleteModalOpen(true)}
                             className="flex items-center gap-2 bg-[#00A63E] text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-green-700 transition-colors shadow-sm cursor-pointer"
                         >
@@ -390,11 +417,75 @@ const CycleCountDetails = () => {
                             Complete Count & Auto Write-Off
                         </button>
                     )}
+
+                    {/* Requirement 3: Edit option after counting for Inventory Manager */}
+                    {cycleCount.status === 'Completed' && (
+                        !isEditingCount ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setOriginalItemsBeforeEdit(JSON.parse(JSON.stringify(countItems)));
+                                    setIsEditingCount(true);
+                                    toast.info('Edit mode enabled. You can now adjust recorded counts or damage reasons.');
+                                }}
+                                className="flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-xs cursor-pointer"
+                            >
+                                <Edit3 className="w-4 h-4" />
+                                Edit Recorded Count
+                            </button>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (originalItemsBeforeEdit) {
+                                            setCountItems(originalItemsBeforeEdit);
+                                        }
+                                        setIsEditingCount(false);
+                                        toast.info('Count edits discarded.');
+                                    }}
+                                    className="flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer shadow-xs"
+                                >
+                                    <X className="w-4 h-4" />
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsEditingCount(false);
+                                        if (linkedWriteOff) {
+                                            setLinkedWriteOff(prev => ({
+                                                ...prev,
+                                                totalValue: stats.estimatedWriteOffValue,
+                                                itemsCount: stats.itemsForWriteOff.length,
+                                                totalQty: stats.itemsForWriteOff.reduce((acc, i) => acc + Math.max(i.damagedQty, Math.max(0, i.systemQty - i.actualQty)), 0)
+                                            }));
+                                        }
+                                        toast.success('Recorded stock counts updated successfully! Variances recalculated.');
+                                    }}
+                                    className="flex items-center gap-1.5 bg-[#00A63E] text-white hover:bg-green-700 px-4 py-2 rounded-xl text-xs font-medium transition-colors shadow-xs cursor-pointer"
+                                >
+                                    <Check className="w-4 h-4" />
+                                    Save Count Changes
+                                </button>
+                            </div>
+                        )
+                    )}
                 </div>
             </div>
 
+            {/* Active editing mode notification banner */}
+            {isEditingCount && (
+                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-900 shadow-xs">
+                    <div className="flex items-center gap-2">
+                        <span className="font-bold">✏️ Editing Recorded Count:</span>
+                        <span>You can adjust actual counts and damaged quantities below. Click <strong>"Save Count Changes"</strong> when done to update variances.</span>
+                    </div>
+                </div>
+            )}
+
             {/* Summary Cards */}
-            <div className='grid grid-cols-4 gap-4 mb-6'>
+            <div className='grid grid-cols-2 md:grid-cols-4 gap-4 mb-6'>
                 {summaryCards.map((card, index) => (
                     <div
                         key={index}
@@ -416,12 +507,16 @@ const CycleCountDetails = () => {
 
             {/* Count Items Section */}
             <div className='bg-white border border-gray-200 rounded-xl p-4 shadow-xs'>
-                <div className='flex items-center justify-between mb-4'>
+                <div className='flex items-center justify-between mb-4 flex-wrap gap-2'>
                     <div className='flex items-center gap-3'>
                         <CubeIcon width={20} height={20} stroke={'#000'} />
                         <h2 className='text-base font-inter font-bold text-dark'>Item Variance & Damage Log ({countItems.length})</h2>
                     </div>
-                    <span className="text-xs text-gray-500 italic">* Enter actual physical count and damaged quantities. Shortages & damaged items will merge into Stock Write-Off.</span>
+                    <span className="text-xs text-gray-500 italic">
+                        {isEditingCount
+                            ? '* Update physical counts or damage reasons directly in the table.'
+                            : '* Physical count vs system inventory. Variances reflect immediately.'}
+                    </span>
                 </div>
                 <DataTable
                     data={countItems}
@@ -444,40 +539,40 @@ const CycleCountDetails = () => {
                                     <AlertTriangle className="w-6 h-6 text-green-600" />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-bold text-gray-900">Complete Cycle Count</h3>
-                                    <p className="text-xs text-gray-500">Cycle Count ID: {cycleCount.countId}</p>
+                                    <h3 className="text-lg font-bold text-gray-900">Complete Stock Audit</h3>
+                                    <p className="text-xs text-gray-500">Audit ID: {cycleCount.countId}</p>
                                 </div>
                             </div>
-                            <button onClick={() => setIsCompleteModalOpen(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+                            <button onClick={() => setIsCompleteModalOpen(false)} className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer">✕</button>
                         </div>
 
                         <div className="py-4 space-y-4">
                             <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2">
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-600">Total Items Audited:</span>
-                                    <span className="font-semibold text-gray-900">{totalItemsCount}</span>
+                                    <span className="font-semibold text-gray-900">{stats.totalItemsCount}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-600">Net Variance Quantity:</span>
-                                    <span className={`font-semibold ${netVariance < 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                        {netVariance > 0 ? `+${netVariance}` : netVariance}
+                                    <span className={`font-semibold ${stats.netVariance < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                                        {stats.netVariance > 0 ? `+${stats.netVariance}` : stats.netVariance}
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-600">Total Damaged / Shortage Qty:</span>
-                                    <span className="font-semibold text-red-600">{totalDamagedQty} units</span>
+                                    <span className="font-semibold text-red-600">{stats.totalDamagedQty} units</span>
                                 </div>
                                 <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
                                     <span className="font-semibold text-gray-800">Auto Write-Off Value:</span>
-                                    <span className="font-bold text-red-600 text-base">₹{estimatedWriteOffValue.toLocaleString()}</span>
+                                    <span className="font-bold text-red-600 text-base">₹{stats.estimatedWriteOffValue.toLocaleString()}</span>
                                 </div>
                             </div>
 
-                            {itemsForWriteOff.length > 0 && (
+                            {stats.itemsForWriteOff.length > 0 && (
                                 <div>
-                                    <p className="text-xs font-semibold text-gray-700 mb-2">Items to be Written Off ({itemsForWriteOff.length}):</p>
+                                    <p className="text-xs font-semibold text-gray-700 mb-2">Items to be Written Off ({stats.itemsForWriteOff.length}):</p>
                                     <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                                        {itemsForWriteOff.map((item, idx) => (
+                                        {stats.itemsForWriteOff.map((item, idx) => (
                                             <div key={idx} className="flex justify-between items-center text-xs bg-red-50/60 border border-red-100 rounded-lg p-2">
                                                 <div>
                                                     <p className="font-medium text-gray-900">{item.product}</p>
@@ -500,12 +595,14 @@ const CycleCountDetails = () => {
 
                         <div className="flex items-center justify-end gap-3 pt-2">
                             <button
+                                type="button"
                                 onClick={() => setIsCompleteModalOpen(false)}
                                 className="px-4 py-2 text-xs font-medium text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-50 cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleCompleteAndWriteOff}
                                 className="px-4 py-2 text-xs font-medium text-white bg-[#00A63E] rounded-xl hover:bg-green-700 cursor-pointer"
                             >

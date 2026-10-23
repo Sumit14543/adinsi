@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { toast } from 'sonner'
 
-const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
+const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = false, thresholdsReadOnly = false }) => {
   // Default product data if none provided
   const defaultProduct = {
     id: 0,
@@ -41,7 +41,11 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
   }, [productData]);
 
   const handleInputChange = (e) => {
+    if (readOnly) return;
     const { name, value, type, checked } = e.target;
+    if (thresholdsReadOnly && (name === 'minThreshold' || name === 'maxThreshold')) {
+      return;
+    }
     setFormData({
       ...formData,
       [name]: type === 'checkbox' ? checked : value
@@ -49,6 +53,10 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
   };
 
   const handleSave = () => {
+    if (readOnly) {
+      onClose();
+      return;
+    }
     setIsSaving(true);
     
     // Simulate API call for 2 seconds
@@ -68,19 +76,31 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
     onClose();
   };
 
-  const footer = (
+  const footer = readOnly ? (
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={handleCancel}
+        className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
     <div className="flex justify-end gap-3">
       <button
+        type="button"
         onClick={handleCancel}
         disabled={isSaving}
-        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         Cancel
       </button>
       <button
+        type="button"
         onClick={handleSave}
         disabled={isSaving}
-        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-[#00C900] transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-35 flex items-center justify-center"
+        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-[#00C900] transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-35 flex items-center justify-center cursor-pointer"
       >
         {isSaving ? (
           <>
@@ -101,7 +121,7 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Alert Thresholds"
+      title={readOnly ? "View Alert Thresholds" : "Edit Alert Thresholds"}
       size="md"
       footer={footer}
       showCloseButton={true}
@@ -127,8 +147,13 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
             value={formData.minThreshold}
             onChange={handleInputChange}
             min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            disabled={isSaving || readOnly || thresholdsReadOnly}
+            readOnly={readOnly || thresholdsReadOnly}
+            className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+              (readOnly || thresholdsReadOnly)
+                ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+            }`}
           />
           <p className="text-xs text-gray-500 mt-1">Alert when stock falls below this level</p>
         </div>
@@ -144,8 +169,13 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
             value={formData.maxThreshold}
             onChange={handleInputChange}
             min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            disabled={isSaving || readOnly || thresholdsReadOnly}
+            readOnly={readOnly || thresholdsReadOnly}
+            className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+              (readOnly || thresholdsReadOnly)
+                ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+            }`}
           />
           <p className="text-xs text-gray-500 mt-1">Alert when stock exceeds this level</p>
         </div>
@@ -162,8 +192,13 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
             value={formData.reorderQty}
             onChange={handleInputChange}
             min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border  border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            disabled={isSaving || readOnly}
+            readOnly={readOnly}
+            className={`w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none ${
+              readOnly 
+                ? 'bg-gray-50 text-gray-800 cursor-default' 
+                : 'focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+            }`}
           />
           <p className="text-xs text-gray-500 mt-1">Suggested quantity for purchase orders</p>
         </div>
@@ -174,16 +209,18 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
             <span className="text-sm font-medium text-gray-700">Enable Alerts</span>
             <p className="text-xs text-gray-500">Receive notifications for this item</p>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
+          <label className={`relative inline-flex items-center ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}>
             <input
               type="checkbox"
               name="alerts"
               checked={formData.alerts}
               onChange={handleInputChange}
-              disabled={isSaving}
+              disabled={isSaving || readOnly}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none   rounded-full peer peer-checked:after:translate-x-full  after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C900] peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></div>
+            <div className={`w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C900] ${
+              readOnly ? 'opacity-80' : 'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
+            }`}></div>
           </label>
         </div>
       </div>

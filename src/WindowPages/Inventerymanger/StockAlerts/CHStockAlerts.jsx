@@ -31,7 +31,7 @@ import Alertseeting from '../../SuperAdmin/StockAlerts/Alertseeting'
 import AutoGeneratePO from '../../SuperAdmin/StockAlerts/AutoGereatePO'
 import Notifications from '../../SuperAdmin/StockAlerts/Notifications'
 import { stockAlertInitialData } from '../../SuperAdmin/StockAlerts/stockAlertData'
-import { getStoredRestockRequests, saveRestockRequest, updateRestockRequestStatus } from '../../SuperAdmin/StockAlerts/restockRequestsHelper'
+import { getStoredRestockRequests, saveRestockRequest, updateRestockRequestStatus, updateRestockRequest } from '../../SuperAdmin/StockAlerts/restockRequestsHelper'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { useAuth } from '../../../hooks/useAuth'
 import { useLocation } from 'react-router-dom'
@@ -39,7 +39,12 @@ import { useLocation } from 'react-router-dom'
 const CHStockAlerts = ({ embedded = false }) => {
   const { user } = useAuth()
   const location = useLocation()
-  const normalizedRole = String(user?.user_type || '').toUpperCase()
+  let storedUserType = ''
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}')
+    storedUserType = u?.user_type || u?.role || ''
+  } catch (e) {}
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase()
   const isCHAdminOrManager = [
     'INVENTORY_MANAGER',
     'IM',
@@ -58,6 +63,20 @@ const CHStockAlerts = ({ embedded = false }) => {
     'CHA',
     'CENTRAL_HUB_MANAGER'
   ].includes(normalizedRole) && !normalizedRole.includes('INVENTORY')
+
+  // Strictly for Central Hub Inventory Manager role only (no other roles)
+  const isCHInventoryManager = [
+    'INVENTORY_MANAGER',
+    'IM',
+    'HUB_INVENTORY_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER',
+    'CH_INVENTORY_MANAGER'
+  ].includes(normalizedRole) || (
+    normalizedRole.includes('INVENTORY') &&
+    !normalizedRole.includes('STORE') &&
+    !isCentralHubAdmin &&
+    !['SUPER_ADMIN', 'SA', 'ADMIN', 'STORE_ADMIN', 'OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA'].includes(normalizedRole)
+  )
 
   const [selectedTab, setSelectedTab] = useState('Inventory Thresholds')
   const [currentPage, setCurrentPage] = useState(1)
@@ -161,58 +180,11 @@ const CHStockAlerts = ({ embedded = false }) => {
   }, [restockRequestsList, requestStatusFilter, requestPriorityFilter, requestSearchTerm])
 
   const requestsPerPage = 10
-  const flattenedRestockRequestsData = useMemo(() => {
-    const list = []
-    filteredRestockRequests.forEach(req => {
-      if (Array.isArray(req.items) && req.items.length > 0) {
-        req.items.forEach((item, idx) => {
-          list.push({
-            ...item,
-            id: `${req.id}-${item.id || idx}`,
-            requestId: req.id,
-            requestedBy: req.requestedBy || 'Central Hub Inventory Manager',
-            userRole: req.userRole || 'CH-Inventory Manager',
-            product: item.product || item.name || 'Product',
-            sku: item.sku || `SKU-${idx + 1}`,
-            supplier: item.supplier || 'Unassigned',
-            stockLevel: item.stockLevel ?? 0,
-            minStock: item.minStock ?? 20,
-            maxStock: item.maxStock ?? 100,
-            stockUnit: item.stockUnit || item.unit || 'units',
-            status: item.status || (item.stockLevel <= (item.minStock || 20) * 0.3 ? 'Critical' : 'Low Stock'),
-            daysOfStock: item.daysOfStock || '1.0 days',
-            rawRequest: req,
-            requestStatus: req.status
-          })
-        })
-      } else {
-        list.push({
-          id: `${req.id}-main`,
-          requestId: req.id,
-          requestedBy: req.requestedBy || 'Central Hub Inventory Manager',
-          userRole: req.userRole || 'CH-Inventory Manager',
-          product: req.product || `${req.totalItems || 1} Products Requested`,
-          sku: req.sku || 'SKU-REQ',
-          supplier: req.supplier || (req.suppliers ? req.suppliers.join(', ') : 'Assigned Supplier'),
-          stockLevel: req.stockLevel ?? 0,
-          minStock: req.minStock ?? 20,
-          maxStock: req.maxStock ?? 100,
-          stockUnit: req.stockUnit || 'units',
-          status: req.priority === 'Critical' ? 'Critical' : 'Low Stock',
-          daysOfStock: req.daysOfStock || '0.5 days',
-          rawRequest: req,
-          requestStatus: req.status
-        })
-      }
-    })
-    return list
-  }, [filteredRestockRequests])
-
-  const totalRequestsPages = Math.ceil(flattenedRestockRequestsData.length / requestsPerPage) || 1
+  const totalRequestsPages = Math.ceil(filteredRestockRequests.length / requestsPerPage) || 1
   const currentRequestsPageData = useMemo(() => {
     const start = (requestsPage - 1) * requestsPerPage
-    return flattenedRestockRequestsData.slice(start, start + requestsPerPage)
-  }, [flattenedRestockRequestsData, requestsPage])
+    return filteredRestockRequests.slice(start, start + requestsPerPage)
+  }, [filteredRestockRequests, requestsPage])
 
   const handleQuickApproveRequest = (requestId) => {
     updateRestockRequestStatus(requestId, 'Approved', 'Approved directly by Central Hub Admin.')
@@ -783,9 +755,13 @@ const CHStockAlerts = ({ embedded = false }) => {
         <button
           onClick={() => openAlertSettings(row)}
           className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          title="Edit threshold settings"
+          title={isCHInventoryManager ? 'View threshold settings' : 'Edit threshold settings'}
         >
-          <EditIcon width={16} height={16} fill="#374151" />
+          {isCHInventoryManager ? (
+            <Eye width={16} height={16} className="text-[#4A5565] hover:text-gray-900" />
+          ) : (
+            <EditIcon width={16} height={16} fill="#374151" />
+          )}
         </button>
       )
     }
@@ -842,20 +818,20 @@ const CHStockAlerts = ({ embedded = false }) => {
   const requestColumns = [
     {
       header: 'Request ID',
-      accessor: 'requestId',
-      minWidth: '120px',
+      accessor: 'id',
+      minWidth: '130px',
       headerClassName: 'pl-2',
       cellClassName: 'pl-2',
       render: (row) => (
         <span className="font-mono text-sm font-semibold text-gray-900">
-          {row.requestId}
+          {row.id || row.requestId}
         </span>
       )
     },
     {
-      header: 'Requested By',
+      header: 'Request By',
       accessor: 'requestedBy',
-      minWidth: '160px',
+      minWidth: '180px',
       headerClassName: 'pl-2',
       cellClassName: 'pl-2',
       render: (row) => (
@@ -866,142 +842,51 @@ const CHStockAlerts = ({ embedded = false }) => {
       )
     },
     {
-      header: 'Product Details',
-      accessor: 'product',
-      minWidth: '180px',
+      header: 'Number of Products',
+      accessor: 'totalItems',
+      minWidth: '160px',
       headerClassName: 'pl-2',
       cellClassName: 'pl-2',
-      render: (row) => (
-        <span className="text-sm font-inter font-semibold text-gray-900 leading-tight">
-          {row.product}
-        </span>
-      )
-    },
-    {
-      header: 'SKU',
-      accessor: 'sku',
-      minWidth: '110px',
-      headerClassName: 'pl-2',
-      cellClassName: 'pl-2',
-      render: (row) => (
-        <span className="text-sm font-inter leading-5 font-medium text-gray-700">
-          {row.sku}
-        </span>
-      )
-    },
-    {
-      header: 'Supplier',
-      accessor: 'supplier',
-      minWidth: '170px',
-      headerClassName: 'pl-2',
-      cellClassName: 'pl-2',
-      render: (row) => (
-        <span className="text-sm font-inter leading-5 font-medium text-gray-900">
-          {row.supplier || 'Unassigned'}
-        </span>
-      )
-    },
-    {
-      header: 'Current Stock',
-      accessor: 'stockLevel',
-      minWidth: '150px',
       render: (row) => {
-        const progress = calculateProgress(row.stockLevel, row.maxStock)
-        const progressColor = getProgressColor(row.stockLevel, row.minStock, row.status)
+        const count = row.items?.length || row.totalItems || 0
         return (
-          <div className="flex flex-col gap-1 w-full max-w-[130px]">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-inter font-bold text-gray-900">
-                {row.stockLevel} {row.stockUnit}
-              </span>
-              <span className="text-xs text-gray-500 font-medium">
-                min: {row.minStock}
-              </span>
-            </div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
-              <div
-                className={`${progressColor} h-2 rounded-full transition-all duration-300`}
-                style={{ width: `${Math.max(progress, 4)}%` }}
-              ></div>
-            </div>
-          </div>
+          <span className="text-sm font-inter font-medium text-gray-900">
+            {count} {count === 1 ? 'Product' : 'Products'}
+          </span>
         )
       }
     },
     {
       header: 'Status',
       accessor: 'status',
-      minWidth: '110px',
-      headerClassName: 'justify-center flex',
-      cellClassName: 'flex justify-center items-center',
-      render: (row) => getStatusBadge(row.status)
+      minWidth: '130px',
+      headerClassName: 'pl-2',
+      cellClassName: 'pl-2',
+      render: (row) => {
+        const isCritical =
+          row.priority?.toLowerCase() === 'critical' ||
+          row.items?.some(i => String(i.status).toLowerCase().includes('critical'))
+        const statusToShow = isCritical ? 'Critical' : 'Low Stock'
+        return getStatusBadge(statusToShow)
+      }
     },
     {
-      header: 'Days of Stock',
-      accessor: 'daysOfStock',
+      header: 'Action',
+      accessor: 'action',
       minWidth: '110px',
       headerClassName: 'justify-center flex',
       cellClassName: 'flex justify-center items-center',
       render: (row) => (
-        <span className={`text-sm font-inter font-medium leading-5 ${row.status === 'Critical' ? 'text-red-600 font-semibold' : 'text-gray-900'}`}>
-          {row.daysOfStock}
-        </span>
+        <button
+          type="button"
+          onClick={() => setSelectedRequestDetails(row.rawRequest || row)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
+          title="View Restock Request"
+        >
+          <Eye className="w-3.5 h-3.5 text-gray-500" />
+          <span>View</span>
+        </button>
       )
-    },
-    {
-      header: 'Actions',
-      accessor: 'actions',
-      minWidth: '220px',
-      headerClassName: 'justify-center flex',
-      cellClassName: 'flex justify-center items-center',
-      render: (row) => {
-        const isPending = String(row.requestStatus || row.status || '').toLowerCase().includes('pending')
-        const isApproved = String(row.requestStatus || row.status || '').toLowerCase().includes('approved')
-        const isRejected = String(row.requestStatus || row.status || '').toLowerCase().includes('rejected')
-        return (
-          <div className="flex items-center gap-1.5 flex-wrap justify-center">
-            {isPending ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleQuickApproveRequest(row.requestId)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-lg shadow-2xs transition-colors cursor-pointer"
-                  title="Approve Request"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Approve</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRejectInModal(row.requestId)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
-                  title="Reject Request"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>Reject</span>
-                </button>
-              </>
-            ) : isApproved ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-green-100 text-green-800 border border-green-200">
-                <Check className="w-3 h-3 text-green-600" /> Approved
-              </span>
-            ) : isRejected ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-red-100 text-red-800 border border-red-200">
-                <X className="w-3 h-3 text-red-600" /> Rejected
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setSelectedRequestDetails(row.rawRequest || row)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
-              title="View verification checklist"
-            >
-              <Eye className="w-3.5 h-3.5 text-gray-500" />
-              <span>View</span>
-            </button>
-          </div>
-        )
-      }
     }
   ]
 
@@ -1277,6 +1162,8 @@ const CHStockAlerts = ({ embedded = false }) => {
             onClose={closeAlertSettings}
             productData={selectedProduct}
             onSave={handleSaveAlertSettings}
+            readOnly={false}
+            thresholdsReadOnly={isCHInventoryManager || !isCentralHubAdmin}
           />
         </div>
       )}
@@ -1354,7 +1241,7 @@ const CHStockAlerts = ({ embedded = false }) => {
             showPagination={true}
             currentPage={requestsPage}
             totalPages={totalRequestsPages}
-            totalResults={flattenedRestockRequestsData.length}
+            totalResults={filteredRestockRequests.length}
             rowsPerPage={requestsPerPage}
             maxHeight="520px"
             emptyMessage="No restock requests match your filter criteria."
@@ -1586,29 +1473,57 @@ const CHStockAlerts = ({ embedded = false }) => {
         </div>
       )}
 
-      {/* Verify All Items Modal / Dialog matching Image 3 */}
+      {/* Restock Request Details Modal */}
       {selectedRequestDetails && (() => {
         const orderKey = selectedRequestDetails?.id || selectedRequestDetails?.requestId || 'default';
-        const currentPicked = pickedStockOrderItems[orderKey] || [];
         const orderItems = (selectedRequestDetails?.items && selectedRequestDetails.items.length > 0)
-          ? selectedRequestDetails.items.map((item, idx) => ({
-              product: item.product || item.name || 'Product',
-              sku: item.sku || `SKU-${idx + 1}`,
-              qty: item.orderQty || item.qty || item.requestedQty || 1,
-              location: item.location || 'A-02-01',
-              status: item.status || 'Pending'
-            }))
+          ? selectedRequestDetails.items
           : (selectedRequestDetails?.itemsList && selectedRequestDetails.itemsList.length > 0)
             ? selectedRequestDetails.itemsList
-            : [
-                { product: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', qty: 2, location: 'A-02-01', status: 'Pending' },
-                { product: 'Capsicum (Green)', sku: 'VEG-CAP-001', qty: 1, location: 'A-02-03', status: 'Pending' },
-                { product: 'Cucumber 500g', sku: 'VEG-CUC-001', qty: 2, location: 'A-03-01', status: 'Pending' },
-                { product: 'Amul Paneer 200g', sku: 'DAI-PNR-001', qty: 2, location: 'C-04-02', status: 'Pending' }
-              ];
+            : [];
 
-        const allSkus = orderItems.map((item, idx) => item.sku || `${item.product}-${idx}`);
-        const allPicked = allSkus.length > 0 && allSkus.every(sku => currentPicked.includes(sku));
+        const handleDeleteItem = (index) => {
+          const nextItems = [...orderItems];
+          if (nextItems.length <= 1) {
+            toast.error('A restock request must have at least one product.');
+            return;
+          }
+          nextItems.splice(index, 1);
+          const updated = {
+            ...selectedRequestDetails,
+            items: nextItems,
+            totalItems: nextItems.length
+          };
+          setSelectedRequestDetails(updated);
+          updateRestockRequest(updated);
+          setRestockRequestsList(getStoredRestockRequests());
+          toast.success('Product deleted from restock request.');
+        };
+
+        const handleSubmitRestockRequestToSuperAdmin = () => {
+          const reqId = selectedRequestDetails.id || selectedRequestDetails.requestId;
+          updateRestockRequestStatus(reqId, 'Pending Super Admin Approval', 'Restock request submitted to Super Admin by Central Hub Admin.');
+          
+          try {
+            const notifs = JSON.parse(localStorage.getItem('admin_notifications') || '[]');
+            notifs.unshift({
+              id: `notif-${Date.now()}`,
+              title: 'New Restock Request Submitted',
+              message: `Central Hub Admin submitted Restock Request ${reqId} for Super Admin review.`,
+              type: 'restock',
+              requestId: reqId,
+              date: new Date().toISOString(),
+              read: false
+            });
+            localStorage.setItem('admin_notifications', JSON.stringify(notifs));
+          } catch (e) {
+            console.error('Error saving notification', e);
+          }
+
+          setRestockRequestsList(getStoredRestockRequests());
+          toast.success(`Restock Request ${reqId} submitted to Super Admin successfully!`);
+          setSelectedRequestDetails(null);
+        };
 
         return (
           <Dialog
@@ -1620,107 +1535,75 @@ const CHStockAlerts = ({ embedded = false }) => {
             <div className="w-full">
               {/* Modal Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4 -mt-2">
-                <div 
-                  onClick={() => handleToggleAllPick(orderItems, orderKey)}
-                  className="flex items-center gap-2.5 cursor-pointer select-none hover:opacity-90"
-                  title="Click to check/uncheck all items"
-                >
-                  <DoubleCheckIcon width={20} height={20} stroke={'#B84F0A'} />
-                  <h2 className="font-inter font-medium text-lg text-dark">Verify All Items</h2>
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBag width={20} height={20} className="text-[#00A63E]" />
+                  <h2 className="font-inter font-bold text-lg text-dark">Restock Request Details</h2>
+                  <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 border border-gray-200">
+                    {selectedRequestDetails.id || selectedRequestDetails.requestId}
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2.5">
                   <span className="text-xs font-medium text-[#7E6F67]">
-                    Picking Checklist:
+                    Total Products:
                   </span>
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
-                    allPicked
-                      ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
-                      : currentPicked.length > 0
-                        ? 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
-                        : 'bg-gray-100 text-[#7E6F67] border-gray-200'
-                  }`}>
-                    {currentPicked.length} of {orderItems.length} Picked
+                  <span className="text-xs font-bold px-3 py-1 rounded-full border bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]">
+                    {orderItems.length} {orderItems.length === 1 ? 'Product' : 'Products'}
                   </span>
                 </div>
               </div>
 
-              {/* Checklist Table */}
+              {/* Items Table */}
               <div className="w-full overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-gray-50">
-                    <tr className="bg-[#F6F5F466] border-t border-b border-bordrColor">
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67] w-12">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAllPick(orderItems, orderKey)}
-                          className="cursor-pointer ml-1 text-[#7E6F67] hover:text-dark transition-colors"
-                          title={allPicked ? "Uncheck All Items" : "Check Off All Items"}
-                        >
-                          <Check className={`w-5 h-5 ${allPicked ? 'text-[#008236]' : 'text-[#7E6F67]'}`} />
-                        </button>
-                      </th>
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Product</th>
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">SKU</th>
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Qty</th>
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Location</th>
-                      <th className="text-left p-3 text-sm font-medium text-[#7E6F67]">Status</th>
+                  <thead className="bg-[#F6F5F466] border-t border-b border-bordrColor">
+                    <tr>
+                      <th className="text-left p-3 text-sm font-semibold text-[#7E6F67]">Product</th>
+                      <th className="text-left p-3 text-sm font-semibold text-[#7E6F67]">SKU</th>
+                      <th className="text-left p-3 text-sm font-semibold text-[#7E6F67]">Supplier</th>
+                      <th className="text-left p-3 text-sm font-semibold text-[#7E6F67]">Days of Stock</th>
+                      <th className="text-left p-3 text-sm font-semibold text-[#7E6F67]">Current / Min</th>
+                      <th className="text-center p-3 text-sm font-semibold text-[#7E6F67]">Order Qty</th>
+                      <th className="text-center p-3 text-sm font-semibold text-[#7E6F67]">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {orderItems.map((item, index) => {
-                      const itemKey = item.sku || `${item.product}-${index}`;
-                      const isPicked = currentPicked.includes(itemKey);
+                      const isCritical = String(item.status || '').toLowerCase().includes('critical');
                       return (
                         <tr
-                          key={itemKey}
-                          onClick={() => handleTogglePick(itemKey, orderKey)}
-                          className={`border-b border-bordrColor transition-colors cursor-pointer ${
-                            isPicked ? 'bg-green-50/40 hover:bg-green-50/60' : 'hover:bg-gray-50/60'
-                          }`}
-                          title={isPicked ? 'Item Picked (Click to mark Not Picked)' : 'Click to check off as Picked'}
+                          key={item.sku || index}
+                          className="border-b border-bordrColor hover:bg-gray-50/60 transition-colors"
                         >
-                          <td className="p-3" onClick={(e) => e.stopPropagation()}>
+                          <td className="p-3 font-inter font-medium text-sm text-dark">
+                            {item.product || item.name}
+                          </td>
+                          <td className="p-3 font-mono text-xs text-[#7E6F67]">{item.sku}</td>
+                          <td className="p-3 font-inter text-xs text-gray-800">
+                            {item.supplier || 'Unassigned'}
+                          </td>
+                          <td className="p-3 font-inter text-xs font-semibold">
+                            <span className={isCritical ? 'text-red-600' : 'text-amber-600'}>
+                              {item.daysOfStock || (isCritical ? '0.4 days' : '1.5 days')}
+                            </span>
+                          </td>
+                          <td className="p-3 font-inter text-xs text-gray-700">
+                            <span className="font-semibold text-gray-900">{item.stockLevel ?? 0}</span> / {item.minStock ?? 20} {item.stockUnit || ''}
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className="border-2 rounded-full inline-flex items-center py-1 px-3 justify-center border-bordrColor text-xs font-bold font-inter text-gray-900">
+                              x{item.orderQty || item.qty || item.requestedQty || 1}
+                            </span>
+                          </td>
+                          <td className="p-3 text-center">
                             <button
                               type="button"
-                              onClick={() => handleTogglePick(itemKey, orderKey)}
-                              className={`w-7 h-7 flex items-center justify-center border-2 rounded-full cursor-pointer transition-colors ${
-                                isPicked
-                                  ? 'bg-[#00A63E] border-[#00A63E] text-white'
-                                  : 'bg-white border-gray-400 text-transparent hover:border-gray-500'
-                              }`}
-                              title={isPicked ? 'Mark as Not Picked' : 'Check off as Picked'}
+                              onClick={() => handleDeleteItem(index)}
+                              className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                              title="Delete product from request"
                             >
-                              <Check className={`w-4 h-4 text-white ${isPicked ? 'opacity-100' : 'opacity-0'}`} />
+                              <Trash2 className="w-4 h-4" />
                             </button>
-                          </td>
-
-                          <td className="p-3 font-inter font-medium text-sm text-dark">
-                            <span className={isPicked ? 'text-gray-900 font-semibold' : 'text-dark'}>
-                              {item.product}
-                            </span>
-                          </td>
-                          <td className="p-3 font-normal font-mono text-sm text-[#7E6F67]">{item.sku}</td>
-                          <td className="p-3 font-inter font-bold text-xs">
-                            <div className="border-2 rounded-full flex items-center py-1 justify-center border-bordrColor max-w-[68px]">
-                              x{item.qty || item.requestedQty || item.orderQty || 1}
-                            </div>
-                          </td>
-                          <td className="p-3 font-mono font-bold text-xs">
-                            <span className="border-2 rounded-full flex items-center justify-center border-bordrColor py-1 px-4 max-w-[125px]">
-                              {item.location || 'A-02-01'}
-                            </span>
-                          </td>
-                          <td className="p-3" onClick={(e) => e.stopPropagation()}>
-                            {isPicked ? (
-                              <span className="text-[#008236] font-inter font-semibold text-xs leading-4 border rounded-full px-2.5 py-1 border-[#BBF7D0] bg-[#DCFCE7] inline-flex items-center gap-1">
-                                <Check className="w-3 h-3 text-[#008236]" /> Picked
-                              </span>
-                            ) : (
-                              <span className="text-[#D97706] font-inter font-medium text-xs leading-4 border rounded-full px-2.5 py-1 border-[#FDE68A] bg-[#FEF3C7] inline-block">
-                                Pending
-                              </span>
-                            )}
                           </td>
                         </tr>
                       );
@@ -1733,6 +1616,11 @@ const CHStockAlerts = ({ embedded = false }) => {
               <div className="mt-5 flex items-center justify-between gap-3 pt-3 border-t border-bordrColor">
                 <span className="text-xs text-gray-500">
                   Request ID: <strong className="text-gray-800 font-mono">{selectedRequestDetails.id || selectedRequestDetails.requestId}</strong>
+                  {selectedRequestDetails.requestedBy && (
+                    <span className="ml-2 text-gray-500">
+                      • Requested by: <strong className="text-gray-700">{selectedRequestDetails.requestedBy}</strong>
+                    </span>
+                  )}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -1742,26 +1630,14 @@ const CHStockAlerts = ({ embedded = false }) => {
                   >
                     Close
                   </button>
-                  {String(selectedRequestDetails.status || '').toLowerCase().includes('pending') && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleRejectInModal(selectedRequestDetails.id || selectedRequestDetails.requestId)}
-                        className="px-4 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition cursor-pointer flex items-center gap-1.5"
-                      >
-                        <XCircle className="w-4 h-4 text-red-600" />
-                        <span>Reject</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleApproveInModal(selectedRequestDetails.id || selectedRequestDetails.requestId)}
-                        className="px-5 py-2 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Approve</span>
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleSubmitRestockRequestToSuperAdmin}
+                    className="px-5 py-2 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Submit Restock Request</span>
+                  </button>
                 </div>
               </div>
             </div>

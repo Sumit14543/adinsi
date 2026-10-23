@@ -7,8 +7,21 @@ import { toast } from 'sonner'
 import InventoryThresholds from './InventoryThresholds'
 import Notifications from './Notifications'
 import AutoGeneratePO from './AutoGereatePO'
+import { useAuth } from '../../../hooks/useAuth'
+import StoreInventoryStockAlerts from './StoreInventoryStockAlerts'
 
 const StockAlerts = () => {
+  const { user } = useAuth()
+  const rawRole = (user?.user_type || user?.role || user?.role_name || '').toUpperCase()
+  const isStoreInventoryManager = 
+    rawRole === 'STORE_INVENTORY_MANAGER' || 
+    rawRole === 'SIM' || 
+    (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
+
+  if (isStoreInventoryManager) {
+    return <StoreInventoryStockAlerts />
+  }
+
   const [selectedTab, setselectedTab] = useState('Inventory Thresholds')
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
 

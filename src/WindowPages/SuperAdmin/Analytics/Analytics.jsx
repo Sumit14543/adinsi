@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState } from 'react'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
@@ -31,42 +32,22 @@ const Analytics = () => {
         <div className='flex items-center gap-3'>
           {/* Time Range Dropdown */}
 
-          <div className="relative">
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-              <CalenderIcon width={20} height={20} stroke="#666" />
-            </div>
-            <select
-              value={selectedTimeRange}
-              onChange={(e) => setSelectedTimeRange(e.target.value)}
-              className="appearance-none bg-white border-2 border-gray-200 rounded-xl px-4 py-2 pr-10 pl-10 text-dark font-medium focus:outline-none  cursor-pointer"
-            >
-              {timeRanges.map((range) => (
-                <option key={range} value={range}>{range}</option>
-              ))}
-            </select>
-            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-              <ChevronDownIcon width={16} height={16} stroke="#666" />
-            </div>
-          </div>
+          <CustomDropdown
+          value={selectedTimeRange}
+          onChange={(val) => setSelectedTimeRange(val)}
+          options={timeRanges}
+          icon={<CalenderIcon width={18} height={18} stroke="#666" />}
+          className="min-w-40"
+        />
 
-          {/* Store Dropdown */}
-          <div className="relative">
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-              <StoreIcon width={20} height={20} stroke="#666" />
-            </div>
-            <select
-              value={selectedStore}
-              onChange={(e) => setSelectedStore(e.target.value)}
-              className="appearance-none bg-white border-2 border-gray-200 rounded-xl px-4 py-2 pr-10 pl-10 text-dark font-medium focus:outline-none  cursor-pointer"
-            >
-              {stores.map((store) => (
-                <option key={store} value={store}>{store}</option>
-              ))}
-            </select>
-            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-              <ChevronDownIcon width={16} height={16} stroke="#666" />
-            </div>
-          </div>
+        {/* Store Dropdown */}
+        <CustomDropdown
+          value={selectedStore}
+          onChange={(val) => setSelectedStore(val)}
+          options={stores}
+          icon={<StoreIcon width={18} height={18} stroke="#666" />}
+          className="min-w-40"
+        />
 
           <HeaderButton
             icon={<ExportIcon width={20} height={20} stroke={'#000'} />}

@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
@@ -249,22 +250,20 @@ const ProductRequests = () => {
         </div>
 
         {/* Status Dropdown Filter */}
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer min-w-40 font-inter"
-          >
-            <option value="All Status">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-          <ChevronDown width={16} height={16} stroke="#000" className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => {
+            setStatusFilter(val);
+            setCurrentPage(1);
+          }}
+          options={[
+            { value: 'All Status', label: 'All Status' },
+            { value: 'PENDING', label: 'Pending' },
+            { value: 'APPROVED', label: 'Approved' },
+            { value: 'REJECTED', label: 'Rejected' },
+          ]}
+          className="min-w-40"
+        />
       </div>
 
       {/* Table */}

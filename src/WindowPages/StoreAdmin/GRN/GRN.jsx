@@ -8,12 +8,24 @@ import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
+import { useAuth } from '../../../hooks/useAuth';
+import UpdateGRNModal from '../../SuperAdmin/GRN/components/UpdateGRNModal';
 
 const GRN = () => {
+  const { user } = useAuth();
+  const rawRole = (user?.user_type || user?.role || user?.role_name || '').toUpperCase();
+  const isStoreInventoryManager = 
+    rawRole === 'STORE_INVENTORY_MANAGER' || 
+    rawRole === 'SIM' || 
+    (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
   const [filterState, setFilterState] = useState({ tab: 'all', search: '' });
   const rowsPerPage = 10;
@@ -47,33 +59,33 @@ const GRN = () => {
     } catch (e) {}
 
     const defaultList = [
-      { id: 1, grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Completed" },
-    { id: 2, grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
-    { id: 3, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
-    { id: 4, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 5, grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
-    { id: 6, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
-    { id: 7, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 8, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-    { id: 9, grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
-    { id: 10, grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
-    { id: 11, grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
-    { id: 12, grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
-    { id: 13, grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Partial" },
-    { id: 14, grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
-    { id: 15, grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
-    { id: 16, grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
-    { id: 17, grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
-    { id: 18, grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
-    { id: 19, grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
-    { id: 20, grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
-    { id: 21, grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
-    { id: 22, grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
-    { id: 23, grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Completed" },
-    { id: 24, grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
-    { id: 25, grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
-    { id: 26, grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
-    { id: 28, grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
+      { id: 1, grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Active" },
+      { id: 2, grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
+      { id: 3, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Active" },
+      { id: 4, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 5, grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
+      { id: 6, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
+      { id: 7, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 8, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Active" },
+      { id: 9, grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
+      { id: 10, grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
+      { id: 11, grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
+      { id: 12, grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
+      { id: 13, grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Active" },
+      { id: 14, grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
+      { id: 15, grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
+      { id: 16, grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
+      { id: 17, grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
+      { id: 18, grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
+      { id: 19, grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
+      { id: 20, grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
+      { id: 21, grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
+      { id: 22, grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
+      { id: 23, grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Active" },
+      { id: 24, grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
+      { id: 25, grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
+      { id: 26, grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
+      { id: 28, grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
     ];
 
     return [
@@ -86,11 +98,11 @@ const GRN = () => {
         return item;
       })
     ];
-  }, []);
+  }, [refreshKey]);
 
   // Compute tab counts dynamically from master data with useMemo
   const counts = useMemo(() => {
-    const res = { all: grnData.length, pending: 0, partial: 0, completed: 0, returned: 0 };
+    const res = { all: grnData.length, active: 0, pending: 0, partial: 0, completed: 0, returned: 0 };
     for (let i = 0; i < grnData.length; i++) {
       const st = grnData[i].status?.toLowerCase();
       if (res[st] !== undefined) res[st]++;
@@ -99,13 +111,19 @@ const GRN = () => {
   }, [grnData]);
 
   // Define tabs array
-  const tabs = useMemo(() => [
-    { id: 'all', label: 'All', count: counts.all },
-    { id: 'pending', label: 'Pending', count: counts.pending },
-    { id: 'partial', label: 'Partial', count: counts.partial },
-    { id: 'completed', label: 'Completed', count: counts.completed },
-    { id: 'returned', label: 'Returned', count: counts.returned }
-  ], [counts]);
+  const tabs = useMemo(() => {
+    const list = [{ id: 'all', label: 'All', count: counts.all }];
+    if (counts.active > 0) {
+      list.push({ id: 'active', label: 'Active', count: counts.active });
+    }
+    list.push(
+      { id: 'pending', label: 'Pending', count: counts.pending },
+      { id: 'partial', label: 'Partial', count: counts.partial },
+      { id: 'completed', label: 'Completed', count: counts.completed },
+      { id: 'returned', label: 'Returned', count: counts.returned }
+    );
+    return list;
+  }, [counts]);
 
   const handleFilterChange = (filters) => {
     setFilterState(filters);
@@ -137,6 +155,8 @@ const GRN = () => {
     switch (title) {
       case "Total GRNs":
         return "text-dark";
+      case "Active":
+        return "text-[#00A63E]";
       case "Pending":
         return "text-[#F54900]";
       case "Partial Received":
@@ -153,7 +173,9 @@ const GRN = () => {
   };
 
   const getStatusColor = (status) => {
-    switch (status.toLowerCase()) {
+    switch ((status || '').toLowerCase()) {
+      case 'active':
+        return 'bg-[#DCFCE7] text-[#008236]';
       case 'completed':
         return 'bg-[#DCFCE7] text-[#008236]';
       case 'pending':
@@ -200,130 +222,237 @@ const GRN = () => {
   };
 
   // Table columns configuration for GRN
-  const columns = [
-    {
-      id: 'grnNumber',
-      header: 'GRN NUMBER',
-      accessor: 'grnNumber',
-      minWidth: '150px',
-      headerClassName: "text-left pl-4",
-      cellClassName: "pl-4 font-normal",
-      render: (row) => (
-        <div className='flex items-center gap-3'>
-          <div className=' flex items-center w-10 h-10 rounded-lg bg-[#DCFCE7] justify-center'>
-            <FileIcon width={20} height={20} stroke={'#00A63E'} />
-          </div>
-          <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
-        </div>
-      )
-    },
-    {
-      id: 'poNumber',
-      header: 'PO NUMBER',
-      accessor: 'poNumber',
-      minWidth: '100px',
-      headerClassName: "text-left ",
-      cellClassName: "flex justify-start items-center",
-      render: (row) => (
-        <span className="text-sm text-[#155DFC]">{row.poNumber}</span>
-      )
-    },
-    {
-      id: 'supplier',
-      header: 'SUPPLIER',
-      accessor: 'supplier',
-      minWidth: '200px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
+  const columns = useMemo(() => {
+    if (isStoreInventoryManager) {
+      return [
+        {
+          id: 'poNumber',
+          header: 'GRN / PO',
+          accessor: 'poNumber',
+          minWidth: '130px',
+          headerClassName: "text-left pl-4",
+          cellClassName: "pl-4 font-normal",
+          render: (row) => (
+            <div className='flex flex-col'>
+              <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
+              <span className="text-xs font-normal text-[#155DFC]">{row.poNumber}</span>
+            </div>
+          )
+        },
+        {
+          id: 'date',
+          header: 'DATE',
+          accessor: 'date',
+          minWidth: '120px',
+          headerClassName: "text-left",
+          cellClassName: "flex justify-start items-center",
+          render: (row) => (
+            <span className="text-sm text-[#434241]">{row.date}</span>
+          )
+        },
+        {
+          id: 'items',
+          header: 'ITEMS',
+          accessor: 'items',
+          minWidth: '80px',
+          headerClassName: "text-left",
+          cellClassName: "flex justify-start items-center",
+          render: (row) => (
+            <span className="text-sm text-[#434241]">{row.items}</span>
+          )
+        },
+        {
+          id: 'qty',
+          header: 'QTY (EXP/REC)',
+          accessor: 'qty',
+          minWidth: '140px',
+          headerClassName: "text-left",
+          cellClassName: "flex justify-start items-center",
+          render: (row) => (
+            <span className="text-sm text-[#434241]">
+              {row.expectedQty} / {row.receivedQty}
+            </span>
+          )
+        },
+        {
+          id: 'amount',
+          header: 'AMOUNT',
+          accessor: 'amount',
+          minWidth: '100px',
+          headerClassName: "text-center flex justify-center",
+          cellClassName: "flex justify-center items-center",
+          render: (row) => (
+            <span className="text-sm font-normal text-[#101828]">{row.amount}</span>
+          )
+        },
+        {
+          id: 'status',
+          header: 'STATUS',
+          accessor: 'status',
+          minWidth: '100px',
+          headerClassName: "text-center flex justify-center",
+          cellClassName: "flex justify-center items-center",
+          render: (row) => (
+            <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${getStatusColor(row.status)}`}>
+              {row.status}
+            </span>
+          )
+        },
+        {
+          id: 'actions',
+          header: 'ACTION',
+          accessor: 'actions',
+          headerClassName: "text-center flex justify-center",
+          minWidth: '100px',
+          render: (row) => {
+            const isActive = (row.status || '').toLowerCase() === 'active';
 
-      render: (row) => (
-        <span className="text-sm text-[#101828]">{row.supplier}</span>
-      )
-    },
-    {
-      id: 'date',
-      header: 'DATE',
-      accessor: 'date',
-      minWidth: '120px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
-
-      render: (row) => (
-        <span className="text-sm text-[#434241]">{row.date}</span>
-      )
-    },
-    {
-      id: 'items',
-      header: 'ITEMS',
-      accessor: 'items',
-      minWidth: '80px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
-
-      render: (row) => (
-        <span className="text-sm text-[#434241]">{row.items}</span>
-      )
-    },
-    {
-      id: 'qty',
-      header: 'QTY (EXP/REC)',
-      accessor: 'qty',
-      minWidth: '140px',
-      headerClassName: "text-left",
-      cellClassName: "flex justify-start items-center",
-
-      render: (row) => (
-        <span className="text-sm text-[#434241]">
-          {row.expectedQty} / {row.receivedQty}
-        </span>
-      )
-    },
-    {
-      id: 'amount',
-      header: 'AMOUNT',
-      accessor: 'amount',
-      minWidth: '100px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: "flex justify-center items-center",
-
-      render: (row) => (
-        <span className="text-sm font-normal text-[#101828]">{row.amount}</span>
-      )
-    },
-    {
-      id: 'status',
-      header: 'STATUS',
-      accessor: 'status',
-      minWidth: '100px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: "flex justify-center items-center",
-
-      render: (row) => (
-        <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${getStatusColor(row.status)}`}>
-          {row.status}
-        </span>
-      )
-    },
-    {
-      id: 'actions',
-      header: 'ACTION',
-      accessor: 'actions',
-      headerClassName: "text-center flex justify-center",
-      minWidth: '100px',
-      render: (row) => (
-        <div className='flex justify-center items-center h-full relative'>
-          <button
-            onClick={() => handleViewDetails(row)}
-            className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm"
-          >
-            View Details
-          </button>
-
-
-        </div>
-      )
+            return (
+              <div className='flex justify-center items-center gap-3 h-full'>
+                <button
+                  onClick={() => handleViewDetails(row)}
+                  className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
+                  title="View Details"
+                >
+                  <ViewIcon width={20} height={20} />
+                </button>
+                {isActive && (
+                  <button
+                    onClick={() => {
+                      setSelectedGRNForUpdate(row);
+                      setIsUpdateModalOpen(true);
+                    }}
+                    className="flex items-center justify-center p-1 text-[#292929] hover:opacity-70 transition-opacity cursor-pointer"
+                    title="Edit / Update GRN"
+                  >
+                    <EditIcon width={18} height={18} />
+                  </button>
+                )}
+              </div>
+            );
+          }
+        }
+      ];
     }
-  ];
+
+    // Default columns for other roles (e.g. Store Admin)
+    return [
+      {
+        id: 'grnNumber',
+        header: 'GRN NUMBER',
+        accessor: 'grnNumber',
+        minWidth: '150px',
+        headerClassName: "text-left pl-4",
+        cellClassName: "pl-4 font-normal",
+        render: (row) => (
+          <div className='flex items-center gap-3'>
+            <div className=' flex items-center w-10 h-10 rounded-lg bg-[#DCFCE7] justify-center'>
+              <FileIcon width={20} height={20} stroke={'#00A63E'} />
+            </div>
+            <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
+          </div>
+        )
+      },
+      {
+        id: 'poNumber',
+        header: 'PO NUMBER',
+        accessor: 'poNumber',
+        minWidth: '100px',
+        headerClassName: "text-left ",
+        cellClassName: "flex justify-start items-center",
+        render: (row) => (
+          <span className="text-sm text-[#155DFC]">{row.poNumber}</span>
+        )
+      },
+      {
+        id: 'supplier',
+        header: 'SUPPLIER',
+        accessor: 'supplier',
+        minWidth: '200px',
+        headerClassName: "text-left",
+        cellClassName: "flex justify-start items-center",
+        render: (row) => (
+          <span className="text-sm text-[#101828]">{row.supplier}</span>
+        )
+      },
+      {
+        id: 'date',
+        header: 'DATE',
+        accessor: 'date',
+        minWidth: '120px',
+        headerClassName: "text-left",
+        cellClassName: "flex justify-start items-center",
+        render: (row) => (
+          <span className="text-sm text-[#434241]">{row.date}</span>
+        )
+      },
+      {
+        id: 'items',
+        header: 'ITEMS',
+        accessor: 'items',
+        minWidth: '80px',
+        headerClassName: "text-left",
+        cellClassName: "flex justify-start items-center",
+        render: (row) => (
+          <span className="text-sm text-[#434241]">{row.items}</span>
+        )
+      },
+      {
+        id: 'qty',
+        header: 'QTY (EXP/REC)',
+        accessor: 'qty',
+        minWidth: '140px',
+        headerClassName: "text-left",
+        cellClassName: "flex justify-start items-center",
+        render: (row) => (
+          <span className="text-sm text-[#434241]">
+            {row.expectedQty} / {row.receivedQty}
+          </span>
+        )
+      },
+      {
+        id: 'amount',
+        header: 'AMOUNT',
+        accessor: 'amount',
+        minWidth: '100px',
+        headerClassName: "text-center flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => (
+          <span className="text-sm font-normal text-[#101828]">{row.amount}</span>
+        )
+      },
+      {
+        id: 'status',
+        header: 'STATUS',
+        accessor: 'status',
+        minWidth: '100px',
+        headerClassName: "text-center flex justify-center",
+        cellClassName: "flex justify-center items-center",
+        render: (row) => (
+          <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${getStatusColor(row.status)}`}>
+            {row.status}
+          </span>
+        )
+      },
+      {
+        id: 'actions',
+        header: 'ACTION',
+        accessor: 'actions',
+        headerClassName: "text-center flex justify-center",
+        minWidth: '100px',
+        render: (row) => (
+          <div className='flex justify-center items-center h-full relative'>
+            <button
+              onClick={() => handleViewDetails(row)}
+              className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+            >
+              View Details
+            </button>
+          </div>
+        )
+      }
+    ];
+  }, [isStoreInventoryManager]);
 
   const handleCreateGRN = () => {
     navigate('/dashboard/grn-craete');
@@ -334,14 +463,16 @@ const GRN = () => {
       {/* Header  */}
       <div className='flex items-center justify-between px-4'>
         <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
-        <HeaderButton
-          title={'Create GRN'}
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00C900] rounded-2xl px-4'}
-          titleClass={'text-white font-normal text-sm leading-5'}
-          hoverClass='hover:bg-green-600'
-          onClick={handleCreateGRN}
-        />
+        {!isStoreInventoryManager && (
+          <HeaderButton
+            title={'Create GRN'}
+            icon={<PlusIcon width={16} height={16} />}
+            className={'bg-[#00C900] rounded-2xl px-4'}
+            titleClass={'text-white font-normal text-sm leading-5'}
+            hoverClass='hover:bg-green-600'
+            onClick={handleCreateGRN}
+          />
+        )}
       </div>
 
       {/* Status Cards */}
@@ -382,6 +513,19 @@ const GRN = () => {
           maxHeight="500px"
         />
       </div>
+
+      {/* Update GRN Modal */}
+      <UpdateGRNModal
+        isOpen={isUpdateModalOpen}
+        onClose={() => {
+          setIsUpdateModalOpen(false);
+          setSelectedGRNForUpdate(null);
+        }}
+        grnData={selectedGRNForUpdate}
+        onUpdateSuccess={() => {
+          setRefreshKey(prev => prev + 1);
+        }}
+      />
     </div>
   )
 }

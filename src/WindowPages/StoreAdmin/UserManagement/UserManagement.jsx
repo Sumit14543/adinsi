@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
@@ -35,20 +36,15 @@ const UserManagement = () => {
 
   const navigate = useNavigate();
 
-  // Options for dropdowns
-  const roleOptions = ['All Roles', 'Admin', 'CH-Inventory Manager', 'Delivery Boy']; // map to user_type codes
+  // Options for dropdowns (Store Admin only manages Store Inventory Manager)
+  const roleOptions = ['All Roles', 'Store Inventory Manager'];
   const statusOptions = ['All Status', 'Active', 'Inactive'];
 
   const rowsPerPage = 10;
 
   // Helper to map user_type to display role
-  const getRoleDisplay = (userType) => {
-    switch (userType) {
-      case 'AD': return 'Admin';
-      case 'IM': return 'CH-Inventory Manager';
-      case 'DM': return 'Delivery Boy';
-      default: return userType;
-    }
+  const getRoleDisplay = () => {
+    return 'Store Inventory Manager';
   };
 
   // Fetch users from API
@@ -167,21 +163,14 @@ const UserManagement = () => {
     switch (title) {
       case "Total Users": return "text-dark";
       case "Active Users": return "text-[#00A63E]";
-      case "Admins": return "text-[#155DFC]";
+      case "Store Inventory Managers": return "text-[#155DFC]";
       case "Suspended": return "text-[#E7000B]";
       default: return "text-dark";
     }
   };
 
-  const getRoleColor = (userType) => {
-    const role = getRoleDisplay(userType);
-    switch (role?.toLowerCase()) {
-      case 'admin': return 'text-[#1447E6] bg-[#DBEAFE]';
-      case 'ch-inventory manager':
-      case 'inventory manager': return 'text-[#364153] bg-[#F3F4F6]';
-      case 'delivery boy': return 'text-[#8200DB] bg-[#F3E8FF]';
-      default: return 'text-[#364153] bg-[#F3F4F6]';
-    }
+  const getRoleColor = () => {
+    return 'text-[#364153] bg-[#F3F4F6]';
   };
 
   const capitalizeFirstLetter = (str) => {
@@ -196,13 +185,12 @@ const UserManagement = () => {
   // Update badge counts from filtered data
   const totalUsers = filteredUsers.length;
   const activeUsers = filteredUsers.filter(u => u.is_active === true).length;
-  const admins = filteredUsers.filter(u => u.user_type === 'AD').length;
   const suspended = filteredUsers.filter(u => u.is_active === false).length;
 
   const badgeData = [
     { title: "Total Users", value: totalUsers },
     { title: "Active Users", value: activeUsers },
-    { title: "Admins", value: admins },
+    { title: "Store Inventory Managers", value: totalUsers },
     { title: "Suspended", value: suspended },
   ];
 
@@ -211,29 +199,54 @@ const UserManagement = () => {
     {
       id: 'user',
       header: 'User',
-      headerClassName: "flex justify-center",
+      headerClassName: "flex justify-start pl-4",
       cellClassName: 'text-sm font-medium text-gray-900',
-      minWidth: '280px',
+      minWidth: '220px',
       render: (row) => (
-        <div className='flex items-start gap-3 ml-3'>
-          <div className='bg-blue-100 w-10 h-10 rounded-full flex justify-center items-center shrink-0'>
+        <div className='flex items-center gap-3 pl-2'>
+          <div className='bg-blue-100 w-10 h-10 rounded-full flex justify-center items-center shrink-0 text-blue-600 font-semibold text-sm'>
             <UserIcon width={20} height={20} />
           </div>
-          <div>
-            <h1 className='font-normal text-[16px] text-dark leading-6'>
+          <div className="min-w-0">
+            <h1 className='font-medium text-sm text-dark leading-5 truncate'>
               {getFullName(row.first_name, row.last_name)}
             </h1>
-            <div className='flex items-center gap-1 mt-1'>
-              <div className={`w-2 h-2 rounded-full ${row.is_mobile_verified ? 'bg-green-500':'bg-red-500'}`}/>
-              <PhoneIcon width={14} height={14} stroke={'#6A7282'} />
-              <span className='font-normal text-sm text-[#6A7282]'>{row.mobile}</span>
-            </div>
-            <div className='flex items-center gap-1 mt-1'>
-              <div className={`w-2 h-2 rounded-full ${row.is_email_verified ? 'bg-green-500':'bg-red-500'}`}/>
-              <EmailIcon width={14} height={14} stroke={'#6A7282'} />
-              <span className='font-normal text-sm text-[#6A7282]  max-w-45 truncate'>{row.email}</span>
-            </div>
+            <p className='text-xs text-[#6A7282] leading-4'>ID: #{row.id}</p>
           </div>
+        </div>
+      )
+    },
+    {
+      id: 'phone',
+      header: 'Phone No.',
+      headerClassName: "flex justify-start",
+      minWidth: '160px',
+      render: (row) => (
+        <div className='flex items-center gap-2'>
+          {row.is_mobile_verified !== undefined && (
+            <div className={`w-2 h-2 rounded-full shrink-0 ${row.is_mobile_verified ? 'bg-green-500' : 'bg-red-500'}`} />
+          )}
+          <PhoneIcon width={14} height={14} stroke={'#6A7282'} className="shrink-0" />
+          <span className='font-normal text-sm text-[#364153]'>
+            {row.mobile ? (row.mobile.startsWith('+') ? row.mobile : `+91 ${row.mobile}`) : '—'}
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'email',
+      header: 'Email',
+      headerClassName: "flex justify-start",
+      minWidth: '220px',
+      render: (row) => (
+        <div className='flex items-center gap-2'>
+          {row.is_email_verified !== undefined && (
+            <div className={`w-2 h-2 rounded-full shrink-0 ${row.is_email_verified ? 'bg-green-500' : 'bg-red-500'}`} />
+          )}
+          <EmailIcon width={14} height={14} stroke={'#6A7282'} className="shrink-0" />
+          <span className='font-normal text-sm text-[#364153] truncate max-w-[200px]' title={row.email}>
+            {row.email || '—'}
+          </span>
         </div>
       )
     },
@@ -241,10 +254,11 @@ const UserManagement = () => {
       id: 'role',
       header: 'Role',
       headerClassName: "flex justify-center",
+      minWidth: '140px',
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
-          <span className={`px-4 py-2 rounded-full flex justify-center items-center ${getRoleColor(row.user_type)}`}>
-            <p className='font-normal text-sm leading-4'>{getRoleDisplay(row.user_type)}</p>
+          <span className={`px-4 py-1.5 rounded-full flex justify-center items-center ${getRoleColor(row.user_type)}`}>
+            <p className='font-normal text-xs leading-4'>{getRoleDisplay(row.user_type)}</p>
           </span>
         </div>
       )
@@ -253,47 +267,26 @@ const UserManagement = () => {
       id: 'status',
       header: 'Status',
       headerClassName: "flex justify-center",
-      minWidth: '20px',
+      minWidth: '100px',
       render: (row) => (
         <div className='flex justify-center items-center h-full'>
-          <span className={`w-17 h-7 justify-center items-center rounded-full ${row.is_active ? 'bg-[#DCFCE7]' : 'bg-gray-100'} flex`}>
-            <p className={`font-normal text-xs leading-5 ${row.is_active ? 'text-[#008236]' : 'text-gray-500'}`}>
+          <span className={`px-3 py-1 justify-center items-center rounded-full ${row.is_active ? 'bg-[#DCFCE7]' : 'bg-gray-100'} flex`}>
+            <p className={`font-normal text-xs leading-4 ${row.is_active ? 'text-[#008236]' : 'text-gray-500'}`}>
               {row.is_active ? 'Active' : 'Inactive'}
             </p>
           </span>
         </div>
       )
     },
-     {
-    id: 'join_date',
-    header: 'Join Date',
-    accessor: 'join_date',
-    headerClassName: "flex justify-center",
-    render: (row) => (
-      <div className='flex justify-center h-full items-center'>
-        <p className='font-normal text-[16px] text-[#364153] leading-6'>{row?.join_date || '—'}</p>
-      </div>
-    )
-  },
-  {
-    id: 'last_active',
-    header: 'Last Active',
-    accessor: 'last_active',
-    headerClassName: "flex justify-center",
-    render: (row) => (
-      <div className='flex justify-center items-center h-full'>
-        <p className='font-normal text-sm text-[#6A7282] leading-5'>{row?.last_active || '—'}</p>
-      </div>
-    )
-  },
     {
       id: 'action',
       header: 'Action',
       headerClassName: "flex justify-center",
+      minWidth: '120px',
       render: (row) => (
         <div className='flex justify-center items-center h-full gap-2'>
           <button
-            className="text-dark border border-bordrColor px-3 py-2 rounded-xl font-inter font-normal text-sm leading-5 hover:bg-gray-50"
+            className="text-dark border border-bordrColor px-3 py-1.5 rounded-xl font-inter font-normal text-sm leading-5 hover:bg-gray-50 transition cursor-pointer shadow-xs"
             onClick={() => handleViewDetails(row)}
           >
             View Details
@@ -307,7 +300,7 @@ const UserManagement = () => {
     <div className='w-full bg-gray-100 h-full px-5 py-3 overflow-y-auto hide-scrollbar'>
       {/* Header */}
       <div className='flex items-center justify-between px-4'>
-        <Title title={'User Management'} des={'Manage admin users, roles and permissions'} />
+        <Title title={'User Management'} des={'Manage admin users and roles'} />
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
           className={'bg-[#00A63E] rounded-lg'}
@@ -340,35 +333,20 @@ const UserManagement = () => {
         </div>
 
         {/* Role dropdown */}
-        <div className='relative min-w-40'>
-          <div className='flex items-center border justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
-            <h1>{roleFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
-          </div>
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="absolute inset-0 opacity-0 cursor-pointer"
-          >
-            {roleOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-          </select>
-        </div>
+        <CustomDropdown
+          value={roleFilter}
+          onChange={(val) => setRoleFilter(val)}
+          options={roleOptions}
+          className="min-w-40"
+        />
 
         {/* Status dropdown */}
-        <div className='relative min-w-40'>
-          <div className='flex items-center border justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
-            <h1>{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="absolute inset-0 opacity-0 cursor-pointer"
-          >
-            {statusOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-          </select>
-        </div>
-
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={statusOptions}
+          className="min-w-40"
+        />
         {/* Filter button */}
         <div
           className='flex hover:bg-gray-100 items-center border gap-4 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer'

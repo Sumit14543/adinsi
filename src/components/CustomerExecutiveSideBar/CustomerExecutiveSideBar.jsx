@@ -26,7 +26,7 @@ import {
     StockLedgerIcon,
     StockWriteOffIcon,
     StoreIcon,
-    SuperAdminLogo,
+    ExecutiveLogo,
     SuppliersIcon,
     TruckIcon,
     UserIcon,
@@ -48,42 +48,61 @@ const CustomerExecutiveSideBar = () => {
         { id: 'orders', label: 'Orders', icon: <CrocryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/all-orders' },
         { id: 'customer-lookup', label: 'Customer Lookup', icon: <SerachIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/customer-lookup' },
         { id: 'register-new-user', label: 'Register New User', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/register-new-user' },
+        { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' },
         
     ];
 
-    // Sync selected tab with current location
-    useEffect(() => {
+    const getActiveId = () => {
         const path = location.pathname;
 
-        // Find the menu item whose path best matches the current location
-        const match = [...menuItems]
-            .sort((a, b) => b.path.length - a.path.length)
-            .find((item) =>
-                item.path === '/dashboard'
-                    ? path === '/dashboard'
-                    : path === item.path || path.startsWith(item.path + '/')
-            );
-
-        if (match) {
-            setSelectedTab(match.id);
+        // Exact match for dashboard home
+        if (path === '/dashboard' || path === '/dashboard/') {
+            return 'dashboard';
         }
-    }, [location.pathname, setSelectedTab]);
+
+        // Orders flow (All orders, single order details, assigning, success)
+        if (
+            path.startsWith('/dashboard/all-orders') ||
+            path.startsWith('/dashboard/order-details') ||
+            path.startsWith('/dashboard/assign-order') ||
+            path.startsWith('/dashboard/order-success') ||
+            path.startsWith('/dashboard/orders')
+        ) {
+            return 'orders';
+        }
+
+        if (path.startsWith('/dashboard/customer-lookup')) {
+            return 'customer-lookup';
+        }
+
+        if (path.startsWith('/dashboard/register-new-user')) {
+            return 'register-new-user';
+        }
+
+        if (path.startsWith('/dashboard/profile')) {
+            return 'profile';
+        }
+
+        // Generic fallback for any other menu item
+        const match = [...menuItems]
+            .filter((item) => item.path !== '/dashboard')
+            .sort((a, b) => b.path.length - a.path.length)
+            .find((item) => path === item.path || path.startsWith(item.path + '/'));
+
+        return match ? match.id : selectedTab || 'dashboard';
+    };
+
+    // Sync selected tab with current location
+    useEffect(() => {
+        const activeId = getActiveId();
+        if (activeId && activeId !== selectedTab) {
+            setSelectedTab(activeId);
+        }
+    }, [location.pathname, setSelectedTab, selectedTab]);
 
     const handleNavigation = (path, id) => {
         setSelectedTab(id);
         navigate(path);
-    };
-
-    const getActiveId = () => {
-        const path = location.pathname;
-        const match = [...menuItems]
-            .sort((a, b) => b.path.length - a.path.length)
-            .find((item) =>
-                item.path === '/dashboard'
-                    ? path === '/dashboard'
-                    : path === item.path || path.startsWith(item.path + '/')
-            );
-        return match ? match.id : selectedTab;
     };
 
     const isItemActive = (itemId) => itemId === getActiveId();
@@ -104,7 +123,7 @@ const CustomerExecutiveSideBar = () => {
         >
             {/* Logo Section */}
             <div className="border-b border-gray-200">
-                <LogoSection isExpent={sidebarExpanded} icon={<SuperAdminLogo />} />
+                <LogoSection isExpent={sidebarExpanded} icon={<ExecutiveLogo />} />
             </div>
 
             {/* Toggle Button */}

@@ -22,11 +22,17 @@ const Header = () => {
   // On Restock flow, display "Restock" as title
   const isRestockPage = location.pathname.includes('purchase-order-details') || (location.pathname.includes('purchase-orders') && isCentralHubAdmin);
   const isStoreStockOrderPage = location.pathname.includes('store-stock-orders');
+  const isProductRequestsPage = location.pathname.includes('product-requests');
+  const isOrderDetailsPage = location.pathname.includes('order-details');
   const titleToDisplay = (isRestockPage || (isCentralHubAdmin && currentTab.title === 'Purchase Orders'))
-    ? 'Restock'
+    ? 'Restock Orders'
     : isStoreStockOrderPage
       ? 'Store Stock Order'
-      : currentTab.title;
+      : isProductRequestsPage
+        ? 'Product Requests'
+        : isOrderDetailsPage
+          ? 'Order Details'
+          : currentTab.title;
 
   return (
     <div className='flex w-full justify-between items-center bg-white h-14 px-4 lg:px-6 border-b border-gray-200'>

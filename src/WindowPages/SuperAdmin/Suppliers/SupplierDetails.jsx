@@ -27,6 +27,15 @@ const CustomerDetails = () => {
   );
   const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug;
   const initialSupplier = location?.state?.supplier || null;
+  const isRegionalSupplier = Boolean(
+    location?.state?.isRegional ||
+    location?.state?.supplier?.is_regional ||
+    initialSupplier?.is_regional ||
+    (initialSupplier?.supplier_scope && String(initialSupplier.supplier_scope).toUpperCase().includes('REGIONAL')) ||
+    (initialSupplier?.id && String(initialSupplier.id).startsWith('REG-')) ||
+    initialSupplier?.requested_by_admin ||
+    initialSupplier?.requested_by_source
+  );
 
   // Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -222,7 +231,7 @@ const CustomerDetails = () => {
         {/* left  */}
         <div className='flex gap-4 py-4 flex-col '>
           <ContectInfirmation supplierData={supplierData} />
-          <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} />
+          <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} isRegionalSupplier={isRegionalSupplier} />
         </div>
 
         {/* right  */}

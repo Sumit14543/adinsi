@@ -3,6 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { PlusIcon, StarIcon, XIcon, SaveIcon, DusterbeenIcon } from '../../../assets/SvgIcons/SvgIcons'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -674,20 +675,21 @@ const Add_Edit = () => {
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Category <span className='text-red-500'>*</span>
                 </label>
-                <select
-                  name='category'
+                <CustomDropdown
                   value={formData.category}
-                  onChange={handleChange}
+                  onChange={(val) => {
+                    setFormData((prev) => ({ ...prev, category: val }));
+                    if (errors.category) setErrors((prev) => ({ ...prev, category: null }));
+                  }}
                   disabled={isSubmitting || loadingCategories}
-                  className={`w-full px-3 py-2 border ${errors.category ? 'border-red-500' : 'border-gray-300'} ${isSubmitting ? 'bg-gray-100 cursor-not-allowed' : ''} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                >
-                  <option value=''>Select Category</option>
-                  {categoriesList.map((cat) => (
-                    <option key={cat.id} value={cat.category_name || cat.name}>
-                      {cat.category_name || cat.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={loadingCategories ? 'Loading...' : 'Select Category'}
+                  className='w-full'
+                  triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.category ? '!border-red-500' : 'border-gray-300'}`}
+                  options={categoriesList.map((cat) => ({
+                    value: cat.category_name || cat.name,
+                    label: cat.category_name || cat.name
+                  }))}
+                />
                 {errors.category && <p className='mt-1 text-xs text-red-500'>{errors.category}</p>}
               </div>
             </div>

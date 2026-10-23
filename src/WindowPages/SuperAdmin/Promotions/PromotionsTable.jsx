@@ -1,4 +1,5 @@
 // PromoCodesTable.jsx
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState, useEffect } from 'react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { SearchIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -327,23 +328,12 @@ const PromoCodesTable = () => {
                     />
                 </div>
 
-                <div className="relative min-w-40">
-                    <select
-                        value={typeFilter}
-                        onChange={(e) => setTypeFilter(e.target.value)}
-                        className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer w-full"
-                    >
-                        {uniqueTypes.map((type, idx) => (
-                            <option key={idx} value={type}>{type}</option>
-                        ))}
-                    </select>
-                    <ChevronDown
-                        width={16}
-                        height={16}
-                        stroke="#000"
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
-                    />
-                </div>
+                <CustomDropdown
+          value={typeFilter}
+          onChange={(val) => setTypeFilter(val)}
+          options={uniqueTypes}
+          className="min-w-40"
+        />
             </div>
 
             {/* Table */}

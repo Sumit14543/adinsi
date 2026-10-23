@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 import { toast } from 'sonner'
 import { CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { getApiError } from '../../../lib/error'
@@ -339,22 +340,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Category {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
-            <select
-              name="category"
+            <CustomDropdown
               value={formData.category}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
               disabled={isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+              placeholder="Select Category"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 isViewOnly 
-                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
+                  : 'border-gray-300'
               }`}
-            >
-              <option value="">Select Category</option>
-              {categoryOptions.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
+              options={categoryOptions}
+            />
           </div>
 
           {/* SKU */}
@@ -406,21 +404,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Unit {!isViewOnly && <span className="text-red-500">*</span>}
             </label>
-            <select
-              name="unit"
+            <CustomDropdown
               value={formData.unit}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, unit: val }))}
               disabled={isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+              placeholder="Select Unit"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 isViewOnly 
-                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
+                  : 'border-gray-300'
               }`}
-            >
-              {unitOptions.map(unit => (
-                <option key={unit.value} value={unit.value}>{unit.label}</option>
-              ))}
-            </select>
+              options={unitOptions}
+            />
           </div>
 
           {/* Stock Quantity */}
@@ -472,21 +468,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Stock Status
             </label>
-            <select
-              name="status"
+            <CustomDropdown
               value={formData.status}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
               disabled={isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
+              placeholder="Select Status"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 isViewOnly 
-                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
+                  : 'border-gray-300'
               }`}
-            >
-              {statusOptions.map(status => (
-                <option key={status.value} value={status.value}>{status.label}</option>
-              ))}
-            </select>
+              options={statusOptions}
+            />
           </div>
 
           {/* Description */}

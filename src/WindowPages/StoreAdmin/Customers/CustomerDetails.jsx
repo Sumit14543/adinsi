@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
-import { BlockIcon, CheckCircleIcon, EditIcon, } from '../../../assets/SvgIcons/SvgIcons'
+import { BlockIcon, CheckCircleIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { toast } from 'sonner'
 import Card from '../DeliveryPartners/components/Card'
 import RecentOrders from './components/RecentOrders'
@@ -20,7 +20,7 @@ const CustomerDetails = () => {
   const [blockAction, setBlockAction] = useState('block'); // 'block' or 'unblock'
   const [customerStatus, setCustomerStatus] = useState(stateCustomer?.status || 'active');
 
-  // Customer data matching Image 1
+  // Customer data matching Store Admin
   const [customerData, setCustomerData] = useState({
     id: stateCustomer?.id || "CUST008",
     firstName: stateCustomer?.name ? stateCustomer.name.split(' ')[0] : "Lakshmi",
@@ -41,13 +41,6 @@ const CustomerDetails = () => {
     totalSpent: stateCustomer?.totalSpent || 16445,
     avgOrderValue: stateCustomer?.totalSpent && stateCustomer?.totalOrders ? Math.round(stateCustomer.totalSpent / stateCustomer.totalOrders) : 1256
   });
-
-  const handleEdit = () => {
-    // Pass customer data to edit page via state
-    navigate('/dashboard/customers-edit', { 
-      state: { customerData: { ...customerData, status: customerStatus } }
-    });
-  };
 
   const handleBlockClick = () => {
     setBlockAction('block');
@@ -124,14 +117,6 @@ const CustomerDetails = () => {
           </div>
         </div>
         <div className='inline-flex gap-3'>
-          <HeaderButton
-            title={'Edit'}
-            icon={<EditIcon width={16} height={16} />}
-            className={'bg-white border-2 border-bordrColor rounded-xl px-4 cursor-pointer'}
-            titleClass={'text-black font-normal text-sm leading-5'}
-            hoverClass='hover:bg-gray-200'
-            onClick={handleEdit}
-          />
           {customerStatus === 'active' ? (
             <HeaderButton 
               onClick={handleBlockClick} 
@@ -170,7 +155,7 @@ const CustomerDetails = () => {
               </div>
             ))}
           </div>
-          <RecentOrders />
+          <RecentOrders customerId={customerData.id} customerData={customerData} />
         </div>
 
         {/* right  */}

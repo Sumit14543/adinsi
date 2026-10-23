@@ -3,6 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { XIcon, SaveIcon, DusterbeenIcon } from '../../../assets/SvgIcons/SvgIcons'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -457,17 +458,17 @@ const Add_Edit = () => {
               <label className='block text-sm font-medium text-gray-700 mb-1'>
                 Material Type <span className='text-red-500'>*</span>
               </label>
-              <select
-                name='materialType'
+              <CustomDropdown
                 value={formData.materialType}
-                onChange={handleChange}
+                onChange={(val) => {
+                  setFormData((prev) => ({ ...prev, materialType: val }));
+                  if (errors.materialType) setErrors((prev) => ({ ...prev, materialType: null }));
+                }}
                 disabled={isSubmitting}
-                className={`w-full px-3 py-2 border ${errors.materialType ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer ${isSubmitting ? 'bg-gray-100' : 'bg-white'}`}
-              >
-                <option value='FMGC'>FMGC</option>
-                <option value='Raw Material'>Raw Material</option>
-                {isSuperAdmin && <option value='Both'>Both</option>}
-              </select>
+                className='w-full'
+                triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.materialType ? '!border-red-500' : 'border-gray-300'}`}
+                options={isSuperAdmin ? ['FMGC', 'Raw Material', 'Both'] : ['FMGC', 'Raw Material']}
+              />
               {errors.materialType && (
                 <p className='mt-1 text-xs text-red-500'>{errors.materialType}</p>
               )}
@@ -497,12 +498,21 @@ const Add_Edit = () => {
               </div>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>Category <span className='text-red-500'>*</span></label>
-                <select name='categoryIds' value={formData.categoryIds} onChange={(e)=>{ setFormData(prev=>({...prev, categoryIds:e.target.value})); if(errors.categoryIds) setErrors(prev=>({...prev, categoryIds:null})); }} disabled={isSubmitting || loadingCategories} className={`w-full px-3 py-2 border ${errors.categoryIds ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${isSubmitting ? 'bg-gray-100' : 'bg-white'}`}>
-                  <option value=''>{loadingCategories ? 'Loading...' : 'Select Category'}</option>
-                  {categoriesList.map(cat => (
-                    <option key={cat.id} value={cat.id}>{cat.category_name || cat.name} {cat.id ? `(#${cat.id})` : ''}</option>
-                  ))}
-                </select>
+                <CustomDropdown
+                  value={formData.categoryIds}
+                  onChange={(val) => {
+                    setFormData((prev) => ({ ...prev, categoryIds: val }));
+                    if (errors.categoryIds) setErrors((prev) => ({ ...prev, categoryIds: null }));
+                  }}
+                  disabled={isSubmitting || loadingCategories}
+                  placeholder={loadingCategories ? 'Loading...' : 'Select Category'}
+                  className='w-full'
+                  triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.categoryIds ? '!border-red-500' : 'border-gray-300'}`}
+                  options={categoriesList.map((cat) => ({
+                    value: String(cat.id),
+                    label: `${cat.category_name || cat.name}${cat.id ? ` (#${cat.id})` : ''}`
+                  }))}
+                />
                 {errors.categoryIds && <p className='mt-1 text-xs text-red-500'>{errors.categoryIds}</p>}
               </div>
             </div>

@@ -36,9 +36,9 @@ const Login = () => {
       username: 'om@adinsi.com', password: 'askme123', label: 'Central Hub Admin',
     },
     {
-      role: 'hub-inventory-manager',
+      role: 'ch-inventory-manager',
       icon: <InventryIcon width={20} height={20} stroke={'#3DA459'} />,
-      username: 'im@adinsi.com', password: 'askme@123', label: 'Hub Inventory Manager',
+      username: 'im@adinsi.com', password: 'askme@123', label: 'CH-Inventory Manager',
     },
     {
       role: 'store-admin',

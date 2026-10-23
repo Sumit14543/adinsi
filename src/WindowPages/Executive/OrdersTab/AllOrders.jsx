@@ -1,8 +1,9 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { SearchIcon } from '../../../assets/SvgIcons/SvgIcons'
-import { ChevronDown, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, X } from 'lucide-react'
 
 const ordersData = [
   { id: 'ORD-1001', customer: { name: 'Aarav Sharma', phone: '+91 98765 43210', email: 'aarav.sharma@gmail.com', address: '12, MG Road, Bengaluru' }, payment: 'UPI', status: 'Delivered', partner: 'Rahul Verma', time: '10:24 AM', amount: 1249, type: 'Delivery' },
@@ -41,22 +42,14 @@ const paymentStyles = {
   Wallet: 'bg-teal-50 text-teal-700 border-teal-200',
 }
 
-const FilterSelect = ({ value, onChange, options }) => (
-  <div className="relative">
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-10 text-sm font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer w-full"
-    >
-      {options.map((opt) => (
-        <option key={opt} value={opt}>{opt}</option>
-      ))}
-    </select>
-    <ChevronDown
-      size={16}
-      className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"
-    />
-  </div>
+const FilterSelect = ({ value, onChange, options, className = '' }) => (
+  <CustomDropdown
+    value={value}
+    onChange={onChange}
+    options={options}
+    className={className || "w-full"}
+    triggerClassName="w-full"
+  />
 )
 
 const AllOrders = () => {
@@ -182,38 +175,54 @@ const AllOrders = () => {
       </div>
 
       {/* Filter Row */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-3">
-        <div className="flex-1 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white">
-          <SearchIcon width={16} height={16} stroke="#99A1AF" />
+      <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex-1 min-w-[300px] px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white focus-within:border-gray-400 focus-within:ring-1 focus-within:ring-gray-200 transition-all">
+          <SearchIcon width={16} height={16} stroke="#99A1AF" className="shrink-0" />
           <input
             type="text"
             placeholder="Search by order ID or customer..."
-            className="w-full outline-none bg-transparent text-sm"
+            className="w-full outline-none bg-transparent text-sm text-gray-800 placeholder:text-gray-400"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="p-1 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors shrink-0 cursor-pointer"
+              title="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
-        <FilterSelect
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={['All Status', 'Delivered', 'Out for Delivery', 'Pending', 'Cancelled']}
-        />
-        <FilterSelect
-          value={paymentFilter}
-          onChange={setPaymentFilter}
-          options={['All Payment Methods', 'UPI', 'Card', 'COD', 'Wallet']}
-        />
-        <FilterSelect
-          value={typeFilter}
-          onChange={setTypeFilter}
-          options={['All Order Types', 'Delivery', 'Pickup']}
-        />
-        <FilterSelect
-          value={timeFilter}
-          onChange={setTimeFilter}
-          options={['Today', 'Yesterday', 'This Week', 'This Month', 'All']}
-        />
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <FilterSelect
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={['All Status', 'Delivered', 'Out for Delivery', 'Pending', 'Cancelled']}
+            className="min-w-[135px]"
+          />
+          <FilterSelect
+            value={paymentFilter}
+            onChange={setPaymentFilter}
+            options={['All Payment Methods', 'UPI', 'Card', 'COD', 'Wallet']}
+            className="min-w-[175px]"
+          />
+          <FilterSelect
+            value={typeFilter}
+            onChange={setTypeFilter}
+            options={['All Order Types', 'Delivery', 'Pickup']}
+            className="min-w-[145px]"
+          />
+          <FilterSelect
+            value={timeFilter}
+            onChange={setTimeFilter}
+            options={['Today', 'Yesterday', 'This Week', 'This Month', 'All']}
+            className="min-w-[120px]"
+          />
+        </div>
       </div>
 
       {/* Table */}

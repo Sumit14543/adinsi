@@ -11,6 +11,7 @@ const getTabFromPath = (pathname) => {
 
   // Products & submenu routes
   if (pathname.startsWith('/dashboard/products') || pathname.startsWith('/dashboard/add-product')) return 'products';
+  if (pathname.startsWith('/dashboard/product-requests')) return 'product-requests';
   if (pathname.startsWith('/dashboard/categories') || pathname.startsWith('/dashboard/add-category')) return 'categories';
   if (pathname.startsWith('/dashboard/sub-categories') || pathname.startsWith('/dashboard/add-subcategory')) return 'sub-categories';
   if (pathname.startsWith('/dashboard/variations') || pathname.startsWith('/dashboard/add-variation') || pathname.startsWith('/dashboard/brands')) return 'variations';
@@ -41,7 +42,15 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/settings')) return 'settings';
   if (pathname.startsWith('/dashboard/profile')) return 'profile';
   if (pathname.startsWith('/dashboard/subscriptions')) return 'subscriptions';
-  if (pathname.startsWith('/dashboard/orders') || pathname.startsWith('/dashboard/all-orders')) return 'orders';
+  if (
+    pathname.startsWith('/dashboard/orders') ||
+    pathname.startsWith('/dashboard/all-orders') ||
+    pathname.startsWith('/dashboard/order-details') ||
+    pathname.startsWith('/dashboard/assign-order') ||
+    pathname.startsWith('/dashboard/order-success')
+  ) return 'orders';
+  if (pathname.startsWith('/dashboard/customer-lookup')) return 'customer-lookup';
+  if (pathname.startsWith('/dashboard/register-new-user')) return 'register-new-user';
   if (pathname.startsWith('/dashboard/delivery-partners')) return 'delivery-partners';
   if (pathname.startsWith('/dashboard/user-management')) return 'user-management';
   if (pathname.startsWith('/dashboard/banner') || pathname.startsWith('/dashboard/add-banner') || pathname.startsWith('/dashboard/edit-banner')) return 'banner';
@@ -114,6 +123,7 @@ export const DashboardProvider = ({ children }) => {
     categories: { title: 'Categories', icon: '📁', description: 'Organize products into categories' },
     'all-categories': { title: 'Categories', icon: '📁', description: 'Organize products into categories' },
     'sub-categories': { title: 'Sub Categories', icon: '📂', description: 'Manage sub categories of products' },
+    'product-requests': { title: 'Product Requests', icon: '📝', description: 'Review & approve product, category and subcategory requests' },
     variations: { title: 'Variations', icon: '🏷️', description: 'Manage product variations' },
     'all-variations': { title: 'Variations', icon: '🏷️', description: 'Manage product variations' },
     'product-tags': { title: 'Product Tags', icon: '🏷️', description: 'Manage product tags' },
@@ -140,8 +150,10 @@ export const DashboardProvider = ({ children }) => {
     compliance: { title: 'Compliance', icon: '✅', description: 'Manage compliance' },
     subscriptions: { title: 'Subscriptions', icon: '💳', description: 'Manage subscriptions' },
     orders: { title: 'Orders', icon: '📦', description: 'Manage customer orders' },
+    'customer-lookup': { title: 'Customer Lookup', icon: '🔍', description: 'Search and assist customers' },
+    'register-new-user': { title: 'Register New User', icon: '👤', description: 'Register new customers' },
     'delivery-partners': { title: 'Delivery Partners', icon: '🚚', description: 'Manage delivery partners' },
-    'user-management': { title: 'User Management', icon: '👥', description: 'Manage users and permissions' },
+    'user-management': { title: 'User Management', icon: '👥', description: 'Manage users and roles' },
     banner: { title: 'Banner', icon: '🖼️', description: 'Manage banners' },
     grn: { title: 'GRN', icon: '📥', description: 'Goods Received Notes' },
     settings: { title: 'Settings', icon: '⚙️', description: 'Configure settings' },
@@ -164,7 +176,7 @@ export const DashboardProvider = ({ children }) => {
     if (isCentralHubAdmin && (pathTab === 'purchase-orders' || location.pathname.includes('purchase-order'))) {
       return {
         ...tabData,
-        title: 'Restock',
+        title: 'Restock Orders',
         description: 'Manage restock orders'
       };
     }

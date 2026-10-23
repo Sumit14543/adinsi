@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { CubeIcon, CycleIcon, GrowIcon, StarIcon, SwitchIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons';
@@ -362,22 +363,14 @@ const StoreEdit = () => {
 
                         <div className='w-full'>
                             <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">State</h1>
-                            <select
-                                name="state"
-                                className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 bg-light focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            <CustomDropdown
                                 value={formData.state}
-                                onChange={handleInputChange}
-                            >
-                                <option value="">Select State</option>
-                                {formData.state && !statesList.includes(formData.state) && (
-                                    <option value={formData.state}>{formData.state}</option>
-                                )}
-                                {statesList.map((state) => (
-                                    <option key={state} value={state}>
-                                        {state}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(val) => setFormData(prev => ({ ...prev, state: val }))}
+                                placeholder="Select State"
+                                className="w-full mt-2"
+                                triggerClassName="w-full !rounded-2xl border-bordrColor !px-4 !py-3 font-inter font-normal text-[16px] text-dark leading-6 bg-light"
+                                options={Array.from(new Set([formData.state, ...statesList].filter(Boolean)))}
+                            />
                         </div>
                     </div>
 

@@ -51,6 +51,11 @@ export const AuthProvider = ({ children }) => {
           try {
             const storedUser = JSON.parse(userData);
             if (storedUser && storedUser.user_type) {
+              if (storedUser.user_type === 'CUSTOMER' || storedUser.user_type === 'CU') {
+                storedUser.user_type = 'EXECUTIVE';
+                if (storedUser.first_name === 'Customer') storedUser.first_name = 'Executive';
+                localStorage.setItem('user', JSON.stringify(storedUser));
+              }
               setUser(storedUser);
             } else {
               // Stale user data without a role – clear it and force re-login
@@ -153,34 +158,42 @@ export const AuthProvider = ({ children }) => {
       'customer@adinsi.com': {
         id: 'mock_cust_1',
         username: 'customer@adinsi.com',
-        first_name: 'Customer',
+        first_name: 'Executive',
         last_name: 'User',
-        user_type: 'CUSTOMER',
+        user_type: 'EXECUTIVE',
         email: 'customer@adinsi.com'
       },
       'customer1@adinsi.com': {
         id: 'mock_cust_2',
         username: 'customer1@adinsi.com',
-        first_name: 'Customer',
+        first_name: 'Executive',
         last_name: 'User',
-        user_type: 'CUSTOMER',
+        user_type: 'EXECUTIVE',
         email: 'customer1@adinsi.com'
       },
       'customerexecutive@adinsi.com': {
         id: 'mock_ce_1',
         username: 'customerexecutive@adinsi.com',
-        first_name: 'Customer',
+        first_name: 'Executive',
         last_name: 'Executive',
-        user_type: 'CUSTOMER',
+        user_type: 'EXECUTIVE',
         email: 'customerexecutive@adinsi.com'
       },
       'customerexecutive1@adinsi.com': {
         id: 'mock_ce_2',
         username: 'customerexecutive1@adinsi.com',
-        first_name: 'Customer',
+        first_name: 'Executive',
         last_name: 'Executive',
-        user_type: 'CUSTOMER',
+        user_type: 'EXECUTIVE',
         email: 'customerexecutive1@adinsi.com'
+      },
+      'executive@adinsi.com': {
+        id: 'mock_exec_1',
+        username: 'executive@adinsi.com',
+        first_name: 'Executive',
+        last_name: 'User',
+        user_type: 'EXECUTIVE',
+        email: 'executive@adinsi.com'
       }
     };
 
@@ -240,7 +253,7 @@ export const AuthProvider = ({ children }) => {
         const demoFallbacks = {
           'superadmin@adinsi.com': { id: 1, username: 'superadmin@adinsi.com', first_name: 'Super', last_name: 'Admin', user_type: 'SUPER_ADMIN' },
           'om@adinsi.com': { id: 2, username: 'om@adinsi.com', first_name: 'Central Hub', last_name: 'Admin', user_type: 'OPERATIONS_MANAGER' },
-          'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'Hub Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
+          'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
           'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Admin', user_type: 'STORE_ADMIN' },
           'inventrycs1@adinsi.com': { id: 5, username: 'inventrycs1@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'INVENTORY_MANAGER' },
         };
@@ -268,7 +281,7 @@ export const AuthProvider = ({ children }) => {
       const demoFallbacks = {
         'superadmin@adinsi.com': { id: 1, username: 'superadmin@adinsi.com', first_name: 'Super', last_name: 'Admin', user_type: 'SUPER_ADMIN' },
         'om@adinsi.com': { id: 2, username: 'om@adinsi.com', first_name: 'Central Hub', last_name: 'Admin', user_type: 'OPERATIONS_MANAGER' },
-        'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'Hub Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
+        'im@adinsi.com': { id: 3, username: 'im@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'HUB_INVENTORY_MANAGER' },
         'cs3@adinsi.com': { id: 4, username: 'cs3@adinsi.com', first_name: 'Store', last_name: 'Admin', user_type: 'STORE_ADMIN' },
         'inventrycs1@adinsi.com': { id: 5, username: 'inventrycs1@adinsi.com', first_name: 'CH-Inventory', last_name: 'Manager', user_type: 'INVENTORY_MANAGER' },
       };

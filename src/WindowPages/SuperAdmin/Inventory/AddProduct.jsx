@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 import { toast } from 'sonner'
 import { CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { getApiError } from '../../../lib/error'
@@ -342,22 +343,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, isCentralHubAdm
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Category {!isCentralHubEdit && !isViewOnly && <span className="text-red-500">*</span>}
             </label>
-            <select
-              name="category"
+            <CustomDropdown
               value={formData.category}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
               disabled={isCentralHubEdit || isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+              placeholder="Select Category"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 (isCentralHubEdit || isViewOnly)
-                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-600 !border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300'
               }`}
-            >
-              <option value="">Select Category</option>
-              {categoryOptions.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
+              options={categoryOptions}
+            />
           </div>
 
           {/* SKU */}
@@ -409,21 +407,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, isCentralHubAdm
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Unit {!isCentralHubEdit && !isViewOnly && <span className="text-red-500">*</span>}
             </label>
-            <select
-              name="unit"
+            <CustomDropdown
               value={formData.unit}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, unit: val }))}
               disabled={isCentralHubEdit || isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+              placeholder="Select Unit"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 (isCentralHubEdit || isViewOnly)
-                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-600 !border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300'
               }`}
-            >
-              {unitOptions.map(unit => (
-                <option key={unit.value} value={unit.value}>{unit.label}</option>
-              ))}
-            </select>
+              options={unitOptions}
+            />
           </div>
 
           {/* Stock Quantity */}
@@ -475,21 +471,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, isCentralHubAdm
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Stock Status
             </label>
-            <select
-              name="status"
+            <CustomDropdown
               value={formData.status}
-              onChange={handleChange}
+              onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
               disabled={isViewOnly}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+              placeholder="Select Status"
+              className="w-full"
+              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                 isViewOnly 
-                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                  ? '!bg-gray-100 !text-gray-600 !border-gray-200 cursor-not-allowed select-none' 
+                  : 'border-gray-300'
               }`}
-            >
-              {statusOptions.map(status => (
-                <option key={status.value} value={status.value}>{status.label}</option>
-              ))}
-            </select>
+              options={statusOptions}
+            />
           </div>
 
           {/* Product Status (Available / Not Available) */}
@@ -498,20 +492,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, isCentralHubAdm
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Product Status
               </label>
-              <select
-                name="productStatus"
+              <CustomDropdown
                 value={formData.productStatus || 'Available'}
-                onChange={handleChange}
+                onChange={(val) => setFormData(prev => ({ ...prev, productStatus: val }))}
                 disabled={isViewOnly}
-                className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
+                placeholder="Select Status"
+                className="w-full"
+                triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
                   isViewOnly 
-                    ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
-                    : 'border-gray-300 focus:ring-2 focus:ring-green-500'
+                    ? '!bg-gray-100 !text-gray-600 !border-gray-200 cursor-not-allowed select-none' 
+                    : 'border-gray-300'
                 }`}
-              >
-                <option value="Available">Available</option>
-                <option value="Not Available">Not Available</option>
-              </select>
+                options={['Available', 'Not Available']}
+              />
             </div>
           )}
 

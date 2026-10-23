@@ -4,9 +4,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import {
   CalenderIcon,
-  CheckCircleIcon,
   ClockIcon,
-  CrossCircleIcon,
   EditIcon,
   EmailIcon,
   LocationIcon,
@@ -99,21 +97,43 @@ const UserDetails = () => {
     return `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || 'N/A';
   };
 
-  // Helper to get display role from user_type
-  const getRoleDisplay = (userType) => {
-    switch (userType) {
-      case 'AD': return 'Admin';
-      case 'IM': return 'CH-Inventory Manager';
-      case 'DM': return 'Delivery Boy';
-      default: return userType || 'N/A';
-    }
+  // Helper to get display role from user_type (Store Admin only manages Store Inventory Manager)
+  const getRoleDisplay = () => {
+    return 'Store Inventory Manager';
   };
 
   // Helper to format date
   const formatDate = (dateString) => {
-    if (!dateString) return '—';
+    if (!dateString || dateString === '—' || dateString === '-') return '—';
     try {
-      return new Date(dateString).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const isoStr = String(dateString).includes(' ') && !String(dateString).includes('T')
+        ? String(dateString).replace(' ', 'T')
+        : dateString;
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return dateString;
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+      return dateString;
+    }
+  };
+
+  // Helper to format date with time
+  const formatDateTime = (dateString) => {
+    if (!dateString || dateString === '—' || dateString === '-') return '—';
+    try {
+      const isoStr = String(dateString).includes(' ') && !String(dateString).includes('T')
+        ? String(dateString).replace(' ', 'T')
+        : dateString;
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return dateString;
+      return d.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
     } catch {
       return dateString;
     }
@@ -153,13 +173,18 @@ const UserDetails = () => {
     },
     {
       title: 'Location',
-      value: '—',
+      value: userData.location || userData.address || '—',
       icon: <LocationIcon width={20} height={20} stroke={'#99A1AF'} />,
     },
     {
-      title: 'Joined Date',
-      value: formatDate(userData.created_at || userData.date_joined),
+      title: 'Join Date',
+      value: formatDate(userData.join_date || userData.created_at || userData.date_joined),
       icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />,
+    },
+    {
+      title: 'Last Update',
+      value: formatDateTime(userData.last_update || userData.updated_at || userData.last_active),
+      icon: <ClockIcon width={20} height={20} stroke={'#99A1AF'} />,
     },
   ];
 
@@ -171,34 +196,24 @@ const UserDetails = () => {
     },
     {
       title: 'Department',
-      value: '—',
+      value: userData.department || '—',
       icon: <UserIcon width={20} height={20} stroke={'#99A1AF'} />,
+    },
+    {
+      title: 'Join Date',
+      value: formatDate(userData.join_date || userData.created_at || userData.date_joined),
+      icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />,
+    },
+    {
+      title: 'Last Update',
+      value: formatDateTime(userData.last_update || userData.updated_at || userData.last_active),
+      icon: <ClockIcon width={20} height={20} stroke={'#99A1AF'} />,
     },
   ];
 
-  const getRoleColor = (role) => {
-    switch (role) {
-      case 'Admin': return 'text-blue-600 bg-[#dbeafd]';
-      case 'CH-Inventory Manager':
-      case 'Inventory Manager': return 'text-gray-700 bg-gray-100';
-      case 'Delivery Boy': return 'text-purple-600 bg-purple-50';
-      default: return 'text-gray-600 bg-gray-100';
-    }
+  const getRoleColor = () => {
+    return 'text-gray-700 bg-gray-100';
   };
-
-  // Permissions (static)
-  const permissions = [
-    { title: 'Dashboard', des: 'View dashboard and analytics', permissions: false },
-    { title: 'Orders', des: 'Manage customer orders', permissions: true },
-    { title: 'Delivery Partners', des: 'Manage delivery partners', permissions: true },
-    { title: 'Customers', des: 'Manage customers', permissions: true },
-    { title: 'Inventory', des: 'Manage stock and inventory', permissions: true },
-    { title: 'Purchase Orders', des: 'Create and manage POs', permissions: true },
-    { title: 'GRN', des: 'Goods Receipt Notes', permissions: true },
-    { title: 'Suppliers', des: 'Manage suppliers', permissions: false },
-    { title: 'Reports', des: 'View and export reports', permissions: false },
-    { title: 'Settings', des: 'System settings', permissions: false },
-  ];
 
   // Recent activity (static)
   const activity = [
@@ -302,10 +317,8 @@ const UserDetails = () => {
                 {getRoleDisplay(userData.user_type)}
               </p>
               <div className="border-l-2 border-gray-300 h-6" />
-              <p className="font-normal text-dark text-[16px] leading-6">—</p>
-              <div className="border-l-2 border-gray-300 h-6" />
               <p className="font-normal text-dark text-[16px] leading-6">
-                User ID: {userData.id}
+                User ID: #{userData.id}
               </p>
             </div>
           </div>
@@ -348,7 +361,7 @@ const UserDetails = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] mt-4 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 mt-4 gap-4">
         {/* Left column */}
         <div className="gap-4 flex flex-col">
           <Card title={'Contact Information'} className={''}>
@@ -398,42 +411,6 @@ const UserDetails = () => {
                     </div>
                   </div>
                   {index < roleDeptInfo.length - 1 && <div className="border-t-2 border-bordrColor py-1" />}
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-center gap-2">
-              <ProtectedIcon width={20} height={20} stroke={'#000'} />
-              <h1 className="font-normal text-dark text-[16px] leading-4">Permissions</h1>
-            </div>
-            <div className="flex flex-col gap-4 mt-4">
-              {permissions.map((item, index) => (
-                <div
-                  key={index}
-                  className={`border ${item.permissions ? 'border-[#B9F8CF] bg-[#F0FDF4]' : 'border-bordrColor bg-[#F9FAFB]'
-                    } rounded-xl px-4 py-3 flex gap-2`}
-                >
-                  {item.permissions ? (
-                    <CheckCircleIcon width={17} height={17} stroke={'#00A63E'} className={'mt-1'} />
-                  ) : (
-                    <CrossCircleIcon width={17} height={17} stroke={'#99A1AF'} className={'mt-1'} />
-                  )}
-                  <div>
-                    <h1
-                      className={`font-normal text-sm leading-5 ${item.permissions ? 'text-[#0D542B]' : 'text-[#4A5565]'
-                        }`}
-                    >
-                      {item.title}
-                    </h1>
-                    <p
-                      className={`font-normal text-xs leading-4 ${item.permissions ? 'text-[#008236]' : 'text-[#6A7282]'
-                        }`}
-                    >
-                      {item.des}
-                    </p>
-                  </div>
                 </div>
               ))}
             </div>

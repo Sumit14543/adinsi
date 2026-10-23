@@ -390,8 +390,8 @@ const Inventery = () => {
     storedUserType = u?.user_type || u?.role || '';
   } catch (e) {}
 
-  const rawRole = String(user?.user_type || user?.role || storedUserType || '').toUpperCase();
-  const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM';
+  const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
 
   // Add these handler functions
   const handleAddClick = () => {
@@ -810,24 +810,26 @@ const Inventery = () => {
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
-        <div className='flex items-center gap-4'>
-          <HeaderButton
-            icon={<CubeIcon width={16} height={16} stroke={'#000'} />}
-            className={'bg-white rounded-lg border-2 border-bordrColor'}
-            hoverClass={'hover:bg-gray-100'}
-            titleClass={'text-dark'}
-            title={'Create PO'}
-            onClick={handlePO}
-          />
+        {!isStoreInventoryManager && (
+          <div className='flex items-center gap-4'>
+            <HeaderButton
+              icon={<CubeIcon width={16} height={16} stroke={'#000'} />}
+              className={'bg-white rounded-lg border-2 border-bordrColor'}
+              hoverClass={'hover:bg-gray-100'}
+              titleClass={'text-dark'}
+              title={'Create PO'}
+              onClick={handlePO}
+            />
 
-          <HeaderButton
-            icon={<PlusIcon width={16} height={16} />}
-            className={'bg-[#00A63E] rounded-lg'}
-            hoverClass={'hover:bg-green-700'}
-            title={'Add Product'}
-            onClick={handleAddClick}
-          />
-        </div>
+            <HeaderButton
+              icon={<PlusIcon width={16} height={16} />}
+              className={'bg-[#00A63E] rounded-lg'}
+              hoverClass={'hover:bg-green-700'}
+              title={'Add Product'}
+              onClick={handleAddClick}
+            />
+          </div>
+        )}
       </div>
 
       {/* Status Cards */}

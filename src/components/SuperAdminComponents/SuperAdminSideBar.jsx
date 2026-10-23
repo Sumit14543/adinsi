@@ -117,6 +117,9 @@ const SuperAdminSideBar = () => {
         if (normMenu === '/dashboard/store') {
             return normCurrent === '/dashboard/store' || normCurrent.startsWith('/dashboard/store/');
         }
+        if (normMenu === '/dashboard/user-management' && (normCurrent.startsWith('/dashboard/user-management') || normCurrent.startsWith('/dashboard/users-roles'))) {
+            return true;
+        }
         if (normMenu === '/dashboard/purchase-orders' && normCurrent.startsWith('/dashboard/manual-purchase-order')) {
             return true;
         }
@@ -209,6 +212,7 @@ const SuperAdminSideBar = () => {
         { id: 'store-stock-orders', label: 'Store Stock Order', icon: <OrdersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/store-stock-orders' },
         { id: 'picklist-packing', label: 'Picklist & Packing', icon: <PicklistIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/picklist-packing' },
         { id: 'batch-expiry', label: 'Batch & Expiry', icon: <BatchExpiryIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/Batch-Expiry' },
+        { id: 'user-management', label: 'User Management', icon: <UserManagementIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/user-management' },
         { id: 'profile', label: 'Profile', icon: <UserIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/profile' }
     ], []);
 

@@ -5,6 +5,7 @@ import { PhoneIcon, LocationIcon, PlusIcon, SearchIcon, CycleCountIcon, CrossIco
 import { Eye, ChevronDown, CheckCircle2, Clock, Check, X, ShieldAlert, MessageSquare, Building2, Store, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
@@ -870,6 +871,7 @@ const Suppliers = () => {
           >
             Regional Suppliers
           </button>
+          {isSuperAdmin && (
           <button
             type="button"
             onClick={() => setMainTab('requests')}
@@ -886,6 +888,7 @@ const Suppliers = () => {
               </span>
             )}
           </button>
+        )}
         </div>
 
         {/* Add / Request Supplier Button (Hidden specifically for Central Hub Admin on Central Suppliers tab) */}
@@ -952,29 +955,12 @@ const Suppliers = () => {
             </div>
 
             {/* Status Dropdown */}
-            <div className="relative status-dropdown">
-              <div
-                className='flex items-center justify-between min-w-40 border border-bordrColor rounded-xl px-3 py-2 bg-white cursor-pointer hover:bg-gray-50 transition-colors'
-                onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-              >
-                <p className="text-sm text-dark">{statusFilter}</p>
-                <ChevronDown width={16} height={16} stroke={'#251D18'} className={`transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} />
-              </div>
-
-              {showStatusDropdown && (
-                <div className="absolute z-20 mt-1 w-full bg-white border border-bordrColor rounded-xl shadow-lg overflow-hidden">
-                  {statusOptions.map((option) => (
-                    <div
-                      key={option}
-                      className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 transition-colors ${statusFilter === option ? 'bg-green-50 text-green-600 font-medium' : 'text-dark'}`}
-                      onClick={() => handleStatusChange(option)}
-                    >
-                      {option}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <CustomDropdown
+              value={statusFilter}
+              onChange={handleStatusChange}
+              options={statusOptions}
+              className="min-w-40"
+            />
 
             {/* Reset Button */}
             <div
@@ -1074,7 +1060,7 @@ const Suppliers = () => {
       {/* ========================================================================= */}
       {/* SUPPLIER REQUESTS VIEW (ONBOARDING REQUESTS SUBMITTED FOR APPROVAL)         */}
       {/* ========================================================================= */}
-      {mainTab === 'requests' && (
+      {isSuperAdmin && mainTab === 'requests' && (
         <>
           {/* Header with Subtitle */}
           <div className='flex items-center justify-between px-1'>

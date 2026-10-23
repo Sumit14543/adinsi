@@ -93,6 +93,7 @@ const Super_Batch_Expirt_Details = lazy(() => import('../WindowPages/SuperAdmin/
 const Super_Stock_Alerts = lazy(() => import('../WindowPages/SuperAdmin/StockAlerts/StockAlerts'));
 const Super_Analytics = lazy(() => import('../WindowPages/SuperAdmin/Analytics/Analytics'));
 const Super_Users_Roles = lazy(() => import('../WindowPages/SuperAdmin/UsersRoles/UsersRoles'));
+const CentralHub_UserManagement = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/CHUserManagement'));
 const Super_Promotions = lazy(() => import('../WindowPages/SuperAdmin/Promotions/Promotions'));
 const Super_PromotionDetails = lazy(() => import('../WindowPages/SuperAdmin/Promotions/PromotionDetails'));
 const Super_BundleDetails = lazy(() => import('../WindowPages/SuperAdmin/Promotions/BundleDetails'));
@@ -123,6 +124,7 @@ const Executive_CustomerLookup = lazy(() => import('../WindowPages/Executive/Cus
 const Executive_RegisterNewUser = lazy(() => import('../WindowPages/Executive/RegisterNewUser/RegisterNewUser'));
 const Executive_AssignOrder = lazy(() => import('../WindowPages/Executive/AssignOrder/AssignOrder'));
 const Executive_OrderSuccess = lazy(() => import('../WindowPages/Executive/AssignOrder/OrderSuccess'));
+const Executive_Profile = lazy(() => import('../WindowPages/Executive/Profile/Profile'));
 
 // Lazy load Inventory Manager pages
 const InventerymangerDesgboard = lazy(() => import('../WindowPages/Inventerymanger/InventerymangerDesgboard'));
@@ -264,6 +266,7 @@ const AppRoutes = () => {
                             <Route path="stock-alerts" element={<Super_Stock_Alerts />} />
                             <Route path="analytics" element={<Super_Analytics />} />
                             <Route path="users-roles" element={<Super_Users_Roles />} />
+                            <Route path="user-management" element={<CentralHub_UserManagement />} />
                             <Route path="executives" element={<Super_Executives />} />
                             <Route path="executive-details" element={<Super_ExecutiveDetails />} />
 <Route path="warehouse-member" element={<Super_WarehouseMember />} />
@@ -354,6 +357,7 @@ const AppRoutes = () => {
                             <Route path="register-new-user" element={<Executive_RegisterNewUser />} />
                             <Route path="assign-order" element={<Executive_AssignOrder />} />
                             <Route path="order-success" element={<Executive_OrderSuccess />} />
+                            <Route path="profile" element={<Executive_Profile />} />
                         </Route>
                     )}
 

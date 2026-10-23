@@ -17,6 +17,7 @@ import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
 import Inventory from '../Inventory/Inventory';
 import UsersRoles from '../UsersRoles/UsersRoles';
+import CHUserManagement from './CHUserManagement';
 import PicklistPacking from '../PicklistPacking/PicklistPacking';
 import BatchExpiry from '../BatchExpiry/BatchExpiry';
 
@@ -452,7 +453,7 @@ const CentralHubDetails = () => {
                 {/* 7. User Management Tab */}
                 {selectedTab === 'User Management' && (
                     <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4">
-                        <UsersRoles embedded={true} />
+                        <CHUserManagement embedded={true} />
                     </div>
                 )}
 

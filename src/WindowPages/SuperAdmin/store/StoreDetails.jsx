@@ -1,3 +1,4 @@
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import React, { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
@@ -225,6 +226,10 @@ const StoreDetails = () => {
                 cs_pollution_cert: data.cs_pollution_cert || data.pollutionCertificateNumber || data.pollution_certificate_number,
                 cs_pollution_cert_expiry: data.cs_pollution_cert_expiry || data.pollutionCertificateExpiryDate || data.pollution_certificate_expiry,
                 cs_pollution_cert_document: data.cs_pollution_cert_document || data.pollution_certificate_document,
+                cs_agreement_number: data.cs_agreement_number || data.agreementNumber || cachedDocs.agreementNumber || 'AGR-BLR-2026-0042',
+
+                cs_agreement_expiry: data.cs_agreement_expiry_date || data.cs_agreement_expiry || data.agreementExpiryDate || cachedDocs.agreementExpiryDate || '2028-12-31',
+                cs_agreement_document: data.cs_agreement_document || data.agreement_document,
             });
         } catch (error) {
             console.error('Failed to fetch store details:', error);
@@ -257,6 +262,10 @@ const StoreDetails = () => {
                     cs_fire_safety_expiry: cachedDocs.fireSafetyExpiryDate || '2026-12-15',
                     cs_pollution_cert: cachedDocs.pollutionCertificateNumber || 'PCB/NOC/2026/1029',
                     cs_pollution_cert_expiry: cachedDocs.pollutionCertificateExpiryDate || '2027-11-20',
+                    cs_agreement_number: cachedDocs.agreementNumber || 'AGR-BLR-2026-0042',
+
+                    cs_agreement_expiry: cachedDocs.agreementExpiryDate || '2028-12-31',
+                    cs_agreement_document: null,
                 });
             } else {
                 toast.error(getApiError(error, 'Failed to load store details'));
@@ -2621,6 +2630,47 @@ const StoreDetails = () => {
                                     </button>
                                 </div>
                             </div>
+
+                            {/* Store Agreement Document Card */}
+                            <div className='bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between hover:border-green-300 transition-colors shadow-xs'>
+                                <div>
+                                    <div className='flex items-center justify-between mb-2'>
+                                        <span className='text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider'>
+                                            Store Agreement
+                                        </span>
+                                        {storeData?.cs_agreement_expiry && (
+                                            <span className='text-[10px] font-mono text-gray-500'>
+                                                Exp: {storeData.cs_agreement_expiry}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className='font-inter font-medium text-[15px] text-dark tracking-wide mb-1'>
+                                        {storeData?.cs_agreement_number || 'AGR-BLR-2026-0042'}
+                                    </p>
+                                    <span className='text-[11px] text-gray-500 block mb-3'>
+                                        Expiry Date: <strong className='text-gray-800 font-medium'>{storeData?.cs_agreement_expiry || '31 Dec 2028'}</strong>
+                                    </span>
+                                </div>
+                                <div className='pt-3 border-t border-gray-100 flex items-center justify-between'>
+                                    <span className='text-xs text-gray-500 flex items-center gap-1'>
+                                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                                        Agreement Document
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (storeData?.cs_agreement_document) {
+                                                window.open(storeData.cs_agreement_document, '_blank');
+                                            } else {
+                                                toast.info(`Store Agreement Document: ${storeData?.cs_agreement_number || 'AGR-BLR-2026-0042'}_agreement.pdf`);
+                                            }
+                                        }}
+                                        className='text-xs font-medium text-green-600 hover:text-green-800 hover:underline cursor-pointer'
+                                    >
+                                        View File
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     )}
@@ -2643,31 +2693,18 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={dpStatusFilter}
-                                        onChange={(e) => setDpStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                        <option value="Suspended">Suspended</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                <div className="relative">
-                                    <select
+                                        onChange={(val) => setDpStatusFilter(val)}
+                                        options={['All Status', 'Active', 'Inactive', 'Suspended']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
+                                    <CustomDropdown
                                         value={dpAvailabilityFilter}
-                                        onChange={(e) => setDpAvailabilityFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        <option value="All Availability">All Availability</option>
-                                        <option value="Online">Online</option>
-                                        <option value="Offline">Offline</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setDpAvailabilityFilter(val)}
+                                        options={['All Availability', 'Online', 'Offline']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(dpSearchTerm || dpStatusFilter !== 'All Status' || dpAvailabilityFilter !== 'All Availability') && (
                                     <button
                                         onClick={clearDpFilters}
@@ -2718,31 +2755,18 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={inventoryStatusFilter}
-                                        onChange={(e) => setInventoryStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="In Stock">In Stock</option>
-                                        <option value="Low Stock">Low Stock</option>
-                                        <option value="Out of Stock">Out of Stock</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                <div className="relative">
-                                    <select
+                                        onChange={(val) => setInventoryStatusFilter(val)}
+                                        options={['All Status', 'In Stock', 'Low Stock', 'Out of Stock']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
+                                    <CustomDropdown
                                         value={inventoryCategoryFilter}
-                                        onChange={(e) => setInventoryCategoryFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        {inventoryCategories.map((cat, i) => (
-                                            <option key={i} value={cat}>{cat}</option>
-                                        ))}
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setInventoryCategoryFilter(val)}
+                                        options={inventoryCategories}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(inventorySearchTerm || inventoryStatusFilter !== 'All Status' || inventoryCategoryFilter !== 'All Categories') && (
                                     <button
                                         onClick={clearInventoryFilters}
@@ -2785,32 +2809,23 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={productRequestsStatusFilter}
-                                        onChange={(e) => setProductRequestsStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="PENDING">Pending</option>
-                                        <option value="APPROVED">Approved</option>
-                                        <option value="REJECTED">Rejected</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                <div className="relative">
-                                    <select
+                                        onChange={(val) => setProductRequestsStatusFilter(val)}
+                                        options={[
+                                            { value: 'All Status', label: 'All Status' },
+                                            { value: 'PENDING', label: 'Pending' },
+                                            { value: 'APPROVED', label: 'Approved' },
+                                            { value: 'REJECTED', label: 'Rejected' },
+                                        ]}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
+                                    <CustomDropdown
                                         value={productRequestsTypeFilter}
-                                        onChange={(e) => setProductRequestsTypeFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
-                                    >
-                                        <option value="All Types">All Types</option>
-                                        <option value="Product">Product</option>
-                                        <option value="Category">Category</option>
-                                        <option value="Subcategory">Subcategory</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setProductRequestsTypeFilter(val)}
+                                        options={['All Types', 'Product', 'Category', 'Subcategory']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(productRequestsSearchTerm || productRequestsStatusFilter !== 'All Status' || productRequestsTypeFilter !== 'All Types') && (
                                     <button
                                         onClick={clearProductRequestsFilters}
@@ -2857,21 +2872,12 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={stockOrderStatusFilter}
-                                        onChange={(e) => setStockOrderStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-dark focus:outline-none focus:border-gray-400 cursor-pointer font-inter"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="Pending">Pending</option>
-                                        <option value="Processing">Processing</option>
-                                        <option value="Ready for Dispatch">Ready for Dispatch</option>
-                                        <option value="Dispatched">Dispatched</option>
-                                        <option value="Delivered">Delivered</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setStockOrderStatusFilter(val)}
+                                        options={['All Status', 'Pending', 'Processing', 'Ready for Dispatch', 'Dispatched', 'Delivered']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(stockOrderSearchTerm || stockOrderStatusFilter !== 'All Status') && (
                                     <button
                                         onClick={() => {
@@ -2917,18 +2923,12 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={customerStatusFilter}
-                                        onChange={(e) => setCustomerStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setCustomerStatusFilter(val)}
+                                        options={['All Status', 'Active', 'Inactive']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(customerSearchTerm || customerStatusFilter !== 'All Status') && (
                                     <button
                                         onClick={clearCustomerFilters}
@@ -2971,18 +2971,12 @@ const StoreDetails = () => {
                                 />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select
+                                <CustomDropdown
                                         value={memberStatusFilter}
-                                        onChange={(e) => setMemberStatusFilter(e.target.value)}
-                                        className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer"
-                                    >
-                                        <option value="All Status">All Status</option>
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
+                                        onChange={(val) => setMemberStatusFilter(val)}
+                                        options={['All Status', 'Active', 'Inactive']}
+                                        triggerClassName="text-xs px-3 py-2 pr-8"
+                                    />
                                 {(memberSearchTerm || memberStatusFilter !== 'All Status') && (
                                     <button
                                         onClick={clearMemberFilters}

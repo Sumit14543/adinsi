@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Dialog from './Dialog';
 import SuccessfullDialog from './SuccessfullDiloag';
 import { CreateCloudStore, GetStates } from '../../../lib/CS_Api';
+import CustomDropdown from './CustomDropdown';
 
 const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
     const [ShowSuccess, setShowSuccess] = useState(false);
@@ -202,20 +203,14 @@ const AddStoreDialog = ({ isOpen, onClose, onSubmit }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             State <span className="text-red-500">*</span>
                         </label>
-                        <select
-                            name="state"
+                        <CustomDropdown
                             value={formData.state}
-                            onChange={handleInputChange}
-                            required
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        >
-                            <option value="">Select State</option>
-                            {statesList.map((state) => (
-                                <option key={state} value={state}>
-                                    {state}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={(val) => setFormData(prev => ({ ...prev, state: val }))}
+                            placeholder="Select State"
+                            className="w-full"
+                            triggerClassName="w-full !rounded-lg !px-3 !py-2 text-sm border-gray-300"
+                            options={statesList}
+                        />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
