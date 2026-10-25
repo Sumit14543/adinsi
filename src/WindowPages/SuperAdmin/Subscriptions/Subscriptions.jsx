@@ -127,7 +127,27 @@ const Subscriptions = () => {
     const [renewTargetPlan, setRenewTargetPlan] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
-    const [selectedSubTab, setSelectedSubTab] = useState('Available Subscriptions');
+    const [selectedSubTab, setSelectedSubTab] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const q = (params.get('tab') || '').toLowerCase().trim();
+            if (q === 'history' || q === 'subscription-history') return 'Subscription History';
+            if (q === 'available' || q === 'available-subscriptions') return 'Available Subscriptions';
+            const saved = sessionStorage.getItem('subscriptions_subtab');
+            if (saved && (saved === 'Available Subscriptions' || saved === 'Subscription History')) return saved;
+        } catch {}
+        return 'Available Subscriptions';
+    });
+
+    React.useEffect(() => {
+        try {
+            sessionStorage.setItem('subscriptions_subtab', selectedSubTab);
+            const url = new URL(window.location.href);
+            if (selectedSubTab === 'Subscription History') url.searchParams.set('tab', 'history');
+            else url.searchParams.delete('tab');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch {}
+    }, [selectedSubTab]);
     const [allPlans, setAllPlans] = useState(() => getAllPlans());
     const allPlanFeatures = useMemo(() => getAllPlanFeatures(), [allPlans]);
 

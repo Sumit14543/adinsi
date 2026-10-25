@@ -10,7 +10,7 @@ const Notifications = () => {
         setLoading(true);
         const timer = setTimeout(() => {
             setLoading(false);
-        }, 2000);
+        }, 600);
 
         // Cleanup function to prevent memory leaks
         return () => clearTimeout(timer);

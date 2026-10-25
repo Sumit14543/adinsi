@@ -1,5 +1,5 @@
 // CHUserManagement.jsx
-// Central Hub Admin - Dedicated User Management (Inventory Managers only, no role selection)
+// Central Hub - User Management (Manage Central Hub Admin & Inventory Manager)
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
@@ -17,9 +17,8 @@ import {
 import { MoreVertical, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { RiCloudOffLine } from 'react-icons/ri';
 import { toast } from 'sonner';
-import { useAuth } from '../../../hooks/useAuth';
 
-// Initial Mock Inventory Managers for Central Hub
+// Initial Mock Users for Central Hub
 const initialHubUsers = [
   {
     id: 'USR-8901',
@@ -27,8 +26,7 @@ const initialHubUsers = [
     initials: 'OS',
     email: 'om.sharma@adinsi.com',
     phone: '+91 98765 43210',
-    role: 'CH-Inventory Manager',
-    assignedHub: 'Central Hub Pune',
+    role: 'Central Hub Admin',
     status: 'Active',
     lastActive: '2 mins ago',
     createdAt: '2026-08-15'
@@ -39,8 +37,7 @@ const initialHubUsers = [
     initials: 'RV',
     email: 'rajesh.verma@adinsi.com',
     phone: '+91 98111 22334',
-    role: 'CH-Inventory Manager',
-    assignedHub: 'Central Hub Pune',
+    role: 'Central Hub Inventory Manager',
     status: 'Active',
     lastActive: '1 hour ago',
     createdAt: '2026-08-20'
@@ -51,8 +48,7 @@ const initialHubUsers = [
     initials: 'SR',
     email: 'sunita.rao@adinsi.com',
     phone: '+91 97234 56789',
-    role: 'CH-Inventory Manager',
-    assignedHub: 'Central Hub Bengaluru',
+    role: 'Central Hub Admin',
     status: 'Inactive',
     lastActive: '3 days ago',
     createdAt: '2026-09-01'
@@ -63,8 +59,7 @@ const initialHubUsers = [
     initials: 'VP',
     email: 'vikram.patil@adinsi.com',
     phone: '+91 96345 67890',
-    role: 'CH-Inventory Manager',
-    assignedHub: 'Central Hub Pune',
+    role: 'Central Hub Inventory Manager',
     status: 'Active',
     lastActive: 'Yesterday',
     createdAt: '2026-09-12'
@@ -74,9 +69,9 @@ const initialHubUsers = [
 // Helper to get / set users from localStorage
 const getStoredHubUsers = () => {
   try {
-    const raw = localStorage.getItem('central_hub_users');
+    const raw = localStorage.getItem('central_hub_users_v2');
     if (!raw) {
-      localStorage.setItem('central_hub_users', JSON.stringify(initialHubUsers));
+      localStorage.setItem('central_hub_users_v2', JSON.stringify(initialHubUsers));
       return initialHubUsers;
     }
     return JSON.parse(raw);
@@ -88,7 +83,7 @@ const getStoredHubUsers = () => {
 
 const saveStoredHubUsers = (users) => {
   try {
-    localStorage.setItem('central_hub_users', JSON.stringify(users));
+    localStorage.setItem('central_hub_users_v2', JSON.stringify(users));
   } catch (e) {
     console.error('Failed to save central_hub_users', e);
   }
@@ -172,11 +167,9 @@ const UserActionMenu = ({ user, onClose, onAction }) => {
 };
 
 const CHUserManagement = ({ embedded = false }) => {
-  const { user } = useAuth();
-  const currentHubName = user?.hub_name || user?.city ? `Central Hub ${user?.city || 'Pune'}` : 'Central Hub Pune';
-
   const [users, setUsers] = useState(() => getStoredHubUsers());
   const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('All Roles');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [currentPage, setCurrentPage] = useState(1);
   const [activeMenuUser, setActiveMenuUser] = useState(null);
@@ -189,8 +182,8 @@ const CHUserManagement = ({ embedded = false }) => {
     fullName: '',
     email: '',
     phone: '',
-    password: '',
-    assignedHub: ''
+    role: 'Central Hub Inventory Manager',
+    password: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -210,6 +203,21 @@ const CHUserManagement = ({ embedded = false }) => {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
     return colors[Math.abs(hash) % colors.length];
+  };
+
+  // Role Badge
+  const getRoleBadge = (role) => {
+    const isCHA = role?.toLowerCase().includes('admin');
+    return (
+      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+        isCHA 
+          ? 'bg-purple-50 text-purple-700 border-purple-200' 
+          : 'bg-blue-50 text-blue-700 border-blue-200'
+      }`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${isCHA ? 'bg-purple-600' : 'bg-blue-600'}`}></span>
+        {isCHA ? 'Central Hub Admin' : 'Central Hub Inventory Manager'}
+      </span>
+    );
   };
 
   // Status Badge
@@ -241,7 +249,7 @@ const CHUserManagement = ({ embedded = false }) => {
     }
   };
 
-  // Summary Metrics (No role statistics - clean user metrics)
+  // Summary Metrics
   const stats = useMemo(() => {
     const total = users.length;
     const active = users.filter(u => u.status === 'Active').length;
@@ -258,6 +266,12 @@ const CHUserManagement = ({ embedded = false }) => {
   // Filtering
   const filteredUsers = useMemo(() => {
     return users.filter(u => {
+      // Role filter
+      if (roleFilter !== 'All Roles') {
+        const isTargetAdmin = roleFilter.toLowerCase().includes('admin');
+        const isUserAdmin = u.role?.toLowerCase().includes('admin');
+        if (isTargetAdmin !== isUserAdmin) return false;
+      }
       // Status filter
       if (statusFilter !== 'All Status' && u.status !== statusFilter) {
         return false;
@@ -269,11 +283,12 @@ const CHUserManagement = ({ embedded = false }) => {
         const matchEmail = u.email?.toLowerCase().includes(term);
         const matchPhone = u.phone?.includes(term);
         const matchId = u.id?.toLowerCase().includes(term);
-        if (!matchName && !matchEmail && !matchPhone && !matchId) return false;
+        const matchRole = u.role?.toLowerCase().includes(term);
+        if (!matchName && !matchEmail && !matchPhone && !matchId && !matchRole) return false;
       }
       return true;
     });
-  }, [users, statusFilter, searchTerm]);
+  }, [users, roleFilter, statusFilter, searchTerm]);
 
   // Pagination
   const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
@@ -319,8 +334,8 @@ const CHUserManagement = ({ embedded = false }) => {
       fullName: '',
       email: '',
       phone: '',
-      password: '',
-      assignedHub: ''
+      role: 'Central Hub Inventory Manager',
+      password: ''
     });
     setErrors({});
     setIsAddModalOpen(true);
@@ -337,6 +352,8 @@ const CHUserManagement = ({ embedded = false }) => {
     if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
     else if (formData.phone.length !== 10) newErrors.phone = 'Phone number must be 10 digits';
 
+    if (!formData.role) newErrors.role = 'Role is required';
+
     if (!formData.password.trim()) newErrors.password = 'Password is required';
     else if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
 
@@ -348,15 +365,14 @@ const CHUserManagement = ({ embedded = false }) => {
     setIsSubmitting(true);
     setTimeout(() => {
       const parts = formData.fullName.trim().split(' ');
-      const initials = parts.map(p => p[0]).join('').toUpperCase().substring(0, 2) || 'IM';
+      const initials = parts.map(p => p[0]).join('').toUpperCase().substring(0, 2) || 'CH';
       const newUser = {
         id: `USR-${Date.now().toString().slice(-4)}`,
         name: formData.fullName.trim(),
         initials,
         email: formData.email.trim().toLowerCase(),
         phone: `+91 ${formData.phone.trim()}`,
-        role: 'CH-Inventory Manager',
-        assignedHub: formData.assignedHub.trim() || currentHubName,
+        role: formData.role || 'Central Hub Inventory Manager',
         status: 'Active',
         lastActive: 'Just now',
         createdAt: new Date().toISOString().split('T')[0]
@@ -367,8 +383,8 @@ const CHUserManagement = ({ embedded = false }) => {
       saveStoredHubUsers(updated);
       setIsSubmitting(false);
       setIsAddModalOpen(false);
-      toast.success(`Inventory Manager ${newUser.name} created successfully!`);
-    }, 700);
+      toast.success(`${newUser.role} "${newUser.name}" created successfully!`);
+    }, 600);
   };
 
   // Columns definition
@@ -409,14 +425,10 @@ const CHUserManagement = ({ embedded = false }) => {
       )
     },
     {
-      id: 'assignedHub',
-      header: 'ASSIGNED HUB',
-      minWidth: '180px',
-      render: (row) => (
-        <span className="text-sm font-medium text-gray-700">
-          {row.assignedHub || currentHubName}
-        </span>
-      )
+      id: 'role',
+      header: 'ROLE',
+      minWidth: '240px',
+      render: (row) => getRoleBadge(row.role)
     },
     {
       id: 'status',
@@ -464,19 +476,19 @@ const CHUserManagement = ({ embedded = false }) => {
   ];
 
   return (
-    <div className={`w-full ${embedded ? 'p-0 bg-transparent' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50 flex flex-col gap-4'}`}>
+    <div className={`w-full ${embedded ? 'p-0 bg-transparent' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50 flex flex-col gap-4 font-inter'}`}>
       {/* Header */}
       {!embedded && (
         <div className="flex items-center justify-between px-1">
           <Title
             title="User Management"
-            des="Manage Central Hub Inventory Managers and assigned staff members"
+            des="Manage Central Hub Admin and Inventory Manager staff members"
             titleClassName="font-bold text-2xl text-gray-900"
           />
           <HeaderButton
             icon={<PlusIcon width={18} height={18} />}
-            className="bg-[#00A63E] border border-green-600 rounded-xl text-white hover:bg-green-700 shadow-xs"
-            title="Add Inventory Manager"
+            className="bg-[#00A63E] border border-green-600 rounded-xl text-white hover:bg-green-700 shadow-xs cursor-pointer"
+            title="Add User"
             onClick={handleOpenAddModal}
           />
         </div>
@@ -500,7 +512,7 @@ const CHUserManagement = ({ embedded = false }) => {
           <SearchIcon width={16} height={16} stroke={'#9CA3AF'} />
           <input
             type="text"
-            placeholder="Search by name, email, phone, or ID..."
+            placeholder="Search by name, email, phone, role, or ID..."
             className="w-full outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400"
             value={searchTerm}
             onChange={(e) => {
@@ -510,7 +522,16 @@ const CHUserManagement = ({ embedded = false }) => {
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <CustomDropdown
+            value={roleFilter}
+            onChange={(val) => {
+              setRoleFilter(val);
+              setCurrentPage(1);
+            }}
+            options={['All Roles', 'Central Hub Admin', 'Central Hub Inventory Manager']}
+            className="w-56"
+          />
           <CustomDropdown
             value={statusFilter}
             onChange={(val) => {
@@ -518,7 +539,7 @@ const CHUserManagement = ({ embedded = false }) => {
               setCurrentPage(1);
             }}
             options={['All Status', 'Active', 'Inactive', 'Suspended']}
-            className="w-40"
+            className="w-36"
           />
         </div>
       </div>
@@ -533,18 +554,18 @@ const CHUserManagement = ({ embedded = false }) => {
           totalPages={totalPages}
           totalResults={filteredUsers.length}
           onPageChange={(page) => setCurrentPage(page)}
-          emptyMessage="No users found in this Central Hub."
+          emptyMessage="No users found in Central Hub."
           rowsPerPage={itemsPerPage}
           maxHeight="600px"
           hideScrollBar={true}
         />
       </div>
 
-      {/* Add Inventory Manager Modal */}
+      {/* Add User Modal */}
       <Dialog
         isOpen={isAddModalOpen}
         onClose={() => !isSubmitting && setIsAddModalOpen(false)}
-        title="Add Inventory Manager"
+        title="Add User"
         size="md"
         footer={
           <div className="flex justify-end gap-3 pt-2">
@@ -571,13 +592,13 @@ const CHUserManagement = ({ embedded = false }) => {
                   <span>Creating...</span>
                 </>
               ) : (
-                'Add'
+                'Add User'
               )}
             </button>
           </div>
         }
       >
-        <form id="addHubUserForm" onSubmit={handleSubmitAddUser} className="space-y-4">
+        <form id="addHubUserForm" onSubmit={handleSubmitAddUser} className="space-y-4 font-inter">
           {/* Full Name */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -640,6 +661,33 @@ const CHUserManagement = ({ embedded = false }) => {
             {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone}</p>}
           </div>
 
+          {/* Select Role: Central Hub Admin or Central Hub Inventory Manager */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Role <span className="text-red-500">*</span>
+            </label>
+            <CustomDropdown
+              value={formData.role}
+              onChange={(val) => {
+                setFormData(prev => ({ ...prev, role: val }));
+                if (errors.role) setErrors(prev => ({ ...prev, role: null }));
+              }}
+              options={[
+                { value: 'Central Hub Admin', label: 'Central Hub Admin' },
+                { value: 'Central Hub Inventory Manager', label: 'Central Hub Inventory Manager' }
+              ]}
+              placeholder="Select Role"
+              showCheckmark={true}
+              disabled={isSubmitting}
+              className="w-full"
+              triggerClassName={`w-full py-2.5 px-3 rounded-xl border text-sm font-medium transition-colors bg-white ${
+                errors.role ? 'border-red-500' : 'border-gray-300 hover:border-gray-400'
+              }`}
+              menuClassName="border-gray-200 shadow-xl rounded-xl z-50 py-1"
+            />
+            {errors.role && <p className="mt-1 text-xs text-red-500">{errors.role}</p>}
+          </div>
+
           {/* Password */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -666,22 +714,6 @@ const CHUserManagement = ({ embedded = false }) => {
               </button>
             </div>
             {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password}</p>}
-          </div>
-
-          {/* Assigned Central Hub */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Assigned Hub
-            </label>
-            <input
-              type="text"
-              name="assignedHub"
-              placeholder="e.g. Central Hub Pune"
-              value={formData.assignedHub}
-              onChange={handleInputChange}
-              disabled={isSubmitting}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl outline-none focus:border-green-500 transition-colors text-gray-800"
-            />
           </div>
         </form>
       </Dialog>

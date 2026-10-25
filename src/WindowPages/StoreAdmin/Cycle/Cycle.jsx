@@ -5,7 +5,7 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import { ClipBoardIcon, PlusIcon, SearchIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Eye, X } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
 
@@ -21,7 +21,7 @@ const modalReasonOptions = [
   'Other'
 ];
 
-const CycleCount = () => {
+const CycleCount = ({ defaultTab }) => {
   const { user } = useAuth();
   let storedUserType = '';
   try {
@@ -30,10 +30,42 @@ const CycleCount = () => {
   } catch (e) {}
 
   const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isSuperAdmin = (['SA', 'SUPER_ADMIN'].includes(rawRole)) && !rawRole.includes('STORE');
   const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL'));
 
-  // Active tab state for Store Inventory Manager ('audits' | 'writeoffs')
-  const [activeTab, setActiveTab] = useState('audits');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Active tab state ('audits' | 'writeoffs')
+  const [activeTab, setActiveTab] = useState(() => {
+    if (defaultTab) return defaultTab;
+    if (location.state?.tab === 'writeoffs' || location.state?.tab === 'write_offs') return 'writeoffs';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'writeoffs' || params.get('tab') === 'write_offs') return 'writeoffs';
+      const saved = sessionStorage.getItem('store_cycle_active_tab');
+      if (saved && (saved === 'audits' || saved === 'writeoffs')) return saved;
+    } catch {}
+    return 'audits';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('store_cycle_active_tab', activeTab);
+      const url = new URL(window.location.href);
+      if (activeTab === 'writeoffs') url.searchParams.set('tab', 'writeoffs');
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (location.state?.tab === 'writeoffs' || location.state?.tab === 'write_offs') {
+      setActiveTab('writeoffs');
+    } else if (location.state?.tab === 'audits' || location.state?.tab === 'cycle_counts') {
+      setActiveTab('audits');
+    }
+  }, [location.state]);
 
   // State management
   const [currentPage, setCurrentPage] = useState(1);
@@ -42,8 +74,6 @@ const CycleCount = () => {
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [modalAuditItems, setModalAuditItems] = useState([]);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
-
-  const navigate = useNavigate();
 
   // Helper to determine logged-in manager name
   const currentManagerName = useMemo(() => {
@@ -755,21 +785,12 @@ const CycleCount = () => {
   ];
 
   const itemsPerPage = 10;
-  const currentDataset = isStoreInventoryManager && activeTab === 'writeoffs' ? filteredWriteOffData : filteredAuditData;
+  const currentDataset = activeTab === 'writeoffs' ? filteredWriteOffData : filteredAuditData;
   const paginatedData = currentDataset.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
   const totalPages = Math.max(1, Math.ceil(currentDataset.length / itemsPerPage));
-
-  // Store Admin original stats
-  const adminStats = {
-    total: mockAuditData.length,
-    completed: mockAuditData.filter(a => a.status === 'Completed').length,
-    inProgress: mockAuditData.filter(a => a.status === 'In Progress').length,
-    pending: mockAuditData.filter(a => a.status === 'Pending').length,
-    partial: mockAuditData.filter(a => a.status === 'Partial').length,
-  };
 
   return (
     <div className='w-full h-full px-5 py-4 overflow-y-auto hide-scrollbar bg-gray-50 pb-20'>
@@ -791,98 +812,70 @@ const CycleCount = () => {
         )}
       </div>
 
-      {/* KPI Cards: Custom 4 cards for Store Inventory Manager matching Image 1 & 2 */}
-      {isStoreInventoryManager ? (
-        <div className='grid grid-cols-2 md:grid-cols-4 gap-3 mt-4'>
-          <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
-            <span className='text-xs font-medium text-gray-500'>Total Audits</span>
-            <p className='font-bold text-2xl text-gray-900 mt-1'>{baseAuditList.length}</p>
-          </div>
-          <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-amber-700'>Pending Audits</span>
-            <p className='font-bold text-2xl text-amber-700 mt-1'>
-              {baseAuditList.filter(a => a.status === 'Pending').length}
-            </p>
-          </div>
-          <div className='bg-white p-4 border border-red-200 bg-red-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-red-600'>Total Variance Items</span>
-            <p className='font-bold text-2xl text-red-600 mt-1'>25 pcs</p>
-          </div>
-          <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-blue-600'>Total Write-Off Value</span>
-            <p className='font-bold text-2xl text-blue-600 mt-1'>₹1,335</p>
-          </div>
+      {/* KPI Cards: 4 cards for merged view matching Central Hub Admin */}
+      <div className='grid grid-cols-2 md:grid-cols-4 gap-4 mt-4'>
+        <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
+          <span className='text-xs font-medium text-gray-500'>Total Audits</span>
+          <p className='font-bold text-2xl text-gray-900 mt-1'>{baseAuditList.length}</p>
         </div>
-      ) : (
-        /* Store Admin original 5 KPI cards preserved completely */
-        <div className='grid grid-cols-2 md:grid-cols-5 gap-3 mt-4'>
-          <div className='bg-white p-4 border border-gray-200 rounded-2xl shadow-xs'>
-            <span className='text-xs font-medium text-gray-500'>Total Audits</span>
-            <p className='font-bold text-2xl text-gray-900 mt-1'>{adminStats.total}</p>
-          </div>
-          <div className='bg-white p-4 border border-green-200 bg-green-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-green-700'>Completed</span>
-            <p className='font-bold text-2xl text-green-700 mt-1'>{adminStats.completed}</p>
-          </div>
-          <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-amber-700'>In Progress</span>
-            <p className='font-bold text-2xl text-amber-700 mt-1'>{adminStats.inProgress}</p>
-          </div>
-          <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-blue-700'>Pending</span>
-            <p className='font-bold text-2xl text-blue-700 mt-1'>{adminStats.pending}</p>
-          </div>
-          <div className='bg-white p-4 border border-purple-200 bg-purple-50/20 rounded-2xl shadow-xs'>
-            <span className='text-xs font-semibold text-purple-700'>Partial</span>
-            <p className='font-bold text-2xl text-purple-700 mt-1'>{adminStats.partial}</p>
-          </div>
+        <div className='bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-2xl shadow-xs'>
+          <span className='text-xs font-semibold text-amber-700'>Pending Audits</span>
+          <p className='font-bold text-2xl text-amber-700 mt-1'>
+            {baseAuditList.filter(a => a.status === 'Pending' || a.status === 'In Progress').length}
+          </p>
         </div>
-      )}
+        <div className='bg-white p-4 border border-red-200 bg-red-50/20 rounded-2xl shadow-xs'>
+          <span className='text-xs font-semibold text-red-600'>Total Variance Items</span>
+          <p className='font-bold text-2xl text-red-600 mt-1'>25 pcs</p>
+        </div>
+        <div className='bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-2xl shadow-xs'>
+          <span className='text-xs font-semibold text-blue-600'>Total Write-Off Value</span>
+          <p className='font-bold text-2xl text-[#155DFC] mt-1'>₹1,335</p>
+        </div>
+      </div>
 
-      {/* Tabs for Store Inventory Manager */}
-      {isStoreInventoryManager && (
-        <div className="flex border-b border-gray-200 mt-5 gap-8 px-1">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('audits');
-              setCurrentPage(1);
-              setStatusFilter('All Status');
-            }}
-            className={`pb-3 text-sm font-semibold transition-colors relative cursor-pointer ${
-              activeTab === 'audits'
-                ? 'text-blue-600 border-b-2 border-blue-600 font-bold'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Stock Audits ({baseAuditList.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('writeoffs');
-              setCurrentPage(1);
-              setStatusFilter('All Status');
-            }}
-            className={`pb-3 text-sm font-semibold transition-colors relative cursor-pointer ${
-              activeTab === 'writeoffs'
-                ? 'text-blue-600 border-b-2 border-blue-600 font-bold'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Stock Write-Offs & Variances ({mockWriteOffData.length})
-          </button>
-        </div>
-      )}
+      {/* Navigation Tabs Switcher */}
+      <div className="flex items-center gap-2 border-b border-gray-200 mt-5 mb-4">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('audits');
+            setCurrentPage(1);
+            setStatusFilter('All Status');
+          }}
+          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer ${
+            activeTab === 'audits'
+              ? 'border-[#00A63E] text-[#00A63E]'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Stock Audits ({filteredAuditData.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('writeoffs');
+            setCurrentPage(1);
+            setStatusFilter('All Status');
+          }}
+          className={`px-4 py-2.5 text-sm font-semibold transition border-b-2 cursor-pointer ${
+            activeTab === 'writeoffs'
+              ? 'border-[#00A63E] text-[#00A63E]'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Stock Write-Offs & Variances ({filteredWriteOffData.length})
+        </button>
+      </div>
 
       {/* Search and Filters */}
-      <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap'>
+      <div className='bg-white border border-gray-200 rounded-2xl p-3 mb-4 flex items-center gap-3 flex-wrap'>
         <div className='flex-1 min-w-60 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
             type='text'
             placeholder={
-              isStoreInventoryManager && activeTab === 'writeoffs'
+              activeTab === 'writeoffs'
                 ? 'Search by Write-Off ID, Audit ID, product, or reason...'
                 : 'Search by Audit ID, requester, assignee, or audit type...'
             }
@@ -902,7 +895,7 @@ const CycleCount = () => {
             setCurrentPage(1);
           }}
           options={
-            isStoreInventoryManager && activeTab === 'writeoffs'
+            activeTab === 'writeoffs'
               ? ['All Status', 'Approved', 'Pending']
               : isStoreInventoryManager
                 ? ['All Status', 'In Progress', 'Pending', 'Partial']
@@ -913,8 +906,8 @@ const CycleCount = () => {
       </div>
 
       {/* Table Listing */}
-      <div className='mt-4 w-full overflow-x-auto'>
-        {isStoreInventoryManager && activeTab === 'writeoffs' ? (
+      <div className='w-full overflow-x-auto'>
+        {activeTab === 'writeoffs' ? (
           <DataTable
             data={paginatedData}
             columns={writeOffColumns}
@@ -940,7 +933,7 @@ const CycleCount = () => {
             rowsPerPage={itemsPerPage}
             maxHeight="600px"
             hideScrollBar={false}
-            emptyMessage="No assigned stock audits found"
+            emptyMessage="No stock audits found"
           />
         )}
       </div>
@@ -1039,13 +1032,19 @@ const CycleCount = () => {
                         </td>
                         {/* Editable Physical Quantity */}
                         <td className="py-3 px-4 text-center">
-                          <input
-                            type="number"
-                            min="0"
-                            value={item.physicalQty}
-                            onChange={(e) => handleModalPhysicalChange(idx, e.target.value)}
-                            className="w-18 mx-auto text-center font-bold text-blue-600 bg-blue-50/60 border border-blue-300 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition shadow-2xs"
-                          />
+                          {isSuperAdmin ? (
+                            <span className="font-bold text-xs text-blue-600">
+                              {item.physicalQty}
+                            </span>
+                          ) : (
+                            <input
+                              type="number"
+                              min="0"
+                              value={item.physicalQty}
+                              onChange={(e) => handleModalPhysicalChange(idx, e.target.value)}
+                              className="w-18 mx-auto text-center font-bold text-blue-600 bg-blue-50/60 border border-blue-300 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition shadow-2xs"
+                            />
+                          )}
                         </td>
                         {/* Auto-recalculated Variance */}
                         <td className="py-3 px-4 text-center font-bold">
@@ -1055,7 +1054,11 @@ const CycleCount = () => {
                         </td>
                         {/* CustomDropdown from image with Other (type custom) support */}
                         <td className="py-3 px-4 text-center relative">
-                          {item.isOther ? (
+                          {isSuperAdmin ? (
+                            <span className="inline-block px-3 py-1 rounded-full text-xs font-medium border bg-gray-100 text-gray-800 border-gray-200">
+                              {item.reason}
+                            </span>
+                          ) : item.isOther ? (
                             <div className="flex items-center gap-1.5 min-w-[190px] justify-center mx-auto">
                               <input
                                 type="text"
@@ -1108,13 +1111,15 @@ const CycleCount = () => {
               >
                 Close
               </button>
-              <button
-                type="button"
-                onClick={handleSaveModalAudit}
-                className="px-6 py-2 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
-              >
-                Save Changes
-              </button>
+              {!isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={handleSaveModalAudit}
+                  className="px-6 py-2 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
+                >
+                  Save Changes
+                </button>
+              )}
             </div>
           </div>
         </div>

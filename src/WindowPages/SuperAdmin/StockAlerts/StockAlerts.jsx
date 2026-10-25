@@ -24,7 +24,29 @@ const StockAlerts = ({ embedded = false }) => {
   }
 
   // Original SuperAdmin StockAlerts view
-  const [selectedTab, setselectedTab] = useState('Inventory Thresholds')
+  const [selectedTab, setselectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'notifications' || q === 'notification') return 'Notifications';
+      if (q === 'thresholds' || q === 'inventory-thresholds') return 'Inventory Thresholds';
+      const saved = sessionStorage.getItem('superadmin_stock_alerts_tab');
+      if (saved && ['Inventory Thresholds', 'Notifications'].includes(saved)) return saved;
+    } catch {}
+    return 'Inventory Thresholds';
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('superadmin_stock_alerts_tab', selectedTab);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (selectedTab === 'Notifications') url.searchParams.set('tab', 'notifications');
+        else url.searchParams.delete('tab');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+      }
+    } catch {}
+  }, [selectedTab, embedded]);
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
 
   const handleAlertseeting = () => {

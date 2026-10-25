@@ -1,12 +1,43 @@
 // DeliveryPartners/index.jsx
-import React, { useState, useEffect } from 'react'
-import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import Title from '../../../components/DeshBoardComponents/common/Title';
+import React, { useState, useEffect } from 'react';
+import { Plus } from 'lucide-react';
 import AllPartnersComp from './components/AllPartnersComp';
+import PendingAprrolvalComp from './components/PendingAprrolvalComp';
 import AddDeliveryPartner from './components/AddDeliveryPartner';
 
 const DeliveryPartners = () => {
+  const [selectedTab, setSelectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = (params.get('tab') || '').toLowerCase().trim();
+      if (tabParam === 'pending' || tabParam === 'pending-approvals' || tabParam === 'pending-approval') {
+        return 'Pending Approvals';
+      }
+      if (tabParam === 'all' || tabParam === 'all-partners') {
+        return 'All Partners';
+      }
+      const saved = sessionStorage.getItem('store_delivery_partners_tab');
+      if (saved && ['All Partners', 'Pending Approvals'].includes(saved)) {
+        return saved;
+      }
+    } catch {}
+    return 'Pending Approvals'; // Default to Pending Approvals as per Figma
+  });
+
   const [isAddPartnerOpen, setIsAddPartnerOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('store_delivery_partners_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab === 'Pending Approvals') {
+        url.searchParams.set('tab', 'pending-approvals');
+      } else {
+        url.searchParams.delete('tab');
+      }
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
 
   const handleAddPartner = () => {
     setIsAddPartnerOpen(true);
@@ -17,13 +48,17 @@ const DeliveryPartners = () => {
   };
 
   const handlePartnerAdded = () => {
-    // This will be called after successful addition
     console.log('Partner added successfully');
-    // You can refresh the partner list here if needed
   };
 
+  // Tab configuration matching Figma
+  const tabs = [
+    { id: 'All Partners', label: 'All Partners', count: 0 },
+    { id: 'Pending Approvals', label: 'Pending Approvals', count: 3 }
+  ];
+
   return (
-    <div className='w-full h-screen bg-gray-100 p-5 overflow-y-auto hide-scrollbar'>
+    <div className='w-full min-h-screen bg-gray-50/50 p-6 overflow-y-auto hide-scrollbar font-inter'>
       <style>{`
         .hide-scrollbar {
           scrollbar-width: none;
@@ -34,20 +69,61 @@ const DeliveryPartners = () => {
         }
       `}</style>
 
-      {/* Title */}
-      <div className='flex justify-between items-center'>
-        <Title title={'Delivery Partners'} des={'Manage delivery partner operations'} />
+      {/* Header: Title and Add Partner Button matching Figma exactly */}
+      <div className='flex justify-between items-start'>
+        <div>
+          <h1 className='text-[24px] font-bold text-[#111827] font-inter tracking-tight leading-tight'>
+            Delivery Partners
+          </h1>
+          <p className='text-[14px] font-normal text-[#6B7280] font-inter mt-1 leading-normal'>
+            Manage delivery partner operations
+          </p>
+        </div>
+
         <button 
           onClick={handleAddPartner}
-          className='bg-[#00A63E] flex flex-row gap-2 items-center justify-center rounded-lg px-5 py-2.5 text-white font-inter font-medium text-sm leading-5 hover:bg-[#008C35] transition-colors'
+          className='bg-[#00A63E] hover:bg-[#008C35] text-white text-[14px] font-medium font-inter px-4 py-2.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer'
         >
-          <PlusIcon width={18} height={18} stroke="white" />
-          <p>Add Partners</p>
+          <Plus className="w-4 h-4 text-white stroke-[2.5]" />
+          <span>Add Partner</span>
         </button>
       </div>
 
-      {/* Partner Status Cards - All Partners only (Pending Approvals removed) */}
-      <AllPartnersComp />
+      {/* Tabs matching Figma */}
+      <div className='border-b border-[#E5E7EB] mt-6 flex items-center gap-8'>
+        {tabs.map((tab) => {
+          const isActive = selectedTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setSelectedTab(tab.id)}
+              className={`
+                font-inter text-[14px] pb-3.5 relative transition-colors duration-150 flex items-center gap-2 cursor-pointer
+                ${isActive
+                  ? 'text-[#00A63E] font-medium border-b-2 border-[#00A63E] -mb-[1px]'
+                  : 'text-[#4B5563] font-normal hover:text-[#111827] border-b-2 border-transparent -mb-[1px]'
+                }
+              `}
+            >
+              <span>{tab.label}</span>
+              {tab.count > 0 && (
+                <span className='px-2 py-0.5 rounded-full text-[11px] font-bold text-white bg-[#EA580C] leading-none font-inter'>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content */}
+      <div className='mt-6'>
+        {selectedTab === 'All Partners' ? (
+          <AllPartnersComp onSelectPendingTab={() => setSelectedTab('Pending Approvals')} />
+        ) : (
+          <PendingAprrolvalComp />
+        )}
+      </div>
 
       {/* Add Delivery Partner Dialog */}
       <AddDeliveryPartner
@@ -56,7 +132,7 @@ const DeliveryPartners = () => {
         onSuccess={handlePartnerAdded}
       />
     </div>
-  )
-}
+  );
+};
 
 export default DeliveryPartners;

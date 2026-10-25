@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { CsGetAllDeliveryBoys } from '../../../../lib/dummyData';
 import { toast } from 'sonner';
 
-const AllPartnersComp = () => {
+const AllPartnersComp = ({ onSelectPendingTab }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
@@ -342,7 +342,17 @@ const AllPartnersComp = () => {
                     ))
                 ) : (
                     partnersStatus.map((item, index) => (
-                        <div key={index} className='p-5 border border-gray-200 bg-white rounded-xl'>
+                        <div 
+                            key={index} 
+                            onClick={() => {
+                                if (item.label === 'Pending Approval' && onSelectPendingTab) {
+                                    onSelectPendingTab();
+                                }
+                            }}
+                            className={`p-5 border border-gray-200 bg-white rounded-xl transition-all ${
+                                item.label === 'Pending Approval' ? 'cursor-pointer hover:border-amber-300 hover:shadow-xs' : ''
+                            }`}
+                        >
                             <h1 className='font-normal mb-2 text-gray-500 text-sm leading-5'>
                                 {item.label}
                             </h1>

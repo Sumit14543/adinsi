@@ -115,6 +115,7 @@ const Super_Executives = lazy(() => import('../WindowPages/SuperAdmin/Executives
 const Super_ExecutiveDetails = lazy(() => import('../WindowPages/SuperAdmin/Executives/ExecutiveDetails'));
 const CentralHub_StoreStockOrders = lazy(() => import('../WindowPages/SuperAdmin/Orders/StoreStockOrders'));
 const CentralHub_ManualPurchaseOrder = lazy(() => import('../WindowPages/SuperAdmin/PurchaseOrders/ManualPurchaseOrder'));
+const LooseProducts = lazy(() => import('../WindowPages/SuperAdmin/LooseProducts/LooseProducts'));
 
 // Lazy load Executive pages
 const ExecutiveDeshboard = lazy(() => import('../WindowPages/Executive/ExecutiveDeshboard'));
@@ -219,6 +220,8 @@ const AppRoutes = () => {
                             <Route path="customers-details" element={<Super_CustomerDetails />} />
                             <Route path="customers-edit" element={<Super_CustomerEdit />} />
                             <Route path="products" element={<Inventory_Products />} />
+                            <Route path="raw-material-packing" element={<LooseProducts />} />
+                            <Route path="loose-products" element={<LooseProducts />} />
                             <Route path="product-requests" element={<Inventory_ProductRequests />} />
                             <Route path="product-requests-details" element={<Inventory_ProductRequestDetails />} />
                             <Route path="product-request-details" element={<Inventory_ProductRequestDetails />} />
@@ -316,7 +319,7 @@ const AppRoutes = () => {
                             <Route path="grn" element={<GRN />} />
                             <Route path="grn-details" element={<GRNDetails />} />
                             <Route path="grn-craete" element={<CreateGRN />} />
-                            <Route path="stock-writeoff" element={<StockWriteOff />} />
+                            <Route path="stock-writeoff" element={<Cycle defaultTab="writeoffs" />} />
                             <Route path="stock-writeoff-details" element={<WriteOffDetails />} />
                             <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
                             <Route path="picklist" element={<Picklist />} />
@@ -378,6 +381,8 @@ const AppRoutes = () => {
                             <Route path="edit-banner" element={<Inventery_Edit_Banner />} />
                             <Route path="banner" element={<Inventery_Banner />} />
                             <Route path="products" element={<Inventory_Products />} />
+                            <Route path="raw-material-packing" element={<LooseProducts />} />
+                            <Route path="loose-products" element={<LooseProducts />} />
                             <Route path="product-requests" element={<Inventory_ProductRequests />} />
                             <Route path="product-requests-details" element={<Inventory_ProductRequestDetails />} />
                             <Route path="product-request-details" element={<Inventory_ProductRequestDetails />} />

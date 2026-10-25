@@ -18,7 +18,27 @@ import CreatePromotionModal from './CreatePromotionModal'; // fixed import
 import CreateBundleModal from './CreateBundleModal';       // fixed import
 
 const Promotions = () => {
-  const [selectedTab, setSelectedTab] = useState('Promotions');
+  const [selectedTab, setSelectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'bundles' || q === 'bundle') return 'Bundles';
+      if (q === 'promotions' || q === 'promos') return 'Promotions';
+      const saved = sessionStorage.getItem('promotions_selected_tab');
+      if (saved && ['Promotions', 'Bundles'].includes(saved)) return saved;
+    } catch {}
+    return 'Promotions';
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('promotions_selected_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab !== 'Promotions') url.searchParams.set('tab', selectedTab.toLowerCase());
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
   const [isCreatePromoModalOpen, setIsCreatePromoModalOpen] = useState(false);
   const [isCreateBundleModalOpen, setIsCreateBundleModalOpen] = useState(false);
 

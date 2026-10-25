@@ -7,6 +7,7 @@ import {
     AnalyticsIcon,
     BagIcon,
     BatchExpiryIcon,
+    BoxIcon,
     CentralHubManagerLogo,
     ComplianceIcon,
     CubeIcon,
@@ -53,7 +54,7 @@ const SuperAdminSideBar = () => {
     const shouldHideRestricted = isOperationsManager || isInventoryManager;
 
     const [openSubmenus, setOpenSubmenus] = useState(() => {
-        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+        const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units', '/dashboard/raw-material-packing', '/dashboard/loose-products'];
         const current = (location.pathname || '').toLowerCase();
         return {
             'products-menu': productPaths.some(p => current.startsWith(p.toLowerCase())),
@@ -72,7 +73,7 @@ const SuperAdminSideBar = () => {
         } else if (current.startsWith('/dashboard/picklist-packing') || current.startsWith('/dashboard/picklist-details')) {
             setOpenSubmenus(prev => ({ ...prev, 'picklist-packing': true }));
         } else {
-            const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units'];
+            const productPaths = ['/dashboard/products', '/dashboard/categories', '/dashboard/sub-categories', '/dashboard/product-requests', '/dashboard/variations', '/dashboard/product-tags', '/dashboard/units', '/dashboard/raw-material-packing', '/dashboard/loose-products'];
             if (productPaths.some(p => current.startsWith(p.toLowerCase()))) {
                 setOpenSubmenus(prev => ({ ...prev, 'products-menu': true }));
             }
@@ -113,9 +114,23 @@ const SuperAdminSideBar = () => {
         if (normMenu === '/dashboard/executives' && normCurrent.startsWith('/dashboard/executive')) {
             return true;
         }
+
+        // Context preservation for embedded module details (e.g. suppliers-details opened from Central Hub or Store)
+        const searchParams = new URLSearchParams(location.search);
+        const fromParam = searchParams.get('from') || location.state?.fromTab || location.state?.originTab;
+
+        if (normCurrent.startsWith('/dashboard/suppliers-details') || normCurrent.startsWith('/dashboard/suppliers-add-edit')) {
+            if (fromParam === 'central-hub') {
+                return normMenu === '/dashboard/central-hub';
+            }
+            if (fromParam === 'store') {
+                return normMenu === '/dashboard/store';
+            }
+        }
+
         // Prevent '/dashboard/store' from matching '/dashboard/store-stock-orders'
         if (normMenu === '/dashboard/store') {
-            return normCurrent === '/dashboard/store' || normCurrent.startsWith('/dashboard/store/');
+            return (normCurrent === '/dashboard/store' || normCurrent.startsWith('/dashboard/store/') || normCurrent.startsWith('/dashboard/store-')) && !normCurrent.startsWith('/dashboard/store-stock-orders');
         }
         if (normMenu === '/dashboard/user-management' && (normCurrent.startsWith('/dashboard/user-management') || normCurrent.startsWith('/dashboard/users-roles'))) {
             return true;
@@ -155,7 +170,8 @@ const SuperAdminSideBar = () => {
                 { id: 'product-requests', label: 'Product Requests', path: '/dashboard/product-requests' },
                 { id: 'all-variations', label: 'All Variations', path: '/dashboard/variations' },
                 { id: 'product-tags', label: 'Product Tags', path: '/dashboard/product-tags' },
-                { id: 'all-units', label: 'All Units', path: '/dashboard/units' }
+                { id: 'all-units', label: 'All Units', path: '/dashboard/units' },
+                { id: 'raw-material-packing', label: 'Raw Material Packing', path: '/dashboard/raw-material-packing' }
             ]
         },
         { id: 'central-hub', label: 'Central Hub', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/central-hub' },
@@ -246,35 +262,16 @@ const SuperAdminSideBar = () => {
             .filter(Boolean);
     }, [isOperationsManager, isInventoryManager, centralHubAdminMenuItems, inventoryManagerMenuItems, superAdminMenuIds, baseMenuItems]);
 
-    // Sync selected tab with current location
-    useEffect(() => {
-        const path = location.pathname;
-
-        const match = [...displayMenuItems]
-            .sort((a, b) => {
-                const lenA = a.hasSubmenu ? Math.max(...a.subItems.map(s => s.path.length)) : a.path.length;
-                const lenB = b.hasSubmenu ? Math.max(...b.subItems.map(s => s.path.length)) : b.path.length;
-                return lenB - lenA;
-            })
-            .find((item) => isPathMatching(item, path));
-
-        if (match && match.id !== selectedTab) {
-            setSelectedTab(match.id);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [location.pathname, displayMenuItems]);
-
-    const handleNavigation = (path, id, state = null) => {
-        setSelectedTab(id);
-        if (state) {
-            navigate(path, { state });
-        } else {
-            navigate(path);
-        }
-    };
-
     const getActiveId = () => {
         const path = location.pathname;
+        const searchParams = new URLSearchParams(location.search);
+        const fromParam = searchParams.get('from') || location.state?.fromTab || location.state?.originTab;
+
+        if (path.startsWith('/dashboard/suppliers-details') || path.startsWith('/dashboard/suppliers-add-edit')) {
+            if (fromParam === 'central-hub') return 'central-hub';
+            if (fromParam === 'store') return 'store';
+        }
+
         const match = [...displayMenuItems]
             .sort((a, b) => {
                 const lenA = a.hasSubmenu ? Math.max(...a.subItems.map(s => s.path.length)) : a.path.length;
@@ -283,6 +280,24 @@ const SuperAdminSideBar = () => {
             })
             .find((item) => isPathMatching(item, path));
         return match ? match.id : selectedTab;
+    };
+
+    // Sync selected tab with current location
+    useEffect(() => {
+        const activeId = getActiveId();
+        if (activeId && activeId !== selectedTab) {
+            setSelectedTab(activeId);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.pathname, location.search, location.state, displayMenuItems]);
+
+    const handleNavigation = (path, id, state = null) => {
+        setSelectedTab(id);
+        if (state) {
+            navigate(path, { state });
+        } else {
+            navigate(path);
+        }
     };
 
     const isItemActive = (itemId) => itemId === getActiveId();

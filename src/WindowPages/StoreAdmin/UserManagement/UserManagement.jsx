@@ -36,14 +36,18 @@ const UserManagement = () => {
 
   const navigate = useNavigate();
 
-  // Options for dropdowns (Store Admin only manages Store Inventory Manager)
-  const roleOptions = ['All Roles', 'Store Inventory Manager'];
+  // Options for dropdowns (Store Admin & Store Inventory Manager)
+  const roleOptions = ['All Roles', 'Store Admin', 'Store Inventory Manager'];
   const statusOptions = ['All Status', 'Active', 'Inactive'];
 
   const rowsPerPage = 10;
 
   // Helper to map user_type to display role
-  const getRoleDisplay = () => {
+  const getRoleDisplay = (userType) => {
+    const u = String(userType || '').toUpperCase();
+    if (u === 'SA' || u === 'STORE_ADMIN' || u.includes('ADMIN')) {
+      return 'Store Admin';
+    }
     return 'Store Inventory Manager';
   };
 
@@ -163,14 +167,19 @@ const UserManagement = () => {
     switch (title) {
       case "Total Users": return "text-dark";
       case "Active Users": return "text-[#00A63E]";
+      case "Store Admins": return "text-[#6B21A8]";
       case "Store Inventory Managers": return "text-[#155DFC]";
       case "Suspended": return "text-[#E7000B]";
       default: return "text-dark";
     }
   };
 
-  const getRoleColor = () => {
-    return 'text-[#364153] bg-[#F3F4F6]';
+  const getRoleColor = (userType) => {
+    const role = getRoleDisplay(userType);
+    if (role === 'Store Admin') {
+      return 'text-purple-700 bg-purple-50 border border-purple-200';
+    }
+    return 'text-blue-700 bg-blue-50 border border-blue-200';
   };
 
   const capitalizeFirstLetter = (str) => {
@@ -186,12 +195,14 @@ const UserManagement = () => {
   const totalUsers = filteredUsers.length;
   const activeUsers = filteredUsers.filter(u => u.is_active === true).length;
   const suspended = filteredUsers.filter(u => u.is_active === false).length;
+  const storeAdmins = filteredUsers.filter(u => getRoleDisplay(u.user_type) === 'Store Admin').length;
+  const storeIMs = filteredUsers.filter(u => getRoleDisplay(u.user_type) === 'Store Inventory Manager').length;
 
   const badgeData = [
     { title: "Total Users", value: totalUsers },
     { title: "Active Users", value: activeUsers },
-    { title: "Store Inventory Managers", value: totalUsers },
-    { title: "Suspended", value: suspended },
+    { title: "Store Admins", value: storeAdmins },
+    { title: "Store Inventory Managers", value: storeIMs },
   ];
 
   // Columns configuration

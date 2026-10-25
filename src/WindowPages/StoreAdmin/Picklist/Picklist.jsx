@@ -1,15 +1,39 @@
 import React, { useState } from 'react'
-import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import { toast } from 'sonner'
-import { PlusIcon, PrinterIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons'
 import InventoryThresholds from '../StockAlerts/InventoryThresholds'
 import Notifications from '../StockAlerts/Notifications'
 import Picklists from './components.jsx/Picklists'
 import PackingStation from './components.jsx/PackingStation'
 
 const Picklist = () => {
-  const [selectedTab, setselectedTab] = useState('Picklists')
+  const [selectedTab, setselectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'packing' || q === 'packing-station' || q === 'packing_station' || params.get('order')) return 'Packing Station';
+      if (q === 'picklists' || q === 'picklist') return 'Picklists';
+      const saved = sessionStorage.getItem('storeadmin_picklist_tab');
+      if (saved && (saved === 'Picklists' || saved === 'Packing Station')) return saved;
+    } catch {}
+    return 'Picklists';
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_picklist_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab === 'Packing Station') {
+        url.searchParams.set('tab', 'packing-station');
+      } else {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('order');
+        url.searchParams.delete('step');
+      }
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
 
 
   const badge = [
@@ -65,12 +89,6 @@ const Picklist = () => {
       {/* Header  */}
       <div className='flex items-center justify-between px-4'>
         <Title title={'Picklist & Packing Station'} des={'Manage order picking and packing workflow'} desClassName={'text-[16px] text-[#4A5565]'} titleClassName={'font-bold text-[24px]'} />
-        <HeaderButton
-          icon={<PrinterIcon width={16} height={16} stroke={'#ffff'} />}
-          className={'bg-[#00A63E] rounded-lg text-white'}
-          title={'Print Picklist'}
-          onClick={() => toast.info('print picklist')}
-        />
       </div>
 
       {/* badge  */}

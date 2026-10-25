@@ -170,7 +170,7 @@ const PicklistDetails = () => {
         {
             title: 'Order Reference',
             value: picklist.order,
-            subValue: `Priority: ${picklist.priority || 'NORMAL'} • ${totalCount} items`,
+            subValue: `${totalCount} items`,
             icon: <ClipBoardIcon width={20} height={20} stroke={'#8B5CF6'} />,
             color: 'text-dark text-base',
             iconBg: 'bg-purple-50'

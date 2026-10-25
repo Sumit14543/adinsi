@@ -111,19 +111,14 @@ const GRN = () => {
   }, [grnData]);
 
   // Define tabs array
-  const tabs = useMemo(() => {
-    const list = [{ id: 'all', label: 'All', count: counts.all }];
-    if (counts.active > 0) {
-      list.push({ id: 'active', label: 'Active', count: counts.active });
-    }
-    list.push(
-      { id: 'pending', label: 'Pending', count: counts.pending },
-      { id: 'partial', label: 'Partial', count: counts.partial },
-      { id: 'completed', label: 'Completed', count: counts.completed },
-      { id: 'returned', label: 'Returned', count: counts.returned }
-    );
-    return list;
-  }, [counts]);
+  const tabs = useMemo(() => [
+    { id: 'all', label: 'All', count: counts.all },
+    { id: 'active', label: 'Active', count: counts.active },
+    { id: 'pending', label: 'Pending', count: counts.pending },
+    { id: 'partial', label: 'Partial', count: counts.partial },
+    { id: 'completed', label: 'Completed', count: counts.completed },
+    { id: 'returned', label: 'Returned', count: counts.returned }
+  ], [counts]);
 
   const handleFilterChange = (filters) => {
     setFilterState(filters);
@@ -365,17 +360,6 @@ const GRN = () => {
         )
       },
       {
-        id: 'supplier',
-        header: 'SUPPLIER',
-        accessor: 'supplier',
-        minWidth: '200px',
-        headerClassName: "text-left",
-        cellClassName: "flex justify-start items-center",
-        render: (row) => (
-          <span className="text-sm text-[#101828]">{row.supplier}</span>
-        )
-      },
-      {
         id: 'date',
         header: 'DATE',
         accessor: 'date',
@@ -439,17 +423,34 @@ const GRN = () => {
         header: 'ACTION',
         accessor: 'actions',
         headerClassName: "text-center flex justify-center",
-        minWidth: '100px',
-        render: (row) => (
-          <div className='flex justify-center items-center h-full relative'>
-            <button
-              onClick={() => handleViewDetails(row)}
-              className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm"
-            >
-              View Details
-            </button>
-          </div>
-        )
+        minWidth: '160px',
+        render: (row) => {
+          const isActive = (row.status || '').toLowerCase() === 'active';
+
+          return (
+            <div className='flex justify-center items-center gap-2 h-full relative'>
+              <button
+                onClick={() => handleViewDetails(row)}
+                className="text-dark border border-bordrColor px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm cursor-pointer"
+              >
+                View Details
+              </button>
+              {isActive && (
+                <button
+                  onClick={() => {
+                    setSelectedGRNForUpdate(row);
+                    setIsUpdateModalOpen(true);
+                  }}
+                  className="text-dark border border-bordrColor px-2.5 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-sm flex items-center gap-1 cursor-pointer"
+                  title="Edit GRN"
+                >
+                  <EditIcon width={14} height={14} />
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+          );
+        }
       }
     ];
   }, [isStoreInventoryManager]);
@@ -493,7 +494,7 @@ const GRN = () => {
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         showSearch={true}
-        searchPlaceholder="Search GRN, PO or Supplier..."
+        searchPlaceholder="Search GRN or PO..."
       />
 
       {/* Data Table */}

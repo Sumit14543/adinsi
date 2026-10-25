@@ -3641,29 +3641,26 @@ export const UserManagementIcon = (props) => (
   <svg
     width={20}
     height={20}
-    viewBox="0 0 20 20"
+    viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
     {...props}
   >
-    <path
-      d="M16.6399 10.8296C16.6399 14.9796 13.7349 17.0546 10.2821 18.2581C10.1013 18.3194 9.90486 18.3164 9.72596 18.2498C6.26486 17.0546 3.35986 14.9796 3.35986 10.8296L3.35986 5.01959C3.35986 4.5612 3.73147 4.18959 4.18986 4.18959C5.84986 4.18959 7.92486 3.19359 9.36906 1.93199C9.73233 1.62163 10.2674 1.62163 10.6307 1.93199C12.0832 3.20189 14.1499 4.18959 15.8099 4.18959C16.2683 4.18959 16.6399 4.5612 16.6399 5.01959V10.8296Z"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
-    <path
-      d="M7.50977 9.99984L9.16977 11.6598L12.4898 8.33984"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
+    <circle cx="18" cy="15" r="3" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+    <path d="m21.7 16.4-.9-.3" />
+    <path d="m15.2 13.9-.9-.3" />
+    <path d="m16.6 18.7.3-.9" />
+    <path d="m19.1 12.2.3-.9" />
+    <path d="m19.6 18.7-.4-1" />
+    <path d="m16.8 12.3-.4-1" />
+    <path d="m14.3 16.6 1-.4" />
+    <path d="m20.7 13.8 1-.4" />
   </svg>
 );
 
@@ -6309,47 +6306,26 @@ export const UserRolesIcon = (props) => (
   <svg
     width={20}
     height={20}
-    viewBox="0 0 20 20"
+    viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
     {...props}
   >
-    <path
-      d="M13.3104 17.4898L13.3104 15.8298C13.3104 13.9962 11.824 12.5098 9.99043 12.5098L5.01043 12.5098C3.17684 12.5098 1.69043 13.9962 1.69043 15.8298L1.69043 17.4898"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
-    <path
-      d="M7.50066 9.14977C9.33425 9.14977 10.8207 7.66335 10.8207 5.82977C10.8207 3.99618 9.33425 2.50977 7.50066 2.50977C5.66708 2.50977 4.18066 3.99618 4.18066 5.82977C4.18066 7.66335 5.66708 9.14977 7.50066 9.14977Z"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
-    <path
-      d="M18.3259 17.4903V15.8303C18.3248 14.3173 17.3009 12.9964 15.8359 12.6182"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
-    <path
-      d="M13.3457 2.62793C14.8147 3.00406 15.8422 4.32776 15.8422 5.84418C15.8422 7.3606 14.8147 8.6843 13.3457 9.06043"
-      stroke="#251D18"
-      strokeWidth={1.66}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-
-    />
+    <circle cx="18" cy="15" r="3" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+    <path d="m21.7 16.4-.9-.3" />
+    <path d="m15.2 13.9-.9-.3" />
+    <path d="m16.6 18.7.3-.9" />
+    <path d="m19.1 12.2.3-.9" />
+    <path d="m19.6 18.7-.4-1" />
+    <path d="m16.8 12.3-.4-1" />
+    <path d="m14.3 16.6 1-.4" />
+    <path d="m20.7 13.8 1-.4" />
   </svg>
 );
 

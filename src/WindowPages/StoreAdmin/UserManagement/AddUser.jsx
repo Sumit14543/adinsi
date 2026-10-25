@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { toast } from 'sonner';
 import { CsUserReg, CSupdateUser } from '../../../lib/dummyData';
 
@@ -10,18 +11,26 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
     lastName: '',
     email: '',
     phone: '',
-    role: ''
+    role: 'Store Admin'
   });
   const [isLoading, setIsLoading] = useState(false);
 
   // Map role text (dropdown) to user_type code (API)
-  const getRoleCode = () => {
+  const getRoleCode = (role) => {
+    const r = (role || '').toLowerCase();
+    if (r.includes('admin')) {
+      return 'SA';
+    }
     return 'IM';
   };
 
   // Map user_type code (API) to role text (dropdown)
-  const getRoleText = () => {
-    return 'store inventory manager';
+  const getRoleText = (userType) => {
+    const u = String(userType || '').toUpperCase();
+    if (u === 'SA' || u === 'STORE_ADMIN' || u.includes('ADMIN')) {
+      return 'Store Admin';
+    }
+    return 'Store Inventory Manager';
   };
 
   // Validations
@@ -49,7 +58,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: user.last_name || user.lastName || '',
         email: user.email || '',
         phone: user.mobile || user.phone || '',
-        role: 'store inventory manager'
+        role: getRoleText(user.user_type || user.role)
       });
     } else {
       // Reset for add mode
@@ -59,7 +68,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: '',
         email: '',
         phone: '',
-        role: 'store inventory manager'
+        role: 'Store Admin'
       });
     }
     setIsLoading(false);
@@ -109,7 +118,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
           userType
         );
         if (response?.status === 200 || response?.status === 201) {
-          toast.success('User created successfully');
+          toast.success(`${formData.role} created successfully`);
           if (onUserCreated) onUserCreated();
           onClose();
           // Reload the page after a short delay to ensure toast is visible
@@ -140,7 +149,6 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
 
       setIsLoading(true);
       try {
-        console.log("formdata :", formData);
         const response = await CSupdateUser({
           id: formData.id,
           first_name: formData.firstName,
@@ -173,7 +181,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         type="button"
         onClick={onClose}
         disabled={isLoading}
-        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         Cancel
       </button>
@@ -181,7 +189,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         type="submit"
         form="userForm"
         disabled={isLoading}
-        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed min-w-[120px] flex items-center justify-center"
+        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed min-w-[120px] flex items-center justify-center cursor-pointer shadow-xs"
       >
         {isLoading ? (
           <>
@@ -211,7 +219,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
       size="md"
       footer={footer}
     >
-      <form id="userForm" onSubmit={handleSubmit} className="space-y-4">
+      <form id="userForm" onSubmit={handleSubmit} className="space-y-4 font-inter">
         <p className="text-sm text-gray-600 mb-4">{dialogDescription}</p>
 
         {/* First Name & Last Name */}
@@ -271,16 +279,22 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Role <span className="text-red-500">*</span>
             </label>
-            <select
-              name="role"
+            <CustomDropdown
               value={formData.role}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              required
+              onChange={(val) => {
+                setFormData(prev => ({ ...prev, role: val }));
+              }}
+              options={[
+                { value: 'Store Admin', label: 'Store Admin' },
+                { value: 'Store Inventory Manager', label: 'Store Inventory Manager' }
+              ]}
+              placeholder="Select Role"
+              showCheckmark={true}
               disabled={isLoading}
-            >
-              <option value="store inventory manager">Store Inventory Manager</option>
-            </select>
+              className="w-full"
+              triggerClassName="w-full py-2 px-3 rounded-lg border border-gray-300 text-sm font-medium focus:border-green-500 bg-white"
+              menuClassName="border-gray-200 shadow-xl rounded-xl z-50 py-1"
+            />
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 import { pushLoading, popLoading } from "./loadingBus";
+import { getAllSupplier, getSupplierById, addSupplier, updateSupplier } from "./dummyData";
 const BASE_URL = 'http://api.adinsi.com/';
 const dev_url = 'https://api.adinsi.com';
 
@@ -123,7 +124,15 @@ export const GetCloudStores = async ({ page = 1, length = 10, is_active = true, 
   }
 };
 
+const isMockOrEmptyToken = () => {
+  const token = Cookies.get("access-token") || localStorage.getItem("access-token");
+  return !token || (typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_')));
+};
+
 export const GetSuppliers = async ({ page = 1, length = 10, is_active = true, search } = {}) => {
+  if (isMockOrEmptyToken()) {
+    return getAllSupplier({ page, length, is_active, search });
+  }
   try {
     const params = new URLSearchParams();
     params.append('page', page);
@@ -136,46 +145,73 @@ export const GetSuppliers = async ({ page = 1, length = 10, is_active = true, se
     return response;
   } catch (error) {
     console.error('Get Suppliers Error:', error);
+    if (error?.response?.status === 401 || error?.response?.data?.code === 'token_not_valid') {
+      return getAllSupplier({ page, length, is_active, search });
+    }
     throw error;
   }
 };
 
 export const CreateSupplier = async (payload) => {
+  if (isMockOrEmptyToken()) {
+    return addSupplier(payload);
+  }
   try {
     const response = await apiClient.post(`/accounts/supplier/`, payload);
     return response;
   } catch (error) {
     console.error('Create Supplier Error:', error);
+    if (error?.response?.status === 401 || error?.response?.data?.code === 'token_not_valid') {
+      return addSupplier(payload);
+    }
     throw error;
   }
 };
 
 export const UpdateSupplierStatus = async (slug, payload) => {
+  if (isMockOrEmptyToken()) {
+    return updateSupplier(slug, payload);
+  }
   try {
     const response = await apiClient.patch(`/accounts/supplier/${slug}/`, payload);
     return response;
   } catch (error) {
     console.error('Update Supplier Status Error:', error);
+    if (error?.response?.status === 401 || error?.response?.data?.code === 'token_not_valid') {
+      return updateSupplier(slug, payload);
+    }
     throw error;
   }
 };
 
 export const GetSupplierDetail = async (slug) => {
+  if (isMockOrEmptyToken()) {
+    return getSupplierById(slug);
+  }
   try {
     const response = await apiClient.get(`/accounts/supplier/${slug}/`);
     return response;
   } catch (error) {
     console.error('Get Supplier Detail Error:', error);
+    if (error?.response?.status === 401 || error?.response?.data?.code === 'token_not_valid') {
+      return getSupplierById(slug);
+    }
     throw error;
   }
 };
 
 export const UpdateSupplier = async (slug, payload) => {
+  if (isMockOrEmptyToken()) {
+    return updateSupplier(slug, payload);
+  }
   try {
     const response = await apiClient.put(`/accounts/supplier/${slug}/`, payload);
     return response;
   } catch (error) {
     console.error('Update Supplier Error:', error);
+    if (error?.response?.status === 401 || error?.response?.data?.code === 'token_not_valid') {
+      return updateSupplier(slug, payload);
+    }
     throw error;
   }
 };

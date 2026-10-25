@@ -16,6 +16,9 @@ import {
 import { GetSuppliers } from '../../../lib/CS_Api';
 import { getStoredRegionalSuppliers } from '../../SuperAdmin/Suppliers/regionalSupplierData';
 import { useAuth } from '../../../hooks/useAuth';
+import { getSupplierMaterialTypeMap } from '../../SuperAdmin/Suppliers/Add_Edit';
+import { getStoredLooseProducts, saveStoredLooseProducts } from '../../SuperAdmin/LooseProducts/looseProductData';
+import { Package } from 'lucide-react';
 
 const DEFAULT_VARIATIONS = ['Standard', 'Small', 'Medium', 'Large', 'Pack of 1', 'Pack of 2', 'Pack of 6', '100g', '250g', '500g', '1kg'];
 const DEFAULT_TAGS = ['Bestseller', 'New Arrival', 'Organic', 'Featured', 'On Sale', 'Fresh', 'Popular'];
@@ -71,6 +74,11 @@ const AddProduct = () => {
   const [endDate, setEndDate] = useState('');
   const [discountAmount, setDiscountAmount] = useState('');
   const [discountType, setDiscountType] = useState('');
+
+  // Raw Material Classification State
+  const [isRawMaterialProduct, setIsRawMaterialProduct] = useState(() => {
+    return Boolean(location.state?.isRawMaterial);
+  });
 
   // Dropdown options from API
   const [categories, setCategories] = useState([]);
@@ -191,6 +199,20 @@ const AddProduct = () => {
     }
   }, [isSuperAdmin, mode, defaultSupplierId]);
 
+  // Auto-detect if selected supplier is classified as Raw Material
+  useEffect(() => {
+    if (!supplier) return;
+    try {
+      const map = getSupplierMaterialTypeMap();
+      const sType = map[String(supplier).toLowerCase()] || '';
+      if (sType.toUpperCase().includes('RAW') || sType.toUpperCase().includes('BOTH')) {
+        setIsRawMaterialProduct(true);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, [supplier]);
+
   // Fetch suppliers list for Super Admin only (top 3-4 suppliers)
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -291,6 +313,21 @@ const AddProduct = () => {
 
     setDiscountAmount(product.discount_amount || '');
     setDiscountType(product.discount_type || '');
+
+    // Detect if this product was onboarded as loose/raw material
+    try {
+      const looseList = getStoredLooseProducts();
+      const matched = looseList.find(p => 
+        (product.product_sku && p.sku === product.product_sku) || 
+        (product.sku && p.sku === product.sku) || 
+        (product.slug && p.slug === product.slug)
+      );
+      if (matched) {
+        setIsRawMaterialProduct(true);
+      }
+    } catch (e) {
+      console.error(e);
+    }
 
     if (product.image_urls && product.image_urls.length > 0) {
       setImages(product.image_urls.map((url, index) => ({
@@ -514,6 +551,50 @@ const AddProduct = () => {
             if (name) suppMap[name.trim().toLowerCase()] = supplier;
             if (productSlug) suppMap[productSlug.trim().toLowerCase()] = supplier;
             localStorage.setItem('product_suppliers_map', JSON.stringify(suppMap));
+          }
+        }
+
+        // Auto-reflect in Central Hub Loose Inventory if marked as Raw Material
+        if (isRawMaterialProduct) {
+          try {
+            const stored = getStoredLooseProducts();
+            const existingIdx = stored.findIndex(p => 
+              (sku && p.sku.toLowerCase() === sku.trim().toLowerCase()) || 
+              (productSlug && p.slug === productSlug) || 
+              (name && p.name.toLowerCase() === name.trim().toLowerCase())
+            );
+            
+            const selectedSupplierObj = suppliersList.find(s => String(s.id || s.supp_slug || s.supp_name) === String(supplier));
+            const selectedCategoryObj = categories.find(c => String(c.id) === String(category));
+            const selectedUnitObj = unitsList.find(u => String(u.id) === String(unit));
+
+            const looseItem = {
+              id: existingIdx !== -1 ? stored[existingIdx].id : Date.now(),
+              slug: productSlug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              name: name.trim(),
+              sku: sku.trim(),
+              barcode: gtin.trim() || (existingIdx !== -1 ? stored[existingIdx].barcode : ('890' + Math.floor(1000000000 + Math.random() * 9000000000))),
+              category: selectedCategoryObj?.category_name || (existingIdx !== -1 ? stored[existingIdx].category : 'Fresh Produce'),
+              supplier_name: selectedSupplierObj?.supp_name || defaultSupplierName || (existingIdx !== -1 ? stored[existingIdx].supplier_name : 'Raw Material Vendor'),
+              supplier_type: 'Raw Material',
+              supplier_city: selectedSupplierObj?.supp_city || 'Central Operations',
+              base_unit: selectedUnitObj?.unit_name || (existingIdx !== -1 ? stored[existingIdx].base_unit : 'Kg'),
+              loose_stock: existingIdx !== -1 ? stored[existingIdx].loose_stock : 500,
+              central_hub: 'Bengaluru Central Hub',
+              hub_id: 'CH-BLR-01',
+              total_packed_units: existingIdx !== -1 ? stored[existingIdx].total_packed_units : 0,
+              last_packed_date: new Date().toISOString().split('T')[0],
+              status: 'Active'
+            };
+
+            if (existingIdx !== -1) {
+              stored[existingIdx] = { ...stored[existingIdx], ...looseItem };
+            } else {
+              stored.unshift(looseItem);
+            }
+            saveStoredLooseProducts(stored);
+          } catch (e) {
+            console.error('Error saving loose product:', e);
           }
         }
       } catch {}
@@ -871,6 +952,36 @@ const AddProduct = () => {
               </select>
             </div>
           </div>
+        </div>
+
+        {/* Raw Material / Loose Stock Classification */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm font-inter">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-[#00A63E]" />
+                <h2 className="text-lg font-semibold text-gray-900">Raw Material / Loose Stock</h2>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Mark this product as bulk raw material. Bulk stock will be tracked in Central Hub inventory and packed manually when required.
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isRawMaterialProduct}
+                onChange={(e) => setIsRawMaterialProduct(e.target.checked)}
+                className="w-4 h-4 text-[#00A63E] rounded border-gray-300 focus:ring-[#00A63E]"
+              />
+              <span className="text-sm font-medium text-gray-700">Raw Material / Loose Product</span>
+            </label>
+          </div>
+          {isRawMaterialProduct && (
+            <div className="mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[#00A63E] shrink-0"></span>
+              <span>This product is classified as <strong>Raw Material</strong>. It will be available under <strong>Raw Material Packing</strong> for manual stock packing and tracking.</span>
+            </div>
+          )}
         </div>
 
         {/* Product Discount */}

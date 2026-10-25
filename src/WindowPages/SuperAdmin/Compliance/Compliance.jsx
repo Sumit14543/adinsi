@@ -10,7 +10,27 @@ import { CreditCard } from 'lucide-react'
 import AddComplianceDocument from './AddComplianceDocument'
 
 const Compliance = () => {
-  const [selectedTab, setselectedTab] = useState('All Documents')
+  const [selectedTab, setselectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'store' || q === 'store-compliance') return 'Store Compliance';
+      if (q === 'all' || q === 'all-documents') return 'All Documents';
+      const saved = sessionStorage.getItem('compliance_selected_tab');
+      if (saved && (saved === 'All Documents' || saved === 'Store Compliance')) return saved;
+    } catch {}
+    return 'All Documents';
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('compliance_selected_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab === 'Store Compliance') url.searchParams.set('tab', 'store');
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
   const [isAddComplianceDocumentn, setIsAddComplianceDocument] = useState(false);
 

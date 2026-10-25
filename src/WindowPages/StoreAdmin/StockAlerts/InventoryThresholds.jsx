@@ -1,556 +1,671 @@
 // InventoryThresholds.jsx
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
-import { BellIcon2, EditIcon } from '../../../assets/SvgIcons/SvgIcons'
-import { Eye, MoreHorizontal } from 'lucide-react'
-import { toast } from 'sonner'
-import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton'
-import Skeleton2 from '../../../components/DeshBoardComponents/common/Skeleton2'
+import { EditIcon } from '../../../assets/SvgIcons/SvgIcons'
+import { Search } from 'lucide-react'
 import Alertseeting from './Alertseeting'
 
-const InventoryThresholds = () => {
-    const [currentPage, setCurrentPage] = useState(1);
-    const [isLoading, setIsLoading] = useState(true);
-    const [inventoryData, setInventoryData] = useState([]);
-    const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState(null);
-    const rowsPerPage = 10;
+// Exactly 20 low stock items matching the reference Notion mockup (10 Critical, 10 Low Stock)
+export const initialInventoryData = [
+  {
+    id: 1,
+    product: 'Amul Taza Milk 1L',
+    sku: 'AMU-MLK-001',
+    supplier: 'Amul Dairy',
+    currentStock: 4,
+    stockLevel: 4,
+    unit: 'Litre',
+    stockUnit: 'Litre',
+    minStock: 20,
+    maxStock: 100,
+    status: 'Critical',
+    daysOfStock: '0.4 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 2,
+    product: 'Aashirvaad Select Sharbati Atta 5kg',
+    sku: 'SKU-ATT-5082',
+    supplier: 'ITC Limited',
+    currentStock: 12,
+    stockLevel: 12,
+    unit: 'kg',
+    stockUnit: 'kg',
+    minStock: 25,
+    maxStock: 120,
+    status: 'Low Stock',
+    daysOfStock: '1.5 days',
+    orderQty: 60,
+    alerts: true
+  },
+  {
+    id: 3,
+    product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+    sku: 'SKU-OIL-1024',
+    supplier: 'Adani Wilmar Ltd',
+    currentStock: 0,
+    stockLevel: 0,
+    unit: 'Litre',
+    stockUnit: 'Litre',
+    minStock: 20,
+    maxStock: 80,
+    status: 'Critical',
+    daysOfStock: '0.0 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 4,
+    product: 'India Gate Feast Rozzana Basmati Rice 5kg',
+    sku: 'SKU-RCE-8812',
+    supplier: 'KRBL Limited',
+    currentStock: 14,
+    stockLevel: 14,
+    unit: 'kg',
+    stockUnit: 'kg',
+    minStock: 25,
+    maxStock: 100,
+    status: 'Low Stock',
+    daysOfStock: '1.8 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 5,
+    product: 'Tata Tea Gold 500g',
+    sku: 'TAT-TEA-003',
+    supplier: 'Tata Consumer',
+    currentStock: 8,
+    stockLevel: 8,
+    unit: 'Gram',
+    stockUnit: 'Gram',
+    minStock: 20,
+    maxStock: 80,
+    status: 'Low Stock',
+    daysOfStock: '1.2 days',
+    orderQty: 40,
+    alerts: true
+  },
+  {
+    id: 6,
+    product: 'Britannia Good Day 1kg',
+    sku: 'BRT-BSC-004',
+    supplier: 'Britannia',
+    currentStock: 5,
+    stockLevel: 5,
+    unit: 'Kilogram',
+    stockUnit: 'Kilogram',
+    minStock: 20,
+    maxStock: 90,
+    status: 'Critical',
+    daysOfStock: '0.6 days',
+    orderQty: 40,
+    alerts: true
+  },
+  {
+    id: 7,
+    product: 'Nestle Maggi Noodles 70g',
+    sku: 'NES-MGG-005',
+    supplier: 'Nestle India',
+    currentStock: 0,
+    stockLevel: 0,
+    unit: 'Piece',
+    stockUnit: 'Piece',
+    minStock: 40,
+    maxStock: 200,
+    status: 'Critical',
+    daysOfStock: '0.0 days',
+    orderQty: 100,
+    alerts: true
+  },
+  {
+    id: 8,
+    product: 'Cadbury Celebrations Rich Dry Fruit Box',
+    sku: 'SKU-BOX-4410',
+    supplier: 'Mondelez India',
+    currentStock: 6,
+    stockLevel: 6,
+    unit: 'Pack',
+    stockUnit: 'Pack',
+    minStock: 15,
+    maxStock: 60,
+    status: 'Critical',
+    daysOfStock: '0.9 days',
+    orderQty: 30,
+    alerts: true
+  },
+  {
+    id: 9,
+    product: 'Everest Garam Masala 100g',
+    sku: 'EVR-MAS-007',
+    supplier: 'Everest Spices',
+    currentStock: 7,
+    stockLevel: 7,
+    unit: 'Box',
+    stockUnit: 'Box',
+    minStock: 25,
+    maxStock: 100,
+    status: 'Low Stock',
+    daysOfStock: '1.1 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 10,
+    product: 'Dabur Honey 500g',
+    sku: 'DAB-HNY-008',
+    supplier: 'Dabur India',
+    currentStock: 2,
+    stockLevel: 2,
+    unit: 'Jar',
+    stockUnit: 'Jar',
+    minStock: 15,
+    maxStock: 60,
+    status: 'Critical',
+    daysOfStock: '0.3 days',
+    orderQty: 30,
+    alerts: true
+  },
+  {
+    id: 11,
+    product: 'Saffola Gold Pro Healthy Lifestyle Edible Oil 1L',
+    sku: 'SAF-OIL-009',
+    supplier: 'Marico',
+    currentStock: 11,
+    stockLevel: 11,
+    unit: 'Litre',
+    stockUnit: 'Litre',
+    minStock: 30,
+    maxStock: 120,
+    status: 'Low Stock',
+    daysOfStock: '1.4 days',
+    orderQty: 60,
+    alerts: true
+  },
+  {
+    id: 12,
+    product: 'Surf Excel Matic Front Load Liquid 1L',
+    sku: 'SRF-DET-010',
+    supplier: 'Hindustan Unilever',
+    currentStock: 4,
+    stockLevel: 4,
+    unit: 'Bottle',
+    stockUnit: 'Bottle',
+    minStock: 20,
+    maxStock: 80,
+    status: 'Critical',
+    daysOfStock: '0.5 days',
+    orderQty: 40,
+    alerts: true
+  },
+  {
+    id: 13,
+    product: 'Colgate Strong Teeth Dental Cream 500g',
+    sku: 'COL-PST-011',
+    supplier: 'Colgate-Palmolive',
+    currentStock: 15,
+    stockLevel: 15,
+    unit: 'Tube',
+    stockUnit: 'Tube',
+    minStock: 35,
+    maxStock: 120,
+    status: 'Low Stock',
+    daysOfStock: '1.7 days',
+    orderQty: 70,
+    alerts: true
+  },
+  {
+    id: 14,
+    product: "Lay's Classic Salted Potato Chips 50g",
+    sku: 'LAY-CHP-012',
+    supplier: 'PepsiCo India',
+    currentStock: 18,
+    stockLevel: 18,
+    unit: 'Packet',
+    stockUnit: 'Packet',
+    minStock: 40,
+    maxStock: 150,
+    status: 'Low Stock',
+    daysOfStock: '1.9 days',
+    orderQty: 80,
+    alerts: true
+  },
+  {
+    id: 15,
+    product: "Haldiram's Nagpur Bhujia Sev 400g",
+    sku: 'HLD-SNK-013',
+    supplier: 'Haldiram',
+    currentStock: 3,
+    stockLevel: 3,
+    unit: 'Packet',
+    stockUnit: 'Packet',
+    minStock: 25,
+    maxStock: 100,
+    status: 'Critical',
+    daysOfStock: '0.4 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 16,
+    product: 'Mother Dairy Classic Curd 400g',
+    sku: 'MOT-CRD-014',
+    supplier: 'Mother Dairy',
+    currentStock: 0,
+    stockLevel: 0,
+    unit: 'Cup',
+    stockUnit: 'Cup',
+    minStock: 30,
+    maxStock: 100,
+    status: 'Critical',
+    daysOfStock: '0.0 days',
+    orderQty: 60,
+    alerts: true
+  },
+  {
+    id: 17,
+    product: 'Parle Hide & Seek Chocolate Chip Cookies 120g',
+    sku: 'PRL-BSC-015',
+    supplier: 'Parle Products',
+    currentStock: 9,
+    stockLevel: 9,
+    unit: 'Packet',
+    stockUnit: 'Packet',
+    minStock: 30,
+    maxStock: 120,
+    status: 'Low Stock',
+    daysOfStock: '1.3 days',
+    orderQty: 60,
+    alerts: true
+  },
+  {
+    id: 18,
+    product: "Kellogg's Corn Flakes Original 875g",
+    sku: 'KEL-CRL-016',
+    supplier: "Kellogg's",
+    currentStock: 13,
+    stockLevel: 13,
+    unit: 'Box',
+    stockUnit: 'Box',
+    minStock: 30,
+    maxStock: 100,
+    status: 'Low Stock',
+    daysOfStock: '1.6 days',
+    orderQty: 50,
+    alerts: true
+  },
+  {
+    id: 19,
+    product: 'Tata Salt Iodized Crystal Salt 1kg',
+    sku: 'TAT-SLT-017',
+    supplier: 'Tata Consumer',
+    currentStock: 5,
+    stockLevel: 5,
+    unit: 'Packet',
+    stockUnit: 'Packet',
+    minStock: 50,
+    maxStock: 200,
+    status: 'Critical',
+    daysOfStock: '0.2 days',
+    orderQty: 100,
+    alerts: true
+  },
+  {
+    id: 20,
+    product: 'Amul Salted Butter 500g',
+    sku: 'AMU-BTR-018',
+    supplier: 'Amul Dairy',
+    currentStock: 10,
+    stockLevel: 10,
+    unit: 'Pack',
+    stockUnit: 'Pack',
+    minStock: 25,
+    maxStock: 100,
+    status: 'Low Stock',
+    daysOfStock: '1.5 days',
+    orderQty: 50,
+    alerts: true
+  }
+];
 
-    // Sample data based on the image
-    const initialInventoryData = [
-        {
-            id: 1,
-            product: 'Amul Full Cream Milk',
-            sku: 'MILK001',
-            stockLevel: 5,
-            stockUnit: 'L',
-            minStock: 20,
-            maxStock: 100,
-            minMax: '20 / 100 L',
-            reorderQty: '50 L',
-            daysOfStock: '0.3 days',
-            status: 'Critical',
-            alerts: true
-        },
-        {
-            id: 2,
-            product: 'Aashirvaad Atta',
-            sku: 'ATA001',
-            stockLevel: 15,
-            stockUnit: 'kg',
-            minStock: 25,
-            maxStock: 150,
-            minMax: '25 / 150 kg',
-            reorderQty: '100 kg',
-            daysOfStock: '1.9 days',
-            status: 'Low Stock',
-            alerts: true
-        },
-        {
-            id: 3,
-            product: 'Tata Salt',
-            sku: 'SLT001',
-            stockLevel: 200,
-            stockUnit: 'kg',
-            minStock: 30,
-            maxStock: 150,
-            minMax: '30 / 150 kg',
-            reorderQty: '80 kg',
-            daysOfStock: '40.0 days',
-            status: 'Overstock',
-            alerts: true
-        },
-        {
-            id: 4,
-            product: 'Parle-G Biscuits',
-            sku: 'BSC001',
-            stockLevel: 80,
-            stockUnit: 'pcs',
-            minStock: 30,
-            maxStock: 200,
-            minMax: '30 / 200 pcs',
-            reorderQty: '100 pcs',
-            daysOfStock: '6.7 days',
-            status: 'Optimal',
-            alerts: true
-        },
-        {
-            id: 5,
-            product: 'Fresh Paneer',
-            sku: 'PNR001',
-            stockLevel: 0,
-            stockUnit: 'kg',
-            minStock: 10,
-            maxStock: 50,
-            minMax: '10 / 50 kg',
-            reorderQty: '25 kg',
-            daysOfStock: '0.0 days',
-            status: 'Critical',
-            alerts: true
-        },
-        {
-            id: 6,
-            product: 'Maggi Noodles',
-            sku: 'NDL001',
-            stockLevel: 45,
-            stockUnit: 'pcs',
-            minStock: 40,
-            maxStock: 200,
-            minMax: '40 / 200 pcs',
-            reorderQty: '100 pcs',
-            daysOfStock: '4.5 days',
-            status: 'Optimal',
-            alerts: true
-        },
-        {
-            id: 7,
-            product: 'Fortune Sunflower Oil',
-            sku: 'OIL001',
-            stockLevel: 120,
-            stockUnit: 'L',
-            minStock: 30,
-            maxStock: 150,
-            minMax: '30 / 150 L',
-            reorderQty: '60 L',
-            daysOfStock: '8.2 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 8,
-            product: 'Basmati Rice',
-            sku: 'RCE001',
-            stockLevel: 18,
-            stockUnit: 'kg',
-            minStock: 25,
-            maxStock: 200,
-            minMax: '25 / 200 kg',
-            reorderQty: '100 kg',
-            daysOfStock: '1.2 days',
-            status: 'Low Stock',
-            alerts: true
-        },
-        {
-            id: 9,
-            product: 'Red Label Tea',
-            sku: 'TEA001',
-            stockLevel: 32,
-            stockUnit: 'boxes',
-            minStock: 20,
-            maxStock: 80,
-            minMax: '20 / 80 boxes',
-            reorderQty: '40 boxes',
-            daysOfStock: '5.3 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 10,
-            product: 'Nescafe Coffee',
-            sku: 'CFE001',
-            stockLevel: 8,
-            stockUnit: 'jars',
-            minStock: 15,
-            maxStock: 60,
-            minMax: '15 / 60 jars',
-            reorderQty: '30 jars',
-            daysOfStock: '1.6 days',
-            status: 'Low Stock',
-            alerts: true
-        },
-        {
-            id: 11,
-            product: 'Britannia Cheese',
-            sku: 'CHS001',
-            stockLevel: 25,
-            stockUnit: 'blocks',
-            minStock: 15,
-            maxStock: 75,
-            minMax: '15 / 75 blocks',
-            reorderQty: '40 blocks',
-            daysOfStock: '4.2 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 12,
-            product: 'Kissan Ketchup',
-            sku: 'KTP001',
-            stockLevel: 3,
-            stockUnit: 'bottles',
-            minStock: 12,
-            maxStock: 50,
-            minMax: '12 / 50 bottles',
-            reorderQty: '25 bottles',
-            daysOfStock: '0.5 days',
-            status: 'Critical',
-            alerts: true
-        },
-        {
-            id: 13,
-            product: 'MDH Garam Masala',
-            sku: 'SPC001',
-            stockLevel: 65,
-            stockUnit: 'packets',
-            minStock: 20,
-            maxStock: 100,
-            minMax: '20 / 100 packets',
-            reorderQty: '50 packets',
-            daysOfStock: '8.1 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 14,
-            product: 'Patanjali Ghee',
-            sku: 'GHE001',
-            stockLevel: 42,
-            stockUnit: 'jars',
-            minStock: 15,
-            maxStock: 80,
-            minMax: '15 / 80 jars',
-            reorderQty: '40 jars',
-            daysOfStock: '7.0 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 15,
-            product: 'Dettol Soap',
-            sku: 'SOP001',
-            stockLevel: 120,
-            stockUnit: 'pcs',
-            minStock: 40,
-            maxStock: 200,
-            minMax: '40 / 200 pcs',
-            reorderQty: '100 pcs',
-            daysOfStock: '6.0 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 16,
-            product: 'Colgate Toothpaste',
-            sku: 'TTH001',
-            stockLevel: 8,
-            stockUnit: 'tubes',
-            minStock: 25,
-            maxStock: 120,
-            minMax: '25 / 120 tubes',
-            reorderQty: '60 tubes',
-            daysOfStock: '0.8 days',
-            status: 'Critical',
-            alerts: true
-        },
-        {
-            id: 17,
-            product: 'Tide Detergent',
-            sku: 'DTG001',
-            stockLevel: 95,
-            stockUnit: 'kg',
-            minStock: 30,
-            maxStock: 150,
-            minMax: '30 / 150 kg',
-            reorderQty: '80 kg',
-            daysOfStock: '7.9 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 18,
-            product: 'Oreo Cookies',
-            sku: 'COK001',
-            stockLevel: 12,
-            stockUnit: 'packets',
-            minStock: 25,
-            maxStock: 120,
-            minMax: '25 / 120 packets',
-            reorderQty: '60 packets',
-            daysOfStock: '1.2 days',
-            status: 'Low Stock',
-            alerts: true
-        },
-        {
-            id: 19,
-            product: 'Lays Chips',
-            sku: 'CHP001',
-            stockLevel: 55,
-            stockUnit: 'packets',
-            minStock: 30,
-            maxStock: 150,
-            minMax: '30 / 150 packets',
-            reorderQty: '80 packets',
-            daysOfStock: '4.6 days',
-            status: 'Optimal',
-            alerts: false
-        },
-        {
-            id: 20,
-            product: 'Coca Cola',
-            sku: 'CLA001',
-            stockLevel: 180,
-            stockUnit: 'bottles',
-            minStock: 40,
-            maxStock: 120,
-            minMax: '40 / 120 bottles',
-            reorderQty: '60 bottles',
-            daysOfStock: '15.0 days',
-            status: 'Overstock',
-            alerts: true
-        }
-    ];
+const InventoryThresholds = ({ 
+  activeFilter = 'All Low Stock', 
+  setActiveFilter,
+  selectedRows: externalSelectedRows,
+  setSelectedRows: externalSetSelectedRows
+}) => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [inventoryData, setInventoryData] = useState(initialInventoryData);
+  const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [localSelectedRows, setLocalSelectedRows] = useState([1, 2, 3]); // default 3 items selected matching reference image
+  const rowsPerPage = 10;
 
-    // Initialize state with data
-    useEffect(() => {
-        setInventoryData(initialInventoryData);
-        const timer = setTimeout(() => {
-            setIsLoading(false);
-        }, 2000);
+  const selectedRows = externalSelectedRows !== undefined ? externalSelectedRows : localSelectedRows;
+  const setSelectedRows = externalSetSelectedRows !== undefined ? externalSetSelectedRows : setLocalSelectedRows;
 
-        return () => clearTimeout(timer);
-    }, []);
+  // Filter logic
+  const filteredData = useMemo(() => {
+    return inventoryData.filter(item => {
+      const term = searchTerm.toLowerCase();
+      const matchesSearch = 
+        !term || 
+        item.product.toLowerCase().includes(term) ||
+        item.sku.toLowerCase().includes(term);
 
-    // Function to toggle alert status
-    const toggleAlert = (productId) => {
-        setInventoryData(prevData =>
-            prevData.map(item =>
-                item.id === productId
-                    ? { ...item, alerts: !item.alerts }
-                    : item
-            )
-        );
-    };
+      let matchesFilter = true;
+      if (activeFilter === 'Critical') {
+        matchesFilter = item.status === 'Critical';
+      } else if (activeFilter === 'Low Stock') {
+        matchesFilter = item.status === 'Low Stock';
+      }
 
-    // Function to open alert settings dialog
-    const openAlertSettings = (product) => {
-        setSelectedProduct(product);
-        setIsAlertDialogOpen(true);
-    };
+      return matchesSearch && matchesFilter;
+    });
+  }, [inventoryData, searchTerm, activeFilter]);
 
-    // Function to close alert settings dialog
-    const closeAlertSettings = () => {
-        setIsAlertDialogOpen(false);
-        setSelectedProduct(null);
-    };
+  // Current page data calculated BEFORE columns and handlers!
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const currentPageData = useMemo(() => {
+    return filteredData.slice(startIndex, endIndex);
+  }, [filteredData, startIndex, endIndex]);
 
-    // Function to handle saving alert settings
-    const handleSaveAlertSettings = (updatedProduct) => {
-        setInventoryData(prevData =>
-            prevData.map(item =>
-                item.id === updatedProduct.id
-                    ? { 
-                        ...item, 
-                        minStock: updatedProduct.minThreshold,
-                        maxStock: updatedProduct.maxThreshold,
-                        reorderQty: `${updatedProduct.reorderQty} ${updatedProduct.unit}`,
-                        minMax: `${updatedProduct.minThreshold} / ${updatedProduct.maxThreshold} ${updatedProduct.unit}`,
-                        alerts: updatedProduct.alerts
-                      }
-                    : item
-            )
-        );
-        toast.success(`Alert settings updated for ${updatedProduct.product}`);
-        closeAlertSettings();
-    };
+  // Counts for filter pills
+  const totalCount = inventoryData.length;
+  const criticalCount = inventoryData.filter(i => i.status === 'Critical').length;
+  const lowStockCount = inventoryData.filter(i => i.status === 'Low Stock').length;
 
-    // Get status badge color
-    const getStatusBadge = (status) => {
-        switch (status) {
-            case 'Critical':
-                return <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#DC28281A] text-[#DC2828] border border-[#DC282833] ">Critical</span>;
-            case 'Low Stock':
-                return <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA]">Low Stock</span>;
-            case 'Overstock':
-                return <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#B84F0A1A] text-[#B84F0A] border border-[#B84F0A33]">Overstock</span>;
-            case 'Optimal':
-                return <span className="px-3 py-1 text-xs font-semibold rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#DCFCE7]">Optimal</span>;
-            default:
-                return <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">{status}</span>;
-        }
-    };
-
-    // Get progress bar color based on stock level
-    const getProgressColor = (current, min, max, status) => {
-        if (status === 'Critical' || current <= 0) return 'bg-red-500';
-        if (status === 'Low Stock') return 'bg-yellow-500';
-        if (status === 'Overstock') return 'bg-purple-500';
-        return 'bg-green-500';
-    };
-
-    // Calculate progress percentage
-    const calculateProgress = (current, max) => {
-        if (current <= 0) return 0;
-        if (current >= max) return 100;
-        return (current / max) * 100;
-    };
-
-    // Define columns based on the reference image
-    const columns = [
-        {
-            header: 'Product',
-            accessor: 'product',
-            minWidth: '200px',
-            headerClassName:"pl-4",
-            cellClassName:"pl-4",
-            render: (row) => (
-                <div className="flex flex-col">
-                    <span className="text-sm font-inter leading-5 font-medium text-gray-900">{row.product}</span>
-                    <span className="text-sm font-inter font-normal  text-[#7E6F67]">{row.sku}</span>
-                </div>
-            )
-        },
-        {
-            header: 'Stock Level',
-            accessor: 'stockLevel',
-            minWidth: '150px',
-            render: (row) => {
-                const progress = calculateProgress(row.stockLevel, row.maxStock);
-                const progressColor = getProgressColor(row.stockLevel, row.minStock, row.maxStock, row.status);
-
-                return (
-                    <div className="flex flex-col gap-1">
-                        <span className="text-sm font-inter  font-medium text-gray-900">
-                            {row.stockLevel} {row.stockUnit}
-                        </span>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div
-                                className={`${progressColor} h-2 rounded-full transition-all duration-300`}
-                                style={{ width: `${progress}%` }}
-                            ></div>
-                        </div>
-                    </div>
-                );
-            }
-        },
-        {
-            header: 'Min / Max',
-            accessor: 'minMax',
-            minWidth: '120px',
-            headerClassName:"flex justify-center",
-            cellClassName: "flex pl-7 items-center",
-            render: (row) => (
-                <span className="text-sm font-inter font-normal leading-5 text-gray-900">{row.minMax}</span>
-            )
-        },
-        {
-            header: 'Reorder Qty',
-            accessor: 'reorderQty',
-            minWidth: '100px',
-            cellClassName: "flex  items-center",
-            render: (row) => (
-                <span className="text-sm font-inter font-normal  text-gray-900">{row.reorderQty}</span>
-            )
-        },
-        {
-            header: 'Days of Stock',
-            accessor: 'daysOfStock',
-            minWidth: '100px',
-            headerClassName: 'justify-center flex',
-            cellClassName: "flex justify-center items-center",
-            render: (row) => (
-                <span className="text-sm font-inter font-medium leading-5 text-gray-900">{row.daysOfStock}</span>
-            )
-        },
-        {
-            header: 'Status',
-            accessor: 'status',
-            minWidth: '100px',
-            headerClassName: 'justify-center flex',
-            cellClassName: "flex justify-center items-center",
-            render: (row) => getStatusBadge(row.status)
-        },
-        {
-            header: 'Alerts',
-            accessor: 'alerts',
-            minWidth: '100px',
-            headerClassName: 'justify-center flex',
-            cellClassName: "flex justify-center items-center",
-            render: (row) => (
-                <div className="flex items-center">
-                    <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                            type="checkbox"
-                            className="sr-only peer"
-                            checked={row.alerts}
-                            onChange={() => {
-                                toggleAlert(row.id);
-                                toast.success(`Alerts ${!row.alerts ? 'enabled' : 'disabled'} for ${row.product}`, {
-                                    duration: 2000,
-                                });
-                            }}
-                        />
-                        <div className={`
-                            w-11 h-6 rounded-full 
-                            peer-checked:after:translate-x-5 
-                            after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-                            after:bg-white after:border-gray-300 after:border after:rounded-full
-                            after:h-5 after:w-5 after:transition-all
-                            ${row.alerts
-                                ? 'bg-[#00C900] after:translate-x-5'
-                                : 'bg-gray-200 after:translate-x-0'
-                            }
-                        `}></div>
-                    </label>
-                </div>
-            )
-        },
-        {
-            header: 'Actions',
-            accessor: 'actions',
-            minWidth: '80px',
-            headerClassName: 'justify-center flex',
-            cellClassName: "flex justify-center items-center",
-            render: (row) => (
-                <div className="flex items-center gap-2">
-                    <button
-                        onClick={() => openAlertSettings(row)}
-                        className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-                        title="Edit Alert Settings"
-                    >
-                        <EditIcon width={20} height={20} fill={'#000'} />
-                    </button>
-                </div>
-            )
-        }
-    ];
-
-    // Get current page data
-    const getCurrentPageData = () => {
-        const startIndex = (currentPage - 1) * rowsPerPage;
-        const endIndex = startIndex + rowsPerPage;
-        return inventoryData.slice(startIndex, endIndex);
-    };
-
-    const handlePageChange = (page) => {
-        setCurrentPage(page);
-    };
-
-    // Show skeleton loader while loading
-    if (isLoading) {
-        return <Skeleton2 />;
-    }
-
+  const isAllSelected = useMemo(() => {
     return (
-        <div className="mt-4 ">
-            <DataTable
-                data={getCurrentPageData()}
-                columns={columns}
-                showPagination={true}
-                currentPage={currentPage}
-                totalPages={Math.ceil(inventoryData.length / rowsPerPage)}
-                totalResults={inventoryData.length}
-                rowsPerPage={rowsPerPage}
-                maxHeight="500px"
-                onPageChange={handlePageChange}
-            />
-            <Alertseeting
-                isOpen={isAlertDialogOpen}
-                onClose={closeAlertSettings}
-                productData={selectedProduct}
-                onSave={handleSaveAlertSettings}
-            />
-        </div>
+      currentPageData.length > 0 &&
+      currentPageData.every(i => selectedRows.includes(i.id))
     );
+  }, [currentPageData, selectedRows]);
+
+  // Toggle selection
+  const handleSelectRow = (id) => {
+    setSelectedRows(prev => 
+      prev.includes(id) ? prev.filter(rId => rId !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAll = () => {
+    const currentPageIds = currentPageData.map(i => i.id);
+    if (isAllSelected) {
+      setSelectedRows(prev => prev.filter(id => !currentPageIds.includes(id)));
+    } else {
+      setSelectedRows(prev => [...new Set([...prev, ...currentPageIds])]);
+    }
+  };
+
+  // Open alert settings dialog
+  const openAlertSettings = useCallback((product) => {
+    setSelectedProduct({
+      ...product,
+      stockUnit: product.unit
+    });
+    setIsAlertDialogOpen(true);
+  }, []);
+
+  const closeAlertSettings = () => {
+    setIsAlertDialogOpen(false);
+    setSelectedProduct(null);
+  };
+
+  const handleSaveAlertSettings = (updatedProduct) => {
+    setInventoryData(prevData =>
+      prevData.map(item =>
+        item.id === updatedProduct.id
+          ? {
+              ...item,
+              minStock: updatedProduct.minThreshold,
+              maxStock: updatedProduct.maxThreshold,
+              alerts: updatedProduct.alerts
+            }
+          : item
+      )
+    );
+    closeAlertSettings();
+  };
+
+  // Table columns matching reference screenshot
+  // Note: STORE, SUPPLIER, and RESTOCK columns have been removed per requirements
+  const columns = useMemo(() => [
+    {
+      header: (
+        <input
+          type="checkbox"
+          checked={isAllSelected}
+          onChange={handleSelectAll}
+          className="rounded border-gray-300 text-green-600 focus:ring-green-500 w-4 h-4 cursor-pointer"
+        />
+      ),
+      accessor: 'checkbox',
+      minWidth: '40px',
+      headerClassName: 'justify-center flex pl-2',
+      cellClassName: 'justify-center flex pl-2 items-center',
+      render: (row) => (
+        <input
+          type="checkbox"
+          checked={selectedRows.includes(row.id)}
+          onChange={() => handleSelectRow(row.id)}
+          className="rounded border-gray-300 text-green-600 focus:ring-green-500 w-4 h-4 cursor-pointer"
+        />
+      )
+    },
+    {
+      header: 'PRODUCT DETAILS',
+      accessor: 'product',
+      minWidth: '280px',
+      headerClassName: 'pl-4',
+      cellClassName: 'pl-4',
+      render: (row) => (
+        <span className="text-sm font-semibold font-inter text-gray-900">
+          {row.product}
+        </span>
+      )
+    },
+    {
+      header: 'SKU',
+      accessor: 'sku',
+      minWidth: '160px',
+      render: (row) => (
+        <span className="text-sm font-inter text-gray-600">
+          {row.sku}
+        </span>
+      )
+    },
+    {
+      header: 'CURRENT STOCK',
+      accessor: 'currentStock',
+      minWidth: '180px',
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-bold font-inter text-gray-900">
+            {row.currentStock} {row.unit}
+          </span>
+          <span className="text-xs font-inter text-gray-400">
+            min: {row.minStock}
+          </span>
+        </div>
+      )
+    },
+    {
+      header: 'STATUS',
+      accessor: 'status',
+      minWidth: '140px',
+      render: (row) => (
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium font-inter ${
+            row.status === 'Critical'
+              ? 'bg-[#FEE2E2] text-[#DC2626] border border-[#FCA5A5]'
+              : 'bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]'
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              row.status === 'Critical' ? 'bg-[#DC2626]' : 'bg-[#D97706]'
+            }`}
+          ></span>
+          {row.status}
+        </span>
+      )
+    },
+    {
+      header: 'DAYS OF STOCK',
+      accessor: 'daysOfStock',
+      minWidth: '140px',
+      render: (row) => (
+        <span
+          className={`text-sm font-semibold font-inter ${
+            row.status === 'Critical' ? 'text-red-600' : 'text-amber-600'
+          }`}
+        >
+          {row.daysOfStock}
+        </span>
+      )
+    },
+    {
+      header: 'ACTIONS',
+      accessor: 'actions',
+      minWidth: '90px',
+      headerClassName: 'justify-center flex',
+      cellClassName: 'justify-center flex items-center',
+      render: (row) => (
+        <button
+          onClick={() => openAlertSettings(row)}
+          className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-gray-900 transition-colors"
+          title="Edit Alert Threshold"
+        >
+          <EditIcon width={16} height={16} fill="currentColor" />
+        </button>
+      )
+    }
+  ], [isAllSelected, selectedRows, openAlertSettings]);
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  return (
+    <div className="mt-2">
+      {/* Filter Pills and Search Bar matching reference with border */}
+      <div className="bg-white p-3.5 rounded-2xl border border-gray-200 mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
+        {/* Left Pills: All Low Stock 20, Critical 10, Low Stock 10 */}
+        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+          <button
+            onClick={() => {
+              setActiveFilter?.('All Low Stock');
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeFilter === 'All Low Stock'
+                ? 'bg-[#0F172A] text-white shadow-sm'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            All Low Stock
+            <span
+              className={`px-1.5 py-0.2 rounded text-[10px] ${
+                activeFilter === 'All Low Stock'
+                  ? 'bg-gray-700 text-white'
+                  : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {totalCount}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveFilter?.('Critical');
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeFilter === 'Critical'
+                ? 'bg-red-700 text-white shadow-sm'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+            Critical
+            <span
+              className={`px-1.5 py-0.2 rounded text-[10px] ${
+                activeFilter === 'Critical'
+                  ? 'bg-red-800 text-white'
+                  : 'bg-red-50 text-red-600'
+              }`}
+            >
+              {criticalCount}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveFilter?.('Low Stock');
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeFilter === 'Low Stock'
+                ? 'bg-amber-600 text-white shadow-sm'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            Low Stock
+            <span
+              className={`px-1.5 py-0.2 rounded text-[10px] ${
+                activeFilter === 'Low Stock'
+                  ? 'bg-amber-700 text-white'
+                  : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              {lowStockCount}
+            </span>
+          </button>
+        </div>
+
+        {/* Right Search Input (Store & PO buttons removed) */}
+        <div className="relative min-w-[260px] max-w-sm">
+          <input
+            type="text"
+            placeholder="Search product, SKU..."
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="w-full pl-3 pr-9 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 font-inter bg-white"
+          />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+        </div>
+      </div>
+
+      {/* Table */}
+      <DataTable
+        data={currentPageData}
+        columns={columns}
+        showPagination={true}
+        currentPage={currentPage}
+        totalPages={Math.ceil(filteredData.length / rowsPerPage) || 1}
+        totalResults={filteredData.length}
+        rowsPerPage={rowsPerPage}
+        maxHeight="540px"
+        onPageChange={handlePageChange}
+      />
+
+      {/* Edit Alert Threshold Dialog */}
+      <Alertseeting
+        isOpen={isAlertDialogOpen}
+        onClose={closeAlertSettings}
+        productData={selectedProduct}
+        onSave={handleSaveAlertSettings}
+      />
+    </div>
+  );
 };
 
 export default InventoryThresholds;

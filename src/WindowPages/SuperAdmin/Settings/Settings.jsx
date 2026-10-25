@@ -7,7 +7,28 @@ import Notifications from './Notifications';
 import Security from './Security';
 
 const Settings = () => {
-  const [selectedTab, setSelectedtab] = useState('General');
+  const [selectedTab, setSelectedtab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      const valid = ['general', 'delivery', 'notifications', 'security'];
+      const matched = valid.find(v => v === q);
+      if (matched) return matched.charAt(0).toUpperCase() + matched.slice(1);
+      const saved = sessionStorage.getItem('settings_selected_tab');
+      if (saved && ['General', 'Delivery', 'Notifications', 'Security'].includes(saved)) return saved;
+    } catch {}
+    return 'General';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('settings_selected_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab !== 'General') url.searchParams.set('tab', selectedTab.toLowerCase());
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, transform: 'translateX(0)' });
   const tabRefs = useRef([]);
 

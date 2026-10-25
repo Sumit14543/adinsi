@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Card from '../../DeliveryPartners/components/Card'
 import { CubeIcon, IIcon, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
@@ -170,8 +170,46 @@ const dummyOrders = [
 ]
 
 const PackingStation = () => {
-    const [selectedOrder, setSelectedOrder] = useState(null)
     const [orders, setOrders] = useState(dummyOrders)
+
+    const [selectedOrder, setSelectedOrder] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const orderIdFromUrl = params.get('order');
+            if (orderIdFromUrl) {
+                const found = dummyOrders.find(o =>
+                    o.orderId?.toLowerCase() === orderIdFromUrl.toLowerCase() ||
+                    String(o.id) === orderIdFromUrl
+                );
+                if (found) return found;
+            }
+            const saved = sessionStorage.getItem('packing_station_selected_order');
+            if (saved) {
+                return JSON.parse(saved);
+            }
+        } catch (e) {
+            console.error('Error restoring selected order:', e);
+        }
+        return null;
+    });
+
+    useEffect(() => {
+        try {
+            const url = new URL(window.location.href);
+            if (selectedOrder) {
+                sessionStorage.setItem('packing_station_selected_order', JSON.stringify(selectedOrder));
+                url.searchParams.set('order', selectedOrder.orderId || selectedOrder.id);
+            } else {
+                sessionStorage.removeItem('packing_station_selected_order');
+                sessionStorage.removeItem('packing_station_step');
+                url.searchParams.delete('order');
+                url.searchParams.delete('step');
+            }
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {
+            console.error('Error syncing order to URL:', e);
+        }
+    }, [selectedOrder]);
 
     const handleStartPacking = (order) => {
         toast.info(`Started packing order ${order.orderId}`)
@@ -186,10 +224,26 @@ const PackingStation = () => {
     const handleCompletePacking = (order) => {
         toast.success(`Completed packing order ${order.orderId}`)
         setOrders(prevOrders => prevOrders.filter(o => o.id !== order.id))
+        try {
+            sessionStorage.removeItem('packing_station_selected_order');
+            sessionStorage.removeItem('packing_station_step');
+            const url = new URL(window.location.href);
+            url.searchParams.delete('order');
+            url.searchParams.delete('step');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {}
         setSelectedOrder(null)
     }
 
     const handleBack = () => {
+        try {
+            sessionStorage.removeItem('packing_station_selected_order');
+            sessionStorage.removeItem('packing_station_step');
+            const url = new URL(window.location.href);
+            url.searchParams.delete('order');
+            url.searchParams.delete('step');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {}
         setSelectedOrder(null)
     }
 
@@ -252,11 +306,6 @@ const PackingStation = () => {
                                             <span className='font-semibold text-[16px] text-dark leading-6 font-mono'>
                                                 {order.orderId}
                                             </span>
-                                            <div className={`${getPriorityBg(order.priority)} rounded-full px-3 py-1`}>
-                                                <p className={`${getPriorityTextColor(order.priority)} text-xs font-medium font-inter leading-4`}>
-                                                    {order.priority}
-                                                </p>
-                                            </div>
                                             {order.estimatedTime && (
                                                 <>
                                                     <span className='text-[#9AA6B5]'>·</span>

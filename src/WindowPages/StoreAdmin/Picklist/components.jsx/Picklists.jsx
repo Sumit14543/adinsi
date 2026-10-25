@@ -154,10 +154,7 @@ const Picklists = () => {
         { value: 'pending', label: 'Pending', count: counts.pending },
         { value: 'packing', label: 'Packing', count: counts.packing },
         { value: 'packed', label: 'Packed', count: counts.packed },
-        { value: 'dispatched', label: 'Dispatched', count: counts.dispatched },
-        { value: 'high', label: 'High Priority', count: counts.high },
-        { value: 'express', label: 'Express', count: counts.express },
-        { value: 'normal', label: 'Normal', count: counts.normal }
+        { value: 'dispatched', label: 'Dispatched', count: counts.dispatched }
     ]
 
     // Handle search

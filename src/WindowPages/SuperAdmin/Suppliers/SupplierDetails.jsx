@@ -25,7 +25,9 @@ const CustomerDetails = () => {
     ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER'].includes(rawRole) ||
     Boolean(user?.hub_id || user?.hub_name)
   );
-  const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug;
+  const searchParams = new URLSearchParams(location.search);
+  const fromParam = searchParams.get('from') || location?.state?.fromTab;
+  const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug || searchParams.get('slug');
   const initialSupplier = location?.state?.supplier || null;
   const isRegionalSupplier = Boolean(
     location?.state?.isRegional ||
@@ -71,10 +73,13 @@ const CustomerDetails = () => {
   }, [slug, initialSupplier]);
 
   const handleEdit = () => {
-    navigate('/dashboard/suppliers-add-edit', {
+    const editSearch = fromParam ? `?from=${fromParam}` : '';
+    navigate(`/dashboard/suppliers-add-edit${editSearch}`, {
       state: {
         supplierData: supplierData,
-        isEditMode: true
+        isEditMode: true,
+        fromTab: fromParam,
+        returnUrl: location?.state?.returnUrl
       }
     });
   };
@@ -172,7 +177,14 @@ const CustomerDetails = () => {
       {/* Header  */}
       <div className='flex justify-between items-center'>
         <div className='flex items-center gap-3'>
-          <BackButton />
+          <BackButton
+            fallbackPath={
+              location?.state?.returnUrl ||
+              (fromParam === 'central-hub' ? '/dashboard/central-hub' :
+               fromParam === 'store' ? '/dashboard/store' :
+               '/dashboard/suppliers')
+            }
+          />
           <div className='flex items-start gap-4'>
             <Title
               title={supplierData?.supp_name || 'Supplier Details'}

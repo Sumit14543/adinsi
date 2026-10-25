@@ -1,12 +1,13 @@
-import React, { useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import Card from '../DeliveryPartners/components/Card';
-import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIcon, TruckIcon, UserIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { CalenderIcon, ClockIcon, EmailIcon, FileIcon, LocationIcon, SuppliersIcon, TruckIcon, UserIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { PhoneIcon } from 'lucide-react';
 import ItemsReceived from './components/ItemsReceived';
 import { useAuth } from '../../../hooks/useAuth';
+import UpdateGRNModal from '../../SuperAdmin/GRN/components/UpdateGRNModal';
 
 const GRNDetails = () => {
     const { user } = useAuth();
@@ -18,6 +19,8 @@ const GRNDetails = () => {
 
     const location = useLocation();
     const grnData = location?.state?.grnData;
+    const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     const effectiveGrnData = useMemo(() => {
         if (!grnData) return null;
@@ -28,12 +31,11 @@ const GRNDetails = () => {
         } catch (e) {
             return grnData;
         }
-    }, [grnData]);
+    }, [grnData, refreshKey]);
 
     const displayGRN = effectiveGrnData?.grnNumber || "GRN001";
     const displayPO = effectiveGrnData?.poNumber || "PO001";
     const displayDate = effectiveGrnData?.date || "15 Feb 2026";
-    const displaySupplier = effectiveGrnData?.supplier || "Fresh Farms Pvt Ltd";
     const displayStatus = effectiveGrnData?.status || "Complete";
     const displayAmount = effectiveGrnData?.amount || "₹14,500";
     const totalOrdered = effectiveGrnData?.expectedQty ?? 28;
@@ -42,10 +44,12 @@ const GRNDetails = () => {
 
     const getStatusColor = (status = '') => {
         switch (status.toLowerCase()) {
+            case 'active':
             case 'completed':
             case 'total amount':
                 return 'bg-[#DCFCE7] text-[#008236]';
             case 'received items':
+            case 'pending':
                 return 'bg-[#F5FCDC] text-[#008236]';
             case 'partial':
                 return 'bg-[#DBEAFE] text-[#1447E6]';
@@ -114,11 +118,6 @@ const GRNDetails = () => {
             value: effectiveGrnData?.updatedAt ? new Date(effectiveGrnData.updatedAt).toLocaleString('en-GB') : `${displayDate} 10:30 AM`,
             icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
         },
-        ...(!isStoreInventoryManager ? [{
-            title: 'Supplier',
-            value: displaySupplier,
-            icon: <SuppliersIcon width={20} height={20} stroke={'#99A1AF'} />
-        }] : []),
         {
             title: 'Invoice Number',
             value: effectiveGrnData?.invoiceNumber || "INV-2026-001",
@@ -146,10 +145,15 @@ const GRNDetails = () => {
 
                 {/* Buttons  */}
                 <div className='flex items-center gap-3'>
-                    {!isStoreInventoryManager && (
-                        <div className='bg-white border border-bordrColor rounded-lg px-3 py-1'>
-                            <span className='font-normal text-[16px] text-dark'>Supplier: <span>{displaySupplier}</span></span>
-                        </div>
+                    {displayStatus?.toLowerCase() === 'active' && (
+                        <button
+                            onClick={() => setIsUpdateModalOpen(true)}
+                            className="bg-white border border-bordrColor px-3 py-1.5 rounded-lg text-dark hover:bg-gray-50 transition-colors text-sm flex items-center gap-1.5 cursor-pointer font-medium"
+                            title="Edit GRN"
+                        >
+                            <EditIcon width={16} height={16} />
+                            <span>Edit GRN</span>
+                        </button>
                     )}
                     <div className={`font-normal text-xs leading-4 px-3 py-1 rounded-full ${getStatusColor(displayStatus)} `}>
                         <span>{displayStatus}</span>
@@ -205,6 +209,16 @@ const GRNDetails = () => {
                 </div>
 
             </div>
+
+            {/* Update GRN Modal */}
+            <UpdateGRNModal
+                isOpen={isUpdateModalOpen}
+                onClose={() => setIsUpdateModalOpen(false)}
+                grnData={effectiveGrnData}
+                onUpdateSuccess={() => {
+                    setRefreshKey(prev => prev + 1);
+                }}
+            />
         </div>
     )
 }

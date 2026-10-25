@@ -78,7 +78,34 @@ const CHStockAlerts = ({ embedded = false }) => {
     !['SUPER_ADMIN', 'SA', 'ADMIN', 'STORE_ADMIN', 'OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA'].includes(normalizedRole)
   )
 
-  const [selectedTab, setSelectedTab] = useState('Inventory Thresholds')
+  const [selectedTab, setSelectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'restock' || q === 'restock-requests' || q === 'restock_requests') return 'Restock Requests';
+      if (q === 'notifications' || q === 'notification') return 'Notifications';
+      if (q === 'thresholds' || q === 'inventory-thresholds') return 'Inventory Thresholds';
+      const saved = sessionStorage.getItem('ch_stock_alerts_tab');
+      if (saved && ['Inventory Thresholds', 'Restock Requests', 'Notifications'].includes(saved)) return saved;
+    } catch {}
+    return 'Inventory Thresholds';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ch_stock_alerts_tab', selectedTab);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (selectedTab !== 'Inventory Thresholds') {
+          const slug = selectedTab === 'Restock Requests' ? 'restock-requests' : 'notifications';
+          url.searchParams.set('tab', slug);
+        } else {
+          url.searchParams.delete('tab');
+        }
+        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+      }
+    } catch {}
+  }, [selectedTab, embedded]);
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [inventoryData, setInventoryData] = useState([])
@@ -1164,6 +1191,9 @@ const CHStockAlerts = ({ embedded = false }) => {
             onSave={handleSaveAlertSettings}
             readOnly={false}
             thresholdsReadOnly={isCHInventoryManager || !isCentralHubAdmin}
+            isCHInventoryManager={isCHInventoryManager}
+            reorderQtyReadOnly={isCHInventoryManager}
+            showSaveButton={!isCHInventoryManager}
           />
         </div>
       )}

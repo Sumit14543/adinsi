@@ -1,330 +1,256 @@
-import React, { useState } from 'react'
-import { ClockIcon, IIcon, PhoneIcon, RightErrowIcon } from '../../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown } from 'lucide-react';
-import { PandingForVerify } from '../../../../constants/orderConstants';
+import React, { useState } from 'react';
+import { Clock, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const PendingAprrolvalComp = () => {
-
-    const [searchTerm, setSearchTerm] = useState('');
-    const [pendingCurrentPage, setPendingCurrentPage] = useState(1);
-    const [currentPage, setCurrentPage] = useState(1);
-
-    const navigate = useNavigate();
-
-    const pendingRowsPerPage = 5;
-
-
-    const getFilteredPendingData = () => {
-        let data = PandingForVerify;
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase().trim();
-            data = data.filter(item =>
-                item.name.toLowerCase().includes(searchLower) ||
-                item.phone.includes(searchTerm) ||
-                item.email.toLowerCase().includes(searchLower) ||
-                item.address.city.toLowerCase().includes(searchLower)
-            );
-        }
-
-        return data;
-    };
-
-    const handleSearchChange = (e) => {
-        setSearchTerm(e.target.value);
-        setCurrentPage(1);
-        setPendingCurrentPage(1);
-    };
-
-    // Function to calculate waiting days from submitted date
-    const getWaitingDays = (submittedDate) => {
-        const months = {
-            'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-            'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-        };
-
-        try {
-            const [day, month, year] = submittedDate.split(' ');
-            const submitted = new Date(parseInt(year), months[month], parseInt(day));
-            const currentDate = new Date();
-            const diffTime = Math.abs(currentDate - submitted);
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            return diffDays;
-        } catch (error) {
-            return 1;
-        }
-    };
-
-    // Get current page data for pending approvals
-    const getPendingCurrentPageData = () => {
-        const startIndex = (pendingCurrentPage - 1) * pendingRowsPerPage;
-        const endIndex = startIndex + pendingRowsPerPage;
-        return filteredPendingData.slice(startIndex, endIndex);
-    };
-
-
-    const filteredPendingData = getFilteredPendingData();
-    const totalPendingResults = filteredPendingData.length;
-    const pendingTotalPages = Math.ceil(totalPendingResults / pendingRowsPerPage);
-
-
-    const pendingApprovalsColumns = [
-        {
-            id: 'partnerName',
-            header: 'Partner Name',
-            accessor: 'partnerName',
-            minWidth: '180px',
-            cellClassName: 'text-sm font-medium text-gray-900',
-            render: (row) => {
-                return (
-                    <div className="flex items-center gap-3">
-                        {row.partnerImage ? (
-                            <img
-                                src={row.partnerImage}
-                                alt={row.partnerName}
-                                className="w-8 h-8 rounded-full object-cover"
-                            />
-                        ) : (
-                            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-medium text-sm">
-                                {getInitials(row.partnerName)}
-                            </div>
-                        )}
-                        <div>
-                            <p className="font-medium text-gray-900">{row.partnerName}</p>
-                            <p className="text-xs text-gray-500">{row.email}</p>
-                        </div>
-                    </div>
-                );
-            }
-        },
-        {
-            id: 'phone',
-            header: 'Phone',
-            accessor: 'phone',
-            minWidth: '130px',
-            cellClassName: "text-sm font-inter text-gray-700",
-            render: (row) => (
-                <div className="flex items-center gap-2">
-                    <PhoneIcon width={16} height={16} stroke="#6B7280" />
-                    <span>{row.phone}</span>
-                </div>
-            )
-        },
-        {
-            id: 'appliedDate',
-            header: 'Applied Date',
-            accessor: 'appliedDate',
-            minWidth: '120px',
-            cellClassName: "text-sm font-inter text-gray-700",
-            render: (row) => (
-                <span>{row.appliedDate || row.joinDate}</span>
-            )
-        },
-        {
-            id: 'vehicleType',
-            header: 'Vehicle',
-            accessor: 'vehicleType',
-            minWidth: '100px',
-            cellClassName: "text-sm font-inter text-gray-700",
-        },
-        {
-            id: 'experience',
-            header: 'Experience',
-            accessor: 'experience',
-            minWidth: '100px',
-            cellClassName: "text-sm font-inter text-gray-700",
-            render: (row) => (
-                <span>{row.experience || 'Fresher'}</span>
-            )
-        },
-        {
-            id: 'documents',
-            header: 'Documents',
-            accessor: 'documents',
-            minWidth: '200px',
-            cellClassName: "text-sm font-inter",
-            render: (row) => {
-                const docs = row.documents || {
-                    aadhar: 'pending',
-                    pan: 'pending',
-                    license: 'pending'
-                };
-                return (
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs w-16">Aadhar:</span>
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${docs.aadhar === 'verified' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                                }`}>
-                                {docs.aadhar}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs w-16">PAN:</span>
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${docs.pan === 'verified' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                                }`}>
-                                {docs.pan}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs w-16">License:</span>
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${docs.license === 'verified' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                                }`}>
-                                {docs.license}
-                            </span>
-                        </div>
-                    </div>
-                );
-            }
-        },
-        {
-            id: 'action',
-            header: 'Action',
-            accessor: 'action',
-            minWidth: '150px',
-            cellClassName: "text-sm font-inter",
-            render: (row) => (
-                <div className="flex items-center gap-2">
-                    <button className="bg-green-100 text-green-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-green-200 transition-colors flex items-center gap-1">
-                        <span>✓</span> Approve
-                    </button>
-                    <button className="bg-red-100 text-red-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-red-200 transition-colors flex items-center gap-1">
-                        <span>✗</span> Reject
-                    </button>
-                    <button className="border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-gray-50 transition-colors">
-                        View
-                    </button>
-                </div>
-            )
-        },
-    ];
-
-
-    const handleReviewClick = () => {
-        console.log('review burtton')
-        navigate('/dashboard/delivery-panding-approval')
+export const initialPendingPartners = [
+  {
+    id: 1,
+    name: 'Amit Patel',
+    initials: 'AP',
+    phone: '+91 9876543216',
+    email: 'amit.patel@example.com',
+    submittedDate: '10 Feb 2026, 2:30 PM',
+    location: 'Koppa',
+    waitingText: '2 days waiting',
+    waitingDays: 2,
+    vehicleType: 'Bike',
+    documentsText: '4/4 Uploaded',
+    documentCount: 4,
+    totalDocuments: 4,
+    isUrgent: false,
+    experience: '2 years',
+    gender: 'Male',
+    dob: '15 Mar 1995 (31 years)',
+    address: {
+      street: '123 Main Road',
+      area: 'Koppa Town',
+      city: 'Koppa',
+      state: 'Karnataka',
+      pincode: '577126'
     }
+  },
+  {
+    id: 2,
+    name: 'Sunil Kumar',
+    initials: 'SK',
+    phone: '+91 9876543217',
+    email: 'sunil.kumar@example.com',
+    submittedDate: '11 Feb 2026, 10:15 AM',
+    location: 'Bangalore',
+    waitingText: '1 day waiting',
+    waitingDays: 1,
+    vehicleType: 'Scooter',
+    documentsText: '4/4 Uploaded',
+    documentCount: 4,
+    totalDocuments: 4,
+    isUrgent: false,
+    experience: '3 years',
+    gender: 'Male',
+    dob: '22 Aug 1996 (29 years)',
+    address: {
+      street: '45 MG Road',
+      area: 'Indiranagar',
+      city: 'Bangalore',
+      state: 'Karnataka',
+      pincode: '560038'
+    }
+  },
+  {
+    id: 3,
+    name: 'Prakash Reddy',
+    initials: 'PR',
+    phone: '+91 9876543218',
+    email: 'prakash.reddy@example.com',
+    submittedDate: '09 Feb 2026, 5:45 PM',
+    location: 'Koppa',
+    waitingText: '3 days waiting',
+    waitingDays: 3,
+    vehicleType: 'Bike',
+    documentsText: '3/4 Uploaded',
+    documentCount: 3,
+    totalDocuments: 4,
+    isUrgent: true,
+    experience: '1 year',
+    gender: 'Male',
+    dob: '10 Jan 1998 (28 years)',
+    address: {
+      street: '12 Temple Street',
+      area: 'Koppa Market',
+      city: 'Koppa',
+      state: 'Karnataka',
+      pincode: '577126'
+    }
+  }
+];
+
+const PendingAprrolvalComp = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [pendingList] = useState(initialPendingPartners);
+  const navigate = useNavigate();
+
+  const handleReviewApplication = (partner) => {
+    navigate('/dashboard/delivery-panding-approval', {
+      state: { data: partner }
+    });
+  };
+
+  const filteredData = pendingList.filter((item) => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase().trim();
     return (
-        <>
-            <div className='bg-[#FFF7ED] border border-[#FFD6A8] flex items-center gap-4 rounded-xl mt-4 p-3'>
-                <IIcon width={20} height={20} stroke={'#F54900'} />
-                <div>
-                    <h1 className='font-normal text-[16px] text-[#7E2A0C] leading-6'>{PandingForVerify.length} applications waiting for review</h1>
-                    <p className='font-normal text-sm text-[#CA3500] leading-5'>Review applications to approve or reject new delivery partners</p>
+      item.name.toLowerCase().includes(term) ||
+      item.phone.includes(term) ||
+      item.email?.toLowerCase().includes(term) ||
+      item.location?.toLowerCase().includes(term) ||
+      item.vehicleType?.toLowerCase().includes(term)
+    );
+  });
+
+  return (
+    <div className="font-inter">
+      {/* Orange Review Notice Banner matching Figma */}
+      <div className="bg-[#FFF8F3] border border-[#FED7AA] rounded-xl p-4 flex items-center gap-3.5 mb-6">
+        {/* Exclamation Icon in Circle */}
+        <div className="w-5 h-5 rounded-full border-[1.5px] border-[#EA580C] text-[#EA580C] flex items-center justify-center flex-shrink-0 text-[12px] font-bold">
+          !
+        </div>
+        <div>
+          <h4 className="text-[14px] font-medium text-[#9A3412] leading-5">
+            {pendingList.length} applications waiting for review
+          </h4>
+          <p className="text-[13px] font-normal text-[#C2410C] leading-4 mt-0.5">
+            Review applications to approve or reject new delivery partners
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content White Card matching Figma */}
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-2xs">
+        {/* Search Bar Row matching Figma (clean input, no icon inside) */}
+        <div className="p-4 border-b border-[#F3F4F6]">
+          <div className="relative max-w-[360px]">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by name or phone..."
+              className="w-full h-[38px] px-3.5 border border-[#E5E7EB] rounded-lg text-[13px] font-inter text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-green-400 transition-all"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Application List */}
+        {filteredData.length === 0 ? (
+          <div className="py-12 text-center text-[#6B7280] text-[13px] font-inter">
+            No applications found matching "{searchTerm}"
+          </div>
+        ) : (
+          <div className="divide-y divide-[#F3F4F6]">
+            {filteredData.map((item) => (
+              <div
+                key={item.id}
+                className="py-5 px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F9FAFB]/50 transition-colors"
+              >
+                {/* Col 1: Avatar + Name + Urgent Tag + Phone + Submitted */}
+                <div className="flex items-start gap-3.5 min-w-[270px]">
+                  {/* Initials Avatar */}
+                  <div className="w-[52px] h-[52px] rounded-full bg-[#5C7FEA] text-white font-bold text-[17px] font-inter flex items-center justify-center flex-shrink-0 shadow-xs">
+                    {item.initials}
+                  </div>
+
+                  <div className="flex flex-col">
+                    {/* Name + Urgent Tag */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[16px] font-bold text-[#111827] font-inter leading-tight">
+                        {item.name}
+                      </span>
+                      {item.isUrgent && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FEE2E2] text-[#DC2626]">
+                          <span className="w-3.5 h-3.5 rounded-full border border-[#DC2626] text-[#DC2626] flex items-center justify-center text-[10px] font-bold leading-none">
+                            !
+                          </span>
+                          <span>Urgent</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Phone */}
+                    <div className="mt-1.5">
+                      <span className="text-[12px] font-normal text-[#9CA3AF] block leading-tight font-inter">
+                        Phone
+                      </span>
+                      <span className="text-[14px] font-normal text-[#374151] block mt-0.5 leading-tight font-inter">
+                        {item.phone}
+                      </span>
+                    </div>
+
+                    {/* Submitted Date */}
+                    <div className="flex items-center gap-1.5 text-[12px] font-normal text-[#9CA3AF] mt-1.5 leading-tight font-inter">
+                      <Clock className="w-3.5 h-3.5 text-[#9CA3AF] flex-shrink-0" />
+                      <span>Submitted {item.submittedDate} •</span>
+                    </div>
+                  </div>
                 </div>
 
-            </div>
-            <div className='bg-white border-2 mt-5 border-gray-200 rounded-lg overflow-hidden'>
+                {/* Col 2: Location */}
+                <div className="min-w-[130px]">
+                  <span className="text-[12px] font-normal text-[#9CA3AF] block leading-tight font-inter">
+                    Location
+                  </span>
+                  <span className="text-[14px] font-normal text-[#111827] block mt-0.5 leading-tight font-inter">
+                    {item.location}
+                  </span>
+                  <span className="text-[13px] font-normal text-[#EA580C] block mt-1 leading-tight font-inter">
+                    {item.waitingText}
+                  </span>
+                </div>
 
-                <input
-                    placeholder={'Search by name, phone, email or city...'}
-                    value={searchTerm}
-                    onChange={handleSearchChange}
-                    className='border max-w-150 mx-4 my-3 border-gray-200 py-2 px-4 min-w-110 rounded-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 flex-1'
-                />
+                {/* Col 3: Vehicle Type */}
+                <div className="min-w-[130px]">
+                  <span className="text-[12px] font-normal text-[#9CA3AF] block leading-tight font-inter">
+                    Vehicle Type
+                  </span>
+                  <span className="text-[14px] font-normal text-[#111827] block mt-0.5 leading-tight font-inter">
+                    {item.vehicleType}
+                  </span>
+                </div>
 
-                {filteredPendingData.length === 0 ? (
-                    <div className='text-center py-10 text-gray-500'>
-                        No pending approvals found matching your search.
-                    </div>
-                ) : (
-                    <>
-                        {getPendingCurrentPageData().map((item) => {
-                            const waitingDays = getWaitingDays(item.submitted);
-                            return (
-                                <div key={item.id} className='grid grid-cols-[80px_300px_1fr_1fr_1fr_1fr] border-t border-gray-200 py-4 px-5 transition-colors hover:bg-gray-50'>
-                                    <div className='flex'>
-                                        {item.partnerImage ? (
-                                            <img
-                                                src={item.partnerImage}
-                                                alt={item.name}
-                                                className="w-16 h-16 rounded-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className={`w-16 h-16 ${getAvatarColor(item.name)} flex justify-center items-center rounded-full`}>
-                                                <p className='text-white font-inter font-bold text-2xl leading-7'>{getInitials(item.name)}</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <div className='flex gap-2 items-center'>
-                                            <h1 className='font-inter font-bold text-xl text-gray-900 leading-7'>{item?.name || 'Delivery boy name'}</h1>
-                                            {waitingDays > 4 && (
-                                                <div className='flex items-center gap-1 bg-red-50 px-2 py-1 rounded-full'>
-                                                    <IIcon width={12} height={12} stroke={'#C10007'} />
-                                                    <p className='font-inter font-medium text-[10px] text-[#C10007] leading-4'>URGENT</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <p className='font-inter font-normal text-gray-500 text-sm mt-1'>Phone</p>
-                                        <p className='font-inter font-normal text-gray-900 text-sm leading-5'>+91 {item?.phone || '9876543210'}</p>
-                                        <div className='flex items-center gap-2 mt-1'>
-                                            <ClockIcon width={16} height={16} stroke={'#6A7282'} />
-                                            <p className='font-inter font-normal text-gray-600 text-sm leading-5'>Submitted {item.submitted}, {item?.time}</p>
-                                        </div>
-                                    </div>
-                                    <div className='flex flex-col gap-1 justify-center'>
-                                        <h1 className='font-inter font-normal text-sm text-gray-500 leading-5'>Location</h1>
-                                        <p className='font-inter font-normal text-sm text-gray-900 leading-5'>
-                                            {item.address.city}
-                                        </p>
-                                        <p className={`font-inter font-normal text-sm ${waitingDays > 2 ? 'text-[#F54900]' : 'text-gray-900'} leading-5`}>{waitingDays} day waiting</p>
-                                    </div>
-                                    <div className='flex flex-col gap-2 justify-center'>
-                                        <h1 className='font-inter font-normal text-sm text-gray-500 leading-5'>Vehicle</h1>
-                                        <p className='font-inter font-normal text-sm text-gray-900 leading-5'>{item.vehicle}</p>
-                                    </div>
-                                    <div className='flex flex-col gap-2 justify-center'>
-                                        <h1 className='font-inter font-normal text-sm text-gray-500 leading-5'>Documents</h1>
-                                        <p className='font-inter font-normal text-sm text-gray-900 leading-5'>{item?.documentCount}/4 Uploaded</p>
-                                    </div>
-                                    <div onClick={() => handleReviewClick()} className='flex items-center justify-center'>
-                                        <button className='bg-[#00A63E] rounded-lg px-4 py-2.5 hover:bg-[#008C35] transition-colors'>
-                                            <p className='font-inter font-normal text-sm text-white leading-5'>Review Application</p>
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                {/* Col 4: Documents */}
+                <div className="min-w-[130px]">
+                  <span className="text-[12px] font-normal text-[#9CA3AF] block leading-tight font-inter">
+                    Documents
+                  </span>
+                  <span className="text-[14px] font-normal text-[#111827] block mt-0.5 leading-tight font-inter">
+                    {item.documentsText}
+                  </span>
+                </div>
 
-                        {/* Pagination */}
-                        <div className='px-8 py-6 bg-gray-50 border-t border-gray-200 flex justify-between items-center'>
-                            <div>
-                                <p className='font-inter font-normal text-[13px] text-[#656565] leading-5'>
-                                    Page {pendingCurrentPage} of {pendingTotalPages} Showing {(pendingCurrentPage - 1) * pendingRowsPerPage + 1}–{Math.min(pendingCurrentPage * pendingRowsPerPage, totalPendingResults)} of {totalPendingResults} results
-                                </p>
-                            </div>
-                            <div className='flex gap-4'>
-                                <button
-                                    onClick={() => handlePendingPageChange(pendingCurrentPage - 1)}
-                                    disabled={pendingCurrentPage === 1}
-                                    className={`flex w-30 justify-center items-center border border-gray-200 px-3 py-2 rounded-lg gap-2 transition-colors ${pendingCurrentPage === 1
-                                        ? 'opacity-50 cursor-not-allowed bg-gray-100'
-                                        : 'hover:bg-gray-100 cursor-pointer'
-                                        }`}
-                                >
-                                    <ChevronDown width={16} height={16} stroke={'#7E6F67'} className="rotate-90" />
-                                    <p className='font-inter text-gray-700 font-normal text-[12px] leading-5'>Previous</p>
-                                </button>
+                {/* Col 5: Review Application Button */}
+                <div className="flex items-center justify-start lg:justify-end flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleReviewApplication(item)}
+                    className="bg-[#00A63E] hover:bg-[#008C35] text-white text-[13px] font-medium font-inter px-5 py-2.5 rounded-lg transition-colors cursor-pointer shadow-2xs inline-flex items-center justify-center whitespace-nowrap"
+                  >
+                    Review Application
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
-                                <button
-                                    onClick={() => handlePendingPageChange(pendingCurrentPage + 1)}
-                                    disabled={pendingCurrentPage === pendingTotalPages}
-                                    className={`flex w-30 justify-center items-center border border-gray-200 px-3 py-2 rounded-lg gap-2 transition-colors ${pendingCurrentPage === pendingTotalPages
-                                        ? 'opacity-50 cursor-not-allowed bg-gray-100'
-                                        : 'hover:bg-gray-100 cursor-pointer'
-                                        }`}
-                                >
-                                    <p className='font-inter text-gray-700 font-normal text-[12px] leading-5'>Next</p>
-                                    <RightErrowIcon width={16} height={16} fill={'#7E6F67'} />
-                                </button>
-                            </div>
-                        </div>
-                    </>
-                )}
-            </div>
-        </>
-    )
-}
-
-export default PendingAprrolvalComp
+export default PendingAprrolvalComp;

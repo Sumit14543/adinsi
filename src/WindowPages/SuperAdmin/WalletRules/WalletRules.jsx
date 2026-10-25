@@ -10,7 +10,27 @@ import { CreditCard } from 'lucide-react'
 import CreateWalletRuleModal from './CreateWalletRuleModal'
 
 const WalletRules = () => {
-  const [selectedTab, setselectedTab] = useState('Wallet Rules')
+  const [selectedTab, setselectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'transactions' || q === 'history') return 'Recent Transactions';
+      if (q === 'rules' || q === 'wallet-rules') return 'Wallet Rules';
+      const saved = sessionStorage.getItem('wallet_rules_selected_tab');
+      if (saved && ['Wallet Rules', 'Recent Transactions'].includes(saved)) return saved;
+    } catch {}
+    return 'Wallet Rules';
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('wallet_rules_selected_tab', selectedTab);
+      const url = new URL(window.location.href);
+      if (selectedTab === 'Recent Transactions') url.searchParams.set('tab', 'transactions');
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [selectedTab]);
   const [isPODialogOpen, setIsPODialogOpen] = useState(false)
   const [isCreateRuleModalOpen, setIsCreateRuleModalOpen] = useState(false);
 

@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
+import Cookies from 'js-cookie';
+import { getAllSupplier } from '../../../lib/dummyData';
 import { GetSuppliers, UpdateSupplierStatus } from '../../../lib/CS_Api';
 import { getApiError } from '../../../lib/error';
 import {
@@ -20,7 +22,12 @@ import {
 } from './regionalSupplierData';
 import { useAuth } from '../../../hooks/useAuth';
 
-const Suppliers = () => {
+const Suppliers = ({
+  embedded = false,
+  defaultMainTab = 'central',
+  hideCentralSuppliers = false,
+  filterSource = null,
+}) => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -41,7 +48,47 @@ const Suppliers = () => {
   // ==========================================
   // TOP MAIN TAB: 'central' | 'regional' | 'requests'
   // ==========================================
-  const [mainTab, setMainTab] = useState('central');
+  const [mainTab, setMainTab] = useState(() => {
+    if (hideCentralSuppliers) return 'regional';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'regional' || q === 'regional-suppliers' || q === 'regional_suppliers') return 'regional';
+      if (q === 'requests' || q === 'supplier-requests' || q === 'supplier_requests') return 'requests';
+      if (q === 'central' || q === 'central-suppliers') return 'central';
+
+      if (!embedded) {
+        const saved = sessionStorage.getItem('suppliers_main_tab');
+        if (saved && ['central', 'regional', 'requests'].includes(saved)) {
+          return saved;
+        }
+      }
+    } catch {}
+    return defaultMainTab || 'central';
+  });
+
+  useEffect(() => {
+    if (hideCentralSuppliers && defaultMainTab === 'central') {
+      setMainTab('regional');
+    } else if (defaultMainTab && embedded) {
+      setMainTab(defaultMainTab);
+    }
+  }, [defaultMainTab, hideCentralSuppliers, embedded]);
+
+  // Keep mainTab in sync with sessionStorage and URL search params when standalone
+  useEffect(() => {
+    if (embedded) return;
+    try {
+      sessionStorage.setItem('suppliers_main_tab', mainTab);
+      const url = new URL(window.location.href);
+      if (mainTab !== 'central') {
+        url.searchParams.set('tab', mainTab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {}
+  }, [mainTab, embedded]);
 
   // ==========================================
   // CENTRAL SUPPLIERS STATE
@@ -61,14 +108,38 @@ const Suppliers = () => {
   // REGIONAL SUPPLIERS STATE
   // ==========================================
   const [regionalSuppliers, setRegionalSuppliers] = useState(() => getStoredRegionalSuppliers());
-  const [regionalActiveTab, setRegionalActiveTab] = useState('all');
+  const [regionalActiveTab, setRegionalActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('regional_suppliers_subtab');
+      if (saved && ['all', 'active', 'inactive'].includes(saved)) return saved;
+    } catch {}
+    return 'all';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('regional_suppliers_subtab', regionalActiveTab);
+    } catch (e) {}
+  }, [regionalActiveTab]);
   const [regionalSearchTerm, setRegionalSearchTerm] = useState('');
   const [regionalCurrentPage, setRegionalCurrentPage] = useState(1);
 
   // ==========================================
   // SUPPLIER REQUESTS STATE
   // ==========================================
-  const [requestActiveTab, setRequestActiveTab] = useState('pending');
+  const [requestActiveTab, setRequestActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('supplier_requests_subtab');
+      if (saved && ['all', 'pending', 'approved', 'rejected'].includes(saved)) return saved;
+    } catch {}
+    return 'pending';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('supplier_requests_subtab', requestActiveTab);
+    } catch (e) {}
+  }, [requestActiveTab]);
   const [requestSearchTerm, setRequestSearchTerm] = useState('');
   const [requestCurrentPage, setRequestCurrentPage] = useState(1);
   const [selectedReviewSupplier, setSelectedReviewSupplier] = useState(null);
@@ -109,15 +180,38 @@ const Suppliers = () => {
         is_active: isActiveParam,
         search: term,
       });
-      const payload = response.data;
-      setSuppliersData(payload.data || []);
-      setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? 0);
+      const payload = response?.data || {};
+      const list = Array.isArray(payload.data) ? payload.data : [];
+      setSuppliersData(list);
+      setTotalResults(payload.recordsFiltered ?? payload.recordsTotal ?? list.length);
     } catch (error) {
       console.error('Failed to fetch suppliers:', error);
-      toast.error(getApiError(error, 'Failed to load suppliers'));
-      if (!silent) {
-        setSuppliersData([]);
-        setTotalResults(0);
+      try {
+        const fallback = await getAllSupplier({
+          page,
+          length: rowsPerPage,
+          is_active: isActiveParam,
+          search: term,
+        });
+        const fbPayload = fallback?.data || {};
+        const fbList = Array.isArray(fbPayload.data) ? fbPayload.data : [];
+        setSuppliersData(fbList);
+        setTotalResults(fbPayload.recordsFiltered ?? fbPayload.recordsTotal ?? fbList.length);
+      } catch (fallbackErr) {
+        if (!silent) {
+          setSuppliersData([]);
+          setTotalResults(0);
+        }
+      }
+
+      const token = Cookies.get("access-token") || localStorage.getItem("access-token");
+      const isAuthOrMock = !token ||
+        (typeof token === 'string' && (token.startsWith('mock_token_') || token.startsWith('mock_'))) ||
+        error?.response?.data?.code === 'token_not_valid' ||
+        error?.response?.status === 401;
+
+      if (!isAuthOrMock && !silent) {
+        toast.error(getApiError(error, 'Failed to load suppliers'));
       }
     } finally {
       if (!silent) setLoading(false);
@@ -175,7 +269,23 @@ const Suppliers = () => {
   };
 
   const handleViewDetails = (row) => {
-    navigate('/dashboard/suppliers-details', { state: { supplier_slug: row.supp_slug, supplier: row } });
+    const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
+    const isFromStore = location.pathname.includes('store') || (embedded && filterSource && String(filterSource).toLowerCase().includes('store'));
+    const originTab = isFromCentralHub ? 'central-hub' : isFromStore ? 'store' : '';
+
+    const queryParams = new URLSearchParams();
+    if (row.supp_slug) queryParams.set('slug', row.supp_slug);
+    if (originTab) queryParams.set('from', originTab);
+    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+
+    navigate(`/dashboard/suppliers-details${queryString}`, {
+      state: {
+        supplier_slug: row.supp_slug,
+        supplier: row,
+        fromTab: originTab,
+        returnUrl: location.pathname + location.search
+      }
+    });
   };
 
   const handleStatusToggle = async (row) => {
@@ -367,11 +477,34 @@ const Suppliers = () => {
 
   // ==========================================
   // REGIONAL SUPPLIERS (DIRECTORY / LIST)
-  // Shows only approved/active regional suppliers
+  // Scoped to specific Store or Central Hub if filterSource is provided
   // ==========================================
+  const scopedRegionalSuppliers = useMemo(() => {
+    if (!filterSource || typeof filterSource !== 'string' || !filterSource.trim()) {
+      return regionalSuppliers;
+    }
+    const cleanSource = filterSource.trim().toLowerCase();
+    const keywords = cleanSource.split(/[\s,#/_-]+/).filter(w => w.length > 2);
+    const matched = regionalSuppliers.filter(s => {
+      const src = String(s.requested_by_source || '').toLowerCase();
+      const city = String(s.supp_city || '').toLowerCase();
+      return (
+        src.includes(cleanSource) ||
+        cleanSource.includes(src) ||
+        keywords.some(kw => src.includes(kw) || (city && kw === city))
+      );
+    });
+    if (matched.length > 0) return matched;
+    const isHub = cleanSource.includes('hub');
+    const roleFallback = regionalSuppliers.filter(s => 
+      isHub ? s.requested_by_admin?.toLowerCase().includes('hub') : s.requested_by_admin?.toLowerCase().includes('store')
+    );
+    return roleFallback.length > 0 ? roleFallback : regionalSuppliers;
+  }, [regionalSuppliers, filterSource]);
+
   const approvedRegionalSuppliers = useMemo(() => {
-    return regionalSuppliers.filter(s => s.approval_status === 'Approved');
-  }, [regionalSuppliers]);
+    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Approved');
+  }, [scopedRegionalSuppliers]);
 
   const activeRegionalCount = useMemo(() => {
     return approvedRegionalSuppliers.filter(s => s.is_active).length;
@@ -425,33 +558,33 @@ const Suppliers = () => {
   // Shows requests submitted by Central Hub Admin & Store Admin
   // ==========================================
   const pendingRequestsCount = useMemo(() => {
-    return regionalSuppliers.filter(s => s.approval_status === 'Pending Approval').length;
-  }, [regionalSuppliers]);
+    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Pending Approval').length;
+  }, [scopedRegionalSuppliers]);
 
   const approvedRequestsCount = useMemo(() => {
-    return regionalSuppliers.filter(s => s.approval_status === 'Approved').length;
-  }, [regionalSuppliers]);
+    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Approved').length;
+  }, [scopedRegionalSuppliers]);
 
   const rejectedRequestsCount = useMemo(() => {
-    return regionalSuppliers.filter(s => s.approval_status === 'Rejected').length;
-  }, [regionalSuppliers]);
+    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Rejected').length;
+  }, [scopedRegionalSuppliers]);
 
   const requestBadges = useMemo(() => [
-    { title: "Total Requests", value: regionalSuppliers.length },
+    { title: "Total Requests", value: scopedRegionalSuppliers.length },
     { title: "Pending Approval", value: pendingRequestsCount },
     { title: "Approved Requests", value: approvedRequestsCount },
     { title: "Rejected Requests", value: rejectedRequestsCount },
-  ], [regionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [scopedRegionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
 
   const requestFilterTabs = useMemo(() => [
-    { id: 'all', label: 'All Requests', count: regionalSuppliers.length },
+    { id: 'all', label: 'All Requests', count: scopedRegionalSuppliers.length },
     { id: 'pending', label: 'Pending Approval', count: pendingRequestsCount },
     { id: 'approved', label: 'Approved', count: approvedRequestsCount },
     { id: 'rejected', label: 'Rejected', count: rejectedRequestsCount },
-  ], [regionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [scopedRegionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
 
   const filteredRequestSuppliers = useMemo(() => {
-    let list = [...regionalSuppliers];
+    let list = [...scopedRegionalSuppliers];
 
     if (requestActiveTab === 'pending') {
       list = list.filter(s => s.approval_status === 'Pending Approval');
@@ -621,6 +754,19 @@ const Suppliers = () => {
           </div>
         )
       },
+      ...(!embedded ? [{
+        id: 'requested_by',
+        header: 'REQUESTED BY / SOURCE',
+        accessor: 'requested_by_source',
+        minWidth: '170px',
+        headerClassName: "text-left",
+        render: (row) => (
+          <div className="flex flex-col">
+            <span className="font-inter font-medium text-xs text-dark">{row.requested_by_source || row.requested_by_admin || 'Store Admin'}</span>
+            <span className="font-inter text-[11px] text-[#7E6F67]">{row.requested_by_admin || 'Store'}</span>
+          </div>
+        )
+      }] : []),
       {
         id: 'total_purchase',
         header: 'TOTAL PURCHASES',
@@ -633,7 +779,7 @@ const Suppliers = () => {
           </span>
         )
       },
-      {
+      ...(!embedded ? [{
         id: 'status',
         header: 'STATUS',
         accessor: 'is_active',
@@ -657,7 +803,7 @@ const Suppliers = () => {
             />
           </button>
         )
-      },
+      }] : []),
       {
         id: 'actions',
         header: 'Actions',
@@ -678,7 +824,7 @@ const Suppliers = () => {
         )
       }
     ];
-  }, [isSuperAdmin, togglingRegionalId]);
+  }, [isSuperAdmin, togglingRegionalId, embedded]);
 
   // ==========================================
   // REQUEST TABLE COLUMNS (Onboarding requests list)
@@ -741,7 +887,7 @@ const Suppliers = () => {
           </div>
         )
       },
-      {
+      ...(!embedded ? [{
         id: 'requested_by',
         header: 'REQUESTED BY',
         accessor: 'requested_by_admin',
@@ -773,7 +919,7 @@ const Suppliers = () => {
             </div>
           );
         }
-      },
+      }] : []),
       {
         id: 'approval_status',
         header: 'APPROVAL STATUS',
@@ -838,17 +984,19 @@ const Suppliers = () => {
     ];
 
     return cols;
-  }, []);
+  }, [embedded]);
 
   const handleAdd = () => {
     navigate('/dashboard/suppliers-add-edit');
   };
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
+    <div className={`w-full ${embedded ? 'px-0 py-0 pb-6 bg-transparent' : 'h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'}`}>
       {/* Top Main Navigation Tabs */}
+      {!embedded && (
       <div className="flex items-center justify-between">
         <div className="inline-flex gap-2 bg-[#E1E2E080] p-1.5 rounded-2xl">
+          {!hideCentralSuppliers && (
           <button
             type="button"
             onClick={() => setMainTab('central')}
@@ -860,6 +1008,7 @@ const Suppliers = () => {
           >
             Central Suppliers
           </button>
+          )}
           <button
             type="button"
             onClick={() => setMainTab('regional')}
@@ -909,6 +1058,7 @@ const Suppliers = () => {
           />
         )}
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* CENTRAL SUPPLIERS VIEW                                                    */}
@@ -1004,7 +1154,7 @@ const Suppliers = () => {
           <div className='flex items-center justify-between px-1'>
             <Title
               title={'Regional Suppliers'}
-              des={'List of active and approved regional suppliers contracted with Central Hubs and Stores.'}
+              des={filterSource ? `Active and approved regional suppliers contracted for ${filterSource}.` : 'List of active and approved regional suppliers contracted with Central Hubs and Stores.'}
             />
           </div>
 

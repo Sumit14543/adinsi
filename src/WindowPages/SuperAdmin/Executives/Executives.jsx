@@ -25,7 +25,26 @@ const Executives = () => {
 
   const [executivesList, setExecutivesList] = useState(() => getStoredExecutives());
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (['all', 'active', 'inactive'].includes(q)) return q;
+      const saved = sessionStorage.getItem('executives_tab');
+      if (saved && ['all', 'active', 'inactive'].includes(saved)) return saved;
+    } catch {}
+    return 'all';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('executives_tab', activeTab);
+      const url = new URL(window.location.href);
+      if (activeTab !== 'all') url.searchParams.set('tab', activeTab);
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [activeTab]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const rowsPerPage = 10;

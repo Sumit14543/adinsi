@@ -3,7 +3,17 @@ import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { toast } from 'sonner'
 
-const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = false, thresholdsReadOnly = false }) => {
+const Alertseeting = ({
+  isOpen,
+  onClose,
+  productData = null,
+  onSave,
+  readOnly = false,
+  thresholdsReadOnly = false,
+  reorderQtyReadOnly = false,
+  showSaveButton = true,
+  isCHInventoryManager = false,
+}) => {
   // Default product data if none provided
   const defaultProduct = {
     id: 0,
@@ -40,10 +50,17 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = 
     }
   }, [productData]);
 
+  const isViewOnly = readOnly || isCHInventoryManager || !showSaveButton;
+  const isReorderReadOnly = readOnly || reorderQtyReadOnly || isCHInventoryManager;
+  const isAlertsDisabled = isSaving || readOnly || isCHInventoryManager;
+
   const handleInputChange = (e) => {
-    if (readOnly) return;
+    if (readOnly || isCHInventoryManager) return;
     const { name, value, type, checked } = e.target;
     if (thresholdsReadOnly && (name === 'minThreshold' || name === 'maxThreshold')) {
+      return;
+    }
+    if (isReorderReadOnly && name === 'reorderQty') {
       return;
     }
     setFormData({
@@ -53,7 +70,7 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = 
   };
 
   const handleSave = () => {
-    if (readOnly) {
+    if (isViewOnly) {
       onClose();
       return;
     }
@@ -76,14 +93,14 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = 
     onClose();
   };
 
-  const footer = readOnly ? (
+  const footer = isViewOnly ? (
     <div className="flex justify-end">
       <button
         type="button"
         onClick={handleCancel}
-        className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
       >
-        Close
+        Cancel
       </button>
     </div>
   ) : (
@@ -192,12 +209,12 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = 
             value={formData.reorderQty}
             onChange={handleInputChange}
             min="0"
-            disabled={isSaving || readOnly}
-            readOnly={readOnly}
-            className={`w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none ${
-              readOnly 
-                ? 'bg-gray-50 text-gray-800 cursor-default' 
-                : 'focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+            disabled={isSaving || isReorderReadOnly}
+            readOnly={isReorderReadOnly}
+            className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+              isReorderReadOnly 
+                ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
+                : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
             }`}
           />
           <p className="text-xs text-gray-500 mt-1">Suggested quantity for purchase orders</p>
@@ -209,17 +226,17 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave, readOnly = 
             <span className="text-sm font-medium text-gray-700">Enable Alerts</span>
             <p className="text-xs text-gray-500">Receive notifications for this item</p>
           </div>
-          <label className={`relative inline-flex items-center ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}>
+          <label className={`relative inline-flex items-center ${isAlertsDisabled ? 'cursor-default' : 'cursor-pointer'}`}>
             <input
               type="checkbox"
               name="alerts"
               checked={formData.alerts}
               onChange={handleInputChange}
-              disabled={isSaving || readOnly}
+              disabled={isAlertsDisabled}
               className="sr-only peer"
             />
             <div className={`w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C900] ${
-              readOnly ? 'opacity-80' : 'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
+              isAlertsDisabled ? 'opacity-80 cursor-not-allowed' : 'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
             }`}></div>
           </label>
         </div>

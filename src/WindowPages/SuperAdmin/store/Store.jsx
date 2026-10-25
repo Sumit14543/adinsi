@@ -15,24 +15,68 @@ import SearchDialogBox from './components/SearchDialogBox';
 
 const Store = () => {
     const [stores, setStores] = useState([]);
-    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPage, setCurrentPage] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const p = parseInt(params.get('page'), 10);
+            if (!isNaN(p) && p > 0) return p;
+            const saved = parseInt(sessionStorage.getItem('superadmin_store_page'), 10);
+            if (!isNaN(saved) && saved > 0) return saved;
+        } catch {}
+        return 1;
+    });
     const [totalPages, setTotalPages] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
     const [tableloading, setTableLoading] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('All');
+    const [searchTerm, setSearchTerm] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const q = params.get('search');
+            if (q !== null && q !== undefined) return q;
+            const saved = sessionStorage.getItem('superadmin_store_search');
+            if (saved) return saved;
+        } catch {}
+        return '';
+    });
+    const [statusFilter, setStatusFilter] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const s = params.get('status');
+            if (s && ['All', 'Active', 'Inactive'].includes(s)) return s;
+            const saved = sessionStorage.getItem('superadmin_store_status');
+            if (saved && ['All', 'Active', 'Inactive'].includes(saved)) return saved;
+        } catch {}
+        return 'All';
+    });
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [ShowSuccess, setShowSuccess] = useState(false);
     const abortControllerRef = useRef(null);
     const mountedRef = useRef(true);
+    const isFirstSearchRun = useRef(true);
 
-    // Advanced filters state
-    const [filters, setFilters] = useState({
-        cs_code_name: '',
-        cs_addr: '',
-        user_name: '',
-        mobile: '',
-        email: '',
+    // Advanced filters state - initialized from URL params / sessionStorage for persistence across refresh
+    const [filters, setFilters] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const saved = sessionStorage.getItem('superadmin_store_filters');
+            const parsed = saved ? JSON.parse(saved) : {};
+            const q = params.get('search') !== null ? params.get('search') : (sessionStorage.getItem('superadmin_store_search') || '');
+            return {
+                cs_code_name: q || params.get('cs_code_name') || parsed.cs_code_name || '',
+                cs_addr: params.get('cs_addr') || parsed.cs_addr || '',
+                user_name: params.get('user_name') || parsed.user_name || '',
+                mobile: params.get('mobile') || parsed.mobile || '',
+                email: params.get('email') || parsed.email || '',
+            };
+        } catch {
+            return {
+                cs_code_name: '',
+                cs_addr: '',
+                user_name: '',
+                mobile: '',
+                email: '',
+            };
+        }
     });
     const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
     const navigate = useNavigate();
@@ -121,17 +165,63 @@ const Store = () => {
         fetchData(currentPage, statusFilter, filters);
     }, [currentPage, statusFilter, filters, fetchData]);
 
-    // Debounced search: update filters.cs_code_name when searchTerm changes
+    // Keep filter, search, and page state synchronized with URL search params and sessionStorage on refresh
     useEffect(() => {
+        try {
+            sessionStorage.setItem('superadmin_store_page', String(currentPage));
+            sessionStorage.setItem('superadmin_store_status', statusFilter);
+            sessionStorage.setItem('superadmin_store_search', searchTerm);
+            sessionStorage.setItem('superadmin_store_filters', JSON.stringify(filters));
+
+            const url = new URL(window.location.href);
+            if (currentPage > 1) {
+                url.searchParams.set('page', String(currentPage));
+            } else {
+                url.searchParams.delete('page');
+            }
+
+            if (statusFilter && statusFilter !== 'All') {
+                url.searchParams.set('status', statusFilter);
+            } else {
+                url.searchParams.delete('status');
+            }
+
+            if (searchTerm && searchTerm.trim()) {
+                url.searchParams.set('search', searchTerm.trim());
+            } else {
+                url.searchParams.delete('search');
+            }
+
+            if (filters.cs_addr) url.searchParams.set('cs_addr', filters.cs_addr);
+            else url.searchParams.delete('cs_addr');
+            if (filters.user_name) url.searchParams.set('user_name', filters.user_name);
+            else url.searchParams.delete('user_name');
+            if (filters.mobile) url.searchParams.set('mobile', filters.mobile);
+            else url.searchParams.delete('mobile');
+            if (filters.email) url.searchParams.set('email', filters.email);
+            else url.searchParams.delete('email');
+
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {
+            console.error('Failed to sync store state to URL/storage:', e);
+        }
+    }, [currentPage, statusFilter, searchTerm, filters]);
+
+    // Debounced search: update filters.cs_code_name when searchTerm changes (without breaking page on refresh)
+    useEffect(() => {
+        if (isFirstSearchRun.current) {
+            isFirstSearchRun.current = false;
+            return;
+        }
         const timer = setTimeout(() => {
             setFilters(prev => {
                 if (prev.cs_code_name === searchTerm) return prev;
+                setCurrentPage(1); // Reset to first page only when user actively searches
                 return {
                     ...prev,
                     cs_code_name: searchTerm,
                 };
             });
-            setCurrentPage(1); // Reset to first page on search
         }, 500);
 
         return () => clearTimeout(timer);
@@ -155,12 +245,23 @@ const Store = () => {
             mobile: '',
             email: '',
         });
-        // Reset status to Active
-        setStatusFilter('Active');
+        // Reset status to All
+        setStatusFilter('All');
         // Reset page to 1
         setCurrentPage(1);
         // Close dropdown if open
         setShowStatusDropdown(false);
+
+        try {
+            sessionStorage.removeItem('superadmin_store_page');
+            sessionStorage.removeItem('superadmin_store_status');
+            sessionStorage.removeItem('superadmin_store_search');
+            sessionStorage.removeItem('superadmin_store_filters');
+
+            const url = new URL(window.location.href);
+            url.search = '';
+            window.history.replaceState(window.history.state, '', url.pathname);
+        } catch {}
     };
 
     // Handle status filter change
@@ -413,7 +514,7 @@ const Store = () => {
             headerClassName: "flex justify-center",
             render: (row) => (
                 <div
-                    onClick={() => navigate('/dashboard/store-details', { state: { store_id: row?.cs__id || row?.id } })}
+                    onClick={() => navigate(`/dashboard/store-details?id=${row?.cs__id || row?.id}`, { state: { store_id: row?.cs__id || row?.id } })}
                     className="flex gap-2 cursor-pointer"
                 >
                     <button className="flex items-center justify-center p-0.5 hover:bg-gray-100 rounded-lg transition-colors">

@@ -7,6 +7,16 @@ import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Card from '../../StoreAdmin/DeliveryPartners/components/Card';
 import { ChevronDown, Calendar, Repeat, Eye, X, CheckCircle2 } from 'lucide-react';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
+
+const REPEAT_PATTERN_OPTIONS = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'alternate', label: 'Alternative Days (Every 2 Days)' },
+  { value: 'three_days', label: 'Once in 3 Days (Every 3 Days)' },
+  { value: 'weekly', label: 'Weekly (Every 7 Days)' },
+  { value: 'biweekly', label: 'Bi-Weekly (Every 14 Days)' },
+  { value: 'monthly', label: 'Monthly (1st of Month)' },
+];
 
 const ScheduleCount = () => {
   const navigate = useNavigate();
@@ -274,16 +284,14 @@ const ScheduleCount = () => {
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                     Select Category <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <CustomDropdown
                     value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
-                  >
-                    <option value="">Choose a category to audit...</option>
-                    {categories.map((cat, idx) => (
-                      <option key={idx} value={cat}>{cat}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedCategory(val)}
+                    options={categories}
+                    placeholder="Choose a category to audit..."
+                    className="w-full"
+                    triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
+                  />
                 </div>
               )}
 
@@ -292,16 +300,14 @@ const ScheduleCount = () => {
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                     Select Location / Zone <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <CustomDropdown
                     value={selectedLocation}
-                    onChange={(e) => setSelectedLocation(e.target.value)}
-                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
-                  >
-                    <option value="">Choose a location / zone to audit...</option>
-                    {locations.map((loc, idx) => (
-                      <option key={idx} value={loc}>{loc}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedLocation(val)}
+                    options={locations}
+                    placeholder="Choose a location / zone to audit..."
+                    className="w-full"
+                    triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
+                  />
                 </div>
               )}
 
@@ -416,18 +422,13 @@ const ScheduleCount = () => {
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                     Repeat Pattern <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <CustomDropdown
                     value={repeatPattern}
-                    onChange={(e) => setRepeatPattern(e.target.value)}
-                    className="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-gray-400"
-                  >
-                    <option value="daily">Daily</option>
-                    <option value="alternate">Alternative Days (Every 2 Days)</option>
-                    <option value="three_days">Once in 3 Days (Every 3 Days)</option>
-                    <option value="weekly">Weekly (Every 7 Days)</option>
-                    <option value="biweekly">Bi-Weekly (Every 14 Days)</option>
-                    <option value="monthly">Monthly (1st of Month)</option>
-                  </select>
+                    onChange={(val) => setRepeatPattern(val)}
+                    options={REPEAT_PATTERN_OPTIONS}
+                    className="w-full"
+                    triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
+                  />
                 </div>
 
                 <div>

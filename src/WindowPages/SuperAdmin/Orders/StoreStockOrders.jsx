@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import Card from '../DeliveryPartners/components/Card';
 import { StoreIcon, CubeIcon, ClockIcon, CheckCircleIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Eye, CheckCircle2, Clock, Truck, AlertCircle, ShoppingBag, X } from 'lucide-react';
@@ -433,17 +434,19 @@ const StoreStockOrders = () => {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="font-inter text-xs text-[#7E6F67] font-medium">Update Status:</span>
-                  <select
+                  <CustomDropdown
                     value={selectedOrder.status}
-                    onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
-                    className="bg-white border border-bordrColor rounded-xl px-3 py-1.5 font-inter text-xs font-semibold text-dark outline-none cursor-pointer focus:ring-1 focus:ring-[#00A63E] focus:border-[#00A63E] shadow-2xs"
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Ready for Dispatch">Ready for Dispatch</option>
-                    <option value="Dispatched">Dispatched</option>
-                    <option value="Delivered">Delivered</option>
-                  </select>
+                    onChange={(val) => handleStatusChange(selectedOrder.id, val)}
+                    options={[
+                      { value: 'Pending', label: 'Pending' },
+                      { value: 'Processing', label: 'Processing' },
+                      { value: 'Ready for Dispatch', label: 'Ready for Dispatch' },
+                      { value: 'Dispatched', label: 'Dispatched' },
+                      { value: 'Delivered', label: 'Delivered' }
+                    ]}
+                    className="min-w-[170px]"
+                    triggerClassName="py-1.5 px-3 text-xs font-semibold rounded-xl border border-bordrColor bg-white shadow-2xs"
+                  />
                 </div>
               </div>
 

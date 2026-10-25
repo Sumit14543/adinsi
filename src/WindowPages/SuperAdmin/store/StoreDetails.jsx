@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
-import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon, ViewIcon, DoubleCheckIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { ClockIcon, CubeIcon, CustomersIcon, CycleIcon, DusterbeenIcon, EditIcon, EmailIcon, GrowIcon, LocationIcon, PhoneIcon, StarIcon, SwitchIcon, SearchIcon, IIcon, AlertIcon, CheckCircleIcon, FileIcon, GRNIcon, TruckIcon, RupeeIcon, DeliveredIcon, ClipBoardIcon, ViewIcon, DoubleCheckIcon, NotesIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Calendar1Icon, ChevronDown, Filter, Clock, User, ShieldCheck, CreditCard, FileText, CheckCircle2, XCircle, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { GetCloudStoreDetail, UpdateCloudStoreStatus } from '../../../lib/CS_Api';
@@ -24,6 +24,7 @@ import StockControl from '../StockControl/StockControl';
 import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
 import PackingStatus from '../PicklistPacking/components.jsx/Status';
+import Suppliers from '../Suppliers/Suppliers';
 
 const EyeIcon = (props) => (
     <svg
@@ -70,45 +71,133 @@ const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10
     );
 };
 
+const tabSlugMap = {
+    'details': 'Details',
+    'grn': 'GRN',
+    'purchase-orders': 'Purchase Orders',
+    'purchase_orders': 'Purchase Orders',
+    'po': 'Purchase Orders',
+    'picklist': 'Picklist & Packing Station',
+    'picklist-packing-station': 'Picklist & Packing Station',
+    'picklist-&-packing-station': 'Picklist & Packing Station',
+    'picklist_packing_station': 'Picklist & Packing Station',
+    'packing-station': 'Picklist & Packing Station',
+    'packing': 'Picklist & Packing Station',
+    'delivery-partners': 'Delivery Partners',
+    'delivery_partners': 'Delivery Partners',
+    'delivery': 'Delivery Partners',
+    'inventory': 'Inventory',
+    'product-requests': 'Product Requests',
+    'product_requests': 'Product Requests',
+    'product-request': 'Product Requests',
+    'stock-audit': 'Stock Audit',
+    'stock_audit': 'Stock Audit',
+    'stock-control': 'Stock Audit',
+    'stock_control': 'Stock Audit',
+    'stock-write-off': 'Stock Audit',
+    'cycle-count': 'Stock Audit',
+    'stock-ledger': 'Stock Ledger',
+    'stock_ledger': 'Stock Ledger',
+    'ledger': 'Stock Ledger',
+    'stock-alerts': 'Stock Alerts',
+    'stock_alerts': 'Stock Alerts',
+    'alerts': 'Stock Alerts',
+    'customers': 'Customers',
+    'customer': 'Customers',
+    'members': 'Members',
+    'member': 'Members',
+    'payout': 'Payout',
+    'payouts': 'Payout',
+    'revenue': 'Revenue',
+    'batch-expiry': 'Batch & Expiry',
+    'batch_expiry': 'Batch & Expiry',
+    'batch-&-expiry': 'Batch & Expiry',
+    'stock-order': 'Stock Order',
+    'stock_order': 'Stock Order',
+    'stock-orders': 'Stock Order',
+    'regional-suppliers': 'Regional Suppliers',
+    'regional_suppliers': 'Regional Suppliers',
+    'regional-supplier': 'Regional Suppliers',
+    'regional_supplier': 'Regional Suppliers',
+};
+
+const tabToSlugMap = {
+    'Details': 'details',
+    'GRN': 'grn',
+    'Purchase Orders': 'purchase-orders',
+    'Picklist & Packing Station': 'picklist-packing-station',
+    'Delivery Partners': 'delivery-partners',
+    'Inventory': 'inventory',
+    'Product Requests': 'product-requests',
+    'Stock Audit': 'stock-audit',
+    'Stock Ledger': 'stock-ledger',
+    'Stock Alerts': 'stock-alerts',
+    'Customers': 'customers',
+    'Members': 'members',
+    'Payout': 'payout',
+    'Revenue': 'revenue',
+    'Batch & Expiry': 'batch-expiry',
+    'Stock Order': 'stock-order',
+    'Regional Suppliers': 'regional-suppliers',
+};
+
+const resolveStoreTab = (inputTab, isCHAdmin, isSuperAdmin) => {
+    if (!inputTab || typeof inputTab !== 'string') return null;
+    const key = inputTab.trim().toLowerCase().replace(/[\s_]+/g, '-');
+    const matched = tabSlugMap[key] || tabSlugMap[inputTab.trim().toLowerCase()];
+    if (!matched) return null;
+    
+    if (isCHAdmin) {
+        const allowed = ['Details', 'Inventory', 'Product Requests', 'Stock Order'];
+        return allowed.includes(matched) ? matched : 'Details';
+    } else {
+        const allowed = [
+            'Details', 'GRN', 'Purchase Orders', 'Picklist & Packing Station',
+            'Delivery Partners', 'Inventory', 'Product Requests', 'Stock Audit',
+            'Stock Ledger', 'Stock Alerts', 'Customers', 'Members', 'Payout',
+            'Revenue', 'Batch & Expiry',
+            ...(isSuperAdmin ? ['Regional Suppliers'] : [])
+        ];
+        return allowed.includes(matched) ? matched : 'Details';
+    }
+};
+
 const StoreDetails = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
-    const normalizedRole = String(user?.user_type || '').toUpperCase();
+    let storedUserType = '';
+    try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        storedUserType = u?.user_type || u?.role || '';
+    } catch (e) {}
+    const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').trim().toUpperCase();
+    const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+    const normalizedRole = rawRole;
     const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
     const isOperationsManager = isCentralHubAdmin;
-    const id = location?.state?.store_id;
+    const queryParams = new URLSearchParams(location.search || window.location.search);
+    const id = location?.state?.store_id || queryParams.get('id') || queryParams.get('store_id') || sessionStorage.getItem('store_details_current_id');
     const [storeData, setStoreData] = useState(null);
     const [showConfirmation, setShowConfirmation] = useState(false)
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [selectedTab, setselectedTab] = useState(() => {
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
-        const st = typeof stateTab === 'string' ? stateTab.toLowerCase() : '';
-        if (isCentralHubAdmin) {
-            if (st === 'inventory') return 'Inventory';
-            if (st === 'product-requests' || st === 'product requests' || st === 'product-request' || st === 'product_requests') return 'Product Requests';
-            if (st === 'stock-order' || st === 'stock order' || st === 'stock-orders' || st === 'stock orders' || st === 'stock_order' || st === 'stock_orders') return 'Stock Order';
-            try {
-                const params = new URLSearchParams(location.search || window.location.search);
-                const q = (params.get('tab') || '').toLowerCase();
-                if (q === 'inventory') return 'Inventory';
-                if (q === 'product-requests' || q === 'product requests' || q === 'product-request' || q === 'product_requests') return 'Product Requests';
-                if (q === 'stock-order' || q === 'stock order' || q === 'stock-orders' || q === 'stock orders' || q === 'stock_order' || q === 'stock_orders') return 'Stock Order';
-            } catch {}
-            return 'Details';
-        }
-        // Allow direct landing on GRN/PO via navigation state or ?tab=grn / ?tab=purchase-orders (for Store nested shortcut)
-        if (st === 'grn') return 'GRN';
-        if (st === 'purchase-orders' || st === 'po' || st === 'purchase_orders') return 'Purchase Orders';
-        if (st === 'product-requests' || st === 'product requests' || st === 'product-request' || st === 'product_requests') return 'Product Requests';
+        const resolvedFromState = resolveStoreTab(stateTab, isCentralHubAdmin, isSuperAdmin);
+        if (resolvedFromState) return resolvedFromState;
+
         try {
             const params = new URLSearchParams(location.search || window.location.search);
-            const q = (params.get('tab') || '').toLowerCase();
-            if (q === 'grn') return 'GRN';
-            if (q === 'purchase-orders' || q === 'po' || q === 'purchase_orders') return 'Purchase Orders';
-            if (q === 'product-requests' || q === 'product requests' || q === 'product-request' || q === 'product_requests') return 'Product Requests';
+            const resolvedFromQuery = resolveStoreTab(params.get('tab'), isCentralHubAdmin, isSuperAdmin);
+            if (resolvedFromQuery) return resolvedFromQuery;
+
+            const currentStoreId = location?.state?.store_id || params.get('id') || params.get('store_id') || sessionStorage.getItem('store_details_current_id');
+            const sessionTab = (currentStoreId && sessionStorage.getItem(`store_tab_${currentStoreId}`)) || sessionStorage.getItem('store_details_last_tab');
+            const resolvedFromSession = resolveStoreTab(sessionTab, isCentralHubAdmin, isSuperAdmin);
+            if (resolvedFromSession) return resolvedFromSession;
         } catch {}
+
         return 'Details';
     });
     const [previewImage, setPreviewImage] = useState(null);
@@ -138,7 +227,17 @@ const StoreDetails = () => {
     const [selectedPicklist, setSelectedPicklist] = useState(null);
     const [picklistSearchTerm, setPicklistSearchTerm] = useState('');
     const [picklistStatusFilter, setPicklistStatusFilter] = useState('All Status');
-    const [picklistSubTab, setPicklistSubTab] = useState('Picklists');
+    const [picklistSubTab, setPicklistSubTab] = useState(() => {
+        try {
+            const params = new URLSearchParams(location.search || window.location.search);
+            const sub = (params.get('subtab') || '').toLowerCase();
+            if (sub === 'packing-station' || sub === 'packing' || sub === 'packingstation') return 'Packing Station';
+            if (sub === 'picklists' || sub === 'picklist') return 'Picklists';
+            const saved = sessionStorage.getItem('store_picklist_subtab');
+            if (saved === 'Packing Station' || saved === 'Picklists') return saved;
+        } catch {}
+        return 'Picklists';
+    });
     const [packingOrders, setPackingOrders] = useState([
         { id: 1, orderId: 'ORD-2024-1241', picklistId: 'PL-2024-008', customerName: 'Karthik Reddy', customerPhone: '+91 98765 43210', items: 4, priority: 'EXPRESS', note: 'Call before delivery', estimatedTime: '10 min' },
         { id: 2, orderId: 'ORD-2024-1242', picklistId: 'PL-2024-009', customerName: 'Priya Sharma', customerPhone: '+91 98765 43211', items: 2, priority: 'HIGH', note: 'Fragile items', estimatedTime: '15 min' },
@@ -226,9 +325,14 @@ const StoreDetails = () => {
                 cs_pollution_cert: data.cs_pollution_cert || data.pollutionCertificateNumber || data.pollution_certificate_number,
                 cs_pollution_cert_expiry: data.cs_pollution_cert_expiry || data.pollutionCertificateExpiryDate || data.pollution_certificate_expiry,
                 cs_pollution_cert_document: data.cs_pollution_cert_document || data.pollution_certificate_document,
-                cs_agreement_number: data.cs_agreement_number || data.agreementNumber || cachedDocs.agreementNumber || 'AGR-BLR-2026-0042',
-
-                cs_agreement_expiry: data.cs_agreement_expiry_date || data.cs_agreement_expiry || data.agreementExpiryDate || cachedDocs.agreementExpiryDate || '2028-12-31',
+                ...(() => {
+                    const sName = data.cs_name || data.cs__cs_name || '';
+                    const cDocs = JSON.parse(localStorage.getItem('store_compliance_docs') || '{}')[sName] || {};
+                    return {
+                        cs_agreement_number: data.cs_agreement_number || data.agreementNumber || cDocs.agreementNumber || 'AGR-BLR-2026-0042',
+                        cs_agreement_expiry: data.cs_agreement_expiry_date || data.cs_agreement_expiry || data.agreementExpiryDate || cDocs.agreementExpiryDate || '2028-12-31',
+                    };
+                })(),
                 cs_agreement_document: data.cs_agreement_document || data.agreement_document,
             });
         } catch (error) {
@@ -279,8 +383,13 @@ const StoreDetails = () => {
         fetchStoreDetails();
     }, [id]);
 
+    const isFirstRender = useRef(true);
     useEffect(() => {
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', ...(isCentralHubAdmin ? ['Stock Order'] : []), 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station'];
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
+        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', ...(isCentralHubAdmin ? ['Stock Order'] : []), 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station', ...(isSuperAdmin ? ['Regional Suppliers'] : [])];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -288,30 +397,59 @@ const StoreDetails = () => {
         }
     }, [selectedTab]);
 
-    // Deep-link support: allow /dashboard/store-details?tab=grn or ?tab=purchase-orders or ?tab=product-requests to auto-open
+    // Keep store id and tab in sync with sessionStorage and URL search params
     useEffect(() => {
-        if (isCentralHubAdmin) {
-            if (selectedTab !== 'Details' && selectedTab !== 'Inventory' && selectedTab !== 'Product Requests' && selectedTab !== 'Stock Order') {
-                setselectedTab('Details');
+        if (!selectedTab) return;
+        try {
+            if (id) {
+                sessionStorage.setItem(`store_tab_${id}`, selectedTab);
+                sessionStorage.setItem('store_details_current_id', String(id));
             }
-            return;
-        } else {
-            if (selectedTab === 'Stock Order') {
-                setselectedTab('Details');
+            sessionStorage.setItem('store_details_last_tab', selectedTab);
+
+            const url = new URL(window.location.href);
+            const slug = tabToSlugMap[selectedTab] || 'details';
+            if (slug !== 'details') {
+                url.searchParams.set('tab', slug);
+            } else {
+                url.searchParams.delete('tab');
             }
+
+            if (id && !url.searchParams.has('id')) {
+                url.searchParams.set('id', String(id));
+            }
+
+            if (selectedTab === 'Picklist & Packing Station') {
+                if (picklistSubTab === 'Packing Station') {
+                    url.searchParams.set('subtab', 'packing-station');
+                    sessionStorage.setItem('store_picklist_subtab', 'Packing Station');
+                } else {
+                    url.searchParams.delete('subtab');
+                    sessionStorage.setItem('store_picklist_subtab', 'Picklists');
+                }
+            } else {
+                url.searchParams.delete('subtab');
+            }
+
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {
+            console.error('Failed to sync store tab to URL/storage:', e);
         }
+    }, [selectedTab, picklistSubTab, id]);
+
+    // Deep-link & external state navigation support
+    useEffect(() => {
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const params = new URLSearchParams(location.search || window.location.search);
         const queryTab = params.get('tab');
-        const target = typeof stateTab === 'string' ? stateTab : typeof queryTab === 'string' ? queryTab : '';
-        const t = (target || '').toLowerCase();
-        if (t === 'grn' && selectedTab !== 'GRN') setselectedTab('GRN');
-        if ((t === 'purchase-orders' || t === 'po' || t === 'purchase_orders') && selectedTab !== 'Purchase Orders') setselectedTab('Purchase Orders');
-        if ((t === 'product-requests' || t === 'product requests' || t === 'product-request' || t === 'product_requests') && selectedTab !== 'Product Requests') setselectedTab('Product Requests');
-        if ((t === 'stock-control' || t === 'stock_control' || t === 'stock-write-off' || t === 'cycle-count' || t === 'stock-audit') && selectedTab !== 'Stock Audit') setselectedTab('Stock Audit');
-        if ((t === 'stock-ledger' || t === 'stock_ledger' || t === 'ledger') && selectedTab !== 'Stock Ledger') setselectedTab('Stock Ledger');
-        if ((t === 'stock-alerts' || t === 'stock_alerts' || t === 'alerts') && selectedTab !== 'Stock Alerts') setselectedTab('Stock Alerts');
-    }, [location.search, location.state, isCentralHubAdmin, selectedTab]);
+        const candidate = stateTab || queryTab;
+        if (candidate) {
+            const resolved = resolveStoreTab(candidate, isCentralHubAdmin, isSuperAdmin);
+            if (resolved && resolved !== selectedTab) {
+                setselectedTab(resolved);
+            }
+        }
+    }, [location.search, location.state, isCentralHubAdmin, isSuperAdmin]);
 
     // When user clicks View Details in GRN/PO tables, scroll to inline detail just below the table (not to page end)
     useEffect(() => {
@@ -429,7 +567,8 @@ const StoreDetails = () => {
         { title: 'Members' },
         { title: 'Payout' },
         { title: 'Revenue' },
-        { title: 'Batch & Expiry' }
+        { title: 'Batch & Expiry' },
+        ...(isSuperAdmin ? [{ title: 'Regional Suppliers' }] : [])
     ];
 
     const inventoryData = [
@@ -447,10 +586,31 @@ const StoreDetails = () => {
         { id: '012', product: 'Instant Noodles Pack', category: 'Snacks', subcategory: 'Packaged Food', sku: 'NDL-012', stock: 140, price: 25, status: 'In Stock', image: 'https://picsum.photos/seed/noodles/80/80' },
     ];
 
-    // Store Inventory Search, Category & Status Filter State
-    const [inventorySearchTerm, setInventorySearchTerm] = useState('');
-    const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('All Categories');
-    const [inventoryStatusFilter, setInventoryStatusFilter] = useState('All Status');
+    // Store Inventory Search, Category & Status Filter State - Persisted across refresh
+    const [inventorySearchTerm, setInventorySearchTerm] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_inv_search_${id}`) || '';
+        } catch { return ''; }
+    });
+    const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_inv_cat_${id}`) || 'All Categories';
+        } catch { return 'All Categories'; }
+    });
+    const [inventoryStatusFilter, setInventoryStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_inv_status_${id}`) || 'All Status';
+        } catch { return 'All Status'; }
+    });
+
+    useEffect(() => {
+        if (!id) return;
+        try {
+            sessionStorage.setItem(`store_inv_search_${id}`, inventorySearchTerm);
+            sessionStorage.setItem(`store_inv_cat_${id}`, inventoryCategoryFilter);
+            sessionStorage.setItem(`store_inv_status_${id}`, inventoryStatusFilter);
+        } catch {}
+    }, [id, inventorySearchTerm, inventoryCategoryFilter, inventoryStatusFilter]);
 
     // Extract unique categories dynamically from inventory items
     const inventoryCategories = React.useMemo(() => {
@@ -523,26 +683,46 @@ const StoreDetails = () => {
     ];
 
     const customersData = [
-        { id: '101', name: 'Rahul Sharma', email: 'rahul.sharma@gmail.com', phone: '+91 98765 43210', city: 'Mumbai', orders: 24, totalSpent: 18600, status: 'Active', image: 'https://picsum.photos/seed/rahul/80/80' },
-        { id: '102', name: 'Priya Patel', email: 'priya.patel@gmail.com', phone: '+91 91234 56789', city: 'Delhi', orders: 18, totalSpent: 12450, status: 'Active', image: 'https://picsum.photos/seed/priya/80/80' },
-        { id: '103', name: 'Amit Verma', email: 'amit.verma@gmail.com', phone: '+91 99887 76655', city: 'Bangalore', orders: 5, totalSpent: 3200, status: 'Inactive', image: 'https://picsum.photos/seed/amit/80/80' },
-        { id: '104', name: 'Sneha Reddy', email: 'sneha.reddy@gmail.com', phone: '+91 98123 45678', city: 'Hyderabad', orders: 31, totalSpent: 27950, status: 'Active', image: 'https://picsum.photos/seed/sneha/80/80' },
-        { id: '105', name: 'Vikram Singh', email: 'vikram.singh@gmail.com', phone: '+91 97654 32109', city: 'Jaipur', orders: 12, totalSpent: 8700, status: 'Active', image: 'https://picsum.photos/seed/vikram/80/80' },
-        { id: '106', name: 'Kavya Nair', email: 'kavya.nair@gmail.com', phone: '+91 96543 21098', city: 'Kochi', orders: 2, totalSpent: 1150, status: 'Inactive', image: 'https://picsum.photos/seed/kavya/80/80' },
-        { id: '107', name: 'Arjun Das', email: 'arjun.das@gmail.com', phone: '+91 95432 10987', city: 'Kolkata', orders: 15, totalSpent: 11200, status: 'Active', image: 'https://picsum.photos/seed/arjun/80/80' },
-        { id: '108', name: 'Neha Kulkarni', email: 'neha.kulkarni@gmail.com', phone: '+91 94321 09876', city: 'Pune', orders: 27, totalSpent: 20450, status: 'Active', image: 'https://picsum.photos/seed/neha/80/80' },
-        { id: '109', name: 'Ravi Teja', email: 'ravi.teja@gmail.com', phone: '+91 93210 98765', city: 'Chennai', orders: 8, totalSpent: 5400, status: 'Inactive', image: 'https://picsum.photos/seed/ravi/80/80' },
-        { id: '110', name: 'Pooja Yadav', email: 'pooja.yadav@gmail.com', phone: '+91 92109 87654', city: 'Lucknow', orders: 19, totalSpent: 14300, status: 'Active', image: 'https://picsum.photos/seed/pooja/80/80' },
-        { id: '111', name: 'Manish Joshi', email: 'manish.joshi@gmail.com', phone: '+91 91098 76543', city: 'Indore', orders: 3, totalSpent: 2100, status: 'Inactive', image: 'https://picsum.photos/seed/manish/80/80' },
-        { id: '112', name: 'Ananya Bose', email: 'ananya.bose@gmail.com', phone: '+91 90987 65432', city: 'Kolkata', orders: 22, totalSpent: 16900, status: 'Active', image: 'https://picsum.photos/seed/ananya/80/80' },
+        // Store 1: Noida Cloud Store
+        { id: '101', storeId: 1, name: 'Rahul Sharma', email: 'rahul.sharma@gmail.com', phone: '+91 98765 43210', city: 'Noida', address: 'Flat 402, Sector 62, Noida', orders: 24, totalSpent: 18600, status: 'Active', image: 'https://picsum.photos/seed/rahul/80/80' },
+        { id: '102', storeId: 1, name: 'Priya Patel', email: 'priya.patel@gmail.com', phone: '+91 91234 56789', city: 'Noida', address: 'Plot 14, Sector 63, Noida', orders: 18, totalSpent: 12450, status: 'Active', image: 'https://picsum.photos/seed/priya/80/80' },
+        { id: '103', storeId: 1, name: 'Amit Verma', email: 'amit.verma@gmail.com', phone: '+91 99887 76655', city: 'Noida', address: 'B-88, Sector 62, Noida', orders: 5, totalSpent: 3200, status: 'Inactive', image: 'https://picsum.photos/seed/amit/80/80' },
+        { id: '104', storeId: 1, name: 'Sneha Reddy', email: 'sneha.reddy@gmail.com', phone: '+91 98123 45678', city: 'Noida', address: 'Tower 4, Sector 76, Noida', orders: 31, totalSpent: 27950, status: 'Active', image: 'https://picsum.photos/seed/sneha/80/80' },
+        // Store 2: New Cloud Store Name (Pune)
+        { id: '105', storeId: 2, name: 'Vikram Singh', email: 'vikram.singh@gmail.com', phone: '+91 97654 32109', city: 'Pune', address: 'FC Road, Shivaji Nagar, Pune', orders: 12, totalSpent: 8700, status: 'Active', image: 'https://picsum.photos/seed/vikram/80/80' },
+        { id: '106', storeId: 2, name: 'Neha Kulkarni', email: 'neha.kulkarni@gmail.com', phone: '+91 94321 09876', city: 'Pune', address: 'Kothrud, Pune', orders: 27, totalSpent: 20450, status: 'Active', image: 'https://picsum.photos/seed/neha/80/80' },
+        // Store 3: Pune Cloud Store (Viman Nagar)
+        { id: '107', storeId: 3, name: 'Kavya Nair', email: 'kavya.nair@gmail.com', phone: '+91 96543 21098', city: 'Pune', address: 'Viman Nagar, Pune', orders: 2, totalSpent: 1150, status: 'Inactive', image: 'https://picsum.photos/seed/kavya/80/80' },
+        { id: '108', storeId: 3, name: 'Arjun Das', email: 'arjun.das@gmail.com', phone: '+91 95432 10987', city: 'Pune', address: 'Kalyani Nagar, Pune', orders: 15, totalSpent: 11200, status: 'Active', image: 'https://picsum.photos/seed/arjun/80/80' },
     ];
 
-    // Store Customers Search & Filter State
-    const [customerSearchTerm, setCustomerSearchTerm] = useState('');
-    const [customerStatusFilter, setCustomerStatusFilter] = useState('All Status');
+    // Store Customers Search & Filter State - Persisted across refresh
+    const [customerSearchTerm, setCustomerSearchTerm] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_cust_search_${id}`) || '';
+        } catch { return ''; }
+    });
+    const [customerStatusFilter, setCustomerStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_cust_status_${id}`) || 'All Status';
+        } catch { return 'All Status'; }
+    });
 
+    useEffect(() => {
+        if (!id) return;
+        try {
+            sessionStorage.setItem(`store_cust_search_${id}`, customerSearchTerm);
+            sessionStorage.setItem(`store_cust_status_${id}`, customerStatusFilter);
+        } catch {}
+    }, [id, customerSearchTerm, customerStatusFilter]);
+
+    // Ensure customer information is strictly specific to the selected store only, without showing customers from other stores
     const filteredCustomersData = React.useMemo(() => {
+        const currentStoreId = Number(id || 1);
         return customersData.filter(item => {
+            if (item.storeId && item.storeId !== currentStoreId) {
+                return false;
+            }
             if (customerSearchTerm.trim()) {
                 const term = customerSearchTerm.toLowerCase();
                 const matchesSearch =
@@ -556,7 +736,7 @@ const StoreDetails = () => {
             }
             return true;
         });
-    }, [customersData, customerSearchTerm, customerStatusFilter]);
+    }, [customersData, id, customerSearchTerm, customerStatusFilter]);
 
     const clearCustomerFilters = () => {
         setCustomerSearchTerm('');
@@ -922,10 +1102,31 @@ const StoreDetails = () => {
         { header: 'VEHICLE', accessor: 'vehicle', render: (row) => <span className="text-xs font-medium px-2 py-1 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">{row.vehicle}</span> },
     ];
 
-    // Store Delivery Partners Search & Filter State
-    const [dpSearchTerm, setDpSearchTerm] = useState('');
-    const [dpStatusFilter, setDpStatusFilter] = useState('All Status');
-    const [dpAvailabilityFilter, setDpAvailabilityFilter] = useState('All Availability');
+    // Store Delivery Partners Search & Filter State - Persisted across refresh
+    const [dpSearchTerm, setDpSearchTerm] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_dp_search_${id}`) || '';
+        } catch { return ''; }
+    });
+    const [dpStatusFilter, setDpStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_dp_status_${id}`) || 'All Status';
+        } catch { return 'All Status'; }
+    });
+    const [dpAvailabilityFilter, setDpAvailabilityFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem(`store_dp_avail_${id}`) || 'All Availability';
+        } catch { return 'All Availability'; }
+    });
+
+    useEffect(() => {
+        if (!id) return;
+        try {
+            sessionStorage.setItem(`store_dp_search_${id}`, dpSearchTerm);
+            sessionStorage.setItem(`store_dp_status_${id}`, dpStatusFilter);
+            sessionStorage.setItem(`store_dp_avail_${id}`, dpAvailabilityFilter);
+        } catch {}
+    }, [id, dpSearchTerm, dpStatusFilter, dpAvailabilityFilter]);
 
     const filteredDeliveryPartnersData = React.useMemo(() => {
         return deliveryPartnersData.filter(item => {
@@ -2065,6 +2266,9 @@ const StoreDetails = () => {
                     { title: 'Fresh', value: fresh, icon: <CheckCircleIcon width={16} height={16} stroke={'#008236'} /> },
                 ];
             }
+            case 'Regional Suppliers': {
+                return [];
+            }
             case 'GRN': {
                 const total = grnMockData.length;
                 const pending = grnMockData.filter(g => g.status === 'Pending').length;
@@ -2174,6 +2378,7 @@ const StoreDetails = () => {
             </div>
 
             {/* KPI Cards - Dynamic per tab */}
+            {selectedTab !== 'Regional Suppliers' && kpiCards.length > 0 && (
             <div className={`grid grid-cols-2 ${kpiCards.length === 6 ? 'md:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'} gap-4 mt-4`}>
                 {kpiCards.map((item, index) => (
                     <div
@@ -2192,6 +2397,7 @@ const StoreDetails = () => {
                     </div>
                 ))}
             </div>
+            )}
 
             <div ref={tabContentRef}>
             {selectedTab === 'Details' && (
@@ -3312,7 +3518,7 @@ const StoreDetails = () => {
             {selectedTab === 'Stock Audit' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
-                        <StockControl embedded={true} />
+                        <StockControl embedded={true} context="store" />
                     </div>
                 </div>
             )}
@@ -3329,6 +3535,14 @@ const StoreDetails = () => {
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full">
                         <StockAlerts embedded={true} />
+                    </div>
+                </div>
+            )}
+
+            {isSuperAdmin && selectedTab === 'Regional Suppliers' && (
+                <div className="mt-4 w-full max-w-full overflow-hidden">
+                    <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
+                        <Suppliers embedded={true} defaultMainTab="regional" hideCentralSuppliers={true} filterSource={storeData?.cs_name} />
                     </div>
                 </div>
             )}
@@ -3526,7 +3740,12 @@ const StoreDetails = () => {
                         <div className='md:w-1/2 flex flex-col gap-4'>
                             <div>
                                 <p className='font-inter font-medium text-[24px] text-dark leading-7'>{selectedCustomer.name}</p>
-                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedCustomer.city}</p>
+                                <div className='flex items-center gap-2 mt-1'>
+                                    <p className='font-inter font-normal text-[13px] text-[#7E6F67]'>{selectedCustomer.city}</p>
+                                    <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                        {storeData?.cs_name || 'Store'}
+                                    </span>
+                                </div>
                             </div>
                             <div className='flex flex-wrap gap-3'>
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[150px]'>

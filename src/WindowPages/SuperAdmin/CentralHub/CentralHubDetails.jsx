@@ -20,6 +20,8 @@ import UsersRoles from '../UsersRoles/UsersRoles';
 import CHUserManagement from './CHUserManagement';
 import PicklistPacking from '../PicklistPacking/PicklistPacking';
 import BatchExpiry from '../BatchExpiry/BatchExpiry';
+import { useAuth } from '../../../hooks/useAuth';
+import Suppliers from '../Suppliers/Suppliers';
 
 const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -49,52 +51,129 @@ const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10
     );
 };
 
+
+const tabSlugMap = {
+    'details': 'Details',
+    'grn': 'GRN',
+    'stock-audit': 'Stock Audit',
+    'stock_audit': 'Stock Audit',
+    'stock-control': 'Stock Audit',
+    'stock-ledger': 'Stock Ledger',
+    'stock_ledger': 'Stock Ledger',
+    'stock-alerts': 'Stock Alerts',
+    'stock_alerts': 'Stock Alerts',
+    'inventory': 'Inventory',
+    'user-management': 'User Management',
+    'users-roles': 'User Management',
+    'users': 'User Management',
+    'picklist': 'Picklist & Packing Station',
+    'picklist-packing': 'Picklist & Packing Station',
+    'picklist-packing-station': 'Picklist & Packing Station',
+    'batch-expiry': 'Batch & Expiry Management',
+    'batch_expiry': 'Batch & Expiry Management',
+    'regional-suppliers': 'Regional Suppliers',
+    'regional_suppliers': 'Regional Suppliers',
+    'regional-supplier': 'Regional Suppliers',
+    'regional_supplier': 'Regional Suppliers',
+};
+
+const tabToSlugMap = {
+    'Details': 'details',
+    'GRN': 'grn',
+    'Stock Audit': 'stock-audit',
+    'Stock Ledger': 'stock-ledger',
+    'Stock Alerts': 'stock-alerts',
+    'Inventory': 'inventory',
+    'User Management': 'user-management',
+    'Picklist & Packing Station': 'picklist-packing-station',
+    'Batch & Expiry Management': 'batch-expiry',
+    'Regional Suppliers': 'regional-suppliers',
+};
+
+const resolveHubTab = (inputTab, isSuperAdmin) => {
+    if (!inputTab || typeof inputTab !== 'string') return null;
+    const key = inputTab.trim().toLowerCase().replace(/[\s_]+/g, '-');
+    const matched = tabSlugMap[key] || tabSlugMap[inputTab.trim().toLowerCase()];
+    if (!matched) return null;
+    if (matched === 'Regional Suppliers' && !isSuperAdmin) return 'Details';
+    return matched;
+};
+
 const CentralHubDetails = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const tabContentRef = useRef(null);
+    const { user } = useAuth();
+    let storedUserType = '';
+    try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        storedUserType = u?.user_type || u?.role || '';
+    } catch (e) {}
+    const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').trim().toUpperCase();
+    const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
 
     // Retrieve hub data from state or fallback to default
     const [hubData, setHubData] = useState(() => {
         const fromState = location.state?.hub;
         if (fromState) return fromState;
-        const id = location.state?.hub_id;
-        if (id) {
-            const found = dummyCentralHubs.find(h => h.id === id || String(h.id) === String(id));
-            if (found) return found;
-        }
+        try {
+            const params = new URLSearchParams(location.search || window.location.search);
+            const id = location.state?.hub_id || params.get('id') || params.get('hub_id') || sessionStorage.getItem('central_hub_current_id');
+            if (id) {
+                const saved = JSON.parse(localStorage.getItem('central_hubs_data') || '[]');
+                const list = saved.length > 0 ? saved : dummyCentralHubs;
+                const found = list.find(h => h.id === id || String(h.id) === String(id));
+                if (found) return found;
+            }
+        } catch {}
         return dummyCentralHubs[0];
     });
 
     const [selectedTab, setSelectedTab] = useState(() => {
-        const stateTab = location.state?.activeTab || location.state?.selectedTab;
-        if (stateTab) return stateTab;
+        const stateTab = location.state?.activeTab || location.state?.selectedTab || location.state?.tab;
+        const resolvedFromState = resolveHubTab(stateTab, isSuperAdmin);
+        if (resolvedFromState) return resolvedFromState;
+
         try {
             const params = new URLSearchParams(location.search || window.location.search);
-            const q = params.get('tab');
-            if (q) {
-                const map = {
-                    'grn': 'GRN',
-                    'stock-audit': 'Stock Audit',
-                    'stock_audit': 'Stock Audit',
-                    'stock-control': 'Stock Audit',
-                    'stock-ledger': 'Stock Ledger',
-                    'stock_ledger': 'Stock Ledger',
-                    'stock-alerts': 'Stock Alerts',
-                    'stock_alerts': 'Stock Alerts',
-                    'inventory': 'Inventory',
-                    'user-management': 'User Management',
-                    'users-roles': 'User Management',
-                    'users': 'User Management',
-                    'picklist': 'Picklist & Packing Station',
-                    'picklist-packing': 'Picklist & Packing Station',
-                    'batch-expiry': 'Batch & Expiry Management',
-                };
-                if (map[q.toLowerCase()]) return map[q.toLowerCase()];
-            }
+            const resolvedFromQuery = resolveHubTab(params.get('tab'), isSuperAdmin);
+            if (resolvedFromQuery) return resolvedFromQuery;
+
+            const currentHubId = location?.state?.hub_id || location?.state?.hub?.id || params.get('id') || params.get('hub_id') || sessionStorage.getItem('central_hub_current_id');
+            const sessionTab = (currentHubId && sessionStorage.getItem(`central_hub_tab_${currentHubId}`)) || sessionStorage.getItem('central_hub_last_tab');
+            const resolvedFromSession = resolveHubTab(sessionTab, isSuperAdmin);
+            if (resolvedFromSession) return resolvedFromSession;
         } catch {}
+
         return 'Details';
     });
+
+    // Keep hub id and tab in sync with sessionStorage and URL search params
+    useEffect(() => {
+        if (!selectedTab) return;
+        try {
+            const currentId = hubData?.id;
+            if (currentId) {
+                sessionStorage.setItem(`central_hub_tab_${currentId}`, selectedTab);
+                sessionStorage.setItem('central_hub_current_id', String(currentId));
+            }
+            sessionStorage.setItem('central_hub_last_tab', selectedTab);
+
+            const url = new URL(window.location.href);
+            const slug = tabToSlugMap[selectedTab] || 'details';
+            if (slug !== 'details') {
+                url.searchParams.set('tab', slug);
+            } else {
+                url.searchParams.delete('tab');
+            }
+            if (currentId) {
+                url.searchParams.set('id', String(currentId));
+            }
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {
+            console.error('Failed to sync central hub tab with URL / session:', e);
+        }
+    }, [selectedTab, hubData]);
 
     // Central Hub child modules (matching client requirements)
     const tabs = [
@@ -107,6 +186,7 @@ const CentralHubDetails = () => {
         { title: 'User Management' },
         { title: 'Picklist & Packing Station' },
         { title: 'Batch & Expiry Management' },
+        ...(isSuperAdmin ? [{ title: 'Regional Suppliers' }] : [])
     ];
 
     const handleStatusToggle = () => {
@@ -180,6 +260,8 @@ const CentralHubDetails = () => {
                     { title: 'Expiring < 30 Days', value: '18', colorClass: 'text-amber-600' },
                     { title: 'Fresh Batches', value: '289', colorClass: 'text-green' },
                 ];
+            case 'Regional Suppliers':
+                return [];
             default:
                 return [
                     { title: 'Hub Capacity', value: hubData?.capacity_sqft || '45,000 sq.ft', colorClass: 'text-dark' },
@@ -249,6 +331,7 @@ const CentralHubDetails = () => {
             </div>
 
             {/* Dynamic KPI Cards */}
+            {selectedTab !== 'Regional Suppliers' && kpiCards.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
                 {kpiCards.map((item, index) => (
                     <div
@@ -264,6 +347,7 @@ const CentralHubDetails = () => {
                     </div>
                 ))}
             </div>
+            )}
 
             {/* Tab Contents */}
             <div ref={tabContentRef} className="mt-4">
@@ -425,7 +509,7 @@ const CentralHubDetails = () => {
                 {/* 3. Stock Audit Tab */}
                 {selectedTab === 'Stock Audit' && (
                     <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4">
-                        <StockControl embedded={true} />
+                        <StockControl embedded={true} context="hub" />
                     </div>
                 )}
 
@@ -468,6 +552,13 @@ const CentralHubDetails = () => {
                 {selectedTab === 'Batch & Expiry Management' && (
                     <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4">
                         <BatchExpiry embedded={true} />
+                    </div>
+                )}
+
+                {/* 10. Regional Suppliers Tab (Super Admin Only) */}
+                {isSuperAdmin && selectedTab === 'Regional Suppliers' && (
+                    <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4">
+                        <Suppliers embedded={true} defaultMainTab="regional" hideCentralSuppliers={true} filterSource={hubData?.hub_name} />
                     </div>
                 )}
             </div>

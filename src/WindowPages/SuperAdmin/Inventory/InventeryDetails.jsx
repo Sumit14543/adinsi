@@ -10,6 +10,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import AddProduct from './AddProduct'
 import ImageModal from './ImageModal'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 
 // Sample inventory data with units
 const sampleInventoryData = [
@@ -381,25 +382,10 @@ const InventeryDetails = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [statusFilter, setStatusFilter] = useState('All Status');
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
   // Add these states with your existing state management
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dialogMode, setDialogMode] = useState('add'); // 'add' or 'edit'
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (!e.target.closest('.category-filter-container')) {
-        setIsCategoryOpen(false);
-      }
-      if (!e.target.closest('.status-filter-container')) {
-        setIsStatusOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Add ImageModal state at the top with other states
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
@@ -860,57 +846,21 @@ const InventeryDetails = () => {
           />
         </div>
 
-        <div className='relative category-filter-container'>
-          <div
-            className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none'
-            onClick={() => setIsCategoryOpen(prev => !prev)}
-          >
-            <h1>{categoryFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} className={`transition-transform duration-200 ${isCategoryOpen ? 'rotate-180' : ''}`} />
-          </div>
-          {isCategoryOpen && (
-            <div className='absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
-              {categories.map((category, index) => (
-                <div
-                  key={index}
-                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                  onClick={() => {
-                    setCategoryFilter(category);
-                    setIsCategoryOpen(false);
-                  }}
-                >
-                  {category}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <CustomDropdown
+          value={categoryFilter}
+          onChange={(val) => setCategoryFilter(val)}
+          options={categories}
+          placeholder="All Categories"
+          className="min-w-44 shrink-0"
+        />
 
-        <div className='relative status-filter-container'>
-          <div
-            className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none'
-            onClick={() => setIsStatusOpen(prev => !prev)}
-          >
-            <h1>{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} className={`transition-transform duration-200 ${isStatusOpen ? 'rotate-180' : ''}`} />
-          </div>
-          {isStatusOpen && (
-            <div className='absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
-              {['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock'].map((status, index) => (
-                <div
-                  key={index}
-                  className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                  onClick={() => {
-                    setStatusFilter(status);
-                    setIsStatusOpen(false);
-                  }}
-                >
-                  {status}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock']}
+          placeholder="All Status"
+          className="min-w-40 shrink-0"
+        />
       </div>
 
       {/* Data Table */}

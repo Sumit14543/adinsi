@@ -189,7 +189,7 @@ const mockWriteOffs = [
   }
 ];
 
-const StockControl = ({ embedded = false }) => {
+const StockControl = ({ embedded = false, context = '' }) => {
   const { user } = useAuth();
   let storedUserType = '';
   try {
@@ -198,7 +198,7 @@ const StockControl = ({ embedded = false }) => {
   } catch (e) {}
 
   const normalizedRole = String(user?.user_type || user?.role || user?.role_name || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
-  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(normalizedRole);
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(normalizedRole) && !normalizedRole.includes('STORE');
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].includes(normalizedRole) && !normalizedRole.includes('INVENTORY');
   const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('STORE') && !normalizedRole.includes('SUPER'));
 
@@ -209,8 +209,28 @@ const StockControl = ({ embedded = false }) => {
     if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
       return 'write_offs';
     }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'write_offs' || q === 'writeoffs' || q === 'write-off' || q === 'history') return 'write_offs';
+      if (q === 'cycle_counts' || q === 'audits') return 'cycle_counts';
+      const saved = sessionStorage.getItem('stock_control_active_tab');
+      if (saved && (saved === 'write_offs' || saved === 'cycle_counts')) return saved;
+    } catch {}
     return 'cycle_counts';
   });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('stock_control_active_tab', activeTab);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (activeTab === 'write_offs') url.searchParams.set('tab', 'write_offs');
+        else url.searchParams.delete('tab');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+      }
+    } catch {}
+  }, [activeTab, embedded]);
 
   useEffect(() => {
     const tabState = location.state?.tab || location.state?.activeTab;
@@ -240,6 +260,21 @@ const StockControl = ({ embedded = false }) => {
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
   const [editableItems, setEditableItems] = useState([]);
+
+  // Check if viewing a store stock audit (under Store Details or an audit for a store)
+  const isStoreStockAudit = 
+    context === 'store' || 
+    location.pathname.includes('store-details') ||
+    location.pathname.includes('/store') ||
+    Boolean(
+      selectedAudit?.store && 
+      !selectedAudit.store.toLowerCase().includes('central hub') &&
+      (selectedAudit.store.toLowerCase().includes('store') || !selectedAudit.store.toLowerCase().includes('hub'))
+    );
+
+  // Requirement: Super Admin should NOT have the edit option for store stock audit
+  // Note: This restriction is strictly for Super Admin, and preserved for all other roles (Central Hub Admin, Central Hub Inventory Manager, Store Admin, etc.)
+  const isEditDisabled = Boolean(isSuperAdmin && isStoreStockAudit);
 
   // Sync editable items when selectedAudit changes
   useEffect(() => {
@@ -317,7 +352,7 @@ const StockControl = ({ embedded = false }) => {
   };
 
   const handleSaveChanges = () => {
-    if (!selectedAudit) return;
+    if (!selectedAudit || isEditDisabled) return;
 
     const updatedItems = editableItems.map(item => {
       const physical = item.physicalCount === '' ? 0 : Number(item.physicalCount);
@@ -760,9 +795,16 @@ const StockControl = ({ embedded = false }) => {
           <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
             <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
-                <h3 className="text-lg font-inter font-bold text-dark">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-inter font-bold text-dark">
                   Stock Audit Details
-                </h3>
+                  </h3>
+                  {isEditDisabled && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                      View Only
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs font-inter font-normal text-[#7E6F67] mt-0.5">
                   Audit ID: <span className="font-medium text-blue-600">{selectedAudit.countId}</span>{!embedded && !isCHInventoryManager && <> • Central Hub: <span className="font-medium text-dark">{selectedAudit.store}</span></>}
                 </p>
@@ -880,13 +922,19 @@ const StockControl = ({ embedded = false }) => {
 
                                   {/* Physical Column (Editable) */}
                                   <td className="px-4 py-3 text-center whitespace-nowrap">
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      value={item.physicalCount === '' ? '' : item.physicalCount}
-                                      onChange={(e) => handlePhysicalChange(idx, e.target.value)}
-                                      className="w-24 px-3 py-1.5 border border-gray-300 rounded-lg text-center font-bold text-sm text-[#155DFC] focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs"
-                                    />
+                                    {isEditDisabled ? (
+                                      <span className="font-bold text-sm text-[#155DFC]">
+                                        {item.physicalCount === '' ? 0 : item.physicalCount}
+                                      </span>
+                                    ) : (
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={item.physicalCount === '' ? '' : item.physicalCount}
+                                        onChange={(e) => handlePhysicalChange(idx, e.target.value)}
+                                        className="w-24 px-3 py-1.5 border border-gray-300 rounded-lg text-center font-bold text-sm text-[#155DFC] focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs"
+                                      />
+                                    )}
                                   </td>
 
                                   {/* Variance Column (Auto-calculated) */}
@@ -904,36 +952,48 @@ const StockControl = ({ embedded = false }) => {
 
                                   {/* Reason Column (Dropdown + Conditional Custom Input on 'Other') */}
                                   <td className="px-4 py-3 text-center whitespace-nowrap min-w-[210px]">
-                                    <div className="flex flex-col gap-1.5 items-center justify-center">
-                                      <select
-                                        value={item.selectedReasonOption || 'Matched'}
-                                        onChange={(e) => handleReasonOptionChange(idx, e.target.value)}
-                                        className={`w-full max-w-[200px] px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 cursor-pointer ${
-                                          item.selectedReasonOption === 'Matched'
-                                            ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
-                                            : item.selectedReasonOption === 'Other'
-                                              ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                              : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
-                                        }`}
-                                      >
-                                        {REASON_OPTIONS.map((opt) => (
-                                          <option key={opt} value={opt} className="bg-white text-gray-900">
-                                            {opt}
-                                          </option>
-                                        ))}
-                                      </select>
+                                    {isEditDisabled ? (
+                                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
+                                        (item.selectedReasonOption === 'Matched' || item.reason === 'Matched')
+                                          ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
+                                          : String(item.reason || item.selectedReasonOption || '').toLowerCase().includes('other')
+                                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                            : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                      }`}>
+                                        {item.selectedReasonOption === 'Other' && item.customReasonText ? item.customReasonText : (item.selectedReasonOption || item.reason || 'Matched')}
+                                      </span>
+                                    ) : (
+                                      <div className="flex flex-col gap-1.5 items-center justify-center">
+                                        <select
+                                          value={item.selectedReasonOption || 'Matched'}
+                                          onChange={(e) => handleReasonOptionChange(idx, e.target.value)}
+                                          className={`w-full max-w-[200px] px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 cursor-pointer ${
+                                            item.selectedReasonOption === 'Matched'
+                                              ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
+                                              : item.selectedReasonOption === 'Other'
+                                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                                : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                          }`}
+                                        >
+                                          {REASON_OPTIONS.map((opt) => (
+                                            <option key={opt} value={opt} className="bg-white text-gray-900">
+                                              {opt}
+                                            </option>
+                                          ))}
+                                        </select>
 
-                                      {item.selectedReasonOption === 'Other' && (
-                                        <input
-                                          type="text"
-                                          autoFocus
-                                          placeholder="Type reason here..."
-                                          value={item.customReasonText || ''}
-                                          onChange={(e) => handleCustomReasonChange(idx, e.target.value)}
-                                          className="w-full max-w-[200px] px-2.5 py-1.5 border border-blue-300 rounded-lg text-xs font-inter text-dark focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs placeholder:text-gray-400"
-                                        />
-                                      )}
-                                    </div>
+                                        {item.selectedReasonOption === 'Other' && (
+                                          <input
+                                            type="text"
+                                            autoFocus
+                                            placeholder="Type reason here..."
+                                            value={item.customReasonText || ''}
+                                            onChange={(e) => handleCustomReasonChange(idx, e.target.value)}
+                                            className="w-full max-w-[200px] px-2.5 py-1.5 border border-blue-300 rounded-lg text-xs font-inter text-dark focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs placeholder:text-gray-400"
+                                          />
+                                        )}
+                                      </div>
+                                    )}
                                   </td>
                                 </tr>
                               );
@@ -947,20 +1007,32 @@ const StockControl = ({ embedded = false }) => {
             </div>
 
             <div className="mt-6 flex justify-end gap-3 items-center border-t border-gray-100 pt-4">
-              <button 
-                type="button"
-                onClick={() => setSelectedAudit(null)} 
-                className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-inter font-medium transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button 
-                type="button"
-                onClick={handleSaveChanges} 
-                className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-inter font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
-              >
-                Save Changes
-              </button>
+              {isEditDisabled ? (
+                <button 
+                  type="button"
+                  onClick={() => setSelectedAudit(null)} 
+                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-inter font-semibold transition cursor-pointer"
+                >
+                  Close
+                </button>
+              ) : (
+                <>
+                  <button 
+                    type="button"
+                    onClick={() => setSelectedAudit(null)} 
+                    className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-inter font-medium transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={handleSaveChanges} 
+                    className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-inter font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
+                  >
+                    Save Changes
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

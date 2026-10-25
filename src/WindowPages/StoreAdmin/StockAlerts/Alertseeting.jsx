@@ -3,7 +3,14 @@ import React, { useState, useEffect } from 'react'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { toast } from 'sonner'
 
-const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
+const Alertseeting = ({
+  isOpen,
+  onClose,
+  productData = null,
+  onSave,
+  thresholdsReadOnly = true, // View-only for Store Inventory
+  readOnly = false,
+}) => {
   // Default product data if none provided
   const defaultProduct = {
     id: 0,
@@ -11,7 +18,7 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
     sku: '',
     minThreshold: 0,
     maxThreshold: 0,
-    reorderQty: 0,
+    reorderQty: 40,
     unit: '',
     alerts: true
   };
@@ -22,18 +29,16 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
   // Update form data when productData changes
   useEffect(() => {
     if (productData) {
-      // Parse the reorderQty string to get the number
-      const reorderQtyNum = parseInt(productData.reorderQty) || 0;
-      
+      const reorderNum = parseInt(productData.reorderQty) || (productData.minStock ? productData.minStock * 2 : 40);
       setFormData({
         id: productData.id,
         product: productData.product,
         sku: productData.sku,
-        minThreshold: productData.minStock,
-        maxThreshold: productData.maxStock,
-        reorderQty: reorderQtyNum,
-        unit: productData.stockUnit,
-        alerts: productData.alerts
+        minThreshold: productData.minStock ?? productData.minThreshold ?? 0,
+        maxThreshold: productData.maxStock ?? productData.maxThreshold ?? 0,
+        reorderQty: reorderNum,
+        unit: productData.unit || productData.stockUnit || '',
+        alerts: productData.alerts !== undefined ? productData.alerts : true
       });
     } else {
       setFormData(defaultProduct);
@@ -42,6 +47,10 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
+    // Disallow editing thresholds when thresholdsReadOnly is active
+    if (thresholdsReadOnly && (name === 'minThreshold' || name === 'maxThreshold')) {
+      return;
+    }
     setFormData({
       ...formData,
       [name]: type === 'checkbox' ? checked : value
@@ -51,7 +60,6 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
   const handleSave = () => {
     setIsSaving(true);
     
-    // Simulate API call for 2 seconds
     setTimeout(() => {
       if (onSave) {
         onSave(formData);
@@ -61,7 +69,7 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
       
       setIsSaving(false);
       onClose();
-    }, 2000);
+    }, 600);
   };
 
   const handleCancel = () => {
@@ -71,16 +79,18 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
   const footer = (
     <div className="flex justify-end gap-3">
       <button
+        type="button"
         onClick={handleCancel}
         disabled={isSaving}
-        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         Cancel
       </button>
       <button
+        type="button"
         onClick={handleSave}
         disabled={isSaving}
-        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-[#00C900] transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-35 flex items-center justify-center"
+        className="px-4 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-[#008236] transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-35 flex items-center justify-center cursor-pointer shadow-xs"
       >
         {isSaving ? (
           <>
@@ -105,8 +115,8 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
       size="md"
       footer={footer}
       showCloseButton={true}
-      closeOnClickOutside={!isSaving} // Prevent closing while saving
-      closeOnEsc={!isSaving} // Prevent closing while saving
+      closeOnClickOutside={!isSaving}
+      closeOnEsc={!isSaving}
     >
       <div className="space-y-6">
         {/* Product Info */}
@@ -114,47 +124,58 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
           <h3 className="text-lg font-semibold text-gray-900">{formData.product || 'Select a product'}</h3>
           <p className="text-sm text-gray-500">{formData.sku}</p>
         </div>
-        <div className=' flex items-center gap-4'>
 
-        {/* Minimum Threshold */}
-        <div className='w-full '>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Minimum Threshold ({formData.unit})
-          </label>
-          <input
-            type="number"
-            name="minThreshold"
-            value={formData.minThreshold}
-            onChange={handleInputChange}
-            min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-          />
-          <p className="text-xs text-gray-500 mt-1">Alert when stock falls below this level</p>
-        </div>
+        {/* Thresholds Row (Minimum and Maximum Threshold - View Only) */}
+        <div className='flex items-center gap-4'>
+          {/* Minimum Threshold */}
+          <div className='w-full'>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Minimum Threshold {formData.unit ? `(${formData.unit})` : ''}
+            </label>
+            <input
+              type="number"
+              name="minThreshold"
+              value={formData.minThreshold}
+              onChange={handleInputChange}
+              min="0"
+              disabled={isSaving || thresholdsReadOnly || readOnly}
+              readOnly={thresholdsReadOnly || readOnly}
+              className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+                (thresholdsReadOnly || readOnly)
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none'
+                  : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+              }`}
+            />
+            <p className="text-xs text-gray-500 mt-1">Alert when stock falls below this level</p>
+          </div>
 
-        {/* Maximum Threshold */}
-        <div className='w-full'>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Maximum Threshold ({formData.unit})
-          </label>
-          <input
-            type="number"
-            name="maxThreshold"
-            value={formData.maxThreshold}
-            onChange={handleInputChange}
-            min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-          />
-          <p className="text-xs text-gray-500 mt-1">Alert when stock exceeds this level</p>
-        </div>
+          {/* Maximum Threshold */}
+          <div className='w-full'>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Maximum Threshold {formData.unit ? `(${formData.unit})` : ''}
+            </label>
+            <input
+              type="number"
+              name="maxThreshold"
+              value={formData.maxThreshold}
+              onChange={handleInputChange}
+              min="0"
+              disabled={isSaving || thresholdsReadOnly || readOnly}
+              readOnly={thresholdsReadOnly || readOnly}
+              className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+                (thresholdsReadOnly || readOnly)
+                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none'
+                  : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+              }`}
+            />
+            <p className="text-xs text-gray-500 mt-1">Alert when stock exceeds this level</p>
+          </div>
         </div>
 
         {/* Reorder Quantity */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Reorder Quantity ({formData.unit})
+            Reorder Quantity {formData.unit ? `(${formData.unit})` : ''}
           </label>
           <input
             type="number"
@@ -162,8 +183,8 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
             value={formData.reorderQty}
             onChange={handleInputChange}
             min="0"
-            disabled={isSaving}
-            className="w-full px-3 py-2 border  border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            disabled={isSaving || readOnly}
+            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
           />
           <p className="text-xs text-gray-500 mt-1">Suggested quantity for purchase orders</p>
         </div>
@@ -180,10 +201,10 @@ const Alertseeting = ({ isOpen, onClose, productData = null, onSave }) => {
               name="alerts"
               checked={formData.alerts}
               onChange={handleInputChange}
-              disabled={isSaving}
+              disabled={isSaving || readOnly}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none   rounded-full peer peer-checked:after:translate-x-full  after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C900] peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></div>
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00A63E] peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></div>
           </label>
         </div>
       </div>

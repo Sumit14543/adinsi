@@ -30,6 +30,7 @@ const CycleCountDetails = () => {
     } catch (e) {}
 
     const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+    const isSuperAdmin = (['SA', 'SUPER_ADMIN'].includes(rawRole)) && !rawRole.includes('STORE');
     const isStoreInventoryManager = rawRole === 'STORE_INVENTORY_MANAGER' || rawRole === 'SIM' || (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL'));
 
     const initialCycleCount = useMemo(() => location.state?.cycleCount || {
@@ -419,7 +420,7 @@ const CycleCountDetails = () => {
                     )}
 
                     {/* Requirement 3: Edit option after counting for Inventory Manager */}
-                    {cycleCount.status === 'Completed' && (
+                    {!isSuperAdmin && cycleCount.status === 'Completed' && (
                         !isEditingCount ? (
                             <button
                                 type="button"

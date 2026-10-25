@@ -22,7 +22,27 @@ const Categories = () => {
   const navigate = useNavigate();
   
   // Tab State: 'catalog' | 'requests'
-  const [activeTab, setActiveTab] = useState('catalog');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'requests' || q === 'request') return 'requests';
+      if (q === 'catalog') return 'catalog';
+      const saved = sessionStorage.getItem('categories_active_tab');
+      if (saved && (saved === 'catalog' || saved === 'requests')) return saved;
+    } catch {}
+    return 'catalog';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('categories_active_tab', activeTab);
+      const url = new URL(window.location.href);
+      if (activeTab === 'requests') url.searchParams.set('tab', 'requests');
+      else url.searchParams.delete('tab');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [activeTab]);
 
   // Master Categories State
   const [categories, setCategories] = useState([]);

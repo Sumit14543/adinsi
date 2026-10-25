@@ -3,6 +3,97 @@
 
 export const initialRegionalSuppliers = [
   {
+    id: 'REG-107',
+    supp_name: 'Koramangala Fresh Dairy Products',
+    supp_slug: 'koramangala-fresh-dairy',
+    category_name: 'Dairy & Milk',
+    materialType: 'Dairy',
+    requested_by_admin: 'Store Admin',
+    requested_by_source: 'Koramangala Store #105',
+    added_by: 'Store Admin',
+    supp_city: 'Bengaluru',
+    supp_state: 'Karnataka',
+    supp_pin: '560034',
+    supp_mobile: '+91 9876500055',
+    supp_mobile_verified: true,
+    supp_email: 'koramangala.dairy@gmail.com',
+    supp_email_verified: true,
+    supp_gst: '29AABCK9988M1Z3',
+    supp_pan: 'AABCK9988M',
+    supp_bank_name_branch: 'HDFC, Koramangala 4th Block',
+    supp_bank_account_no: '50100223344556',
+    supp_bank_ifsc: 'HDFC0000184',
+    approval_status: 'Approved',
+    approved_by: 'Super Admin',
+    approved_at: '2026-08-20',
+    is_active: true,
+    total_purchase: 168000,
+    supp_orders: 14,
+    created_at: '2026-08-15',
+    comments: [
+      {
+        id: 'c107-1',
+        author: 'Store Admin',
+        role: 'Store Admin',
+        text: 'Direct daily delivery of pasteurised milk and organic paneer for Koramangala store customers.',
+        date: '2026-08-15 11:00'
+      },
+      {
+        id: 'c107-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'Cold chain compliance verified. Approved for store direct intake.',
+        date: '2026-08-20 14:00'
+      }
+    ]
+  },
+  {
+    id: 'REG-108',
+    supp_name: 'Pune Fresh Produce & Agro',
+    supp_slug: 'pune-fresh-produce',
+    category_name: 'Fresh Fruits & Vegetables',
+    materialType: 'Fresh Produce',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Pune',
+    supp_state: 'Maharashtra',
+    supp_pin: '411014',
+    supp_mobile: '+91 9876500066',
+    supp_mobile_verified: true,
+    supp_email: 'punefresh@agro.co.in',
+    supp_email_verified: true,
+    supp_gst: '27AABCP7766K1Z1',
+    supp_pan: 'AABCP7766K',
+    supp_bank_name_branch: 'ICICI, Viman Nagar',
+    supp_bank_account_no: '001105009988',
+    supp_bank_ifsc: 'ICIC0000011',
+    approval_status: 'Approved',
+    approved_by: 'Super Admin',
+    approved_at: '2026-09-05',
+    is_active: true,
+    total_purchase: 420000,
+    supp_orders: 22,
+    created_at: '2026-08-28',
+    comments: [
+      {
+        id: 'c108-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Farm aggregated seasonal vegetables supplier for western Maharashtra hub distribution.',
+        date: '2026-08-28 10:15'
+      },
+      {
+        id: 'c108-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'Direct farm sourcing contract validated. Approved.',
+        date: '2026-09-05 16:30'
+      }
+    ]
+  },
+
+  {
     id: 'REG-101',
     supp_name: 'Green Valley Farms',
     supp_slug: 'green-valley-farms',

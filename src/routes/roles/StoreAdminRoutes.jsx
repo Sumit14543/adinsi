@@ -80,7 +80,7 @@ const StoreAdminRoutes = () => {
       <Route path="grn-craete" element={<CreateGRN />} />
 
       {/* stock-writeoff screens */}
-      <Route path="stock-writeoff" element={<StockWriteOff />} />
+      <Route path="stock-writeoff" element={<Cycle defaultTab="writeoffs" />} />
       <Route path="stock-writeoff-details" element={<WriteOffDetails />} />
       <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
 

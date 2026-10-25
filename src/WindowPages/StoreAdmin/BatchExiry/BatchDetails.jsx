@@ -1,16 +1,14 @@
-// BatchExpiry/BatchDetails.jsx (updated part)
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import { UserIcon, NotesIcon, AlertIcon, CheckCircleIcon, IIcon, EditIcon, DusterbeenIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { AlertIcon, CheckCircleIcon, IIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
 import Card from '../DeliveryPartners/components/Card';
 import ProductInformation from './components/ProductInformation';
 import DatesExpiryCard from './components/DatesExpiryCard';
 import QuickSummary from './components/QuickSummary';
 import CreateWriteOff from './components/CreateWriteOff';
-import DeleteBatchModal from './components/DeleteBatchModal';
 
 const BatchDetails = () => {
   const navigate = useNavigate();
@@ -18,7 +16,6 @@ const BatchDetails = () => {
   const batch = location.state?.batch;
 
   const [isWriteOffDialogOpen, setIsWriteOffDialogOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false); // Add state for delete modal
 
   // If no batch data, redirect back
   React.useEffect(() => {
@@ -88,31 +85,12 @@ const BatchDetails = () => {
   const status = getExpiryStatus(daysToExpiry);
   const batchId = `B00${batch.id}`;
 
-  const handleEditBatch = () => {
-    toast.info('Edit batch functionality');
-    // navigate('/dashboard/batch-expiry/edit', { state: { batch } });
-  };
-
   const handleCreateWriteOff = () => {
     setIsWriteOffDialogOpen(true);
   };
 
-  const handleDeleteBatch = () => {
-    // Open the delete modal instead of using window.confirm
-    setIsDeleteModalOpen(true);
-  };
-
   const handleCloseWriteOff = () => {
     setIsWriteOffDialogOpen(false);
-  };
-
-  const handleCloseDeleteModal = () => {
-    setIsDeleteModalOpen(false);
-  };
-
-  const handleDeleteSuccess = () => {
-    // Navigate back to batch expiry list after successful delete
-    navigate('/dashboard/batch-expiry');
   };
 
   return (
@@ -173,46 +151,31 @@ const BatchDetails = () => {
           {/* Quick Summary Card */}
           <QuickSummary batch={batch} status={status} batchId={batchId} />
 
-          {/* Actions Card */}
-          <Card className="p-6">
-            <h2 className="text-[20px] font-bold text-dark mb-4">Actions</h2>
-            <div className="space-y-3">
-              <button
-                onClick={handleEditBatch}
-                className="w-full flex gap-2 items-center justify-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <EditIcon width={16} height={16} fill={'#000'} />
-                <span className="font-medium text-dark">Edit Batch</span>
-              </button>
-
-              {daysToExpiry <= 3 && (
+          {/* Actions Card (shown if write-off action is available) */}
+          {daysToExpiry <= 3 && (
+            <Card className="p-6">
+              <h2 className="text-[20px] font-bold text-dark mb-4">Actions</h2>
+              <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={handleCreateWriteOff}
-                  className="w-full flex items-center bg-[#00A63E] justify-center gap-2 p-3 rounded-lg hover:bg-green-700 transition-colors"
+                  className="w-full flex items-center bg-[#00A63E] justify-center gap-2 p-3 rounded-lg hover:bg-green-700 transition-colors cursor-pointer"
                 >
                   <AlertIcon width={16} height={16} stroke={'#fff'} />
                   <span className="font-medium text-white">Create Write-Off</span>
                 </button>
-              )}
-
-              <button
-                onClick={handleDeleteBatch}
-                className="w-full flex items-center justify-center gap-2 p-3 border border-[#FFA2A2] rounded-lg hover:bg-red-50 transition-colors"
-              >
-                <DusterbeenIcon width={16} height={16} stroke={'#DC2626'} />
-                <span className="font-medium text-red-600">Delete Batch</span>
-              </button>
-            </div>
-
-            {/* Alert Card */}
-            <Card className={`p-6 border-2 mt-4 ${status.borderColor} ${status.bgLight}`}>
-              <div className="flex items-start gap-2">
-                {status.icon}
-                <p className="text-sm font-medium text-dark">
-                  {status.alert}
-                </p>
               </div>
             </Card>
+          )}
+
+          {/* Alert Card */}
+          <Card className={`p-6 border-2 ${status.borderColor} ${status.bgLight}`}>
+            <div className="flex items-start gap-2">
+              {status.icon}
+              <p className="text-sm font-medium text-dark">
+                {status.alert}
+              </p>
+            </div>
           </Card>
         </div>
       </div>
@@ -222,14 +185,6 @@ const BatchDetails = () => {
         isOpen={isWriteOffDialogOpen}
         onClose={handleCloseWriteOff}
         batch={batch}
-      />
-
-      {/* Delete Batch Modal */}
-      <DeleteBatchModal
-        isOpen={isDeleteModalOpen}
-        onClose={handleCloseDeleteModal}
-        batch={batch}
-        onDeleteSuccess={handleDeleteSuccess}
       />
     </div>
   );

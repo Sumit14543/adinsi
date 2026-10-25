@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
 import { BackRoundIcon, CubeWithCheckIcon, DoubleCheckIcon, SelectBoxIcon, TagIcon, WeightIcon, CheckCircleIcon, PrinterIcon, BoxIcon, ScannerIcon, IIcon, UserIcon, PhoneIcon, LocationIcon, TruckIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import Card from '../../DeliveryPartners/components/Card';
@@ -7,8 +7,47 @@ import NextButton from '../../../../components/DeshBoardComponents/common/NextBu
 import { toast } from 'sonner';
 import { BiCheckCircle } from 'react-icons/bi';
 
-const StatusScreen = ({ onClick }) => {
-    const [status, setStatus] = useState('Verify Items');
+const stepSlugMap = {
+    'verify-items': 'Verify Items',
+    'select-box': 'Select Box',
+    'weight-notes': 'Weight & Notes',
+    'print-label': 'Print Label',
+    'seal-done': 'Seal & Done'
+};
+
+const reverseStepSlugMap = {
+    'Verify Items': 'verify-items',
+    'Select Box': 'select-box',
+    'Weight & Notes': 'weight-notes',
+    'Print Label': 'print-label',
+    'Seal & Done': 'seal-done'
+};
+
+const StatusScreen = ({ onClick, order }) => {
+    const [status, setStatus] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const stepFromUrl = (params.get('step') || '').toLowerCase().trim();
+            if (stepSlugMap[stepFromUrl]) {
+                return stepSlugMap[stepFromUrl];
+            }
+            const savedStep = sessionStorage.getItem('packing_station_step');
+            if (savedStep && ['Verify Items', 'Select Box', 'Weight & Notes', 'Print Label', 'Seal & Done'].includes(savedStep)) {
+                return savedStep;
+            }
+        } catch (e) {}
+        return 'Verify Items';
+    });
+
+    useEffect(() => {
+        try {
+            sessionStorage.setItem('packing_station_step', status);
+            const url = new URL(window.location.href);
+            const slug = reverseStepSlugMap[status] || 'verify-items';
+            url.searchParams.set('step', slug);
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch (e) {}
+    }, [status]);
     const [verifiedItems, setVerifiedItems] = useState([]);
     const [selectedBox, setSelectedBox] = useState(null);
     const [packageWeight, setPackageWeight] = useState('1.5');
@@ -489,12 +528,7 @@ const StatusScreen = ({ onClick }) => {
                                         <h1 className='font-space-mono font-normal text-2xl text-dark leading-6'>ORD-2024-1241</h1>
                                     </div>
                                     <div>
-                                        <button
-                                            onClick={() => toast.info('exprs click')}
-                                            className='font-bold font-space-mono text-xs text-white bg-[#00A63E] hover:bg-green-700 rounded-lg px-3 py-1'>
-                                            EXPRESS
-                                        </button>
-                                        <p className='font-space-mono font-normal text-xs text-[#6B7280] leading-4 mt-2'>PL-2024-008</p>
+                                        <p className='font-space-mono font-normal text-xs text-[#6B7280] leading-4'>PL-2024-008</p>
                                     </div>
                                 </div>
 
@@ -676,9 +710,6 @@ const StatusScreen = ({ onClick }) => {
                     />
                     <span className='font-inter font-bold text-[16px] text-dark'>ORD-2024-1241</span>
                     <span className='font-inter text-sm text-[#7E6F67] font-normal'>— Karthik Reddy</span>
-                    <div className='bg-[#DC28281A] rounded-full px-4 py-1'>
-                        <p className='text-[#DC2828] text-xs font-inter font-medium'>EXPRESS</p>
-                    </div>
                 </div>
                 <div>
                     <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
