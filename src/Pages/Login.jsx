@@ -132,7 +132,7 @@ const Login = () => {
       setResendCountdown(30)
       setCanResend(false)
       setOtp(['', '', '', '', '', ''])
-      toast.info('Verification code sent to your email (Demo OTP: 123456)')
+      toast.info('Verification code sent to your email (Demo OTP: 201426)')
     }, 400)
   }
 
@@ -179,7 +179,7 @@ const Login = () => {
     setOtp(['', '', '', '', '', ''])
     setResendCountdown(30)
     setCanResend(false)
-    toast.success('New OTP sent to your email (Demo OTP: 123456)')
+    toast.success('New OTP sent to your email (Demo OTP: 201426)')
     otpInputsRef.current[0]?.focus()
   }
 
@@ -195,6 +195,11 @@ const Login = () => {
     const enteredOtp = otp.join('')
     if (enteredOtp.length < 6) {
       toast.error('Please enter the full 6-digit OTP')
+      return
+    }
+
+    if (enteredOtp !== '201426') {
+      toast.error('Invalid OTP. Please enter 201426')
       return
     }
 

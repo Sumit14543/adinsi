@@ -104,12 +104,16 @@ const CustomDropdown = ({
     <div
       ref={containerRef}
       className={`relative inline-block text-left ${className}`}
+      onClick={(e) => e.stopPropagation()}
     >
       {/* Trigger Button */}
       <button
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) setIsOpen((prev) => !prev);
+        }}
         className={`w-full flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-xl px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-300 focus:outline-none focus:border-gray-400 transition-colors cursor-pointer select-none ${
           disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
         } ${isOpen ? 'border-gray-400 ring-1 ring-gray-200' : ''} ${triggerClassName}`}
@@ -122,7 +126,7 @@ const CustomDropdown = ({
         <ChevronDown
           width={16}
           height={16}
-          stroke="#251D18"
+          stroke="currentColor"
           className={`shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
@@ -146,7 +150,10 @@ const CustomDropdown = ({
               return (
                 <div
                   key={`${opt.value}-${idx}`}
-                  onClick={() => handleSelect(opt)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelect(opt);
+                  }}
                   className={`px-4 py-2 text-sm cursor-pointer flex items-center justify-between transition-colors select-none ${
                     isSelected
                       ? 'bg-green-50 text-green-600 font-semibold'

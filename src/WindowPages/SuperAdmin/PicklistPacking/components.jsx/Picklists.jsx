@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import FilterWithDropDown from '../../../../components/DeshBoardComponents/common/FilterWithDropDown'
+import CustomDropdown from '../../../../components/DeshBoardComponents/common/CustomDropdown'
 import { ClipBoardIcon, CubeIcon, PhoneIcon, ScannerIcon2, StoreIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
 import { ChevronDown } from 'lucide-react'
@@ -302,20 +303,48 @@ const Picklists = ({ embedded = false }) => {
         currentPage * rowsPerPage
     );
 
+    const statusOptions = [
+        { 
+            value: 'Pending', 
+            label: 'Pending',
+            icon: <span className="w-2 h-2 rounded-full bg-[#B45309]" />
+        },
+        { 
+            value: 'Picking', 
+            label: 'Picking',
+            icon: <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
+        },
+        { 
+            value: 'Packing', 
+            label: 'Packing',
+            icon: <span className="w-2 h-2 rounded-full bg-[#1447E6]" />
+        },
+        { 
+            value: 'Packed', 
+            label: 'Packed',
+            icon: <span className="w-2 h-2 rounded-full bg-[#00A63E]" />
+        },
+        { 
+            value: 'Dispatched', 
+            label: 'Dispatched',
+            icon: <span className="w-2 h-2 rounded-full bg-[#15803D]" />
+        }
+    ];
+
     const getStatusStyle = (status) => {
         switch (status) {
             case 'Pending':
-                return 'text-[#B45309] bg-[#FEF3C7] border-[#FDE68A]';
+                return '!text-[#B45309] !bg-[#FEF3C7] !border-[#FDE68A] hover:!bg-[#FDE68A]/80';
             case 'Picking':
-                return 'text-[#DC2626] bg-[#FEE2E2] border-[#FECACA]';
+                return '!text-[#DC2626] !bg-[#FEE2E2] !border-[#FECACA] hover:!bg-[#FECACA]/80';
             case 'Packing':
-                return 'text-[#1447E6] bg-[#DBEAFE] border-[#BFDBFE]';
+                return '!text-[#1447E6] !bg-[#DBEAFE] !border-[#BFDBFE] hover:!bg-[#BFDBFE]/80';
             case 'Packed':
-                return 'text-[#00A63E] bg-[#E3FFF3] border-[#86EFAC]';
+                return '!text-[#00A63E] !bg-[#E3FFF3] !border-[#86EFAC] hover:!bg-[#86EFAC]/80';
             case 'Dispatched':
-                return 'text-[#15803D] bg-[#DCFCE7] border-[#86EFAC]';
+                return '!text-[#15803D] !bg-[#DCFCE7] !border-[#86EFAC] hover:!bg-[#86EFAC]/80';
             default:
-                return 'text-gray-700 bg-gray-100 border-gray-300';
+                return '!text-gray-700 !bg-gray-100 !border-gray-300';
         }
     };
 
@@ -410,22 +439,9 @@ const Picklists = ({ embedded = false }) => {
                 {
                     header: 'ACTION',
                     accessor: 'action',
-                    minWidth: '170px',
+                    minWidth: '100px',
                     render: (row) => (
                         <div className="flex items-center gap-2">
-                            {row.action && (
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); }}
-                                    className="text-xs text-dark flex items-center gap-1.5 font-medium border border-[#eeebe8] px-2.5 py-1.5 rounded-lg hover:bg-green-50 transition-colors"
-                                >
-                                    {row.action.toLowerCase() === 'pick' ? (
-                                        <ScannerIcon2 width={14} height={14} stroke={'#000'} />
-                                    ) : (
-                                        <CubeIcon width={14} height={14} stroke={'#000'} />
-                                    )}
-                                    {row.action}
-                                </button>
-                            )}
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -434,6 +450,7 @@ const Picklists = ({ embedded = false }) => {
                                     });
                                 }}
                                 className="text-xs text-[#00A63E] bg-[#E3FFF3] border border-[#00A63E]/20 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg hover:bg-[#00A63E] hover:text-white transition-colors cursor-pointer"
+                                title="View Picklist Details"
                             >
                                 <EyeIcon width={14} height={14} />
                                 View
@@ -519,55 +536,28 @@ const Picklists = ({ embedded = false }) => {
                 header: 'STATUS',
                 accessor: 'status',
                 minWidth: '160px',
-                render: (row) => (
+                render: (row, rowIndex) => (
                     <div
                         className="relative inline-block"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <select
+                        <CustomDropdown
                             value={row.status}
-                            onChange={(e) => handleStatusUpdate(row.order, e.target.value)}
-                            className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border appearance-none pr-7 cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-[#00A63E]/30 ${getStatusStyle(row.status)}`}
-                            title="Click to update status"
-                        >
-                            <option value="Pending" className="text-dark bg-white font-normal">Pending</option>
-                            <option value="Picking" className="text-dark bg-white font-normal">Picking</option>
-                            <option value="Packing" className="text-dark bg-white font-normal">Packing</option>
-                            <option value="Packed" className="text-dark bg-white font-normal">Packed</option>
-                            <option value="Dispatched" className="text-dark bg-white font-normal">Dispatched</option>
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-current opacity-70">
-                            <ChevronDown width={12} height={12} />
-                        </div>
+                            onChange={(val) => handleStatusUpdate(row.order, val)}
+                            options={statusOptions}
+                            direction={rowIndex >= 3 ? 'up' : 'down'}
+                            className="min-w-[135px]"
+                            triggerClassName={`!py-1.5 !px-3 !text-xs !font-semibold !rounded-lg !border ${getStatusStyle(row.status)}`}
+                        />
                     </div>
                 )
             },
             {
                 header: 'ACTION',
                 accessor: 'action',
-                minWidth: '170px',
+                minWidth: '100px',
                 render: (row) => (
                     <div className="flex items-center gap-2">
-                        {row.action && (
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (row.action.toLowerCase() === 'pick') {
-                                        handleStatusUpdate(row.order, 'Picking');
-                                    } else if (row.action.toLowerCase() === 'dispatch') {
-                                        handleStatusUpdate(row.order, 'Dispatched');
-                                    }
-                                }}
-                                className="text-xs text-dark flex items-center gap-1.5 font-medium border border-[#eeebe8] px-2.5 py-1.5 rounded-lg hover:bg-green-50 transition-colors cursor-pointer"
-                            >
-                                {row.action.toLowerCase() === 'pick' ? (
-                                    <ScannerIcon2 width={14} height={14} stroke={'#000'} />
-                                ) : (
-                                    <CubeIcon width={14} height={14} stroke={'#000'} />
-                                )}
-                                {row.action}
-                            </button>
-                        )}
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();

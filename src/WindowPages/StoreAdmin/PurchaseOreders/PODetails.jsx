@@ -30,7 +30,7 @@ const PODetails = ({ isOpen, onClose, poData }) => {
   return (
     <Dialog
       isOpen={isOpen}
-      title={'Purchase Order Details'}
+      title={'Stock Order Details'}
       onClose={onClose}
       size="lg"
       showCloseButton={true}
@@ -42,7 +42,6 @@ const PODetails = ({ isOpen, onClose, poData }) => {
           <div className="flex items-center justify-between mt-2">
             <div>
               <p className="text-2xl leading-8 font-bold text-dark">{poData.poNumber}</p>
-              <p className="text-sm font-normal leading-5 text-[#6B7280] mt-1">{poData.supplier}</p>
             </div>
             <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block
               ${poData.status === 'delivered' ? 'bg-[#DCFCE7] text-[#008236]' :

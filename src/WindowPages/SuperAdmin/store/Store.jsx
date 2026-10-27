@@ -78,7 +78,12 @@ const Store = () => {
             };
         }
     });
-    const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+    const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('dialog') === 'filter' || sessionStorage.getItem('superadmin_store_filter_dialog') === 'true';
+        } catch { return false; }
+    });
     const navigate = useNavigate();
     const { user } = useAuth();
     const isOperationsManager = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(String(user?.user_type || '').toUpperCase());
@@ -142,7 +147,8 @@ const Store = () => {
                 setTotalPages(Math.ceil(totalCount / rowsPerPage) || 1);
             } else {
                 const fallback = getFilteredDummyStores(activeStatus, filterParams);
-                setStores(fallback);
+                const startIndex = (page - 1) * rowsPerPage;
+                setStores(fallback.slice(startIndex, startIndex + rowsPerPage));
                 setTotalResults(fallback.length);
                 setTotalPages(Math.ceil(fallback.length / rowsPerPage) || 1);
             }
@@ -150,7 +156,8 @@ const Store = () => {
             if (error.name === 'AbortError' || !mountedRef.current) return;
             console.error('Failed to fetch stores:', error);
             const fallback = getFilteredDummyStores(activeStatus, filterParams);
-            setStores(fallback);
+            const startIndex = (page - 1) * rowsPerPage;
+            setStores(fallback.slice(startIndex, startIndex + rowsPerPage));
             setTotalResults(fallback.length);
             setTotalPages(Math.ceil(fallback.length / rowsPerPage) || 1);
         } finally {
@@ -201,11 +208,19 @@ const Store = () => {
             if (filters.email) url.searchParams.set('email', filters.email);
             else url.searchParams.delete('email');
 
+            if (isFilterDialogOpen) {
+                url.searchParams.set('dialog', 'filter');
+                sessionStorage.setItem('superadmin_store_filter_dialog', 'true');
+            } else {
+                url.searchParams.delete('dialog');
+                sessionStorage.removeItem('superadmin_store_filter_dialog');
+            }
+
             window.history.replaceState(window.history.state, '', url.pathname + url.search);
         } catch (e) {
             console.error('Failed to sync store state to URL/storage:', e);
         }
-    }, [currentPage, statusFilter, searchTerm, filters]);
+    }, [currentPage, statusFilter, searchTerm, filters, isFilterDialogOpen]);
 
     // Debounced search: update filters.cs_code_name when searchTerm changes (without breaking page on refresh)
     useEffect(() => {

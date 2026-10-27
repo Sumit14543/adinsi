@@ -1,457 +1,474 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import Title from '../../../components/DeshBoardComponents/common/Title';
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
-import React, { useState, useEffect } from 'react'
-import Title from '../../../components/DeshBoardComponents/common/Title'
-import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
-import { PlusIcon, SearchIcon, EditIcon, ViewIcon, AlertIcon } from '../../../assets/SvgIcons/SvgIcons'
-import { ChevronDown } from 'lucide-react'
-import DataTable from '../../../components/DeshBoardComponents/DataTable'
-import { useNavigate } from 'react-router-dom'
-import AddUser from '../UserManagement/AddUser'
+import DataTable from '../../../components/DeshBoardComponents/DataTable';
+import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye, Building2 } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../../hooks/useAuth';
+
+// Master Write-Off data aligned with Central Hub Stock Control
+const defaultWriteOffs = [
+  {
+    id: 'WO-1001',
+    countId: 'AUD-2026-001',
+    auditId: 'AUD-2026-001',
+    date: '24 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
+    product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+    sku: 'SKU-OIL-1024',
+    reason: 'Leakage / Seal Broken',
+    qty: 3,
+    qtyLost: '3 pcs',
+    unitPrice: 145,
+    valueLost: 435,
+    totalValue: '₹435',
+    approvedBy: 'Super Admin',
+    status: 'Approved'
+  },
+  {
+    id: 'WO-1002',
+    countId: 'AUD-2026-003',
+    auditId: 'AUD-2026-003',
+    date: '26 Sep 2026',
+    store: 'Adinsi Store Koramangala',
+    product: 'Refined Sunflower Oil 1L',
+    sku: 'OIL-004',
+    reason: 'Leakage',
+    qty: 5,
+    qtyLost: '5 pcs',
+    unitPrice: 140,
+    valueLost: 700,
+    totalValue: '₹700',
+    approvedBy: 'Pending Review',
+    status: 'Pending'
+  },
+  {
+    id: 'WO-1003',
+    countId: 'AUD-2026-005',
+    auditId: 'AUD-2026-005',
+    date: '21 Sep 2026',
+    store: 'Adinsi Store HSR Layout',
+    product: 'Instant Noodles Pack',
+    sku: 'NDL-012',
+    reason: 'Lost in Transit',
+    qty: 8,
+    qtyLost: '8 pcs',
+    unitPrice: 25,
+    valueLost: 200,
+    totalValue: '₹200',
+    approvedBy: 'Super Admin',
+    status: 'Approved'
+  },
+  {
+    id: 'WO-1004',
+    countId: 'AUD-2026-002',
+    auditId: 'AUD-2026-002',
+    date: '18 Sep 2026',
+    store: 'Adinsi Store Indiranagar',
+    product: 'Amul Salted Butter 500g',
+    sku: 'DAI-BTR-002',
+    reason: 'Cold Chain Failure / Melted',
+    qty: 4,
+    qtyLost: '4 pcs',
+    unitPrice: 275,
+    valueLost: 1100,
+    totalValue: '₹1,100',
+    approvedBy: 'Super Admin',
+    status: 'Approved'
+  },
+  {
+    id: 'WO-1005',
+    countId: 'AUD-2026-004',
+    auditId: 'AUD-2026-004',
+    date: '15 Sep 2026',
+    store: 'Adinsi Store Whitefield',
+    product: 'Aashirvaad Shudh Chakki Atta 10kg',
+    sku: 'GRN-ATA-010',
+    reason: 'Packaging Torn / Moisture',
+    qty: 2,
+    qtyLost: '2 pcs',
+    unitPrice: 460,
+    valueLost: 920,
+    totalValue: '₹920',
+    approvedBy: 'Pending Review',
+    status: 'Pending'
+  }
+];
 
 const StockWriteOff = () => {
-  // State management
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [writeOffData, setWriteOffData] = useState([]);
-  const [totalResults, setTotalResults] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [reasonFilter, setReasonFilter] = useState('All Reason');
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [dialogMode, setDialogMode] = useState('add'); // 'add' or 'edit'
-
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
 
-  // Mock data matching the reference image
-  const mockWriteOffData = [
-    {
-      id: 'WO001',
-      date: '10 Feb 2026',
-      reason: 'Damaged',
-      items: 2,
-      totalQty: 2,
-      valueLost: 500,
-      createdBy: '10 Feb 2026',
-      status: 'Approved'
-    },
-    {
-      id: 'WO002',
-      date: '08 Feb 2026',
-      reason: 'Expired',
-      items: 3,
-      totalQty: 8,
-      valueLost: 420,
-      createdBy: '08 Feb 2026',
-      status: 'Approved'
-    },
-    {
-      id: 'WO003',
-      date: '08 Feb 2026',
-      reason: 'Damaged',
-      items: 2,
-      totalQty: 5,
-      valueLost: 250,
-      createdBy: '08 Feb 2026',
-      status: 'Pending'
-    },
-    {
-      id: 'WO004',
-      date: '08 Feb 2026',
-      reason: 'Lost',
-      items: 4,
-      totalQty: 3,
-      valueLost: 180,
-      createdBy: '08 Feb 2026',
-      status: 'Approved'
-    },
-    {
-      id: 'WO005',
-      date: '08 Feb 2026',
-      reason: 'Quality Issue',
-      items: 6,
-      totalQty: 12,
-      valueLost: 680,
-      createdBy: '08 Feb 2026',
-      status: 'Pending'
-    },
-    {
-      id: 'WO006',
-      date: '08 Feb 2026',
-      reason: 'Lost',
-      items: 2,
-      totalQty: 14,
-      valueLost: 580,
-      createdBy: '08 Feb 2026',
-      status: 'Rejected'
-    },
-    {
-      id: 'WO007',
-      date: '08 Feb 2026',
-      reason: 'Damaged',
-      items: 7,
-      totalQty: 10,
-      valueLost: 250,
-      createdBy: '08 Feb 2026',
-      status: 'Approved'
-    },
-    {
-      id: 'WO008',
-      date: '08 Feb 2026',
-      reason: 'Quality Issue',
-      items: 3,
-      totalQty: 12,
-      valueLost: 450,
-      createdBy: '08 Feb 2026',
-      status: 'Approved'
-    },
-  ];
-
-  const badge = [
-    {
-      title: "Total Write-Offs",
-      value: 8,
-    },
-    {
-      title: "Pending",
-      value: 2,
-    },
-    {
-      title: "Approved",
-      value: 5,
-    },
-    {
-      title: "Rejected",
-      value: 1,
-    },
-    {
-      title: "Total Value Lost",
-      value: 3310,
-    },
-  ];
-
-  const fetchWriteOffs = async () => {
-    setLoading(true);
+  const [writeOffsData, setWriteOffsData] = useState(() => {
     try {
-      // Simulate API call
-      setTimeout(() => {
-        setWriteOffData(mockWriteOffData);
-        setTotalResults(mockWriteOffData.length);
-        setTotalPages(Math.ceil(mockWriteOffData.length / 10));
-        setLoading(false);
-      }, 500);
-    } catch (error) {
-      console.error('Error fetching write-offs:', error);
-      setWriteOffData(mockWriteOffData);
-      setTotalResults(mockWriteOffData.length);
-      setLoading(false);
-    }
-  };
-
-  // Fetch write-offs data
-  useEffect(() => {
-    fetchWriteOffs();
-  }, [currentPage]);
-
-  const getValueColor = (title) => {
-    switch (title) {
-      case "Total Write-Offs":
-        return "text-dark";
-      case "Pending":
-        return "text-[#F54900]";
-      case "Approved":
-        return "text-[#00A63E]";
-      case "Rejected":
-        return "text-[#E7000B]";
-      case "Total Value Lost":
-        return "text-[#9810FA]";
-      default:
-        return 'text-dark';
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'approved':
-        return 'text-[#008236] bg-[#DCFCE7]';
-      case 'pending':
-        return 'text-[#CA3500] bg-[#FFEDD4]';
-      case 'rejected':
-        return 'text-[#C10007] bg-[#FFE2E2]';
-      default:
-        return 'text-[#364153] bg-[#F3F4F6]';
-    }
-  };
-
-  const getReasonColor = (reason) => {
-    switch (reason?.toLowerCase()) {
-      case 'damaged':
-        return 'text-[#B91C1C] bg-[#FEE2E2]';
-      case 'expired':
-        return 'text-[#854D0E] bg-[#FEF9C3]';
-      case 'lost':
-        return 'text-[#6B21A8] bg-[#F3E8FF]';
-      case 'quality issue':
-        return 'text-[#1E40AF] bg-[#DBEAFE]';
-      default:
-        return 'text-[#364153] bg-[#F3F4F6]';
-    }
-  };
-
-  const handleViewDetails = (row) => {
-    console.log('View details:', row);
-    navigate('/dashboard/stock-writeoff-details', { state: { writeOff: row } });
-  };
-
-  const handleAddWriteOff = () => {
-    navigate('/dashboard/stock-writeoff-create')
-  };
-
-  const handleCloseDialog = () => {
-    setIsAddUserOpen(false);
-    setSelectedUser(null);
-  };
-
-  // Filter write-offs based on search and filters
-  const filteredWriteOffs = writeOffData.filter(item => {
-    const matchesSearch = searchTerm === '' ||
-      item.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.reason?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesReason = reasonFilter === 'All Reason' || item.reason === reasonFilter;
-    const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
-
-    return matchesSearch && matchesReason && matchesStatus;
+      const saved = localStorage.getItem('store_stock_writeoffs');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return defaultWriteOffs;
   });
 
-  const capitalizeFirstLetter = (str) => {
-    if (!str) return str;
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  }
+  // State management with URL search params and sessionStorage persistence
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('store_writeoff_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
 
-  // Define columns configuration matching the reference image
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('store_writeoff_search') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('status') || sessionStorage.getItem('store_writeoff_status') || 'All Status';
+    } catch {
+      return 'All Status';
+    }
+  });
+
+  const [selectedWriteOff, setSelectedWriteOff] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const woId = params.get('writeoff_id') || sessionStorage.getItem('store_writeoff_selected_id');
+      if (woId) {
+        const found = defaultWriteOffs.find(w => (w.id === woId || w.writeOffId === woId));
+        if (found) return found;
+      }
+    } catch {}
+    return null;
+  });
+
+  const rowsPerPage = 10;
+
+  // Filter write-offs matching Central Hub logic
+  const filteredWriteOffs = useMemo(() => {
+    return writeOffsData.filter(item => {
+      const term = (searchTerm || '').trim().toLowerCase();
+      const matchesSearch = !term ||
+        item.id.toLowerCase().includes(term) ||
+        (item.countId && item.countId.toLowerCase().includes(term)) ||
+        (item.product && item.product.toLowerCase().includes(term)) ||
+        (item.sku && item.sku.toLowerCase().includes(term)) ||
+        (item.reason && item.reason.toLowerCase().includes(term));
+
+      const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [writeOffsData, searchTerm, statusFilter]);
+
+  const totalResults = filteredWriteOffs.length;
+  const totalPages = Math.max(Math.ceil(totalResults / rowsPerPage), 1);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (filteredWriteOffs.length > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredWriteOffs.length, totalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('store_writeoff_page', String(currentPage));
+      sessionStorage.setItem('store_writeoff_search', searchTerm || '');
+      sessionStorage.setItem('store_writeoff_status', statusFilter || 'All Status');
+
+      if (selectedWriteOff) {
+        sessionStorage.setItem('store_writeoff_selected_id', selectedWriteOff.id || selectedWriteOff.writeOffId);
+      } else {
+        sessionStorage.removeItem('store_writeoff_selected_id');
+      }
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (searchTerm && searchTerm.trim()) {
+        url.searchParams.set('search', searchTerm.trim());
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      if (statusFilter && statusFilter !== 'All Status') {
+        url.searchParams.set('status', statusFilter);
+      } else {
+        url.searchParams.delete('status');
+      }
+
+      if (selectedWriteOff) {
+        url.searchParams.set('writeoff_id', selectedWriteOff.id || selectedWriteOff.writeOffId);
+      } else {
+        url.searchParams.delete('writeoff_id');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync write-off state to URL/storage:', e);
+    }
+  }, [currentPage, searchTerm, statusFilter, selectedWriteOff]);
+
+  const paginatedWriteOffs = useMemo(() => {
+    const start = (currentPage - 1) * rowsPerPage;
+    return filteredWriteOffs.slice(start, start + rowsPerPage);
+  }, [filteredWriteOffs, currentPage]);
+
+  // Table Columns exactly matching Central Hub Stock Control
   const columns = [
     {
-      id: 'writeOffId',
+      id: 'id',
       header: 'WRITE-OFF ID',
       accessor: 'id',
-      headerClassName: "text-left pl-4 ",
-      cellClassName: 'text-sm font-medium text-gray-900 pl-4',
-      minWidth: '150px',
+      minWidth: '120px',
+      render: (row) => <span className="font-mono text-xs font-bold text-red-600">{row.id || row.writeOffId}</span>
+    },
+    {
+      id: 'countId',
+      header: 'AUDIT ID',
+      accessor: 'countId',
+      minWidth: '120px',
       render: (row) => (
-        <div className=' flex items-center gap-3'>
-
-          <div className='w-10 h-10 rounded-lg bg-[#FFE2E2] flex justify-center items-center'>
-            <AlertIcon width={20} height={20} stroke={'#E7000B'} />
-          </div>
-          <span className="font-medium text-gray-900">{row.id}</span>
-        </div>
-
+        <span 
+          onClick={() => navigate('/dashboard/cycle-count', { state: { tab: 'audits', search: row.countId || row.auditId } })}
+          className="font-mono text-xs text-blue-600 font-bold hover:underline cursor-pointer"
+        >
+          {row.countId || row.auditId}
+        </span>
       )
     },
     {
-      id: 'date',
-      header: 'DATE',
-      accessor: 'date',
-      headerClassName: "text-center",
-      cellClassName: 'text-sm ',
-      minWidth: '100px',
+      id: 'product',
+      header: 'PRODUCT & SKU',
+      accessor: 'product',
+      minWidth: '220px',
       render: (row) => (
-
-        <span>{row.date}</span>
+        <div>
+          <p className="text-sm font-semibold text-gray-900">{row.product}</p>
+          <p className="text-xs text-gray-500 font-mono">SKU: {row.sku}</p>
+        </div>
       )
+    },
+    {
+      id: 'qty',
+      header: 'QTY LOST',
+      accessor: 'qty',
+      minWidth: '100px',
+      render: (row) => <span className="text-sm font-bold text-red-600">{row.qtyLost || `${row.qty} pcs`}</span>
+    },
+    {
+      id: 'valueLost',
+      header: 'TOTAL VALUE',
+      accessor: 'valueLost',
+      minWidth: '120px',
+      render: (row) => <span className="text-sm font-bold text-gray-900">{row.totalValue || `₹${row.valueLost}`}</span>
     },
     {
       id: 'reason',
       header: 'REASON',
       accessor: 'reason',
-      headerClassName: "text-left ",
-      cellClassName: 'text-xs',
-      minWidth: '120px',
-      render: (row) => (
-        <span className={`px-4 py-2 rounded-lg text-xs font-medium bg-[#FFF7ED] text-[#CA3500] border border-bordrColor`}>
-          {row.reason}
-        </span>
-      )
-    },
-    {
-      id: 'items',
-      header: 'ITEMS',
-      accessor: 'items',
-      headerClassName: "text-left ",
-      cellClassName: 'text-[16px] ',
-      minWidth: '80px',
-      render: (row) => (
-        <span>{row.items}</span>
-      )
-    },
-    {
-      id: 'totalQty',
-      header: 'TOTAL QTY',
-      accessor: 'totalQty',
-      headerClassName: "text-left",
-      cellClassName: 'text-[16px] ',
-      minWidth: '90px',
-      render: (row) => (
-        <span>{row.totalQty}</span>
-      )
-    },
-    {
-      id: 'valueLost',
-      header: 'VALUE LOST',
-      accessor: 'valueLost',
-      headerClassName: "text-left",
-
-      cellClassName: 'text-[16px] text-[#E7000B]',
-      minWidth: '100px',
-      render: (row) => (
-        <span>₹{row.valueLost}</span>
-      )
-    },
-    {
-      id: 'source',
-      header: 'SOURCE AUDIT',
-      accessor: 'source',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: 'text-center',
-      minWidth: '130px',
-      render: (row) => (
-        <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 inline-block">
-          {row.id === 'WO001' || row.id === 'WO002' ? `Cycle Audit (CC${row.id.replace('WO', '')})` : 'Manual Entry'}
-        </span>
-      )
-    },
-    {
-      id: 'createdBy',
-      header: 'CREATED BY',
-      accessor: 'createdBy',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: 'text-sm text-center',
-      minWidth: '100px',
-      render: (row) => (
-        <span>{row.createdBy}</span>
-      )
+      minWidth: '150px',
+      render: (row) => <span className="text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{row.reason}</span>
     },
     {
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: 'text-center',
-      minWidth: '100px',
+      minWidth: '110px',
       render: (row) => (
-        <span className={`px-4 py-2 rounded-lg text-xs font-medium ${getStatusColor(row.status)}`}>
+        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${row.status === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
           {row.status}
         </span>
       )
     },
     {
       id: 'action',
-      header: 'ACTION',
-      headerClassName: "text-center flex justify-center",
-      accessor: 'action',
-      minWidth: '120px',
-      render: (row) => {
-        return (
-          <button
-            className="text-dark border border-bordrColor px-4 py-1.5 rounded-lg font-inter font-normal text-sm hover:bg-gray-50 transition-colors flex items-center gap-1 cursor-pointer"
-            onClick={() => handleViewDetails(row)}
-          >
-            View Details
-          </button>
-        );
-      }
+      header: 'VIEW',
+      minWidth: '90px',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => setSelectedWriteOff(row)}
+          className="text-blue-600 border border-blue-200 bg-blue-50/50 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-medium text-xs transition cursor-pointer flex items-center gap-1"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          View
+        </button>
+      )
     }
   ];
 
-  const paginatedData = filteredWriteOffs.slice(
-    (currentPage - 1) * 10,
-    currentPage * 10
-  );
-
-  // Get unique reasons and statuses for filters
-  const uniqueReasons = ['All Reason', ...new Set(writeOffData.map(item => item.reason))];
-  const uniqueStatuses = ['All Status', ...new Set(writeOffData.map(item => item.status))];
+  const totalValueLost = writeOffsData.reduce((acc, w) => acc + (w.valueLost || parseInt(String(w.totalValue || '0').replace(/[^0-9]/g, ''), 10) || 0), 0);
+  const totalVarianceQty = writeOffsData.reduce((acc, w) => acc + (w.qty || parseInt(String(w.qtyLost || '0').replace(/[^0-9]/g, ''), 10) || 0), 0);
 
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar bg-gray-50'>
-      {/* Header  */}
-      <div className='flex items-center justify-between px-4'>
-        <Title title={'Stock Write-Off'} des={'Manage damaged, expired, or lost inventory'} />
+    <div className="flex flex-col w-full px-4 py-2 pb-20 bg-gray-50 min-h-screen">
+      {/* Page Header matching Central Hub */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <Title
+            title="Stock Audit"
+            des="Store inventory stock audits, cycle counts, variances, and write-off records"
+          />
+        </div>
         <HeaderButton
           icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00A63E] rounded-lg text-white'}
-          title={'Create Write-Off'}
-          onClick={handleAddWriteOff}
+          className="bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer"
+          title="Schedule Audit"
+          onClick={() => navigate('/dashboard/cycle-count/schedule')}
         />
       </div>
 
-      {/* status cards */}
-      <div className='grid grid-cols-5 gap-4 mt-4'>
-        {badge.map((item, index) => (
-          <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100 '>
-            <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
-            <p className={`font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
-              {item.title === 'Total Value Lost' ? `₹${item.value.toLocaleString()}` : item.value}
-            </p>
-          </div>
-        ))}
+      {/* KPI Cards Summary matching Central Hub Stock Control */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+          <span className="text-xs font-medium text-gray-500">Total Audits</span>
+          <div className="text-2xl font-bold text-gray-900 mt-1">5</div>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+          <span className="text-xs font-medium text-gray-500">Pending Audits</span>
+          <div className="text-2xl font-bold text-amber-600 mt-1">2</div>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+          <span className="text-xs font-medium text-gray-500">Total Variance Items</span>
+          <div className="text-2xl font-bold text-red-600 mt-1">{totalVarianceQty} pcs</div>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+          <span className="text-xs font-medium text-gray-500">Total Write-Off Value</span>
+          <div className="text-2xl font-bold text-[#155DFC] mt-1">₹{totalValueLost.toLocaleString()}</div>
+        </div>
       </div>
 
-      {/* filters */}
-      <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex items-center gap-3 '>
-        <div className='flex-1 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white'>
-          <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+      {/* Navigation Tabs Switcher */}
+      <div className="flex items-center gap-2 border-b border-gray-200 mb-4">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/cycle-count', { state: { tab: 'audits' } })}
+          className="px-4 py-2.5 text-sm font-semibold transition border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer"
+        >
+          Stock Audits (5)
+        </button>
+        <button
+          type="button"
+          className="px-4 py-2.5 text-sm font-semibold transition border-b-2 border-[#00A63E] text-[#00A63E] cursor-pointer"
+        >
+          Stock Write-Offs & Variances ({filteredWriteOffs.length})
+        </button>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="bg-white border border-gray-200 rounded-2xl p-3 mb-4 flex items-center gap-3 flex-wrap">
+        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white">
+          <SearchIcon width={16} height={16} stroke="#99A1AF" />
           <input
-            type='text'
-            placeholder='Search by Write-Off ID or Reason...'
-            className='w-full outline-none bg-transparent text-sm'
+            type="text"
+            placeholder="Search by Write-off ID, SKU, Product, or Reason..."
+            className="w-full outline-none bg-transparent text-sm"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
 
         <CustomDropdown
-          value={reasonFilter}
-          onChange={(val) => setReasonFilter(val)}
-          options={uniqueReasons}
-          className="min-w-40"
-        />
-
-        <CustomDropdown
           value={statusFilter}
-          onChange={(val) => setStatusFilter(val)}
-          options={uniqueStatuses}
+          onChange={(val) => {
+            setStatusFilter(val);
+            setCurrentPage(1);
+          }}
+          options={['All Status', 'Approved', 'Pending', 'In Progress', 'Completed']}
           className="min-w-40"
         />
       </div>
 
-      {/* Table */}
-      <div className='mt-4 '>
-        <DataTable
-          data={paginatedData}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={totalResults}
-          onPageChange={(page) => setCurrentPage(page)}
-          isLoading={loading}
-          emptyMessage="No write-offs found"
-          rowsPerPage={10}
-          maxHeight="600px"
-          hideScrollBar={false}
-        />
-      </div>
-
-      {/* Add/Edit Write-Off Dialog */}
-      <AddUser
-        isOpen={isAddUserOpen}
-        onClose={handleCloseDialog}
-        user={selectedUser}
-        mode={dialogMode}
+      {/* Data Table */}
+      <DataTable
+        title="Merged Stock Write-Off & Damage Logs"
+        data={paginatedWriteOffs}
+        columns={columns}
+        showPagination={true}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalResults={totalResults}
+        onPageChange={setCurrentPage}
+        rowsPerPage={rowsPerPage}
+        emptyMessage="No write-off logs found matching filters"
+        hideScrollBar={false}
       />
+
+      {/* Write-Off Detail Modal matching Central Hub exact layout */}
+      {selectedWriteOff && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+            <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Write-Off Record Details</h3>
+                <p className="text-xs text-gray-500">ID: {selectedWriteOff.id || selectedWriteOff.writeOffId} • Linked Audit: {selectedWriteOff.countId || selectedWriteOff.auditId}</p>
+              </div>
+              <button 
+                onClick={() => setSelectedWriteOff(null)} 
+                className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer p-1 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Product:</span>
+                <span className="font-bold text-gray-900">{selectedWriteOff.product} ({selectedWriteOff.sku})</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Store:</span>
+                <span className="font-semibold text-gray-900">{selectedWriteOff.store || 'Adinsi Store HSR Layout'}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Qty Lost / Damaged:</span>
+                <span className="font-bold text-red-600">{selectedWriteOff.qtyLost || (selectedWriteOff.qty ? selectedWriteOff.qty + ' pcs' : '')}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Total Value Lost:</span>
+                <span className="font-bold text-gray-900">{selectedWriteOff.totalValue || (selectedWriteOff.valueLost ? '₹' + selectedWriteOff.valueLost : '')}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Reason:</span>
+                <span className="font-semibold text-gray-800">{selectedWriteOff.reason}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Approved By:</span>
+                <span className="font-semibold text-gray-900">{selectedWriteOff.approvedBy || 'Super Admin'}</span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button 
+                onClick={() => setSelectedWriteOff(null)} 
+                className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

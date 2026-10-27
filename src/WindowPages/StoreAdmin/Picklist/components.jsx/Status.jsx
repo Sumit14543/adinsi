@@ -6,6 +6,7 @@ import { Check, CheckCircle } from 'lucide-react';
 import NextButton from '../../../../components/DeshBoardComponents/common/NextButton';
 import { toast } from 'sonner';
 import { BiCheckCircle } from 'react-icons/bi';
+import { printCustomerShippingLabel } from './printShippingLabel';
 
 const stepSlugMap = {
     'verify-items': 'Verify Items',
@@ -158,33 +159,18 @@ const StatusScreen = ({ onClick, order }) => {
     ]
 
     const handlePrintLabel = () => {
-        const printContents = printRef.current.innerHTML;
-        const printWindow = window.open('', '', 'width=800,height=600');
-
-        printWindow.document.write(`
-        <html>
-            <head>
-                <title>Print Label</title>
-                <style>
-                    body {
-                        font-family: monospace;
-                        padding: 20px;
-                    }
-                    .border-dark {
-                        border: 2px solid black;
-                    }
-                </style>
-            </head>
-            <body>
-                ${printContents}
-            </body>
-        </html>
-    `);
-
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
+        printCustomerShippingLabel({
+            orderId: order?.orderId || 'ORD-2024-1241',
+            picklistId: order?.picklistId || 'PL-2024-008',
+            customerName: order?.customerName || customerInfo.name,
+            customerPhone: order?.customerPhone || customerInfo.phone,
+            customerAddress: customerInfo.address,
+            items: orderItems,
+            totalCount: order?.items || orderItems.length,
+            boxType: `${selectedBox || 'Small Box'} ×${numberOfBoxes}`,
+            packageWeight: packageWeight
+        });
+        SetselectedOption('print label');
     };
 
     const getState = (state) => {
@@ -525,17 +511,17 @@ const StatusScreen = ({ onClick, order }) => {
                                 <div className='flex items-center justify-between border-b border-bordrColor pb-3'>
                                     <div>
                                         <h3 className='font-space-mono font-bold text-xs text-[#6B7280]'>ADINSI QUICK COMMERCE</h3>
-                                        <h1 className='font-space-mono font-normal text-2xl text-dark leading-6'>ORD-2024-1241</h1>
+                                        <h1 className='font-space-mono font-normal text-2xl text-dark leading-6'>{order?.orderId || 'ORD-2024-1241'}</h1>
                                     </div>
                                     <div>
-                                        <p className='font-space-mono font-normal text-xs text-[#6B7280] leading-4'>PL-2024-008</p>
+                                        <p className='font-space-mono font-normal text-xs text-[#6B7280] leading-4'>{order?.picklistId || 'PL-2024-008'}</p>
                                     </div>
                                 </div>
 
                                 {/* delever to  */}
                                 <div className='flex flex-col border-b border-bordrColor py-4'>
-                                    <h1 className='font-space-mono font-normal text-xs text-[#6B7280]'>DELIVER TO:</h1>
-                                    <h3 className='font-space-mono font-bold textsm text-dark'>Karthik Reddy</h3>
+                                    <h1 className='font-space-mono font-normal text-xs text-[#6B7280]'>DELIVER TO CUSTOMER:</h1>
+                                    <h3 className='font-space-mono font-bold textsm text-dark'>{order?.customerName || customerInfo.name}</h3>
                                     <h1 className='font-space-mono font-normal text-xs text-dark leading-4'>+91 98765 43217</h1>
                                     <p className='font-space-mono font-normal text0xs text-[#374151] leading-4'>34 Electronic City Phase 2, Bangalore - 560100</p>
                                 </div>

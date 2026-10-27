@@ -185,9 +185,11 @@ const CycleCountDetails = () => {
         };
     }, [countItems]);
 
+    const isAuditLocked = Boolean(cycleCount.status === 'Completed' || cycleCount.isLocked);
+
     const handleCompleteAndWriteOff = useCallback(() => {
         const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        setCycleCount(prev => ({ ...prev, status: 'Completed', completedDate: todayStr }));
+        setCycleCount(prev => ({ ...prev, status: 'Completed', isLocked: true, completedDate: todayStr }));
         const generatedWO = {
             id: `WO-${cycleCount.countId}`,
             date: todayStr,
@@ -281,7 +283,7 @@ const CycleCountDetails = () => {
             cellClassName: 'text-sm text-center',
             minWidth: '130px',
             render: (row) => {
-                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                const isEditable = !isAuditLocked && (cycleCount.status !== 'Completed' || isEditingCount);
                 return !isEditable ? (
                     <span className="font-semibold text-gray-900">{row.actualQty}</span>
                 ) : (
@@ -322,7 +324,7 @@ const CycleCountDetails = () => {
             cellClassName: 'text-sm text-center',
             minWidth: '130px',
             render: (row) => {
-                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                const isEditable = !isAuditLocked && (cycleCount.status !== 'Completed' || isEditingCount);
                 return !isEditable ? (
                     <span className={`font-medium ${row.damagedQty > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>{row.damagedQty}</span>
                 ) : (
@@ -344,7 +346,7 @@ const CycleCountDetails = () => {
             cellClassName: 'text-sm pl-2',
             minWidth: '190px',
             render: (row) => {
-                const isEditable = cycleCount.status !== 'Completed' || isEditingCount;
+                const isEditable = !isAuditLocked && (cycleCount.status !== 'Completed' || isEditingCount);
                 return !isEditable ? (
                     <span className="text-xs text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg inline-block">{row.damageReason}</span>
                 ) : (
@@ -419,22 +421,15 @@ const CycleCountDetails = () => {
                         </button>
                     )}
 
-                    {/* Requirement 3: Edit option after counting for Inventory Manager */}
-                    {!isSuperAdmin && cycleCount.status === 'Completed' && (
-                        !isEditingCount ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setOriginalItemsBeforeEdit(JSON.parse(JSON.stringify(countItems)));
-                                    setIsEditingCount(true);
-                                    toast.info('Edit mode enabled. You can now adjust recorded counts or damage reasons.');
-                                }}
-                                className="flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-xs cursor-pointer"
-                            >
-                                <Edit3 className="w-4 h-4" />
-                                Edit Recorded Count
-                            </button>
-                        ) : (
+                    {/* Once a stock edit is completed and saved, status is locked */}
+                    {isAuditLocked && (
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-green-50 text-[#008236] border border-green-200">
+                            Completed & Locked
+                        </span>
+                    )}
+
+                    {!isSuperAdmin && !isAuditLocked && cycleCount.status !== 'Completed' && (
+                        isEditingCount ? (
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
@@ -454,6 +449,7 @@ const CycleCountDetails = () => {
                                     type="button"
                                     onClick={() => {
                                         setIsEditingCount(false);
+                                        setCycleCount(prev => ({ ...prev, status: 'Completed', isLocked: true }));
                                         if (linkedWriteOff) {
                                             setLinkedWriteOff(prev => ({
                                                 ...prev,
@@ -462,7 +458,7 @@ const CycleCountDetails = () => {
                                                 totalQty: stats.itemsForWriteOff.reduce((acc, i) => acc + Math.max(i.damagedQty, Math.max(0, i.systemQty - i.actualQty)), 0)
                                             }));
                                         }
-                                        toast.success('Recorded stock counts updated successfully! Variances recalculated.');
+                                        toast.success('Recorded stock counts saved and locked successfully! Variances recalculated.');
                                     }}
                                     className="flex items-center gap-1.5 bg-[#00A63E] text-white hover:bg-green-700 px-4 py-2 rounded-xl text-xs font-medium transition-colors shadow-xs cursor-pointer"
                                 >
@@ -470,7 +466,7 @@ const CycleCountDetails = () => {
                                     Save Count Changes
                                 </button>
                             </div>
-                        )
+                        ) : null
                     )}
                 </div>
             </div>

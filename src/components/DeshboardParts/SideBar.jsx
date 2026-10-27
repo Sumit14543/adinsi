@@ -220,7 +220,7 @@ const SideBar = () => {
     if (normMenu === '/dashboard/grn' && normCurrent.startsWith('/dashboard/grn')) {
       return true;
     }
-    if (normMenu === '/dashboard/cycle-count' && (normCurrent.startsWith('/dashboard/cycle-') || normCurrent.startsWith('/dashboard/stock-control'))) {
+    if (normMenu === '/dashboard/cycle-count' && (normCurrent.startsWith('/dashboard/cycle-') || normCurrent.startsWith('/dashboard/stock-control') || normCurrent.startsWith('/dashboard/stock-writeoff') || normCurrent.startsWith('/dashboard/stock-audit'))) {
       return true;
     }
     if (normMenu === '/dashboard/stock-ledger' && normCurrent.startsWith('/dashboard/stock-ledger')) {

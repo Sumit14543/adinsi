@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
 import { EditIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { Search } from 'lucide-react'
+import { toast } from 'sonner'
 import Alertseeting from './Alertseeting'
 
 // Exactly 20 low stock items matching the reference Notion mockup (10 Critical, 10 Low Stock)
@@ -421,13 +422,15 @@ const InventoryThresholds = ({
         item.id === updatedProduct.id
           ? {
               ...item,
-              minStock: updatedProduct.minThreshold,
-              maxStock: updatedProduct.maxThreshold,
+              minStock: Number(updatedProduct.minThreshold) || 0,
+              maxStock: Number(updatedProduct.maxThreshold) || 0,
+              orderQty: Number(updatedProduct.reorderQty) || item.orderQty,
               alerts: updatedProduct.alerts
             }
           : item
       )
     );
+    toast.success(`Alert settings saved for ${updatedProduct.product || 'item'}`);
     closeAlertSettings();
   };
 
@@ -663,6 +666,8 @@ const InventoryThresholds = ({
         onClose={closeAlertSettings}
         productData={selectedProduct}
         onSave={handleSaveAlertSettings}
+        thresholdsReadOnly={false}
+        readOnly={false}
       />
     </div>
   );

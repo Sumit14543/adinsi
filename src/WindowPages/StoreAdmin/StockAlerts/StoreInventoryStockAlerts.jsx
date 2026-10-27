@@ -20,7 +20,8 @@ import {
   MessageSquare, 
   Send, 
   Clock, 
-  CheckCircle2 
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -291,6 +292,10 @@ const initialStockAlertData = [
 const StoreInventoryStockAlerts = () => {
   const [selectedMainTab, setSelectedMainTab] = useState(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('tab') || '').toLowerCase().trim();
+      if (q === 'notifications' || q === 'notification') return 'Notifications';
+      if (q === 'thresholds' || q === 'inventory-thresholds') return 'Inventory Thresholds';
       const saved = sessionStorage.getItem('store_inventory_stock_alerts_tab');
       if (saved && ['Inventory Thresholds', 'Notifications'].includes(saved)) return saved;
     } catch {}
@@ -300,18 +305,69 @@ const StoreInventoryStockAlerts = () => {
   useEffect(() => {
     try {
       sessionStorage.setItem('store_inventory_stock_alerts_tab', selectedMainTab);
+      const url = new URL(window.location.href);
+      if (selectedMainTab === 'Notifications') {
+        url.searchParams.set('tab', 'notifications');
+      } else {
+        url.searchParams.delete('tab');
+      }
+      window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, tab: selectedMainTab } }, '', url.pathname + url.search);
     } catch {}
   }, [selectedMainTab]);
 
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'Critical', 'Low Stock'
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProductIds, setSelectedProductIds] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (p > 0) return p;
+      const saved = sessionStorage.getItem('store_stock_alerts_page');
+      if (saved && Number(saved) > 0) return Number(saved);
+    } catch {}
+    return 1;
+  });
   const itemsPerPage = 10;
 
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('store_stock_alerts_page', String(currentPage));
+    } catch {}
+  }, [currentPage]);
+
   // Edit Alert Thresholds modal state
-  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
-  const [selectedProductForEdit, setSelectedProductForEdit] = useState(null);
+  const [selectedProductForEdit, setSelectedProductForEdit] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('store_alerts_modal_product');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('modal') === 'edit-threshold' || !!sessionStorage.getItem('store_alerts_modal_product');
+    } catch { return false; }
+  });
+
+  useEffect(() => {
+    try {
+      if (isAlertModalOpen && selectedProductForEdit) {
+        sessionStorage.setItem('store_alerts_modal_product', JSON.stringify(selectedProductForEdit));
+        const url = new URL(window.location.href);
+        url.searchParams.set('modal', 'edit-threshold');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+      } else {
+        sessionStorage.removeItem('store_alerts_modal_product');
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('modal') === 'edit-threshold') {
+          url.searchParams.delete('modal');
+          window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        }
+      }
+    } catch {}
+  }, [isAlertModalOpen, selectedProductForEdit]);
 
   // Send Notification to Store Admin modal state
   const [isNotifyModalOpen, setIsNotifyModalOpen] = useState(false);
@@ -651,9 +707,9 @@ const StoreInventoryStockAlerts = () => {
           type="button"
           onClick={() => handleEditThreshold(row)}
           className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          title="Edit threshold settings"
+          title="View threshold details"
         >
-          <EditIcon width={16} height={16} fill="#374151" />
+          <Eye className="w-4 h-4 text-gray-600 hover:text-gray-900" />
         </button>
       )
     }
@@ -842,13 +898,13 @@ const StoreInventoryStockAlerts = () => {
             onPageChange={(page) => setCurrentPage(page)}
           />
 
-          {/* Edit Alert Thresholds Dialog */}
+          {/* View Alert Thresholds Dialog */}
           <Alertseeting
             isOpen={isAlertModalOpen}
             onClose={() => setIsAlertModalOpen(false)}
             productData={selectedProductForEdit}
             onSave={handleSaveThreshold}
-            readOnly={false}
+            readOnly={true}
             thresholdsReadOnly={true}
           />
         </div>

@@ -4,6 +4,8 @@ import { CubeIcon, IIcon, UserIcon } from '../../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../../components/DeshBoardComponents/common/HeaderButton'
 import { toast } from 'sonner'
 import Status from './Status'
+import { Printer } from 'lucide-react'
+import { printCustomerShippingLabel } from './printShippingLabel'
 
 // Dummy data for packing station
 const dummyOrders = [
@@ -150,6 +152,16 @@ const dummyOrders = [
 ]
 
 const PackingStation = () => {
+    const handlePrintOrder = (order) => {
+        printCustomerShippingLabel({
+            orderId: order.orderId,
+            picklistId: order.picklistId,
+            customerName: order.customerName,
+            customerPhone: order.customerPhone,
+            totalCount: order.items || 4
+        });
+    };
+
     const [orders, setOrders] = useState(dummyOrders)
 
     const [selectedOrder, setSelectedOrder] = useState(() => {
@@ -325,13 +337,27 @@ const PackingStation = () => {
                                         </span>
                                     </div>
                                 </div>
-                                <HeaderButton
-                                    className='bg-white rounded-xl border-2 border-[#00A63E33] hover:border-[#00A63E] text-white min-w-35 transition-all'
-                                    title='Start Packing'
-                                    titleClass='text-dark font-medium'
-                                    hoverClass='hover:bg-[#00A63E33]'
-                                    onClick={() => handleStartPacking(order)}
-                                />
+                                <div className='flex items-center gap-2'>
+                                    <button
+                                        type='button'
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handlePrintOrder(order);
+                                        }}
+                                        className='flex items-center gap-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-3 py-2.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer'
+                                        title='Print Shipping Label'
+                                    >
+                                        <Printer className='w-4 h-4 text-gray-600' />
+                                        <span>Print</span>
+                                    </button>
+                                    <HeaderButton
+                                        className='bg-white rounded-xl border-2 border-[#00A63E33] hover:border-[#00A63E] text-white min-w-35 transition-all'
+                                        title='Start Packing'
+                                        titleClass='text-dark font-medium'
+                                        hoverClass='hover:bg-[#00A63E33]'
+                                        onClick={() => handleStartPacking(order)}
+                                    />
+                                </div>
                             </Card>
                         ))}
                     </div>

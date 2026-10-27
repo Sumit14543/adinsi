@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { CheckCircleIcon, FileIcon, CubeIcon, TruckIcon } from '../../../../assets/SvgIcons/SvgIcons';
 import { AlertTriangle, Check, Info } from 'lucide-react';
 
-const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
+const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplier = false }) => {
   if (!grnData) return null;
 
   // Initialize receiving items from grnData.itemsList or defaults
@@ -175,15 +175,17 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-5 font-inter">
         {/* Top Metadata Header */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#F9FAFB] p-3.5 rounded-2xl border border-gray-200">
+        <div className={`grid grid-cols-1 ${hideSupplier ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 bg-[#F9FAFB] p-3.5 rounded-2xl border border-gray-200`}>
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">PO Number</p>
             <p className="text-sm font-semibold text-[#155DFC]">{grnData.poNumber || 'PO001'}</p>
           </div>
-          <div>
-            <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Supplier</p>
-            <p className="text-sm font-semibold text-dark truncate">{grnData.supplier || 'Fresh Farms Pvt Ltd'}</p>
-          </div>
+          {!hideSupplier && (
+            <div>
+              <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Supplier</p>
+              <p className="text-sm font-semibold text-dark truncate">{grnData.supplier || 'Fresh Farms Pvt Ltd'}</p>
+            </div>
+          )}
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Current Status</p>
             <span className="inline-block px-2.5 py-0.5 mt-0.5 rounded-full text-xs font-semibold bg-[#FEF9C3] text-[#854D0E]">
@@ -300,7 +302,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess }) => {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-dark mb-1">Supplier Invoice Number</label>
+            <label className="block text-xs font-medium text-dark mb-1">{hideSupplier ? 'Invoice Number' : 'Supplier Invoice Number'}</label>
             <input
               type="text"
               value={invoiceNumber}

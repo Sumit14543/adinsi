@@ -13,14 +13,43 @@ import { getApiError } from '../../../lib/error';
 
 const Suppliers = () => {
   // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('storeadmin_suppliers_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [suppliersData, setSuppliersData] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || '';
+    } catch { return ''; }
+  });
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || '';
+    } catch { return ''; }
+  });
   const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const navigate = useNavigate();
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
+  const [filterState, setFilterState] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        tab: params.get('tab') || sessionStorage.getItem('storeadmin_suppliers_tab') || 'all',
+        search: params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || ''
+      };
+    } catch {
+      return { tab: 'all', search: '' };
+    }
+  });
   const [totalRecords, setTotalRecords] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   
@@ -68,10 +97,47 @@ const Suppliers = () => {
     };
   }, [searchTerm]);
 
-  // Reset to first page when search or tab changes
+  // Reset to first page when search or tab changes (except on initial mount)
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
     setCurrentPage(1);
   }, [debouncedSearchTerm, filterState.tab]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_suppliers_page', String(currentPage));
+      sessionStorage.setItem('storeadmin_suppliers_tab', filterState.tab || 'all');
+      sessionStorage.setItem('storeadmin_suppliers_search', debouncedSearchTerm || '');
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (filterState.tab && filterState.tab !== 'all') {
+        url.searchParams.set('tab', filterState.tab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+
+      const activeSearch = (debouncedSearchTerm || '').trim();
+      if (activeSearch) {
+        url.searchParams.set('search', activeSearch);
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync suppliers state to URL/storage:', e);
+    }
+  }, [currentPage, filterState.tab, debouncedSearchTerm]);
 
   // Fetch suppliers data with pagination
   const fetchSuppliers = useCallback(async (page = 1) => {

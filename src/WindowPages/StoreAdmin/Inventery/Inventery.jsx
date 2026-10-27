@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import AddProduct from './AddProduct'
 import ImageModal from './ImageModal'
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown'
 
 // Sample inventory data with units
 const sampleInventoryData = [
@@ -362,19 +363,59 @@ const sampleInventoryData = [
   }
 ];
 const Inventery = () => {
-  // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  // State management with persistence
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = sessionStorage.getItem('storeadmin_inventory_page');
+      if (saved && Number(saved) > 0) return Number(saved);
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [inventoryData, setInventoryData] = useState([]);
   const [totalResults, setTotalResults] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All Categories');
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  // Add these states with your existing state management
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [dialogMode, setDialogMode] = useState('add'); // 'add' or 'edit'
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('search') || '';
+    } catch { return ''; }
+  });
+  const [categoryFilter, setCategoryFilter] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('category');
+      if (p) return p;
+      const saved = sessionStorage.getItem('storeadmin_inventory_category');
+      if (saved) return saved;
+    } catch {}
+    return 'All Categories';
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('status');
+      if (p) return p;
+      const saved = sessionStorage.getItem('storeadmin_inventory_status');
+      if (saved) return saved;
+    } catch {}
+    return 'All Status';
+  });
+  const [selectedProduct, setSelectedProduct] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('storeadmin_inventory_selected_product');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
+  const [isAddProductOpen, setIsAddProductOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modal') === 'product_details') return true;
+      return Boolean(sessionStorage.getItem('storeadmin_inventory_selected_product'));
+    } catch {}
+    return false;
+  });
+  const [dialogMode, setDialogMode] = useState('view'); // 'view' in Store Admin
 
   // Add ImageModal state at the top with other states
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
@@ -415,7 +456,56 @@ const Inventery = () => {
   const handleCloseDialog = () => {
     setIsAddProductOpen(false);
     setSelectedProduct(null);
+    try {
+      sessionStorage.removeItem('storeadmin_inventory_selected_product');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('modal');
+      url.searchParams.delete('product_id');
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch {}
   };
+
+  // Synchronize filters, pagination, and modal state
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_inventory_page', String(currentPage));
+      sessionStorage.setItem('storeadmin_inventory_category', categoryFilter);
+      sessionStorage.setItem('storeadmin_inventory_status', statusFilter);
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+      if (categoryFilter && categoryFilter !== 'All Categories') {
+        url.searchParams.set('category', categoryFilter);
+      } else {
+        url.searchParams.delete('category');
+      }
+      if (statusFilter && statusFilter !== 'All Status') {
+        url.searchParams.set('status', statusFilter);
+      } else {
+        url.searchParams.delete('status');
+      }
+      if (searchTerm) {
+        url.searchParams.set('search', searchTerm);
+      } else {
+        url.searchParams.delete('search');
+      }
+      if (isAddProductOpen && selectedProduct) {
+        sessionStorage.setItem('storeadmin_inventory_selected_product', JSON.stringify(selectedProduct));
+        url.searchParams.set('modal', 'product_details');
+        if (selectedProduct.id || selectedProduct.sku) {
+          url.searchParams.set('product_id', String(selectedProduct.id || selectedProduct.sku));
+        }
+      } else {
+        sessionStorage.removeItem('storeadmin_inventory_selected_product');
+        url.searchParams.delete('modal');
+        url.searchParams.delete('product_id');
+      }
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
+  }, [currentPage, categoryFilter, statusFilter, searchTerm, isAddProductOpen, selectedProduct]);
 
   // Add handler function
   const handleImageClick = (images, index, name) => {
@@ -424,9 +514,9 @@ const Inventery = () => {
   };
 
   const handleProductSuccess = (newProduct) => {
-    // Refresh your inventory data here
-    // You can either:
-    // 1. Refetch from API
+    if (newProduct) {
+      setInventoryData(prev => prev.map(p => (p.id === newProduct.id ? { ...p, ...newProduct } : p)));
+    }
     fetchInventory();
     // 2. Or update local state (if using local data)
     // if (dialogMode === 'add') {
@@ -464,11 +554,15 @@ const Inventery = () => {
     try {
       // Simulate API call
       setTimeout(() => {
-        setInventoryData(sampleInventoryData);
-        setTotalResults(sampleInventoryData.length);
-        setTotalPages(Math.ceil(sampleInventoryData.length / 10));
-        setLoading(false);
-      }, 500);
+        try {
+          setInventoryData(sampleInventoryData);
+          setTotalResults(sampleInventoryData.length);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setLoading(false);
+        }
+      }, 300);
     } catch (error) {
       console.error('Error fetching inventory:', error);
       setInventoryData(sampleInventoryData);
@@ -591,6 +685,7 @@ const Inventery = () => {
   };
 
   function formatIndianNumber(num) {
+    if (num === null || num === undefined || isNaN(Number(num))) return '0';
     const [integerPart, decimalPart] = num.toString().split('.');
     const isNegative = integerPart.startsWith('-');
     const absIntegerPart = isNegative ? integerPart.slice(1) : integerPart;
@@ -635,6 +730,15 @@ const Inventery = () => {
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
+
+  const totalPages = Math.max(Math.ceil(filteredInventory.length / 10), 1);
+
+  // Adjust page only when data is loaded and currentPage is out of bounds
+  useEffect(() => {
+    if (filteredInventory.length > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages, filteredInventory.length]);
 
   const paginatedData = filteredInventory.slice(
     (currentPage - 1) * 10,
@@ -774,27 +878,12 @@ const Inventery = () => {
       headerClassName: "flex justify-center",
       accessor: 'action',
       render: (row) => {
-        if (isStoreInventoryManager) {
-          return (
-            <div className='flex justify-center items-center h-full gap-2'>
-              <button
-                className="text-dark px-4 py-2 flex items-center gap-2 rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleViewProduct(row)}
-                title="View Product"
-              >
-                <Eye width={16} height={16} />
-                <p>View</p>
-              </button>
-            </div>
-          );
-        }
-
         return (
           <div className='flex justify-center items-center h-full gap-2'>
             <button
-              className="text-dark px-4 py-2 flex items-center gap-3 rounded-xl border border-bordrColor hover:bg-gray-50"
+              className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-xl border border-bordrColor hover:bg-gray-50 cursor-pointer text-sm"
               onClick={() => handleEditProduct(row)}
-              title="Edit Product"
+              title="Edit"
             >
               <EditIcon width={16} height={16} />
               <p>Edit</p>
@@ -810,26 +899,6 @@ const Inventery = () => {
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
-        {!isStoreInventoryManager && (
-          <div className='flex items-center gap-4'>
-            <HeaderButton
-              icon={<CubeIcon width={16} height={16} stroke={'#000'} />}
-              className={'bg-white rounded-lg border-2 border-bordrColor'}
-              hoverClass={'hover:bg-gray-100'}
-              titleClass={'text-dark'}
-              title={'Create PO'}
-              onClick={handlePO}
-            />
-
-            <HeaderButton
-              icon={<PlusIcon width={16} height={16} />}
-              className={'bg-[#00A63E] rounded-lg'}
-              hoverClass={'hover:bg-green-700'}
-              title={'Add Product'}
-              onClick={handleAddClick}
-            />
-          </div>
-        )}
       </div>
 
       {/* Status Cards */}
@@ -857,41 +926,19 @@ const Inventery = () => {
           />
         </div>
 
-        <div className='relative group'>
-          <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
-            <h1>{categoryFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
-          </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
-            {categories.map((category, index) => (
-              <div
-                key={index}
-                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                onClick={() => setCategoryFilter(category)}
-              >
-                {category}
-              </div>
-            ))}
-          </div>
-        </div>
+        <CustomDropdown
+          value={categoryFilter}
+          onChange={(val) => setCategoryFilter(val)}
+          options={categories}
+          className="min-w-44"
+        />
 
-        <div className='relative group'>
-          <div className='flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white'>
-            <h1>{statusFilter}</h1>
-            <ChevronDown width={16} height={16} stroke={'#000'} />
-          </div>
-          <div className='absolute hidden group-hover:block hover:block w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50'>
-            {['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock'].map((status, index) => (
-              <div
-                key={index}
-                className='px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl'
-                onClick={() => setStatusFilter(status)}
-              >
-                {status}
-              </div>
-            ))}
-          </div>
-        </div>
+        <CustomDropdown
+          value={statusFilter}
+          onChange={(val) => setStatusFilter(val)}
+          options={['All Status', 'In Stock', 'Low Stock', 'Critical', 'Out of Stock']}
+          className="min-w-40"
+        />
       </div>
 
       {/* Data Table */}
@@ -916,6 +963,7 @@ const Inventery = () => {
         onClose={handleCloseDialog}
         product={selectedProduct}
         mode={dialogMode}
+        onSwitchToEdit={() => setDialogMode('edit')}
         onSuccess={handleProductSuccess}
       />
       {/* Image Modal */}

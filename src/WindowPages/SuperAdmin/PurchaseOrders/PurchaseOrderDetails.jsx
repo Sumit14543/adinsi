@@ -1365,90 +1365,16 @@ const PurchaseOrderDetails = () => {
   );
 
   // =========================================================================
-  // CENTRAL HUB ADMIN TWO-STEP VIEW
+  // CENTRAL HUB ADMIN RESTOCK ORDERS DETAILS VIEW (IMAGE 1)
   // =========================================================================
   if (isCentralHubAdmin) {
-    // STEP 1: INITIAL REQUEST TABLE (when no request is selected for viewing)
-    if (!selectedRequest) {
-      return (
-        <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-          {/* Header */}
-          <div className='flex justify-between items-center'>
-            <div className='flex items-center gap-3'>
-              <BackButton />
-              <Title
-                title={'Restock Orders'}
-                des={'Create and track supplier orders for restocking'}
-              />
-            </div>
-          </div>
-
-          {/* Status Cards */}
-          <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3'>
-            {requestBadges.map((item, index) => (
-              <Card key={index} className='w-30 flex gap-3 flex-col p-4'>
-                <div className='flex items-center justify-between'>
-                  <span className='font-inter text-sm text-[#7E6F67] leading-5'>{item.title}</span>
-                  {item.icon}
-                </div>
-                <span className={`font-inter font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
-                  {item.title === "Total Value" ? formatCurrency(item.value) : item.value}
-                </span>
-              </Card>
-            ))}
-          </div>
-
-          {/* Filter */}
-          <FilterWithDropDown
-            onSearch={(query) => {
-              setRequestsSearch(query);
-              setRequestsPage(1);
-            }}
-            onFilterChange={(filter) => {
-              setRequestsFilter(filter);
-              setRequestsPage(1);
-            }}
-            filters={requestFilterOptions}
-            searchPlaceholder="Search by Request ID, items, or status..."
-            showSearch={true}
-            showFilterCount={true}
-          />
-
-          {/* Data Table */}
-          <div className='mt-2'>
-            <DataTable
-              title="Restock Orders List"
-              data={paginatedRequests}
-              columns={requestColumns}
-              showPagination={true}
-              currentPage={requestsPage}
-              totalPages={Math.ceil(filteredRequests.length / 10) || 1}
-              totalResults={filteredRequests.length}
-              onPageChange={(page) => setRequestsPage(page)}
-              isLoading={loading}
-              emptyMessage="No restock requests found"
-              rowsPerPage={10}
-            />
-          </div>
-
-          <CreatePOModal
-            isOpen={isCreatePOModalOpen}
-            onClose={() => setIsCreatePOModalOpen(false)}
-            onCreatePO={handleCreatePOModal}
-            isCentralHubAdmin={isCentralHubAdmin}
-          />
-        </div>
-      );
-    }
-
-    // STEP 2: RESTOCK ORDERS TABLE (Displayed when clicking View on a request - EXACT Image 2!)
     return (
       <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
         {/* Header */}
         <div className='flex justify-between items-center'>
           <div className='flex items-center gap-3'>
             <div
-              onClick={() => setSelectedRequest(null)}
+              onClick={() => navigate('/dashboard/purchase-orders')}
               className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
               role="button"
               tabIndex={0}
@@ -1464,7 +1390,7 @@ const PurchaseOrderDetails = () => {
           </div>
         </div>
 
-        {/* Status Cards (Exact Image 2 cards) */}
+        {/* Status Cards (Exact Image 1 cards) */}
         <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3'>
           {badge.map((item, index) => (
             <Card key={index} className='w-30 flex gap-3 flex-col p-4'>

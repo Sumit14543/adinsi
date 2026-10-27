@@ -239,7 +239,9 @@ const AppRoutes = () => {
                             <Route path="inventory" element={<Super_Inventory />} />
                             <Route path="inventory-details" element={<Super_inventory_Details />} />
                             <Route path="purchase-orders" element={<Super_PurchaseOrders />} />
+                            <Route path="restock-orders" element={<Super_PurchaseOrders />} />
                             <Route path="purchase-order-details" element={<Super_Purchase_Order_Details />} />
+                            <Route path="restock-order-details" element={<Super_Purchase_Order_Details />} />
                             <Route path="manual-purchase-order" element={<CentralHub_ManualPurchaseOrder />} />
                             <Route path="suppliers" element={<Super_Suppliers />} />
                             <Route path="suppliers-details" element={<Super_Suppliers_Details />} />
@@ -319,7 +321,7 @@ const AppRoutes = () => {
                             <Route path="grn" element={<GRN />} />
                             <Route path="grn-details" element={<GRNDetails />} />
                             <Route path="grn-craete" element={<CreateGRN />} />
-                            <Route path="stock-writeoff" element={<Cycle defaultTab="writeoffs" />} />
+                            <Route path="stock-writeoff" element={<StockWriteOff />} />
                             <Route path="stock-writeoff-details" element={<WriteOffDetails />} />
                             <Route path="stock-writeoff-create" element={<CreateWriteOff />} />
                             <Route path="picklist" element={<Picklist />} />

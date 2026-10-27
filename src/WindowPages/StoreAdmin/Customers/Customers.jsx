@@ -8,13 +8,45 @@ import { useNavigate } from 'react-router-dom';
 
 const Customers = () => {
   // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('storeadmin_customers_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [customersData, setCustomersData] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('storeadmin_customers_search') || '';
+    } catch { return ''; }
+  });
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState('All Status');
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' })
+  const [filterState, setFilterState] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        tab: params.get('tab') || sessionStorage.getItem('storeadmin_customers_tab') || 'all',
+        search: params.get('search') || sessionStorage.getItem('storeadmin_customers_search') || ''
+      };
+    } catch {
+      return { tab: 'all', search: '' };
+    }
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get('tab') || sessionStorage.getItem('storeadmin_customers_tab') || 'all';
+      return t === 'all' ? 'All Status' : t;
+    } catch {
+      return 'All Status';
+    }
+  });
   const rowsPerPage = 10;
 
   // Define dynamic tabs array based on customersData
@@ -388,6 +420,46 @@ const Customers = () => {
 
   // Calculate total pages
   const totalPages = Math.ceil(filteredCustomers.length / rowsPerPage);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (filteredCustomers.length > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredCustomers.length, totalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_customers_page', String(currentPage));
+      sessionStorage.setItem('storeadmin_customers_tab', filterState.tab || 'all');
+      sessionStorage.setItem('storeadmin_customers_search', filterState.search || searchTerm || '');
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (filterState.tab && filterState.tab !== 'all') {
+        url.searchParams.set('tab', filterState.tab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+
+      const activeSearch = (filterState.search || searchTerm || '').trim();
+      if (activeSearch) {
+        url.searchParams.set('search', activeSearch);
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync customers state to URL/storage:', e);
+    }
+  }, [currentPage, filterState, searchTerm]);
 
   // Handle page change
   const handlePageChange = (page) => {

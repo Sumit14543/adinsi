@@ -28,14 +28,49 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
   ].some(r => normalizedRole.includes(r.replace(/\s+/g, '_')) || normalizedRole.replace(/_/g, ' ').includes(r));
 
   // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('superadmin_grn_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(null);
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('superadmin_grn_search') || '';
+    } catch { return ''; }
+  });
+  const [filterState, setFilterState] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        tab: params.get('tab') || sessionStorage.getItem('superadmin_grn_tab') || 'all',
+        search: params.get('search') || sessionStorage.getItem('superadmin_grn_search') || ''
+      };
+    } catch {
+      return { tab: 'all', search: '' };
+    }
+  });
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('modal') === 'update_grn' || sessionStorage.getItem('superadmin_grn_update_open') === 'true';
+    } catch { return false; }
+  });
+  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('superadmin_grn_update_data');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
   const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' });
   const rowsPerPage = 10;
 
   // GRN Data matching the image and synced with generated restock POs & updated GRNs
@@ -218,6 +253,60 @@ const GRN = ({ embedded = false, hideStoreColumn = false }) => {
 
   // Calculate total pages
   const totalPages = Math.ceil(filteredGrns.length / rowsPerPage);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (filteredGrns.length > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredGrns.length, totalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('superadmin_grn_page', String(currentPage));
+      sessionStorage.setItem('superadmin_grn_tab', filterState.tab || 'all');
+      sessionStorage.setItem('superadmin_grn_search', filterState.search || searchTerm || '');
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (filterState.tab && filterState.tab !== 'all') {
+        url.searchParams.set('tab', filterState.tab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+
+      const activeSearch = (filterState.search || searchTerm || '').trim();
+      if (activeSearch) {
+        url.searchParams.set('search', activeSearch);
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      if (isUpdateModalOpen && selectedGRNForUpdate) {
+        url.searchParams.set('modal', 'update_grn');
+        if (selectedGRNForUpdate.id || selectedGRNForUpdate.grnNumber) {
+          url.searchParams.set('grn_id', String(selectedGRNForUpdate.id || selectedGRNForUpdate.grnNumber));
+        }
+        sessionStorage.setItem('superadmin_grn_update_open', 'true');
+        sessionStorage.setItem('superadmin_grn_update_data', JSON.stringify(selectedGRNForUpdate));
+      } else {
+        url.searchParams.delete('modal');
+        url.searchParams.delete('grn_id');
+        sessionStorage.removeItem('superadmin_grn_update_open');
+        sessionStorage.removeItem('superadmin_grn_update_data');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync GRN state to URL/storage:', e);
+    }
+  }, [currentPage, filterState, searchTerm, isUpdateModalOpen, selectedGRNForUpdate]);
 
   // Handle page change
   const handlePageChange = (page) => {

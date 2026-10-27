@@ -135,7 +135,7 @@ const SuperAdminSideBar = () => {
         if (normMenu === '/dashboard/user-management' && (normCurrent.startsWith('/dashboard/user-management') || normCurrent.startsWith('/dashboard/users-roles'))) {
             return true;
         }
-        if (normMenu === '/dashboard/purchase-orders' && normCurrent.startsWith('/dashboard/manual-purchase-order')) {
+        if (normMenu === '/dashboard/purchase-orders' && (normCurrent.startsWith('/dashboard/purchase-orders') || normCurrent.startsWith('/dashboard/purchase-order-details') || normCurrent.startsWith('/dashboard/manual-purchase-order'))) {
             return true;
         }
         if (normMenu === '/dashboard/picklist-packing' && (normCurrent.startsWith('/dashboard/picklist-packing') || normCurrent.startsWith('/dashboard/picklist-details'))) {
@@ -220,7 +220,7 @@ const SuperAdminSideBar = () => {
         { id: 'products', label: 'Product', icon: <BagIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/products' },
         { id: 'inventory', label: 'Inventory', icon: <CubeIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/inventory-details' },
         { id: 'suppliers', label: 'Supplier', icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/suppliers' },
-        { id: 'purchase-orders', label: 'Restock Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-order-details' },
+        { id: 'purchase-orders', label: 'Restock Orders', icon: <PurchesIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/purchase-orders' },
         { id: 'grn', label: 'GRN', icon: <GRNIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/grn' },
         { id: 'stock-control', label: 'Stock Audit', icon: <StockWriteOffIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-control' },
         { id: 'stock-ledger', label: 'Stock Ledger', icon: <StockLedgerIcon stroke={'currentColor'} width={20} height={20} />, notification: 0, path: '/dashboard/stock-ledger' },

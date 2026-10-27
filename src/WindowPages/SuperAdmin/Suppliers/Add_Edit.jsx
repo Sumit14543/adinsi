@@ -45,7 +45,11 @@ const mapSupplierToForm = (supplier) => {
   const isRaw = String(raw).toUpperCase().includes('RAW');
   const resolved = isBoth ? 'Both' : (isRaw ? 'Raw Material' : 'FMGC');
 
+  const rawType = supplier?.supplierType || supplier?.supplier_type || supplier?.supp_type;
+  const resolvedType = String(rawType).toLowerCase().includes('regional') ? 'Regional Supplier' : 'Central Supplier';
+
   return {
+    supplierType: resolvedType,
     supplierName: supplier?.supp_name || '',
     email: supplier?.supp_email || '',
     mobile: supplier?.supp_mobile || '',
@@ -69,6 +73,7 @@ const mapSupplierToForm = (supplier) => {
 };
 
 const emptyForm = {
+  supplierType: 'Central Supplier', // 'Central Supplier' or 'Regional Supplier'
   supplierName: '',
   email: '',
   mobile: '',
@@ -109,7 +114,11 @@ const Add_Edit = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [loadingSupplier, setLoadingSupplier] = useState(false);
-  const [formData, setFormData] = useState(emptyForm);
+  const defaultSupplierType = location.state?.defaultSupplierType || 'Central Supplier';
+  const [formData, setFormData] = useState(() => ({
+    ...emptyForm,
+    supplierType: defaultSupplierType
+  }));
   const [errors, setErrors] = useState({});
 
   // Categories dropdown
@@ -199,6 +208,7 @@ const Add_Edit = () => {
 
   const validateForm = () => {
     const newErrors = {};
+    if (isSuperAdmin && !formData.supplierType) newErrors.supplierType = 'Please select a supplier classification';
     if (!formData.supplierName.trim()) newErrors.supplierName = 'Supplier name is required';
     if (!formData.materialType) newErrors.materialType = 'Please select a material type';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
@@ -272,6 +282,10 @@ const Add_Edit = () => {
       payload.append('supp_aadhaar', formData.aadhaarNumber.trim());
       payload.append('supp_company_reg', formData.companyRegistrationNumber.trim());
       payload.append('material_type', formData.materialType || 'FMGC');
+      if (isSuperAdmin) {
+        payload.append('supplier_type', formData.supplierType || 'Central Supplier');
+        payload.append('supp_type', formData.supplierType || 'Central Supplier');
+      }
       payload.append('supp_material_type', formData.materialType || 'FMGC');
       if (gstFile) payload.append('supp_gst_document', gstFile);
       if (panFile) payload.append('supp_pan_document', panFile);
@@ -305,6 +319,10 @@ const Add_Edit = () => {
         supp_bank_account_no: formData.accountNumber.trim(),
         supp_aadhaar: formData.aadhaarNumber.trim(),
         supp_company_reg: formData.companyRegistrationNumber.trim(),
+        ...(isSuperAdmin ? {
+          supplier_type: formData.supplierType || 'Central Supplier',
+          supp_type: formData.supplierType || 'Central Supplier',
+        } : {}),
       };
     }
 
@@ -366,9 +384,64 @@ const Add_Edit = () => {
         toast.success('Supplier request submitted to Super Admin for approval successfully!');
         navigate('/dashboard/suppliers');
       } else {
-        const response = await CreateSupplier(payload);
-        toast.success(response.data?.message || 'Supplier added successfully');
-        navigate('/dashboard/suppliers');
+        if (formData.supplierType === 'Regional Supplier') {
+          const matchedCat = categoriesList.find(c => String(c.id) === String(formData.categoryIds) || c.category_name === formData.categoryIds);
+          const categoryName = matchedCat?.category_name || formData.categoryIds || 'General Products';
+
+          const regionalSupplierObj = {
+            id: `REG-${Date.now().toString().slice(-4)}`,
+            supp_name: formData.supplierName.trim(),
+            supp_slug: formData.supplierName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            category_name: categoryName,
+            materialType: formData.materialType || 'FMGC',
+            supplierType: 'Regional Supplier',
+            requested_by_admin: 'Super Admin',
+            requested_by_source: 'Direct Super Admin Onboarding',
+            added_by: 'Super Admin',
+            supp_city: formData.city.trim(),
+            supp_state: formData.state.trim(),
+            supp_pin: formData.pincode.trim(),
+            supp_mobile: formData.mobile.trim(),
+            supp_mobile_verified: true,
+            supp_email: formData.email.trim(),
+            supp_email_verified: true,
+            supp_gst: formData.gstNumber.trim().toUpperCase(),
+            supp_pan: formData.panNumber.trim().toUpperCase(),
+            supp_bank_name_branch: formData.bankNameBranch.trim(),
+            supp_bank_account_no: formData.accountNumber.trim(),
+            supp_bank_ifsc: formData.ifscCode.trim().toUpperCase(),
+            approval_status: 'Approved',
+            approved_by: 'Super Admin',
+            approved_at: new Date().toISOString().split('T')[0],
+            is_active: true,
+            total_purchase: 0,
+            supp_orders: 0,
+            created_at: new Date().toISOString().split('T')[0],
+            comments: [
+              {
+                id: 'c_' + Date.now(),
+                author: 'Super Admin',
+                role: 'Super Admin',
+                text: 'Regional supplier onboarded directly by Super Admin.',
+                date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+              }
+            ]
+          };
+
+          saveRegionalSupplier(regionalSupplierObj);
+        }
+
+        try {
+          const response = await CreateSupplier(payload);
+          toast.success(response.data?.message || `${formData.supplierType || 'Supplier'} onboarded successfully`);
+        } catch (apiError) {
+          if (formData.supplierType === 'Regional Supplier') {
+            toast.success('Regional Supplier onboarded successfully');
+          } else {
+            throw apiError;
+          }
+        }
+        navigate(formData.supplierType === 'Regional Supplier' ? '/dashboard/suppliers?tab=regional' : '/dashboard/suppliers?tab=central');
       }
     } catch (error) {
       const data = error.response?.data;
@@ -453,25 +526,50 @@ const Add_Edit = () => {
           <div className='p-3'>
             <h2 className='text-lg font-semibold text-gray-900 mb-4'>Basic Information</h2>
 
-            {/* Material Type Dropdown */}
-            <div className='mb-4 max-w-xs'>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Material Type <span className='text-red-500'>*</span>
-              </label>
-              <CustomDropdown
-                value={formData.materialType}
-                onChange={(val) => {
-                  setFormData((prev) => ({ ...prev, materialType: val }));
-                  if (errors.materialType) setErrors((prev) => ({ ...prev, materialType: null }));
-                }}
-                disabled={isSubmitting}
-                className='w-full'
-                triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.materialType ? '!border-red-500' : 'border-gray-300'}`}
-                options={isSuperAdmin ? ['FMGC', 'Raw Material', 'Both'] : ['FMGC', 'Raw Material']}
-              />
-              {errors.materialType && (
-                <p className='mt-1 text-xs text-red-500'>{errors.materialType}</p>
+            {/* Classification & Material Type Dropdowns */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
+              {isSuperAdmin && (
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Supplier Classification <span className='text-red-500'>*</span>
+                  </label>
+                  <CustomDropdown
+                    value={formData.supplierType}
+                    onChange={(val) => {
+                      setFormData((prev) => ({ ...prev, supplierType: val }));
+                      if (errors.supplierType) setErrors((prev) => ({ ...prev, supplierType: null }));
+                    }}
+                    disabled={isSubmitting}
+                    placeholder="Select Supplier Classification"
+                    className='w-full'
+                    triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.supplierType ? '!border-red-500' : 'border-gray-300'}`}
+                    options={['Central Supplier', 'Regional Supplier']}
+                  />
+                  {errors.supplierType && (
+                    <p className='mt-1 text-xs text-red-500'>{errors.supplierType}</p>
+                  )}
+                </div>
               )}
+
+              <div className={!isSuperAdmin ? 'max-w-xs' : ''}>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  Material Type <span className='text-red-500'>*</span>
+                </label>
+                <CustomDropdown
+                  value={formData.materialType}
+                  onChange={(val) => {
+                    setFormData((prev) => ({ ...prev, materialType: val }));
+                    if (errors.materialType) setErrors((prev) => ({ ...prev, materialType: null }));
+                  }}
+                  disabled={isSubmitting}
+                  className='w-full'
+                  triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.materialType ? '!border-red-500' : 'border-gray-300'}`}
+                  options={['FMGC', 'Raw Material', 'Both']}
+                />
+                {errors.materialType && (
+                  <p className='mt-1 text-xs text-red-500'>{errors.materialType}</p>
+                )}
+              </div>
             </div>
 
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>

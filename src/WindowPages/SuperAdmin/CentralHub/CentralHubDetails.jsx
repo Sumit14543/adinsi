@@ -23,14 +23,41 @@ import BatchExpiry from '../BatchExpiry/BatchExpiry';
 import { useAuth } from '../../../hooks/useAuth';
 import Suppliers from '../Suppliers/Suppliers';
 
-const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
-    const [currentPage, setCurrentPage] = useState(1);
+const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10, tableId = '' }) => {
+    const resolvedTableId = tableId || (() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('tab') || 'default';
+        } catch { return 'default'; }
+    })();
+    const storageKey = `hub_table_page_${resolvedTableId}`;
+    const [currentPage, setCurrentPage] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const p = parseInt(params.get('page'), 10);
+            if (!isNaN(p) && p > 0) return p;
+            const saved = sessionStorage.getItem(storageKey);
+            if (saved && Number(saved) > 0) return Number(saved);
+        } catch {}
+        return 1;
+    });
     const totalResults = data.length;
     const totalPages = Math.max(Math.ceil(totalResults / pageSize), 1);
 
     useEffect(() => {
-        if (currentPage > totalPages) setCurrentPage(1);
+        if (currentPage > totalPages && totalPages > 0) setCurrentPage(1);
     }, [currentPage, totalPages]);
+
+    const handlePageChange = (p) => {
+        setCurrentPage(p);
+        try {
+            sessionStorage.setItem(storageKey, String(p));
+            const url = new URL(window.location.href);
+            if (p > 1) url.searchParams.set('page', String(p));
+            else url.searchParams.delete('page');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch {}
+    };
 
     const startIndex = (currentPage - 1) * pageSize;
     const paginatedData = data.slice(startIndex, startIndex + pageSize);
@@ -43,7 +70,7 @@ const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10
             currentPage={currentPage}
             totalPages={totalPages}
             totalResults={totalResults}
-            onPageChange={setCurrentPage}
+            onPageChange={handlePageChange}
             rowsPerPage={pageSize}
             emptyMessage={emptyMessage}
             onRowClick={onRowClick}
@@ -130,34 +157,60 @@ const CentralHubDetails = () => {
     });
 
     const [selectedTab, setSelectedTab] = useState(() => {
-        const stateTab = location.state?.activeTab || location.state?.selectedTab || location.state?.tab;
-        const resolvedFromState = resolveHubTab(stateTab, isSuperAdmin);
-        if (resolvedFromState) return resolvedFromState;
-
         try {
-            const params = new URLSearchParams(location.search || window.location.search);
+            const params = new URLSearchParams(window.location.search);
             const resolvedFromQuery = resolveHubTab(params.get('tab'), isSuperAdmin);
             if (resolvedFromQuery) return resolvedFromQuery;
 
             const currentHubId = location?.state?.hub_id || location?.state?.hub?.id || params.get('id') || params.get('hub_id') || sessionStorage.getItem('central_hub_current_id');
-            const sessionTab = (currentHubId && sessionStorage.getItem(`central_hub_tab_${currentHubId}`)) || sessionStorage.getItem('central_hub_last_tab');
+            const sessionTab = (currentHubId && (sessionStorage.getItem(`central_hub_tab_${currentHubId}`) || localStorage.getItem(`central_hub_tab_${currentHubId}`))) || sessionStorage.getItem('central_hub_last_tab') || localStorage.getItem('central_hub_last_tab');
             const resolvedFromSession = resolveHubTab(sessionTab, isSuperAdmin);
             if (resolvedFromSession) return resolvedFromSession;
         } catch {}
 
+        const stateTab = location.state?.activeTab || location.state?.selectedTab || location.state?.tab;
+        const resolvedFromState = resolveHubTab(stateTab, isSuperAdmin);
+        if (resolvedFromState) return resolvedFromState;
+
         return 'Details';
     });
 
-    // Keep hub id and tab in sync with sessionStorage and URL search params
+    const handleTabChange = (tabTitle) => {
+        setSelectedTab(tabTitle);
+        try {
+            const currentId = hubData?.id;
+            if (currentId) {
+                sessionStorage.setItem(`central_hub_tab_${currentId}`, tabTitle);
+                localStorage.setItem(`central_hub_tab_${currentId}`, tabTitle);
+            }
+            sessionStorage.setItem('central_hub_last_tab', tabTitle);
+            localStorage.setItem('central_hub_last_tab', tabTitle);
+            const slug = tabToSlugMap[tabTitle] || 'details';
+            const url = new URL(window.location.href);
+            if (slug !== 'details') {
+                url.searchParams.set('tab', slug);
+            } else {
+                url.searchParams.delete('tab');
+            }
+            if (currentId) {
+                url.searchParams.set('id', String(currentId));
+            }
+            window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, activeTab: tabTitle } }, '', url.pathname + url.search);
+        } catch {}
+    };
+
+    // Keep hub id and tab in sync with sessionStorage, localStorage, and URL search params
     useEffect(() => {
         if (!selectedTab) return;
         try {
             const currentId = hubData?.id;
             if (currentId) {
                 sessionStorage.setItem(`central_hub_tab_${currentId}`, selectedTab);
+                localStorage.setItem(`central_hub_tab_${currentId}`, selectedTab);
                 sessionStorage.setItem('central_hub_current_id', String(currentId));
             }
             sessionStorage.setItem('central_hub_last_tab', selectedTab);
+            localStorage.setItem('central_hub_last_tab', selectedTab);
 
             const url = new URL(window.location.href);
             const slug = tabToSlugMap[selectedTab] || 'details';
@@ -169,7 +222,7 @@ const CentralHubDetails = () => {
             if (currentId) {
                 url.searchParams.set('id', String(currentId));
             }
-            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+            window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, activeTab: selectedTab } }, '', url.pathname + url.search);
         } catch (e) {
             console.error('Failed to sync central hub tab with URL / session:', e);
         }
@@ -318,7 +371,7 @@ const CentralHubDetails = () => {
                     {tabs.map((item, index) => (
                         <button
                             key={index}
-                            onClick={() => setSelectedTab(item.title)}
+                            onClick={() => handleTabChange(item.title)}
                             title={item.title}
                             className={`flex-1 px-4 py-2.5 rounded-xl text-center whitespace-nowrap transition-colors duration-200 text-[13px] cursor-pointer ${
                                 selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'

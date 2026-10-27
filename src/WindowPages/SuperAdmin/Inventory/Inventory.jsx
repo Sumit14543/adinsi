@@ -241,13 +241,32 @@ const Inventory = ({ embedded = false }) => {
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(normalizedRole);
 
   // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('superadmin_inventory_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [inventoryData, setInventoryData] = useState([]);
   const [totalResults, setTotalResults] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('superadmin_inventory_search') || '';
+    } catch { return ''; }
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('status') || sessionStorage.getItem('superadmin_inventory_status') || 'All Status';
+    } catch { return 'All Status'; }
+  });
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -425,6 +444,47 @@ const Inventory = ({ embedded = false }) => {
 
     return matchesSearch && matchesStatus;
   });
+
+  const calculatedTotalPages = Math.max(Math.ceil(filteredInventory.length / 10), 1);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (filteredInventory.length > 0 && calculatedTotalPages > 0 && currentPage > calculatedTotalPages) {
+      setCurrentPage(calculatedTotalPages);
+    }
+  }, [filteredInventory.length, calculatedTotalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('superadmin_inventory_page', String(currentPage));
+      sessionStorage.setItem('superadmin_inventory_search', searchTerm || '');
+      sessionStorage.setItem('superadmin_inventory_status', statusFilter || 'All Status');
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (searchTerm && searchTerm.trim()) {
+        url.searchParams.set('search', searchTerm.trim());
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      if (statusFilter && statusFilter !== 'All Status') {
+        url.searchParams.set('status', statusFilter);
+      } else {
+        url.searchParams.delete('status');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync inventory state to URL/storage:', e);
+    }
+  }, [currentPage, searchTerm, statusFilter]);
 
   const paginatedData = filteredInventory.slice(
     (currentPage - 1) * 10,

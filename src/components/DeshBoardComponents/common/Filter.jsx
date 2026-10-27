@@ -9,31 +9,89 @@ const Filter = ({
   showSearch = true,
   searchPlaceholder = "Search..."
 }) => {
-  const [activeTab, setActiveTab] = useState(defaultTab)
-  const [searchTerm, setSearchTerm] = useState('')
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      if (urlTab) return urlTab.toLowerCase();
+    } catch (e) {}
+    return defaultTab;
+  });
+
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || '';
+    } catch (e) {}
+    return '';
+  });
+
+  // On mount: if URL already has tab or search, notify parent
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      const urlSearch = params.get('search');
+      if (urlTab || urlSearch) {
+        if (onFilterChange) {
+          onFilterChange({ tab: urlTab ? urlTab.toLowerCase() : activeTab, search: urlSearch || searchTerm });
+        }
+        if (urlSearch && onSearch) {
+          onSearch(urlSearch);
+        }
+      }
+    } catch (e) {}
+  }, []);
 
   // Update active tab when defaultTab changes from parent
   useEffect(() => {
-    setActiveTab(defaultTab)
-  }, [defaultTab])
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.get('tab')) {
+        setActiveTab(defaultTab);
+      }
+    } catch (e) {
+      setActiveTab(defaultTab);
+    }
+  }, [defaultTab]);
 
   const handleTabClick = (tabId) => {
-    setActiveTab(tabId)
+    setActiveTab(tabId);
+    try {
+      const url = new URL(window.location.href);
+      if (tabId && tabId !== 'all') {
+        url.searchParams.set('tab', tabId);
+      } else {
+        url.searchParams.delete('tab');
+      }
+      url.searchParams.set('page', '1');
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
     if (onFilterChange) {
-      onFilterChange({ tab: tabId, search: searchTerm })
+      onFilterChange({ tab: tabId, search: searchTerm });
     }
-  }
+  };
 
   const handleSearchChange = (e) => {
-    const value = e.target.value
-    setSearchTerm(value)
+    const value = e.target.value;
+    setSearchTerm(value);
+    try {
+      const url = new URL(window.location.href);
+      if (value) {
+        url.searchParams.set('search', value);
+      } else {
+        url.searchParams.delete('search');
+      }
+      url.searchParams.set('page', '1');
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
     if (onSearch) {
-      onSearch(value)
+      onSearch(value);
     }
     if (onFilterChange) {
-      onFilterChange({ tab: activeTab, search: value })
+      onFilterChange({ tab: activeTab, search: value });
     }
-  }
+  };
 
   const getTabColor = (tabLabel) => {
     // Convert tab label to lowercase for comparison

@@ -215,6 +215,7 @@ const GRNDetails = () => {
                 isOpen={isUpdateModalOpen}
                 onClose={() => setIsUpdateModalOpen(false)}
                 grnData={effectiveGrnData}
+                hideSupplier={true}
                 onUpdateSuccess={() => {
                     setRefreshKey(prev => prev + 1);
                 }}

@@ -198,17 +198,13 @@ const StockControl = ({ embedded = false, context = '' }) => {
   } catch (e) {}
 
   const normalizedRole = String(user?.user_type || user?.role || user?.role_name || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
-  const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(normalizedRole) && !normalizedRole.includes('STORE');
+  const isSuperAdmin = ['SA', 'SUPER_ADMIN', 'SUPERADMIN', 'ADMIN'].includes(normalizedRole) && !normalizedRole.includes('STORE');
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].includes(normalizedRole) && !normalizedRole.includes('INVENTORY');
   const isCHInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('STORE') && !normalizedRole.includes('SUPER'));
 
   const navigate = useNavigate();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState(() => {
-    const tabState = location.state?.tab || location.state?.activeTab;
-    if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
-      return 'write_offs';
-    }
     try {
       const params = new URLSearchParams(window.location.search);
       const q = (params.get('tab') || '').toLowerCase().trim();
@@ -217,6 +213,10 @@ const StockControl = ({ embedded = false, context = '' }) => {
       const saved = sessionStorage.getItem('stock_control_active_tab');
       if (saved && (saved === 'write_offs' || saved === 'cycle_counts')) return saved;
     } catch {}
+    const tabState = location.state?.tab || location.state?.activeTab;
+    if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
+      return 'write_offs';
+    }
     return 'cycle_counts';
   });
 
@@ -227,21 +227,44 @@ const StockControl = ({ embedded = false, context = '' }) => {
         const url = new URL(window.location.href);
         if (activeTab === 'write_offs') url.searchParams.set('tab', 'write_offs');
         else url.searchParams.delete('tab');
-        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, tab: activeTab } }, '', url.pathname + url.search);
       }
     } catch {}
   }, [activeTab, embedded]);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search || window.location.search);
+    const q = (params.get('tab') || '').toLowerCase().trim();
+    if (q === 'write_offs' || q === 'writeoffs' || q === 'write-off' || q === 'history') {
+      setActiveTab('write_offs');
+      return;
+    } else if (q === 'cycle_counts' || q === 'audits') {
+      setActiveTab('cycle_counts');
+      return;
+    }
     const tabState = location.state?.tab || location.state?.activeTab;
     if (tabState === 'history' || tabState === 'write_offs' || tabState === 'past_requests' || tabState === 'past_history') {
       setActiveTab('write_offs');
     } else if (tabState === 'cycle_counts' || tabState === 'audits' || tabState === 'receive_request') {
       setActiveTab('cycle_counts');
     }
-  }, [location.state]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Status');
+  }, [location.search, location.state]);
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const s = params.get('search');
+      if (s !== null) return s;
+      return sessionStorage.getItem('stock_control_search') || '';
+    } catch { return ''; }
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const s = params.get('status');
+      if (s) return s;
+      return sessionStorage.getItem('stock_control_status') || 'All Status';
+    } catch { return 'All Status'; }
+  });
 
   // Stock Audits state with localStorage persistence
   const [cycleCounts, setCycleCounts] = useState(() => {
@@ -256,10 +279,70 @@ const StockControl = ({ embedded = false, context = '' }) => {
     return mockCycleCounts;
   });
 
-  // Modal State
-  const [selectedAudit, setSelectedAudit] = useState(null);
-  const [selectedWriteOff, setSelectedWriteOff] = useState(null);
+  // Modal State - with URL search params & sessionStorage persistence on refresh
+  const [selectedAudit, setSelectedAudit] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const auditId = params.get('audit_id') || params.get('audit') || sessionStorage.getItem('stock_control_selected_audit');
+      if (auditId) {
+        let list = mockCycleCounts;
+        try {
+          const saved = localStorage.getItem('adinsi_stock_audits');
+          if (saved) list = JSON.parse(saved);
+        } catch {}
+        const found = list.find(c => c.countId === auditId);
+        if (found) return found;
+      }
+    } catch {}
+    return null;
+  });
+  const [selectedWriteOff, setSelectedWriteOff] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const woId = params.get('writeoff_id') || params.get('writeoff') || sessionStorage.getItem('stock_control_selected_writeoff');
+      if (woId) {
+        const found = mockMergedWriteOffs.find(w => w.writeOffId === woId);
+        if (found) return found;
+      }
+    } catch {}
+    return null;
+  });
   const [editableItems, setEditableItems] = useState([]);
+
+  // Keep filter, search, and active popup modal synchronized with URL search params and sessionStorage on refresh
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('stock_control_search', searchTerm);
+      sessionStorage.setItem('stock_control_status', statusFilter);
+      if (selectedAudit) {
+        sessionStorage.setItem('stock_control_selected_audit', selectedAudit.countId);
+      } else {
+        sessionStorage.removeItem('stock_control_selected_audit');
+      }
+      if (selectedWriteOff) {
+        sessionStorage.setItem('stock_control_selected_writeoff', selectedWriteOff.writeOffId);
+      } else {
+        sessionStorage.removeItem('stock_control_selected_writeoff');
+      }
+
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (searchTerm) url.searchParams.set('search', searchTerm);
+        else url.searchParams.delete('search');
+
+        if (statusFilter && statusFilter !== 'All Status') url.searchParams.set('status', statusFilter);
+        else url.searchParams.delete('status');
+
+        if (selectedAudit) url.searchParams.set('audit_id', selectedAudit.countId);
+        else url.searchParams.delete('audit_id');
+
+        if (selectedWriteOff) url.searchParams.set('writeoff_id', selectedWriteOff.writeOffId);
+        else url.searchParams.delete('writeoff_id');
+
+        window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, tab: activeTab, audit: selectedAudit?.countId } }, '', url.pathname + url.search);
+      }
+    } catch {}
+  }, [searchTerm, statusFilter, selectedAudit, selectedWriteOff, embedded, activeTab]);
 
   // Check if viewing a store stock audit (under Store Details or an audit for a store)
   const isStoreStockAudit = 
@@ -272,9 +355,14 @@ const StockControl = ({ embedded = false, context = '' }) => {
       (selectedAudit.store.toLowerCase().includes('store') || !selectedAudit.store.toLowerCase().includes('hub'))
     );
 
-  // Requirement: Super Admin should NOT have the edit option for store stock audit
-  // Note: This restriction is strictly for Super Admin, and preserved for all other roles (Central Hub Admin, Central Hub Inventory Manager, Store Admin, etc.)
-  const isEditDisabled = Boolean(isSuperAdmin && isStoreStockAudit);
+  // Requirement: Once a stock edit is completed and saved, the status should be locked, and the user should no longer be able to edit that stock entry.
+  // Also: Super Admin should NOT have the edit option for store stock audit (view-only).
+  const isAuditLocked = Boolean(
+    selectedAudit?.isLocked ||
+    selectedAudit?.status === 'Completed' ||
+    selectedAudit?.status === 'Approved'
+  );
+  const isEditDisabled = Boolean((isSuperAdmin && isStoreStockAudit) || isAuditLocked);
 
   // Sync editable items when selectedAudit changes
   useEffect(() => {
@@ -375,6 +463,11 @@ const StockControl = ({ embedded = false, context = '' }) => {
 
     const updatedAudit = {
       ...selectedAudit,
+      status: 'Completed',
+      isLocked: true,
+      completedDate: (selectedAudit.completedDate && selectedAudit.completedDate !== '-')
+        ? selectedAudit.completedDate
+        : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       physicalItems: totalPhysical,
       varianceQty: totalVariance,
       damageQty: totalDamage,
@@ -394,7 +487,7 @@ const StockControl = ({ embedded = false, context = '' }) => {
       console.error('Failed to save audits to localStorage', e);
     }
 
-    toast.success('Stock audit details saved successfully');
+    toast.success('Stock edit completed and locked successfully. Entries can no longer be edited.');
   };
 
   const getStatusColor = (status) => {
@@ -675,16 +768,17 @@ const StockControl = ({ embedded = false, context = '' }) => {
 
   return (
     <div className={`flex flex-col w-full ${embedded ? 'px-0 py-0 pb-6' : 'px-4 py-2 pb-20'}`}>
-      {/* Page Header */}
-      {!embedded && (
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+      {/* Page Header - Only shown for Central Hub, not in Store Details */}
+      {(!embedded || context === 'hub') && !isStoreStockAudit && (
+        <div className="flex items-center justify-between gap-4 mb-4">
           <div>
             <Title
               title="Stock Audit"
               des="Central hub stock audits, cycle counts, variances, and write-off records"
+              titleClassName="font-bold text-2xl text-dark"
             />
           </div>
-          {(isSuperAdmin || isCentralHubAdmin) && (
+          {(!isCHInventoryManager || isSuperAdmin || isCentralHubAdmin) && (
             <HeaderButton
               icon={<PlusIcon width={16} height={16} />}
               className="bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-bold cursor-pointer"
@@ -799,7 +893,11 @@ const StockControl = ({ embedded = false, context = '' }) => {
                   <h3 className="text-lg font-inter font-bold text-dark">
                   Stock Audit Details
                   </h3>
-                  {isEditDisabled && (
+                  {isAuditLocked ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-green-50 text-[#008236] border border-green-200">
+                      Completed & Locked
+                    </span>
+                  ) : isEditDisabled && (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
                       View Only
                     </span>
@@ -866,7 +964,7 @@ const StockControl = ({ embedded = false, context = '' }) => {
 
                 {/* Item Variance & Damage Log Table */}
                 <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto min-h-[220px]">
                       <table className="w-full text-left border-collapse">
                         <thead className="bg-[#F8FAFC] border-b border-gray-200">
                           <tr>
@@ -964,23 +1062,21 @@ const StockControl = ({ embedded = false, context = '' }) => {
                                       </span>
                                     ) : (
                                       <div className="flex flex-col gap-1.5 items-center justify-center">
-                                        <select
+                                        <CustomDropdown
                                           value={item.selectedReasonOption || 'Matched'}
-                                          onChange={(e) => handleReasonOptionChange(idx, e.target.value)}
-                                          className={`w-full max-w-[200px] px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 cursor-pointer ${
+                                          onChange={(val) => handleReasonOptionChange(idx, val)}
+                                          options={REASON_OPTIONS}
+                                          direction={idx >= (editableItems.length > 2 ? editableItems.length - 2 : 1) ? 'up' : 'down'}
+                                          className="w-full max-w-[200px]"
+                                          triggerClassName={`!py-1.5 !px-3 !text-xs !font-medium !rounded-lg !border ${
                                             item.selectedReasonOption === 'Matched'
-                                              ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
+                                              ? '!bg-[#DCFCE7] !text-[#008236] !border-green-200'
                                               : item.selectedReasonOption === 'Other'
-                                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                                : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                                ? '!bg-blue-50 !text-blue-700 !border-blue-200'
+                                                : '!bg-[#FEF3C7] !text-[#92400E] !border-[#FDE68A]'
                                           }`}
-                                        >
-                                          {REASON_OPTIONS.map((opt) => (
-                                            <option key={opt} value={opt} className="bg-white text-gray-900">
-                                              {opt}
-                                            </option>
-                                          ))}
-                                        </select>
+                                          menuClassName="w-max min-w-[210px] max-w-[260px] text-xs text-left"
+                                        />
 
                                         {item.selectedReasonOption === 'Other' && (
                                           <input

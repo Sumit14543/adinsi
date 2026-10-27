@@ -208,11 +208,11 @@ const RecentOrders = ({ customerId, customerData }) => {
           className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4'
         >
           <div 
-            className='bg-white rounded-3xl w-full max-w-[480px] p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto'
+            className='bg-white rounded-3xl w-full max-w-[480px] shadow-2xl relative flex flex-col max-h-[90vh] overflow-hidden'
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className='flex justify-between items-start'>
+            <div className='flex justify-between items-start p-6 pb-4 border-b border-gray-100 flex-shrink-0'>
               <div>
                 <h2 className='text-xl font-bold text-dark leading-tight'>
                   {selectedModalOrder.orderId}
@@ -224,27 +224,17 @@ const RecentOrders = ({ customerId, customerData }) => {
               <button
                 type='button'
                 onClick={() => setSelectedModalOrder(null)}
-                className='w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer'
+                className='w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer flex-shrink-0 ml-3'
+                title='Close'
               >
                 <X className='w-4 h-4' />
               </button>
             </div>
 
-            {/* FROM / TO Route Card */}
-            <div className='bg-[#F8FAFC] border border-gray-200/80 rounded-2xl p-4 mt-5 space-y-3 text-left'>
-              <div>
-                <span className='font-bold text-[11px] text-gray-500 uppercase tracking-wider block'>
-                  FROM
-                </span>
-                <p className='font-bold text-sm text-dark mt-1'>
-                  {selectedModalOrder.from.storeName}
-                </p>
-                <p className='text-xs text-gray-500 mt-0.5 leading-relaxed'>
-                  {selectedModalOrder.from.address}
-                </p>
-              </div>
-
-              <div className='border-t border-gray-200/80 pt-3'>
+            {/* Modal Body */}
+            <div className='p-6 pt-4 overflow-y-auto hide-scrollbar flex-1 space-y-5'>
+              {/* TO Destination Card */}
+              <div className='bg-[#F8FAFC] border border-gray-200/80 rounded-2xl p-4 text-left'>
                 <span className='font-bold text-[11px] text-gray-500 uppercase tracking-wider block'>
                   TO
                 </span>
@@ -255,36 +245,36 @@ const RecentOrders = ({ customerId, customerData }) => {
                   {selectedModalOrder.to.address}
                 </p>
               </div>
-            </div>
 
-            {/* PRODUCTS IN ORDER */}
-            <div className='mt-5'>
-              <p className='font-bold text-xs text-gray-700 uppercase tracking-wider mb-2.5 text-left'>
-                PRODUCTS IN ORDER ({selectedModalOrder.products.length})
-              </p>
-              <div className='border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden bg-white'>
-                {selectedModalOrder.products.map((item, idx) => (
-                  <div key={idx} className='p-3.5 flex justify-between items-start text-left'>
-                    <div>
-                      <p className='font-medium text-sm text-dark'>
-                        {item.name}
-                      </p>
-                      <p className='text-xs text-gray-500 mt-0.5'>
-                        Qty: {item.quantity}
+              {/* PRODUCTS IN ORDER */}
+              <div>
+                <p className='font-bold text-xs text-gray-700 uppercase tracking-wider mb-2.5 text-left'>
+                  PRODUCTS IN ORDER ({selectedModalOrder.products.length})
+                </p>
+                <div className='border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden bg-white'>
+                  {selectedModalOrder.products.map((item, idx) => (
+                    <div key={idx} className='p-3.5 flex justify-between items-start text-left'>
+                      <div>
+                        <p className='font-medium text-sm text-dark'>
+                          {item.name}
+                        </p>
+                        <p className='text-xs text-gray-500 mt-0.5'>
+                          Qty: {item.quantity}
+                        </p>
+                      </div>
+                      <p className='font-medium text-sm text-dark flex-shrink-0 ml-3'>
+                        ₹{item.total}
                       </p>
                     </div>
-                    <p className='font-medium text-sm text-dark flex-shrink-0 ml-3'>
-                      ₹{item.total}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Total Amount Footer */}
-            <div className='flex justify-between items-center pt-4 mt-4 border-t border-gray-100'>
-              <span className='font-bold text-base text-dark'>Total Amount</span>
-              <span className='font-bold text-lg text-[#008236]'>₹{selectedModalOrder.totalAmount}</span>
+              {/* Total Amount Footer */}
+              <div className='flex justify-between items-center pt-4 border-t border-gray-100'>
+                <span className='font-bold text-base text-dark'>Total Amount</span>
+                <span className='font-bold text-lg text-[#008236]'>₹{selectedModalOrder.totalAmount}</span>
+              </div>
             </div>
           </div>
         </div>

@@ -59,9 +59,9 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/inventory')) return 'inventory';
 
   // Purchase Orders & Restock
-  if (pathname.startsWith('/dashboard/purchase-order-details')) return 'purchase-order-details';
+  if (pathname.startsWith('/dashboard/purchase-order-details') || pathname.startsWith('/dashboard/restock-order-details')) return 'purchase-order-details';
   if (pathname.startsWith('/dashboard/manual-purchase-order')) return 'manual-purchase-order';
-  if (pathname.startsWith('/dashboard/purchase-orders') || pathname.startsWith('/dashboard/stock-orders')) return 'purchase-orders';
+  if (pathname.startsWith('/dashboard/purchase-orders') || pathname.startsWith('/dashboard/stock-orders') || pathname.startsWith('/dashboard/restock-orders')) return 'purchase-orders';
 
   // Suppliers
   if (pathname.startsWith('/dashboard/suppliers-details') || pathname.startsWith('/dashboard/supplier-details')) return 'suppliers-details';
@@ -272,6 +272,7 @@ export const DashboardProvider = ({ children }) => {
 
     // Purchase Orders
     'purchase-orders': { title: 'Purchase Orders', icon: '📋', description: 'Manage purchase orders' },
+    'stock-orders': { title: 'Stock Order', icon: '📋', description: 'Create and track store stock orders for restocking' },
     'purchase-order-details': { title: 'Purchase Order Details', icon: '📋', description: 'Purchase order details' },
     'manual-purchase-order': { title: 'Manual Purchase Order', icon: '📋', description: 'Create manual purchase order' },
 
@@ -371,16 +372,27 @@ export const DashboardProvider = ({ children }) => {
 
     const rawRole = String(localStorage.getItem('role') || localStorage.getItem('userRole') || storedUserType || userData?.role || '').toUpperCase();
     const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
+    const isStoreAdmin = rawRole.includes('STORE') || ['STORE_ADMIN', 'SA_STORE', 'STORE_MANAGER'].includes(rawRole);
+
+    if (isStoreAdmin) {
+      if (pathTab === 'purchase-orders' || pathTab === 'stock-orders' || location.pathname.startsWith('/dashboard/purchase-orders') || location.pathname.startsWith('/dashboard/stock-orders')) {
+        return {
+          ...tabData,
+          title: 'Stock Order',
+          description: 'Create and track store stock orders for restocking'
+        };
+      }
+    }
 
     if (isCentralHubAdmin) {
-      if (pathTab === 'purchase-orders' || location.pathname === '/dashboard/purchase-orders') {
+      if (pathTab === 'purchase-orders' || location.pathname.startsWith('/dashboard/purchase-orders') || location.pathname.startsWith('/dashboard/restock-orders')) {
         return {
           ...tabData,
           title: 'Restock Orders',
           description: 'Inward replenishment orders placed to Suppliers and Super Admin'
         };
       }
-      if (pathTab === 'purchase-order-details' || location.pathname.startsWith('/dashboard/purchase-order-details')) {
+      if (pathTab === 'purchase-order-details' || location.pathname.startsWith('/dashboard/purchase-order-details') || location.pathname.startsWith('/dashboard/restock-order-details')) {
         return {
           ...tabData,
           title: 'Restock Order Details',

@@ -534,7 +534,16 @@ const dummyPOData = [
 ];
 
 const PurchaseOrders = () => {
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = sessionStorage.getItem('storeadmin_po_page');
+      if (saved && Number(saved) > 0) return Number(saved);
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -544,9 +553,47 @@ const PurchaseOrders = () => {
   const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const [activeStatusDropdown, setActiveStatusDropdown] = useState(null);
   // Add these state variables inside the PurchaseOrders component
-  const [isPODetailsOpen, setIsPODetailsOpen] = useState(false);
-  const [selectedPOData, setSelectedPOData] = useState(null);
+  const [selectedPOData, setSelectedPOData] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('storeadmin_po_selected_details');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
+  const [isPODetailsOpen, setIsPODetailsOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modal') === 'po_details') return true;
+      return Boolean(sessionStorage.getItem('storeadmin_po_selected_details'));
+    } catch {}
+    return false;
+  });
   const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(false);
+
+  // Sync state with URL and sessionStorage
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_po_page', String(currentPage));
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+      if (isPODetailsOpen && selectedPOData) {
+        sessionStorage.setItem('storeadmin_po_selected_details', JSON.stringify(selectedPOData));
+        url.searchParams.set('modal', 'po_details');
+        if (selectedPOData.poNumber || selectedPOData.id) {
+          url.searchParams.set('po_id', String(selectedPOData.poNumber || selectedPOData.id));
+        }
+      } else {
+        sessionStorage.removeItem('storeadmin_po_selected_details');
+        url.searchParams.delete('modal');
+        url.searchParams.delete('po_id');
+      }
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
+  }, [currentPage, isPODetailsOpen, selectedPOData]);
 
 
   // Update the handleViewDetails function
@@ -842,19 +889,6 @@ const PurchaseOrders = () => {
       )
     },
     {
-      id: 'supplier',
-      header: 'Supplier',
-      headerClassName: "flex justify-center",
-      accessor: 'supplier',
-      minWidth: '250px',
-      render: (row) => (
-        <div className='flex flex-row gap-2 items-center justify-start h-full '>
-          <SuppliersIcon width={16} height={16} stroke={'#7E6F67'} />
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.supplier}</p>
-        </div>
-      )
-    },
-    {
       id: 'items',
       header: 'Items',
       accessor: 'items',
@@ -1004,7 +1038,7 @@ const PurchaseOrders = () => {
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header  */}
       <div className='flex justify-between items-center'>
-        <Title title={'Purchase Orders'} des={'Create and track supplier orders for restocking'} />
+        <Title title={'Stock Order'} des={'Create and track store stock orders for restocking'} />
         <HeaderButton
           onClick={handleCreatePO}
           icon={<PlusIcon width={20} height={20} />}
@@ -1035,7 +1069,7 @@ const PurchaseOrders = () => {
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
         filters={filterOptions}
-        searchPlaceholder="Search by PO number, supplier, or items..."
+        searchPlaceholder="Search by PO number or items..."
         showSearch={true}
         showFilterCount={true}
       />
@@ -1043,7 +1077,7 @@ const PurchaseOrders = () => {
       {/* Data Table */}
       <div className='mt-2'>
         <DataTable
-          title="Purchase Orders List"
+          title="Stock Orders List"
           data={paginatedData}
           columns={columns}
           showPagination={true}
@@ -1052,7 +1086,7 @@ const PurchaseOrders = () => {
           totalResults={totalResults}
           onPageChange={(page) => setCurrentPage(page)}
           isLoading={loading}
-          emptyMessage="No purchase orders found"
+          emptyMessage="No stock orders found"
           rowsPerPage={10}
         />
       </div>

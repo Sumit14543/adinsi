@@ -21,6 +21,49 @@ const modalReasonOptions = [
   'Other'
 ];
 
+const defaultAuditItems = [
+  {
+    product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+    sku: 'SKU-OIL-1024',
+    systemQty: 45,
+    physicalQty: 42,
+    variance: -3,
+    reason: 'Leakage / Seal Broken',
+    reasonType: 'amber',
+    isOther: false
+  },
+  {
+    product: 'Aashirvaad Select Sharbati Atta 5kg',
+    sku: 'SKU-ATT-5082',
+    systemQty: 60,
+    physicalQty: 58,
+    variance: -2,
+    reason: 'Packaging Torn',
+    reasonType: 'amber',
+    isOther: false
+  },
+  {
+    product: 'Amul Salted Butter Pasteurized 500g',
+    sku: 'SKU-BTR-2041',
+    systemQty: 35,
+    physicalQty: 33,
+    variance: -2,
+    reason: 'Near Expiry Spoilage',
+    reasonType: 'amber',
+    isOther: false
+  },
+  {
+    product: 'Tata Tea Gold Premium Leaf Tea 500g',
+    sku: 'SKU-TEA-3301',
+    systemQty: 50,
+    physicalQty: 50,
+    variance: 0,
+    reason: 'Matched',
+    reasonType: 'green',
+    isOther: false
+  }
+];
+
 const CycleCount = ({ defaultTab }) => {
   const { user } = useAuth();
   let storedUserType = '';
@@ -49,15 +92,7 @@ const CycleCount = ({ defaultTab }) => {
     return 'audits';
   });
 
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('store_cycle_active_tab', activeTab);
-      const url = new URL(window.location.href);
-      if (activeTab === 'writeoffs') url.searchParams.set('tab', 'writeoffs');
-      else url.searchParams.delete('tab');
-      window.history.replaceState(window.history.state, '', url.pathname + url.search);
-    } catch {}
-  }, [activeTab]);
+
 
   useEffect(() => {
     if (location.state?.tab === 'writeoffs' || location.state?.tab === 'write_offs') {
@@ -67,10 +102,36 @@ const CycleCount = ({ defaultTab }) => {
     }
   }, [location.state]);
 
-  // State management
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Status');
+  // State management with URL query & sessionStorage persistence on refresh
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (p && p > 0) return p;
+      const s = parseInt(sessionStorage.getItem('store_cycle_current_page'), 10);
+      if (s && s > 0) return s;
+    } catch {}
+    return 1;
+  });
+
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const s = params.get('search');
+      if (s !== null) return s;
+      return sessionStorage.getItem('store_cycle_search') || '';
+    } catch { return ''; }
+  });
+
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const s = params.get('status');
+      if (s) return s;
+      return sessionStorage.getItem('store_cycle_status') || 'All Status';
+    } catch { return 'All Status'; }
+  });
+
   const [selectedAudit, setSelectedAudit] = useState(null);
   const [modalAuditItems, setModalAuditItems] = useState([]);
   const [selectedWriteOff, setSelectedWriteOff] = useState(null);
@@ -345,58 +406,98 @@ const CycleCount = ({ defaultTab }) => {
     }
   ]);
 
+  // Restore open popup modal on initial load or refresh from URL search params & sessionStorage
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const auditId = params.get('audit_id') || params.get('audit') || sessionStorage.getItem('store_cycle_selected_audit');
+      if (auditId) {
+        const found = mockAuditData.find(a => a.countId === auditId);
+        if (found) {
+          setSelectedAudit(found);
+          const savedItems = sessionStorage.getItem('store_cycle_audit_items');
+          if (savedItems) {
+            try {
+              setModalAuditItems(JSON.parse(savedItems));
+            } catch {
+              setModalAuditItems(found.items ? JSON.parse(JSON.stringify(found.items)) : defaultAuditItems);
+            }
+          } else {
+            setModalAuditItems(found.items ? JSON.parse(JSON.stringify(found.items)) : defaultAuditItems);
+          }
+        }
+      }
+
+      const woId = params.get('writeoff_id') || params.get('writeoff') || sessionStorage.getItem('store_cycle_selected_writeoff');
+      if (woId) {
+        const found = mockWriteOffData.find(w => w.writeOffId === woId);
+        if (found) {
+          setSelectedWriteOff(found);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Keep filter, search, page, tab, and active popup modal synchronized with URL search params and sessionStorage on refresh
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('store_cycle_active_tab', activeTab);
+      sessionStorage.setItem('store_cycle_search', searchTerm);
+      sessionStorage.setItem('store_cycle_status', statusFilter);
+      sessionStorage.setItem('store_cycle_current_page', String(currentPage));
+
+      if (selectedAudit) {
+        sessionStorage.setItem('store_cycle_selected_audit', selectedAudit.countId);
+        if (modalAuditItems && modalAuditItems.length > 0) {
+          sessionStorage.setItem('store_cycle_audit_items', JSON.stringify(modalAuditItems));
+        }
+      } else {
+        sessionStorage.removeItem('store_cycle_selected_audit');
+        sessionStorage.removeItem('store_cycle_audit_items');
+      }
+
+      if (selectedWriteOff) {
+        sessionStorage.setItem('store_cycle_selected_writeoff', selectedWriteOff.writeOffId);
+      } else {
+        sessionStorage.removeItem('store_cycle_selected_writeoff');
+      }
+
+      const url = new URL(window.location.href);
+
+      if (activeTab === 'writeoffs') url.searchParams.set('tab', 'writeoffs');
+      else url.searchParams.delete('tab');
+
+      if (currentPage > 1) url.searchParams.set('page', String(currentPage));
+      else url.searchParams.delete('page');
+
+      if (searchTerm) url.searchParams.set('search', searchTerm);
+      else url.searchParams.delete('search');
+
+      if (statusFilter && statusFilter !== 'All Status') url.searchParams.set('status', statusFilter);
+      else url.searchParams.delete('status');
+
+      if (selectedAudit) url.searchParams.set('audit_id', selectedAudit.countId);
+      else url.searchParams.delete('audit_id');
+
+      if (selectedWriteOff) url.searchParams.set('writeoff_id', selectedWriteOff.writeOffId);
+      else url.searchParams.delete('writeoff_id');
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch {}
+  }, [activeTab, currentPage, searchTerm, statusFilter, selectedAudit, selectedWriteOff, modalAuditItems]);
+
   const handleScheduleAudit = () => {
     navigate('/dashboard/cycle-count/schedule');
   };
 
   const handleViewAuditDetails = (row) => {
     setSelectedAudit(row);
-    const defaultItems = [
-      {
-        product: 'Fortune Sunlite Refined Sunflower Oil 1L',
-        sku: 'SKU-OIL-1024',
-        systemQty: 45,
-        physicalQty: 42,
-        variance: -3,
-        reason: 'Leakage / Seal Broken',
-        reasonType: 'amber',
-        isOther: false
-      },
-      {
-        product: 'Aashirvaad Select Sharbati Atta 5kg',
-        sku: 'SKU-ATT-5082',
-        systemQty: 60,
-        physicalQty: 58,
-        variance: -2,
-        reason: 'Packaging Torn',
-        reasonType: 'amber',
-        isOther: false
-      },
-      {
-        product: 'Amul Salted Butter Pasteurized 500g',
-        sku: 'SKU-BTR-2041',
-        systemQty: 35,
-        physicalQty: 33,
-        variance: -2,
-        reason: 'Near Expiry Spoilage',
-        reasonType: 'amber',
-        isOther: false
-      },
-      {
-        product: 'Tata Tea Gold Premium Leaf Tea 500g',
-        sku: 'SKU-TEA-3301',
-        systemQty: 50,
-        physicalQty: 50,
-        variance: 0,
-        reason: 'Matched',
-        reasonType: 'green',
-        isOther: false
-      }
-    ];
-    setModalAuditItems(row.items ? JSON.parse(JSON.stringify(row.items)) : defaultItems);
+    const items = row.items ? JSON.parse(JSON.stringify(row.items)) : defaultAuditItems;
+    setModalAuditItems(items);
   };
 
   const handleModalPhysicalChange = (idx, value) => {
+    if (selectedAudit?.status?.toLowerCase() === 'completed' || selectedAudit?.isLocked) return;
     const val = value === '' ? 0 : parseInt(value, 10) || 0;
     setModalAuditItems(prev => {
       const updated = [...prev];
@@ -417,6 +518,7 @@ const CycleCount = ({ defaultTab }) => {
   };
 
   const handleModalReasonSelect = (idx, value) => {
+    if (selectedAudit?.status?.toLowerCase() === 'completed' || selectedAudit?.isLocked) return;
     setModalAuditItems(prev => {
       const updated = [...prev];
       const item = { ...updated[idx] };
@@ -429,6 +531,7 @@ const CycleCount = ({ defaultTab }) => {
   };
 
   const handleToggleOtherReason = (idx, isOther) => {
+    if (selectedAudit?.status?.toLowerCase() === 'completed' || selectedAudit?.isLocked) return;
     setModalAuditItems(prev => {
       const updated = [...prev];
       const item = { ...updated[idx] };
@@ -443,6 +546,7 @@ const CycleCount = ({ defaultTab }) => {
   };
 
   const handleCustomReasonTextChange = (idx, text) => {
+    if (selectedAudit?.status?.toLowerCase() === 'completed' || selectedAudit?.isLocked) return;
     setModalAuditItems(prev => {
       const updated = [...prev];
       const item = { ...updated[idx] };
@@ -455,10 +559,20 @@ const CycleCount = ({ defaultTab }) => {
 
   const handleSaveModalAudit = () => {
     if (!selectedAudit) return;
+    const isCompleted = selectedAudit.status?.toLowerCase() === 'completed' || selectedAudit.isLocked;
+    if (isCompleted) {
+      toast.info('Completed audits are locked and cannot be edited.');
+      setSelectedAudit(null);
+      return;
+    }
+
     setMockAuditData(prev =>
       prev.map(a =>
         a.countId === selectedAudit.countId
-          ? { ...a, items: modalAuditItems }
+          ? {
+              ...a,
+              items: modalAuditItems
+            }
           : a
       )
     );
@@ -487,11 +601,11 @@ const CycleCount = ({ defaultTab }) => {
     }
   };
 
-  // 1. Filtered Audits: For Store Inventory Manager, show ONLY assigned audits and exclude Completed audits
+  // 1. Filtered Audits: For Store Inventory Manager, show assigned audits (including completed)
   const baseAuditList = useMemo(() => {
     if (isStoreInventoryManager) {
       return mockAuditData.filter(
-        item => item.isAssignedToCurrentManager && item.status?.toLowerCase() !== 'completed'
+        item => item.isAssignedToCurrentManager
       );
     }
     return mockAuditData;
@@ -764,7 +878,7 @@ const CycleCount = ({ defaultTab }) => {
     {
       id: 'action',
       header: 'VIEW',
-      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider bg-[#BFE9F6]",
+      headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: "flex items-center justify-center whitespace-nowrap",
       accessor: 'action',
       minWidth: '110px',
@@ -897,9 +1011,7 @@ const CycleCount = ({ defaultTab }) => {
           options={
             activeTab === 'writeoffs'
               ? ['All Status', 'Approved', 'Pending']
-              : isStoreInventoryManager
-                ? ['All Status', 'In Progress', 'Pending', 'Partial']
-                : ['All Status', 'Completed', 'In Progress', 'Pending', 'Partial']
+              : ['All Status', 'Completed', 'In Progress', 'Pending', 'Partial']
           }
           className="min-w-40"
         />
@@ -909,6 +1021,7 @@ const CycleCount = ({ defaultTab }) => {
       <div className='w-full overflow-x-auto'>
         {activeTab === 'writeoffs' ? (
           <DataTable
+            title="Merged Stock Write-Off & Damage Logs"
             data={paginatedData}
             columns={writeOffColumns}
             showPagination={true}
@@ -939,276 +1052,249 @@ const CycleCount = ({ defaultTab }) => {
       </div>
 
       {/* 1. Stock Audit Details Modal (Matching Image 1, NO Central Hub name, Custom Reason Dropdown with Other, Editable Physical & Reason, NO Go to Execution Sheet) */}
-      {selectedAudit && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
-              <div>
-                <h2 className="text-xl font-bold font-inter text-gray-900">
-                  Stock Audit Details
-                </h2>
-                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
-                  Audit ID: <span className="font-bold text-blue-600">{selectedAudit.countId}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedAudit(null)}
-                className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Audit Metadata Summary Grid (Central Hub explicitly omitted) */}
-            <div className="bg-[#F9FAFB] rounded-2xl p-4 border border-gray-100 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">REQUESTED BY</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">
-                  {typeof selectedAudit.requestedBy === 'object'
-                    ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})`
-                    : selectedAudit.requestedBy}
-                </p>
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COUNTED BY</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">
-                  {typeof selectedAudit.countedBy === 'object'
-                    ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})`
-                    : selectedAudit.countedBy}
-                </p>
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">AUDIT TYPE</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.auditType}</p>
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULE PATTERN</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.schedulePattern}</p>
-              </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULED DATE</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.scheduledDate}</p>
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COMPLETION DATE</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.completedDate || '-'}</p>
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">STATUS</span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.status}</p>
-              </div>
-            </div>
-
-            {/* Item Variance & Damage Log Section */}
-            <div className="mt-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-sm text-gray-900">Item Variance & Damage Log</h3>
-                <span className="text-xs text-gray-500 font-medium">{modalAuditItems.length} items logged</span>
-              </div>
-
-              <div className="border border-gray-200 rounded-xl overflow-visible">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#F9FAFB] border-b border-gray-200 text-[#7E6F67] text-[11px] font-semibold uppercase tracking-wider">
-                      <th className="py-2.5 px-4 font-semibold">Product & SKU</th>
-                      <th className="py-2.5 px-4 font-semibold text-center">System</th>
-                      <th className="py-2.5 px-4 font-semibold text-center">Physical</th>
-                      <th className="py-2.5 px-4 font-semibold text-center">Variance</th>
-                      <th className="py-2.5 px-4 font-semibold text-center">Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 text-xs">
-                    {modalAuditItems.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50/60 transition-colors">
-                        <td className="py-3 px-4">
-                          <p className="font-bold text-xs text-gray-900 leading-tight">{item.product}</p>
-                          <p className="text-[11px] text-[#7E6F67] mt-0.5">SKU: {item.sku}</p>
-                        </td>
-                        <td className="py-3 px-4 text-center font-bold text-gray-900">
-                          {item.systemQty}
-                        </td>
-                        {/* Editable Physical Quantity */}
-                        <td className="py-3 px-4 text-center">
-                          {isSuperAdmin ? (
-                            <span className="font-bold text-xs text-blue-600">
-                              {item.physicalQty}
-                            </span>
-                          ) : (
-                            <input
-                              type="number"
-                              min="0"
-                              value={item.physicalQty}
-                              onChange={(e) => handleModalPhysicalChange(idx, e.target.value)}
-                              className="w-18 mx-auto text-center font-bold text-blue-600 bg-blue-50/60 border border-blue-300 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition shadow-2xs"
-                            />
-                          )}
-                        </td>
-                        {/* Auto-recalculated Variance */}
-                        <td className="py-3 px-4 text-center font-bold">
-                          <span className={item.variance === 0 ? 'text-gray-900' : item.variance < 0 ? 'text-red-600' : 'text-green-600'}>
-                            {item.variance > 0 ? `+${item.variance}` : item.variance}
-                          </span>
-                        </td>
-                        {/* CustomDropdown from image with Other (type custom) support */}
-                        <td className="py-3 px-4 text-center relative">
-                          {isSuperAdmin ? (
-                            <span className="inline-block px-3 py-1 rounded-full text-xs font-medium border bg-gray-100 text-gray-800 border-gray-200">
-                              {item.reason}
-                            </span>
-                          ) : item.isOther ? (
-                            <div className="flex items-center gap-1.5 min-w-[190px] justify-center mx-auto">
-                              <input
-                                type="text"
-                                autoFocus
-                                placeholder="Type custom reason..."
-                                value={item.reason || ''}
-                                onChange={(e) => handleCustomReasonTextChange(idx, e.target.value)}
-                                className="w-full text-xs border border-gray-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-600 focus:bg-white font-medium text-gray-900 shadow-2xs transition"
-                              />
-                              <button
-                                type="button"
-                                title="Back to dropdown options"
-                                onClick={() => handleToggleOtherReason(idx, false)}
-                                className="p-1.5 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition flex-shrink-0"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <CustomDropdown
-                              value={item.reason}
-                              options={modalReasonOptions}
-                              onChange={(val) => {
-                                if (val === 'Other') {
-                                  handleToggleOtherReason(idx, true);
-                                } else {
-                                  handleModalReasonSelect(idx, val);
-                                }
-                              }}
-                              direction={idx >= 2 ? 'up' : 'down'}
-                              className="w-full min-w-[170px]"
-                              triggerClassName="py-1.5 px-3 text-xs rounded-xl border-gray-300 h-9 font-medium"
-                              menuClassName="min-w-[190px] text-xs shadow-xl"
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Modal Actions */}
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedAudit(null)}
-                className="px-5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-xl transition cursor-pointer shadow-xs"
-              >
-                Close
-              </button>
-              {!isSuperAdmin && (
+      {selectedAudit && (() => {
+        const isAuditCompleted = Boolean(
+          selectedAudit.status?.toLowerCase() === 'completed' || selectedAudit.isLocked
+        );
+        return (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+            <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
+              {/* Modal Header */}
+              <div className="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
+                <div>
+                  <h2 className="text-xl font-bold font-inter text-gray-900">
+                    Stock Audit Details
+                  </h2>
+                  <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
+                    Audit ID: <span className="font-bold text-blue-600">{selectedAudit.countId}</span>
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={handleSaveModalAudit}
-                  className="px-6 py-2 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
+                  onClick={() => setSelectedAudit(null)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition cursor-pointer"
                 >
-                  Save Changes
+                  <X className="w-4 h-4" />
                 </button>
-              )}
+              </div>
+
+              {/* Audit Metadata Summary Grid (Central Hub explicitly omitted) */}
+              <div className="bg-[#F9FAFB] rounded-2xl p-4 border border-gray-100 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">REQUESTED BY</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">
+                    {typeof selectedAudit.requestedBy === 'object'
+                      ? `${selectedAudit.requestedBy.name} (${selectedAudit.requestedBy.role})`
+                      : selectedAudit.requestedBy}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COUNTED BY</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">
+                    {typeof selectedAudit.countedBy === 'object'
+                      ? `${selectedAudit.countedBy.name} (${selectedAudit.countedBy.role})`
+                      : selectedAudit.countedBy}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">AUDIT TYPE</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.auditType}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULE PATTERN</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.schedulePattern}</p>
+                </div>
+
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULED DATE</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.scheduledDate}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">COMPLETION DATE</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.completedDate || '-'}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">STATUS</span>
+                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.status}</p>
+                </div>
+              </div>
+
+              {/* Item Variance & Damage Log Section */}
+              <div className="mt-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-sm text-gray-900">Item Variance & Damage Log</h3>
+                  <span className="text-xs text-gray-500 font-medium">{modalAuditItems.length} items logged</span>
+                </div>
+
+                <div className="border border-gray-200 rounded-xl overflow-visible">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F9FAFB] border-b border-gray-200 text-[#7E6F67] text-[11px] font-semibold uppercase tracking-wider">
+                        <th className="py-2.5 px-4 font-semibold">Product & SKU</th>
+                        <th className="py-2.5 px-4 font-semibold text-center">System</th>
+                        <th className="py-2.5 px-4 font-semibold text-center">Physical</th>
+                        <th className="py-2.5 px-4 font-semibold text-center">Variance</th>
+                        <th className="py-2.5 px-4 font-semibold text-center">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 text-xs">
+                      {modalAuditItems.map((item, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50/60 transition-colors">
+                          <td className="py-3 px-4">
+                            <p className="font-bold text-xs text-gray-900 leading-tight">{item.product}</p>
+                            <p className="text-[11px] text-[#7E6F67] mt-0.5">SKU: {item.sku}</p>
+                          </td>
+                          <td className="py-3 px-4 text-center font-bold text-gray-900">
+                            {item.systemQty}
+                          </td>
+                          {/* Physical Quantity (Read-only if SuperAdmin or Completed) */}
+                          <td className="py-3 px-4 text-center">
+                            {isSuperAdmin || isAuditCompleted ? (
+                              <span className="font-bold text-xs text-gray-900">
+                                {item.physicalQty}
+                              </span>
+                            ) : (
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.physicalQty}
+                                onChange={(e) => handleModalPhysicalChange(idx, e.target.value)}
+                                className="w-18 mx-auto text-center font-bold text-blue-600 bg-blue-50/60 border border-blue-300 rounded-lg py-1 px-1.5 text-xs focus:outline-none focus:border-blue-600 focus:bg-white transition shadow-2xs"
+                              />
+                            )}
+                          </td>
+                          {/* Auto-recalculated Variance */}
+                          <td className="py-3 px-4 text-center font-bold">
+                            <span className={item.variance === 0 ? 'text-gray-900' : item.variance < 0 ? 'text-red-600' : 'text-green-600'}>
+                              {item.variance > 0 ? `+${item.variance}` : item.variance}
+                            </span>
+                          </td>
+                          {/* Reason (Read-only if SuperAdmin or Completed) */}
+                          <td className="py-3 px-4 text-center relative">
+                            {isSuperAdmin || isAuditCompleted ? (
+                              <span className="inline-block px-3 py-1 rounded-full text-xs font-medium border bg-gray-100 text-gray-800 border-gray-200">
+                                {item.reason || 'Matched'}
+                              </span>
+                            ) : item.isOther ? (
+                              <div className="flex items-center gap-1.5 min-w-[190px] justify-center mx-auto">
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  placeholder="Type custom reason..."
+                                  value={item.reason || ''}
+                                  onChange={(e) => handleCustomReasonTextChange(idx, e.target.value)}
+                                  className="w-full text-xs border border-gray-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-600 focus:bg-white font-medium text-gray-900 shadow-2xs transition"
+                                />
+                                <button
+                                  type="button"
+                                  title="Back to dropdown options"
+                                  onClick={() => handleToggleOtherReason(idx, false)}
+                                  className="p-1.5 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition flex-shrink-0"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <CustomDropdown
+                                value={item.reason}
+                                options={modalReasonOptions}
+                                onChange={(val) => {
+                                  if (val === 'Other') {
+                                    handleToggleOtherReason(idx, true);
+                                  } else {
+                                    handleModalReasonSelect(idx, val);
+                                  }
+                                }}
+                                direction={idx >= 2 ? 'up' : 'down'}
+                                className="w-full min-w-[170px]"
+                                triggerClassName="py-1.5 px-3 text-xs rounded-xl border-gray-300 h-9 font-medium"
+                                menuClassName="min-w-[190px] text-xs shadow-xl"
+                              />
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedAudit(null)}
+                  className="px-5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-xl transition cursor-pointer shadow-xs"
+                >
+                  Close
+                </button>
+                {!isSuperAdmin && !isAuditCompleted && (
+                  <button
+                    type="button"
+                    onClick={handleSaveModalAudit}
+                    className="px-6 py-2 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer shadow-xs"
+                  >
+                    Save Changes
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 2. Write-Off Record Details Modal */}
       {selectedWriteOff && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+            <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-50 border-b border-gray-100 flex justify-between items-center mb-4">
               <div>
-                <h2 className="text-xl font-bold font-inter text-gray-900">
-                  Write-Off Record Details
-                </h2>
-                <p className="text-xs font-inter font-normal text-[#7E6F67] mt-1">
-                  ID: <span className="font-semibold text-gray-900">{selectedWriteOff.writeOffId}</span> • Linked Audit: <span className="font-bold text-blue-600">{selectedWriteOff.auditId}</span>
+                <h3 className="text-lg font-bold text-gray-900">Write-Off Record Details</h3>
+                <p className="text-xs text-gray-500">
+                  ID: {selectedWriteOff.writeOffId || selectedWriteOff.id} • Linked Audit: {selectedWriteOff.auditId || selectedWriteOff.countId}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedWriteOff(null)}
-                className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 transition cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer p-1 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center"
               >
-                <X className="w-4 h-4" />
+                ✕
               </button>
             </div>
 
-            {/* Metadata Summary Grid matching Stock Audit Details UI */}
-            <div className="bg-[#F9FAFB] rounded-2xl p-4 border border-gray-100 grid grid-cols-2 md:grid-cols-3 gap-4 text-xs font-inter">
-              <div className="col-span-2 md:col-span-3">
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  PRODUCT
-                </span>
-                <p className="font-bold text-xs text-gray-900 mt-1">
-                  {selectedWriteOff.product} <span className="text-gray-500 font-normal">({selectedWriteOff.sku})</span>
-                </p>
+            <div className="space-y-3 text-xs">
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Product:</span>
+                <span className="font-bold text-gray-900">{selectedWriteOff.product} ({selectedWriteOff.sku})</span>
               </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  QTY LOST / DAMAGED
-                </span>
-                <p className="font-bold text-xs text-red-600 mt-1">{selectedWriteOff.qtyLost}</p>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Store:</span>
+                <span className="font-semibold text-gray-900">{selectedWriteOff.store || 'Adinsi Store HSR Layout'}</span>
               </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  TOTAL VALUE LOST
-                </span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedWriteOff.totalValue}</p>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Qty Lost / Damaged:</span>
+                <span className="font-bold text-red-600">{selectedWriteOff.qtyLost || (selectedWriteOff.qty ? selectedWriteOff.qty + ' pcs' : '')}</span>
               </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  STATUS
-                </span>
-                <p
-                  className={`font-bold text-xs mt-1 ${
-                    selectedWriteOff.status === 'Approved' ? 'text-green-600' : 'text-amber-600'
-                  }`}
-                >
-                  {selectedWriteOff.status || 'Pending'}
-                </p>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Total Value Lost:</span>
+                <span className="font-bold text-gray-900">{selectedWriteOff.totalValue || (selectedWriteOff.valueLost ? '₹' + selectedWriteOff.valueLost : '')}</span>
               </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  LOSS REASON
-                </span>
-                <p className="font-bold text-xs text-gray-900 mt-1">{selectedWriteOff.reason}</p>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Reason:</span>
+                <span className="font-semibold text-gray-800">{selectedWriteOff.reason}</span>
               </div>
-
-              <div className="col-span-2 md:col-span-2">
-                <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">
-                  APPROVED BY
-                </span>
-                <p className="font-bold text-xs text-gray-900 mt-1">
-                  {selectedWriteOff.approvedBy || 'Super Admin'}
-                </p>
+              <div className="flex justify-between py-1 border-b">
+                <span className="text-gray-500">Approved By:</span>
+                <span className="font-semibold text-gray-900">{selectedWriteOff.approvedBy || 'Super Admin'}</span>
               </div>
             </div>
 
-            {/* Modal Actions */}
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedWriteOff(null)}
-                className="px-5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium rounded-xl transition cursor-pointer shadow-xs"
+                className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800 cursor-pointer"
               >
                 Close
               </button>

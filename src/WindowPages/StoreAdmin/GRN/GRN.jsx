@@ -19,15 +19,53 @@ const GRN = () => {
     rawRole === 'SIM' || 
     (rawRole.includes('INVENTORY') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
 
-  // State management
-  const [currentPage, setCurrentPage] = useState(1);
+  // State management with persistence
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = sessionStorage.getItem('storeadmin_grn_page');
+      if (saved && Number(saved) > 0) return Number(saved);
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(null);
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('search') || '';
+    } catch { return ''; }
+  });
+  const [selectedGRNForUpdate, setSelectedGRNForUpdate] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('storeadmin_grn_selected_update');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modal') === 'update_grn') return true;
+      return Boolean(sessionStorage.getItem('storeadmin_grn_selected_update'));
+    } catch {}
+    return false;
+  });
   const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
-  const [filterState, setFilterState] = useState({ tab: 'all', search: '' });
+  const [filterState, setFilterState] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      const urlSearch = params.get('search');
+      if (urlTab || urlSearch) {
+        return { tab: urlTab || 'all', search: urlSearch || '' };
+      }
+      const saved = sessionStorage.getItem('storeadmin_grn_filter');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { tab: 'all', search: '' };
+  });
   const rowsPerPage = 10;
 
   // GRN Data synced with generated restock POs and updated GRNs
@@ -209,7 +247,50 @@ const GRN = () => {
   );
 
   // Calculate total pages
-  const totalPages = Math.ceil(filteredGrns.length / rowsPerPage);
+  const totalPages = Math.max(Math.ceil(filteredGrns.length / rowsPerPage), 1);
+
+  // Synchronize state with URL and sessionStorage
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('storeadmin_grn_page', String(currentPage));
+      sessionStorage.setItem('storeadmin_grn_filter', JSON.stringify(filterState));
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+      if (filterState.tab && filterState.tab !== 'all') {
+        url.searchParams.set('tab', filterState.tab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+      if (filterState.search) {
+        url.searchParams.set('search', filterState.search);
+      } else {
+        url.searchParams.delete('search');
+      }
+      if (isUpdateModalOpen && selectedGRNForUpdate) {
+        sessionStorage.setItem('storeadmin_grn_selected_update', JSON.stringify(selectedGRNForUpdate));
+        url.searchParams.set('modal', 'update_grn');
+        if (selectedGRNForUpdate.grnNumber || selectedGRNForUpdate.id) {
+          url.searchParams.set('grn_id', String(selectedGRNForUpdate.grnNumber || selectedGRNForUpdate.id));
+        }
+      } else {
+        sessionStorage.removeItem('storeadmin_grn_selected_update');
+        url.searchParams.delete('modal');
+        url.searchParams.delete('grn_id');
+      }
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
+  }, [currentPage, filterState, isUpdateModalOpen, selectedGRNForUpdate]);
+
+  // Adjust page only when data is loaded and currentPage is out of bounds
+  useEffect(() => {
+    if (filteredGrns.length > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages, filteredGrns.length]);
 
   // Handle page change
   const handlePageChange = (page) => {
@@ -464,16 +545,6 @@ const GRN = () => {
       {/* Header  */}
       <div className='flex items-center justify-between px-4'>
         <Title title={'Goods Receipt Note (GRN)'} des={'Receive inventory from approved purchase orders'} />
-        {!isStoreInventoryManager && (
-          <HeaderButton
-            title={'Create GRN'}
-            icon={<PlusIcon width={16} height={16} />}
-            className={'bg-[#00C900] rounded-2xl px-4'}
-            titleClass={'text-white font-normal text-sm leading-5'}
-            hoverClass='hover:bg-green-600'
-            onClick={handleCreateGRN}
-          />
-        )}
       </div>
 
       {/* Status Cards */}
@@ -521,8 +592,16 @@ const GRN = () => {
         onClose={() => {
           setIsUpdateModalOpen(false);
           setSelectedGRNForUpdate(null);
+          try {
+            sessionStorage.removeItem('storeadmin_grn_selected_update');
+            const url = new URL(window.location.href);
+            url.searchParams.delete('modal');
+            url.searchParams.delete('grn_id');
+            window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+          } catch {}
         }}
         grnData={selectedGRNForUpdate}
+        hideSupplier={true}
         onUpdateSuccess={() => {
           setRefreshKey(prev => prev + 1);
         }}

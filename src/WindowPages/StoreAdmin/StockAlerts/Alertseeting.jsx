@@ -8,7 +8,7 @@ const Alertseeting = ({
   onClose,
   productData = null,
   onSave,
-  thresholdsReadOnly = true, // View-only for Store Inventory
+  thresholdsReadOnly = false, // Editable for Store Admin; view-only for Store Inventory Manager when passed true
   readOnly = false,
 }) => {
   // Default product data if none provided
@@ -46,6 +46,7 @@ const Alertseeting = ({
   }, [productData]);
 
   const handleInputChange = (e) => {
+    if (readOnly) return;
     const { name, value, type, checked } = e.target;
     // Disallow editing thresholds when thresholdsReadOnly is active
     if (thresholdsReadOnly && (name === 'minThreshold' || name === 'maxThreshold')) {
@@ -58,6 +59,7 @@ const Alertseeting = ({
   };
 
   const handleSave = () => {
+    if (readOnly) return;
     setIsSaving(true);
     
     setTimeout(() => {
@@ -76,7 +78,17 @@ const Alertseeting = ({
     onClose();
   };
 
-  const footer = (
+  const footer = readOnly ? (
+    <div className="flex justify-end gap-3">
+      <button
+        type="button"
+        onClick={handleCancel}
+        className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
     <div className="flex justify-end gap-3">
       <button
         type="button"
@@ -111,7 +123,7 @@ const Alertseeting = ({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Alert Thresholds"
+      title={readOnly ? "View Alert Thresholds" : "Edit Alert Thresholds"}
       size="md"
       footer={footer}
       showCloseButton={true}
@@ -120,9 +132,16 @@ const Alertseeting = ({
     >
       <div className="space-y-6">
         {/* Product Info */}
-        <div className='bg-[#F6F5F44D] p-5 rounded-xl'>
-          <h3 className="text-lg font-semibold text-gray-900">{formData.product || 'Select a product'}</h3>
-          <p className="text-sm text-gray-500">{formData.sku}</p>
+        <div className='bg-[#F6F5F44D] p-5 rounded-xl flex items-center justify-between'>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">{formData.product || 'Select a product'}</h3>
+            <p className="text-sm text-gray-500">{formData.sku}</p>
+          </div>
+          {readOnly && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+              View Only
+            </span>
+          )}
         </div>
 
         {/* Thresholds Row (Minimum and Maximum Threshold - View Only) */}
@@ -184,7 +203,12 @@ const Alertseeting = ({
             onChange={handleInputChange}
             min="0"
             disabled={isSaving || readOnly}
-            className="w-full px-3 py-2 border border-[#eeebe8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            readOnly={readOnly}
+            className={`w-full px-3 py-2 border rounded-2xl focus:outline-none transition-colors ${
+              readOnly
+                ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none'
+                : 'border-[#eeebe8] focus:ring-2 focus:ring-green-300 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed'
+            }`}
           />
           <p className="text-xs text-gray-500 mt-1">Suggested quantity for purchase orders</p>
         </div>
@@ -195,7 +219,7 @@ const Alertseeting = ({
             <span className="text-sm font-medium text-gray-700">Enable Alerts</span>
             <p className="text-xs text-gray-500">Receive notifications for this item</p>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
+          <label className={`relative inline-flex items-center ${readOnly ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
             <input
               type="checkbox"
               name="alerts"
@@ -204,7 +228,7 @@ const Alertseeting = ({
               disabled={isSaving || readOnly}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00A63E] peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></div>
+            <div className={`w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00A63E] ${readOnly ? 'opacity-60 cursor-not-allowed' : 'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'}`}></div>
           </label>
         </div>
       </div>

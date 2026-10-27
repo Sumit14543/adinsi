@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Search, ChevronDown, Check, Filter } from 'lucide-react'
 
 const FilterWithDropDown = ({ 
@@ -10,21 +10,79 @@ const FilterWithDropDown = ({
   showFilterCount = true,
   className = ""
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || '';
+    } catch (e) {}
+    return '';
+  });
   const [isOpen, setIsOpen] = useState(false)
-  const [selectedFilter, setSelectedFilter] = useState(filters[0]?.label || 'All')
+  const [selectedFilter, setSelectedFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlFilter = params.get('filter');
+      if (urlFilter) {
+        const found = filters.find(f => 
+          (f.value || '').toLowerCase() === urlFilter.toLowerCase() || 
+          (f.label || '').toLowerCase() === urlFilter.toLowerCase()
+        );
+        if (found) return found.label;
+      }
+    } catch (e) {}
+    return filters[0]?.label || 'All';
+  });
+
+  // On mount: if URL has filter or search, notify parent
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlFilter = params.get('filter');
+      const urlSearch = params.get('search');
+      if (urlFilter && onFilterChange) {
+        const found = filters.find(f => 
+          (f.value || '').toLowerCase() === urlFilter.toLowerCase() || 
+          (f.label || '').toLowerCase() === urlFilter.toLowerCase()
+        );
+        if (found) onFilterChange(found);
+      }
+      if (urlSearch && onSearch) {
+        onSearch(urlSearch);
+      }
+    } catch (e) {}
+  }, []);
 
   const handleSearch = (e) => {
-    const value = e.target.value
-    setSearchTerm(value)
-    if (onSearch) onSearch(value)
-  }
+    const value = e.target.value;
+    setSearchTerm(value);
+    try {
+      const url = new URL(window.location.href);
+      if (value) {
+        url.searchParams.set('search', value);
+      } else {
+        url.searchParams.delete('search');
+      }
+      url.searchParams.set('page', '1');
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
+    if (onSearch) onSearch(value);
+  };
 
   const handleFilterSelect = (filter) => {
-    setSelectedFilter(filter.label)
-    setIsOpen(false)
-    if (onFilterChange) onFilterChange(filter)
-  }
+    setSelectedFilter(filter.label);
+    setIsOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      if (filter.value && filter.value !== 'all') {
+        url.searchParams.set('filter', filter.value);
+      } else {
+        url.searchParams.delete('filter');
+      }
+      url.searchParams.set('page', '1');
+      window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+    } catch (e) {}
+    if (onFilterChange) onFilterChange(filter);
+  };
 
   // Get active filter count
   const getActiveFilterCount = () => {

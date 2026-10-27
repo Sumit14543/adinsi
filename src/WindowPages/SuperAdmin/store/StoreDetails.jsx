@@ -43,17 +43,63 @@ const EyeIcon = (props) => (
     </svg>
 );
 
-const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10 }) => {
-    const [currentPage, setCurrentPage] = useState(1);
-    const totalResults = data.length;
+const DemoPagedTable = ({ data = [], columns, onRowClick, emptyMessage, pageSize = 10, tableId = '' }) => {
+    const resolvedTableId = tableId || (() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('tab') || 'default';
+        } catch { return 'default'; }
+    })();
+    const storageKey = `store_table_page_${resolvedTableId}`;
+    const [currentPage, setCurrentPage] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const p = parseInt(params.get('page'), 10);
+            if (!isNaN(p) && p > 0) return p;
+            const saved = sessionStorage.getItem(storageKey);
+            if (saved && Number(saved) > 0) return Number(saved);
+        } catch {}
+        return 1;
+    });
+    const totalResults = Array.isArray(data) ? data.length : 0;
     const totalPages = Math.max(Math.ceil(totalResults / pageSize), 1);
 
+    // Only adjust page if data has already loaded and page is strictly out of bounds
     useEffect(() => {
-        if (currentPage > totalPages) setCurrentPage(1);
-    }, [currentPage, totalPages]);
+        if (Array.isArray(data) && data.length > 0 && totalPages > 0) {
+            if (currentPage > totalPages) {
+                setCurrentPage(totalPages);
+            }
+        }
+    }, [data, currentPage, totalPages]);
+
+    const handlePageChange = (p) => {
+        setCurrentPage(p);
+        try {
+            sessionStorage.setItem(storageKey, String(p));
+            const url = new URL(window.location.href);
+            if (p > 1) url.searchParams.set('page', String(p));
+            else url.searchParams.delete('page');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch {}
+    };
+
+    // Keep page in sync with sessionStorage and URL
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(storageKey, String(currentPage));
+            const url = new URL(window.location.href);
+            if (currentPage > 1) {
+                url.searchParams.set('page', String(currentPage));
+            } else {
+                url.searchParams.delete('page');
+            }
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch {}
+    }, [currentPage, storageKey]);
 
     const startIndex = (currentPage - 1) * pageSize;
-    const paginatedData = data.slice(startIndex, startIndex + pageSize);
+    const paginatedData = Array.isArray(data) ? data.slice(startIndex, startIndex + pageSize) : [];
 
     return (
         <DataTable
@@ -63,7 +109,7 @@ const DemoPagedTable = ({ data, columns, onRowClick, emptyMessage, pageSize = 10
             currentPage={currentPage}
             totalPages={totalPages}
             totalResults={totalResults}
-            onPageChange={setCurrentPage}
+            onPageChange={handlePageChange}
             rowsPerPage={pageSize}
             emptyMessage={emptyMessage}
             onRowClick={onRowClick}
@@ -147,19 +193,10 @@ const resolveStoreTab = (inputTab, isCHAdmin, isSuperAdmin) => {
     const matched = tabSlugMap[key] || tabSlugMap[inputTab.trim().toLowerCase()];
     if (!matched) return null;
     
-    if (isCHAdmin) {
-        const allowed = ['Details', 'Inventory', 'Product Requests', 'Stock Order'];
-        return allowed.includes(matched) ? matched : 'Details';
-    } else {
-        const allowed = [
-            'Details', 'GRN', 'Purchase Orders', 'Picklist & Packing Station',
-            'Delivery Partners', 'Inventory', 'Product Requests', 'Stock Audit',
-            'Stock Ledger', 'Stock Alerts', 'Customers', 'Members', 'Payout',
-            'Revenue', 'Batch & Expiry',
-            ...(isSuperAdmin ? ['Regional Suppliers'] : [])
-        ];
-        return allowed.includes(matched) ? matched : 'Details';
+    if (matched === 'Regional Suppliers' && !isSuperAdmin) {
+        return 'Details';
     }
+    return matched;
 };
 
 const StoreDetails = () => {
@@ -183,50 +220,114 @@ const StoreDetails = () => {
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [selectedTab, setselectedTab] = useState(() => {
-        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
-        const resolvedFromState = resolveStoreTab(stateTab, isCentralHubAdmin, isSuperAdmin);
-        if (resolvedFromState) return resolvedFromState;
-
         try {
-            const params = new URLSearchParams(location.search || window.location.search);
+            const params = new URLSearchParams(window.location.search);
             const resolvedFromQuery = resolveStoreTab(params.get('tab'), isCentralHubAdmin, isSuperAdmin);
             if (resolvedFromQuery) return resolvedFromQuery;
 
             const currentStoreId = location?.state?.store_id || params.get('id') || params.get('store_id') || sessionStorage.getItem('store_details_current_id');
-            const sessionTab = (currentStoreId && sessionStorage.getItem(`store_tab_${currentStoreId}`)) || sessionStorage.getItem('store_details_last_tab');
+            const sessionTab = (currentStoreId && (sessionStorage.getItem(`store_tab_${currentStoreId}`) || localStorage.getItem(`store_tab_${currentStoreId}`))) || sessionStorage.getItem('store_details_last_tab') || localStorage.getItem('store_details_last_tab');
             const resolvedFromSession = resolveStoreTab(sessionTab, isCentralHubAdmin, isSuperAdmin);
             if (resolvedFromSession) return resolvedFromSession;
         } catch {}
 
+        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
+        const resolvedFromState = resolveStoreTab(stateTab, isCentralHubAdmin, isSuperAdmin);
+        if (resolvedFromState) return resolvedFromState;
+
         return 'Details';
     });
     const [previewImage, setPreviewImage] = useState(null);
-    const [selectedProduct, setSelectedProduct] = useState(null);
-    const [selectedCustomer, setSelectedCustomer] = useState(null);
-    const [selectedMember, setSelectedMember] = useState(null);
-    const [selectedPayout, setSelectedPayout] = useState(null);
+    const [selectedProduct, setSelectedProduct] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_product');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
+    const [selectedCustomer, setSelectedCustomer] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_customer');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
+    const [selectedMember, setSelectedMember] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_member');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
+    const [selectedPayout, setSelectedPayout] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_payout');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [settlePayout, setSettlePayout] = useState(null);
-    const [selectedRevenue, setSelectedRevenue] = useState(null);
+    const [selectedRevenue, setSelectedRevenue] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_revenue');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [selectedSubcategory, setSelectedSubcategory] = useState(null);
-    const [selectedBatch, setSelectedBatch] = useState(null);
+    const [selectedBatch, setSelectedBatch] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_batch');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [batchSearchTerm, setBatchSearchTerm] = useState('');
-    const [batchStatusFilter, setBatchStatusFilter] = useState('All Status');
+    const [batchStatusFilter, setBatchStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem('store_batch_status_filter') || 'All Status';
+        } catch { return 'All Status'; }
+    });
     const [batchSupplierFilter, setBatchSupplierFilter] = useState('All Suppliers');
     // GRN tab state - view-only, supplier column removed, linked to PO
     const [selectedGRN, setSelectedGRN] = useState(null);
     const [grnSearchTerm, setGrnSearchTerm] = useState('');
-    const [grnStatusFilter, setGrnStatusFilter] = useState('All Status');
+    const [grnStatusFilter, setGrnStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem('store_grn_status_filter') || 'All Status';
+        } catch { return 'All Status'; }
+    });
     const grnDetailsRef = useRef(null);
     // Purchase Orders tab state - view-only, supplier column removed, no Create PO / Status change for Super Admin
-    const [selectedPO, setSelectedPO] = useState(null);
+    const [selectedPO, setSelectedPO] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_po');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [poSearchTerm, setPoSearchTerm] = useState('');
-    const [poStatusFilter, setPoStatusFilter] = useState('All Status');
+    const [poStatusFilter, setPoStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem('store_po_status_filter') || 'All Status';
+        } catch { return 'All Status'; }
+    });
     const poDetailsRef = useRef(null);
     // Picklist tab state
-    const [selectedPicklist, setSelectedPicklist] = useState(null);
+    const [selectedPicklist, setSelectedPicklist] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_picklist');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [picklistSearchTerm, setPicklistSearchTerm] = useState('');
-    const [picklistStatusFilter, setPicklistStatusFilter] = useState('All Status');
+    const [picklistStatusFilter, setPicklistStatusFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem('store_picklist_status_filter') || 'All Status';
+        } catch { return 'All Status'; }
+    });
     const [picklistSubTab, setPicklistSubTab] = useState(() => {
         try {
             const params = new URLSearchParams(location.search || window.location.search);
@@ -245,7 +346,13 @@ const StoreDetails = () => {
         { id: 4, orderId: 'ORD-2024-1244', picklistId: 'PL-2024-011', customerName: 'Sneha Reddy', customerPhone: '+91 98765 43213', items: 3, priority: 'EXPRESS', note: 'Call before delivery', estimatedTime: '12 min' },
         { id: 5, orderId: 'ORD-2024-1245', picklistId: 'PL-2024-012', customerName: 'Rahul Kumar', customerPhone: '+91 98765 43214', items: 5, priority: 'HIGH', note: 'Contains glass items', estimatedTime: '18 min' }
     ]);
-    const [selectedPackingOrder, setSelectedPackingOrder] = useState(null);
+    const [selectedPackingOrder, setSelectedPackingOrder] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_packing_order');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const tabContentRef = useRef(null);
 
     // Product Requests tab state
@@ -255,7 +362,13 @@ const StoreDetails = () => {
     const [productRequestsTypeFilter, setProductRequestsTypeFilter] = useState('All Types');
 
     // Stock Order tab state
-    const [selectedStockOrder, setSelectedStockOrder] = useState(null);
+    const [selectedStockOrder, setSelectedStockOrder] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('store_modal_stock_order');
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    });
     const [stockOrderSearchTerm, setStockOrderSearchTerm] = useState('');
     const [stockOrderStatusFilter, setStockOrderStatusFilter] = useState('All Status');
     const [pickedStockOrderItems, setPickedStockOrderItems] = useState(() => {
@@ -397,15 +510,40 @@ const StoreDetails = () => {
         }
     }, [selectedTab]);
 
-    // Keep store id and tab in sync with sessionStorage and URL search params
+    const handleTabChange = (tabTitle) => {
+        setselectedTab(tabTitle);
+        try {
+            if (id) {
+                sessionStorage.setItem(`store_tab_${id}`, tabTitle);
+                localStorage.setItem(`store_tab_${id}`, tabTitle);
+            }
+            sessionStorage.setItem('store_details_last_tab', tabTitle);
+            localStorage.setItem('store_details_last_tab', tabTitle);
+            const slug = tabToSlugMap[tabTitle] || 'details';
+            const url = new URL(window.location.href);
+            if (slug !== 'details') {
+                url.searchParams.set('tab', slug);
+            } else {
+                url.searchParams.delete('tab');
+            }
+            if (id && !url.searchParams.has('id')) {
+                url.searchParams.set('id', String(id));
+            }
+            window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, activeTab: tabTitle } }, '', url.pathname + url.search);
+        } catch {}
+    };
+
+    // Keep store id and tab in sync with sessionStorage, localStorage, and URL search params
     useEffect(() => {
         if (!selectedTab) return;
         try {
             if (id) {
                 sessionStorage.setItem(`store_tab_${id}`, selectedTab);
+                localStorage.setItem(`store_tab_${id}`, selectedTab);
                 sessionStorage.setItem('store_details_current_id', String(id));
             }
             sessionStorage.setItem('store_details_last_tab', selectedTab);
+            localStorage.setItem('store_details_last_tab', selectedTab);
 
             const url = new URL(window.location.href);
             const slug = tabToSlugMap[selectedTab] || 'details';
@@ -431,18 +569,78 @@ const StoreDetails = () => {
                 url.searchParams.delete('subtab');
             }
 
-            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+            window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, activeTab: selectedTab } }, '', url.pathname + url.search);
         } catch (e) {
             console.error('Failed to sync store tab to URL/storage:', e);
         }
     }, [selectedTab, picklistSubTab, id]);
 
+    // Keep modal payloads and filters in sync with sessionStorage so refresh retains the popup / filter
+    useEffect(() => {
+        try {
+            if (selectedBatch) sessionStorage.setItem('store_modal_batch', JSON.stringify(selectedBatch));
+            else sessionStorage.removeItem('store_modal_batch');
+
+            if (selectedCustomer) sessionStorage.setItem('store_modal_customer', JSON.stringify(selectedCustomer));
+            else sessionStorage.removeItem('store_modal_customer');
+
+            if (selectedMember) sessionStorage.setItem('store_modal_member', JSON.stringify(selectedMember));
+            else sessionStorage.removeItem('store_modal_member');
+
+            if (selectedPayout) sessionStorage.setItem('store_modal_payout', JSON.stringify(selectedPayout));
+            else sessionStorage.removeItem('store_modal_payout');
+
+            if (selectedRevenue) sessionStorage.setItem('store_modal_revenue', JSON.stringify(selectedRevenue));
+            else sessionStorage.removeItem('store_modal_revenue');
+
+            if (selectedProduct) sessionStorage.setItem('store_modal_product', JSON.stringify(selectedProduct));
+            else sessionStorage.removeItem('store_modal_product');
+
+            if (selectedPO) sessionStorage.setItem('store_modal_po', JSON.stringify(selectedPO));
+            else sessionStorage.removeItem('store_modal_po');
+
+            if (selectedPicklist) sessionStorage.setItem('store_modal_picklist', JSON.stringify(selectedPicklist));
+            else sessionStorage.removeItem('store_modal_picklist');
+
+            if (selectedStockOrder) sessionStorage.setItem('store_modal_stock_order', JSON.stringify(selectedStockOrder));
+            else sessionStorage.removeItem('store_modal_stock_order');
+
+            if (selectedPackingOrder) sessionStorage.setItem('store_modal_packing_order', JSON.stringify(selectedPackingOrder));
+            else sessionStorage.removeItem('store_modal_packing_order');
+
+            sessionStorage.setItem('store_batch_status_filter', batchStatusFilter);
+            sessionStorage.setItem('store_grn_status_filter', grnStatusFilter);
+            sessionStorage.setItem('store_po_status_filter', poStatusFilter);
+            sessionStorage.setItem('store_picklist_status_filter', picklistStatusFilter);
+
+            const url = new URL(window.location.href);
+            let activeModalSlug = null;
+            if (selectedBatch) activeModalSlug = 'batch';
+            else if (selectedCustomer) activeModalSlug = 'customer';
+            else if (selectedMember) activeModalSlug = 'member';
+            else if (selectedPayout) activeModalSlug = 'payout';
+            else if (selectedRevenue) activeModalSlug = 'revenue';
+            else if (selectedProduct) activeModalSlug = 'product';
+            else if (selectedPO) activeModalSlug = 'po';
+            else if (selectedPicklist) activeModalSlug = 'picklist';
+            else if (selectedStockOrder) activeModalSlug = 'stock-order';
+            else if (selectedPackingOrder) activeModalSlug = 'packing-order';
+
+            if (activeModalSlug) {
+                url.searchParams.set('modal', activeModalSlug);
+            } else {
+                url.searchParams.delete('modal');
+            }
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch {}
+    }, [selectedBatch, selectedCustomer, selectedMember, selectedPayout, selectedRevenue, selectedProduct, selectedPO, selectedPicklist, selectedStockOrder, selectedPackingOrder, batchStatusFilter, grnStatusFilter, poStatusFilter, picklistStatusFilter]);
+
     // Deep-link & external state navigation support
     useEffect(() => {
-        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const params = new URLSearchParams(location.search || window.location.search);
         const queryTab = params.get('tab');
-        const candidate = stateTab || queryTab;
+        const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
+        const candidate = queryTab || stateTab;
         if (candidate) {
             const resolved = resolveStoreTab(candidate, isCentralHubAdmin, isSuperAdmin);
             if (resolved && resolved !== selectedTab) {
@@ -1751,17 +1949,9 @@ const StoreDetails = () => {
             id: 'action',
             header: 'ACTION',
             accessor: 'action',
-            minWidth: '210px',
+            minWidth: '130px',
             render: (row) => (
                 <div className="flex items-center gap-2 whitespace-nowrap">
-                    {row.action && (
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); }}
-                            className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-dark cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                            {row.action}
-                        </button>
-                    )}
                     <button 
                         onClick={(e) => { 
                             e.stopPropagation(); 
@@ -2367,7 +2557,7 @@ const StoreDetails = () => {
                     {tabs.map((item, index) => (
                         <button
                             key={index}
-                            onClick={() => setselectedTab(item.title)}
+                            onClick={() => handleTabChange(item.title)}
                             title={item.title}
                             className={`flex-1 px-4 py-2.5 rounded-xl text-center whitespace-nowrap transition-colors duration-200 text-[13px] cursor-pointer ${selectedTab === item.title ? 'bg-white shadow-sm text-dark font-medium' : 'text-[#7E6F67] hover:text-dark'}`}
                         >
@@ -2927,6 +3117,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredDeliveryPartnersData}
                                     columns={deliveryPartnersColumns}
+                                    tableId="delivery-partners"
                                     emptyMessage="No delivery partners found matching filters"
                                     onRowClick={(row) => {
                                         navigate('/dashboard/delivery-partners-details', {
@@ -2990,6 +3181,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredInventoryData}
                                     columns={inventoryColumns}
+                                    tableId="inventory"
                                     emptyMessage="No inventory products found matching filters"
                                     onRowClick={(row) => setSelectedProduct(row)}
                                 />
@@ -3049,6 +3241,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredProductRequests}
                                     columns={productRequestsColumns}
+                                    tableId="product-requests"
                                     emptyMessage="No product requests found for this store"
                                     onRowClick={(row) => {
                                         navigate('/dashboard/product-requests-details', {
@@ -3104,6 +3297,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredStockOrders}
                                     columns={stockOrderColumns}
+                                    tableId="stock-order"
                                     emptyMessage="No stock order requests found for this store"
                                     onRowClick={(row) => setSelectedStockOrder(row)}
                                 />
@@ -3152,6 +3346,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredCustomersData}
                                     columns={customersColumns}
+                                    tableId="customers"
                                     emptyMessage="No customers found matching filters"
                                     onRowClick={(row) => setSelectedCustomer(row)}
                                 />
@@ -3200,6 +3395,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredMembersData}
                                     columns={membersColumns}
+                                    tableId="members"
                                     emptyMessage="No members found matching filters"
                                     onRowClick={(row) => setSelectedMember(row)}
                                 />
@@ -3231,6 +3427,7 @@ const StoreDetails = () => {
                         <DemoPagedTable
                             data={filteredPayoutsData}
                             columns={payoutsColumns}
+                            tableId="payout"
                             emptyMessage="No payouts found for selected dates"
                             onRowClick={(row) => setSelectedPayout(row)}
                         />
@@ -3244,6 +3441,7 @@ const StoreDetails = () => {
                         <DemoPagedTable
                             data={revenueData}
                             columns={revenueColumns}
+                            tableId="revenue"
                             emptyMessage="No revenue data found"
                             onRowClick={(row) => setSelectedRevenue(row)}
                         />
@@ -3290,6 +3488,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredBatchData}
                                     columns={batchColumns}
+                                    tableId="batch-expiry"
                                     emptyMessage="No batch records found"
                                 />
                             </div>
@@ -3329,6 +3528,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredGRNData}
                                     columns={grnColumns}
+                                    tableId="grn"
                                     emptyMessage="No GRN records found for this store"
                                 />
                             </div>
@@ -3353,6 +3553,7 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredPOData}
                                     columns={poColumns}
+                                    tableId="purchase-orders"
                                     emptyMessage="No purchase orders found for this store"
                                 />
                             </div>
@@ -3402,6 +3603,7 @@ const StoreDetails = () => {
                                         <DemoPagedTable
                                             data={filteredPicklistData}
                                             columns={picklistColumns}
+                                            tableId="picklist"
                                             emptyMessage="No picklists found for this store"
                                             onRowClick={(row) => {
                                                 navigate('/dashboard/picklist-details', {

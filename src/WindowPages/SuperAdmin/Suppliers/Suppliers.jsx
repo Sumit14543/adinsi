@@ -987,7 +987,11 @@ const Suppliers = ({
   }, [embedded]);
 
   const handleAdd = () => {
-    navigate('/dashboard/suppliers-add-edit');
+    navigate('/dashboard/suppliers-add-edit', {
+      state: {
+        defaultSupplierType: mainTab === 'regional' ? 'Regional Supplier' : 'Central Supplier'
+      }
+    });
   };
 
   return (
@@ -1041,7 +1045,7 @@ const Suppliers = ({
         </div>
 
         {/* Add / Request Supplier Button (Hidden specifically for Central Hub Admin on Central Suppliers tab) */}
-        {!(isCentralHubAdmin && mainTab === 'central') && (
+        {!(isCentralHubAdmin && mainTab === 'central') && mainTab !== 'requests' && (
           <HeaderButton
             title={!isSuperAdmin ? 'Request Supplier' : 'Add Supplier'}
             icon={<PlusIcon width={16} height={16} />}

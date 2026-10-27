@@ -5,8 +5,21 @@ import { toast } from 'sonner'
 import { CubeIcon } from '../../../assets/SvgIcons/SvgIcons'
 import { getApiError } from '../../../lib/error'
 
-const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
+const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, onSwitchToEdit }) => {
   const isViewOnly = mode === 'view';
+  const isEditMode = mode === 'edit';
+
+  // In Edit Mode, these 5 attributes are strictly Read-Only for Store Admin:
+  // 1. Product Images
+  // 2. Product Name
+  // 3. Category
+  // 4. SKU
+  // 5. Unit
+  const isImageReadOnly = isViewOnly || isEditMode;
+  const isNameReadOnly = isViewOnly || isEditMode;
+  const isCategoryReadOnly = isViewOnly || isEditMode;
+  const isSkuReadOnly = isViewOnly || isEditMode;
+  const isUnitReadOnly = isViewOnly || isEditMode;
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -83,6 +96,9 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   const handleChange = (e) => {
     if (isViewOnly) return;
     const { name, value } = e.target;
+    if (isEditMode && ['name', 'category', 'sku', 'unit', 'images'].includes(name)) {
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -90,7 +106,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   };
 
   const handleImageUpload = (e) => {
-    if (isViewOnly) return;
+    if (isImageReadOnly) return;
     const files = Array.from(e.target.files);
     
     files.forEach(file => {
@@ -105,7 +121,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   };
 
   const removeImage = (indexToRemove) => {
-    if (isViewOnly) return;
+    if (isImageReadOnly) return;
     setFormData(prev => ({
       ...prev,
       images: prev.images.filter((_, index) => index !== indexToRemove)
@@ -185,7 +201,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
   };
 
   const footer = isViewOnly ? (
-    <div className="flex justify-end">
+    <div className="flex justify-end gap-3">
       <button
         type="button"
         onClick={onClose}
@@ -193,6 +209,15 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
       >
         Close
       </button>
+      {onSwitchToEdit && (
+        <button
+          type="button"
+          onClick={onSwitchToEdit}
+          className="px-5 py-2 text-sm font-medium text-white bg-[#00A63E] rounded-lg hover:bg-green-700 cursor-pointer"
+        >
+          Edit Product
+        </button>
+      )}
     </div>
   ) : (
     <div className="flex justify-end gap-3">
@@ -219,7 +244,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
             {mode === 'edit' ? 'Updating...' : 'Adding...'}
           </>
         ) : (
-          mode === 'edit' ? 'Update Product' : 'Add Product'
+          mode === 'edit' ? 'Update Inventory Details' : 'Add Product'
         )}
       </button>
     </div>
@@ -229,7 +254,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
-      title={isViewOnly ? 'Product Details' : mode === 'edit' ? 'Edit Product' : 'Add New Product'}
+      title={isViewOnly ? 'Product Details' : mode === 'edit' ? 'Edit Inventory Details' : 'Add New Product'}
       size="lg"
       footer={footer}
     >
@@ -252,7 +277,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                {!isViewOnly && (
+                {!isImageReadOnly && (
                   <button
                     type="button"
                     onClick={() => removeImage(index)}
@@ -271,15 +296,15 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
               </div>
             ))}
 
-            {/* If no images in view mode */}
-            {isViewOnly && formData.images.length === 0 && (
+            {/* If no images in read-only mode */}
+            {isImageReadOnly && formData.images.length === 0 && (
               <div className="col-span-4 p-4 text-center rounded-xl bg-gray-50 border border-gray-200 text-gray-400 text-sm">
                 No images available
               </div>
             )}
 
-            {/* Upload placeholder - Show if less than 8 images and not view-only */}
-            {!isViewOnly && formData.images.length < 8 && (
+            {/* Upload placeholder - Show if less than 8 images and not read-only */}
+            {!isImageReadOnly && formData.images.length < 8 && (
               <div className="relative">
                 <input
                   type="file"
@@ -305,31 +330,32 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           </div>
 
           {/* Image Upload Info */}
-          {!isViewOnly && (
+          {!isImageReadOnly && (
             <div className="flex items-center justify-between text-xs text-gray-500">
               <p>Supported formats: JPG, PNG, GIF (Max 5MB each)</p>
               <p>{formData.images.length} / 8 images uploaded</p>
             </div>
           )}
+
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           {/* Product Name */}
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product Name {!isViewOnly && <span className="text-red-500">*</span>}
+              Product Name {!isNameReadOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              disabled={isViewOnly}
-              readOnly={isViewOnly}
+              disabled={isNameReadOnly}
+              readOnly={isNameReadOnly}
               placeholder="Enter product name"
               className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
-                isViewOnly 
-                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                isNameReadOnly 
+                  ? 'bg-gray-100 text-gray-700 border-gray-300 cursor-not-allowed' 
                   : 'border-gray-300 focus:ring-2 focus:ring-green-500'
               }`}
             />
@@ -338,17 +364,17 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           {/* Category */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category {!isViewOnly && <span className="text-red-500">*</span>}
+              Category {!isCategoryReadOnly && <span className="text-red-500">*</span>}
             </label>
             <CustomDropdown
               value={formData.category}
               onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
-              disabled={isViewOnly}
+              disabled={isCategoryReadOnly}
               placeholder="Select Category"
               className="w-full"
               triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
-                isViewOnly 
-                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
+                isCategoryReadOnly 
+                  ? '!bg-gray-100 !text-gray-700 !border-gray-300 cursor-not-allowed' 
                   : 'border-gray-300'
               }`}
               options={categoryOptions}
@@ -358,19 +384,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           {/* SKU */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              SKU {!isViewOnly && <span className="text-red-500">*</span>}
+              SKU {!isSkuReadOnly && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
               name="sku"
               value={formData.sku}
               onChange={handleChange}
-              disabled={isViewOnly}
-              readOnly={isViewOnly}
+              disabled={isSkuReadOnly}
+              readOnly={isSkuReadOnly}
               placeholder="Enter SKU"
               className={`w-full px-3 py-2 border rounded-lg focus:outline-none ${
-                isViewOnly 
-                  ? 'bg-gray-100 text-gray-800 border-gray-200 cursor-default' 
+                isSkuReadOnly 
+                  ? 'bg-gray-100 text-gray-700 border-gray-300 cursor-not-allowed' 
                   : 'border-gray-300 focus:ring-2 focus:ring-green-500'
               }`}
             />
@@ -402,17 +428,17 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess }) => {
           {/* Unit */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Unit {!isViewOnly && <span className="text-red-500">*</span>}
+              Unit {!isUnitReadOnly && <span className="text-red-500">*</span>}
             </label>
             <CustomDropdown
               value={formData.unit}
               onChange={(val) => setFormData(prev => ({ ...prev, unit: val }))}
-              disabled={isViewOnly}
+              disabled={isUnitReadOnly}
               placeholder="Select Unit"
               className="w-full"
               triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
-                isViewOnly 
-                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
+                isUnitReadOnly 
+                  ? '!bg-gray-100 !text-gray-700 !border-gray-300 cursor-not-allowed' 
                   : 'border-gray-300'
               }`}
               options={unitOptions}

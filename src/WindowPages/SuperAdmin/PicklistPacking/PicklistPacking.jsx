@@ -8,10 +8,6 @@ import PackingStation from './components.jsx/PackingStation'
 const PicklistPacking = ({ embedded = false }) => {
   const location = useLocation();
   const [selectedTab, setselectedTab] = useState(() => {
-    const tabState = location.state?.tab;
-    if (tabState === 'review' || tabState === 'packing' || tabState === 'Packing Station') {
-      return 'Packing Station';
-    }
     try {
       const params = new URLSearchParams(window.location.search);
       const q = (params.get('tab') || '').toLowerCase().trim();
@@ -20,6 +16,10 @@ const PicklistPacking = ({ embedded = false }) => {
       const saved = sessionStorage.getItem('superadmin_picklist_tab');
       if (saved && (saved === 'Picklists' || saved === 'Packing Station')) return saved;
     } catch {}
+    const tabState = location.state?.tab;
+    if (tabState === 'review' || tabState === 'packing' || tabState === 'Packing Station') {
+      return 'Packing Station';
+    }
     return 'Picklists';
   });
 
@@ -35,19 +35,28 @@ const PicklistPacking = ({ embedded = false }) => {
           url.searchParams.delete('order');
           url.searchParams.delete('step');
         }
-        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, tab: selectedTab } }, '', url.pathname + url.search);
       }
     } catch {}
   }, [selectedTab, embedded]);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search || window.location.search);
+    const q = (params.get('tab') || '').toLowerCase().trim();
+    if (q === 'packing' || q === 'packing-station' || q === 'packing_station' || params.get('order')) {
+      setselectedTab('Packing Station');
+      return;
+    } else if (q === 'picklists' || q === 'picklist') {
+      setselectedTab('Picklists');
+      return;
+    }
     const tabState = location.state?.tab;
     if (tabState === 'review' || tabState === 'packing' || tabState === 'Packing Station') {
       setselectedTab('Packing Station');
     } else if (tabState === 'picklists' || tabState === 'assign' || tabState === 'Picklists' || tabState === 'packed' || tabState === 'packing_history') {
       setselectedTab('Picklists');
     }
-  }, [location.state]);
+  }, [location.search, location.state]);
 
 
   const badge = [

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { ClipBoardIcon, CheckCircleIcon, UserIcon, StoreIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
 
@@ -116,20 +117,334 @@ const PicklistDetails = () => {
     const totalCount = products.length;
     const progressPercent = totalCount > 0 ? Math.round((pickedCount / totalCount) * 100) : 0;
 
+    // Generate SVG barcode pattern for print label
+    const generateBarcodeSvg = (code) => {
+        const text = String(code || 'ORD-2024-1241');
+        const bars = [];
+        let x = 12;
+        for (let i = 0; i < text.length; i++) {
+            const charCode = text.charCodeAt(i);
+            const w1 = ((charCode * 3) % 4) + 1.5;
+            const w2 = ((charCode * 5) % 3) + 1.2;
+            bars.push(`<rect x="${x}" y="0" width="${w1}" height="42" fill="#000" />`);
+            x += w1 + 2;
+            bars.push(`<rect x="${x}" y="0" width="${w2}" height="42" fill="#000" />`);
+            x += w2 + 2.5;
+        }
+        return `<svg width="${x + 12}" height="42" viewBox="0 0 ${x + 12} 42" xmlns="http://www.w3.org/2000/svg">${bars.join('')}</svg>`;
+    };
+
+    // Print the exact same Packing Station Shipping Label
+    const handlePrintPackingLabel = () => {
+        const printWindow = window.open('', '', 'width=750,height=800');
+        if (!printWindow) {
+            toast.error('Please allow popups to print the shipping label');
+            return;
+        }
+
+        const orderId = picklist.order || picklist.picklist || 'ORD-2024-1241';
+        const customerName = picklist.customer?.name || picklist.customerName || 'Rahul Sharma';
+        const customerPhone = picklist.customer?.phone || picklist.customerPhone || '+91 98765 43210';
+        const customerAddress = picklist.customer?.address || picklist.shippingAddress || '34 Electronic City Phase 2, Bangalore - 560100';
+        const storeName = picklist.store || 'Indiranagar Central Store';
+        const storeCode = picklist.storeCode || 'STR-BLR-01';
+        const storePhone = picklist.storePhone || '+91 98765 43210';
+        const storeAddress = picklist.storeAddress || '100ft Road, Indiranagar, Bangalore - 560038';
+        const itemCount = totalCount || 4;
+        const boxType = itemCount <= 4 ? 'Small Box ×1' : (itemCount <= 8 ? 'Medium Box ×1' : 'Large Box ×1');
+        const packageWeight = (Math.max(itemCount * 0.38, 1.5)).toFixed(1);
+
+        const dateStr = new Date().toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        const itemsRows = products.map((item, idx) => `
+            <tr style="border-bottom: 1px dashed #d1d5db;">
+                <td style="padding: 6px 8px; font-size: 11px; color: #111;">${idx + 1}. ${item.name}</td>
+                <td style="padding: 6px 8px; font-size: 11px; color: #555; font-family: monospace;">${item.sku}</td>
+                <td style="padding: 6px 8px; font-size: 11px; text-align: center; font-weight: bold; color: #111;">${item.qty}</td>
+                <td style="padding: 6px 8px; font-size: 11px; text-align: right; color: #008236; font-weight: 600;">✓ PACKED</td>
+            </tr>
+        `).join('');
+
+        const labelHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8" />
+            <title>Shipping Label - ${orderId}</title>
+            <style>
+                @page {
+                    size: auto;
+                    margin: 8mm;
+                }
+                * {
+                    box-sizing: border-box;
+                    margin: 0;
+                    padding: 0;
+                }
+                body {
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Space Mono', monospace;
+                    background: #fff;
+                    color: #000;
+                    display: flex;
+                    justify-content: center;
+                    padding: 16px;
+                }
+                .label-container {
+                    width: 440px;
+                    border: 2.5px solid #000;
+                    border-radius: 8px;
+                    padding: 20px;
+                    background: #fff;
+                }
+                .header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    border-bottom: 2px solid #000;
+                    padding-bottom: 12px;
+                }
+                .brand {
+                    font-size: 11px;
+                    font-weight: 800;
+                    letter-spacing: 0.5px;
+                    color: #4b5563;
+                    text-transform: uppercase;
+                    font-family: 'Space Mono', monospace;
+                }
+                .order-id {
+                    font-size: 22px;
+                    font-weight: 800;
+                    letter-spacing: -0.5px;
+                    color: #000;
+                    font-family: 'Space Mono', monospace;
+                    margin-top: 2px;
+                }
+                .barcode-wrap {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    padding: 12px 0 8px 0;
+                    border-bottom: 1.5px dashed #000;
+                }
+                .barcode-text {
+                    font-size: 10px;
+                    letter-spacing: 3px;
+                    margin-top: 4px;
+                    font-family: monospace;
+                    color: #374151;
+                }
+                .section {
+                    padding: 12px 0;
+                    border-bottom: 1.5px solid #000;
+                }
+                .section-title {
+                    font-size: 10px;
+                    font-weight: 800;
+                    color: #6b7280;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    margin-bottom: 4px;
+                    font-family: 'Space Mono', monospace;
+                }
+                .store-name {
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: #000;
+                    margin-bottom: 2px;
+                    font-family: 'Space Mono', monospace;
+                }
+                .store-meta {
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: #374151;
+                    margin-bottom: 3px;
+                    font-family: 'Space Mono', monospace;
+                }
+                .store-address {
+                    font-size: 11px;
+                    color: #4b5563;
+                    line-height: 1.4;
+                    font-family: 'Space Mono', monospace;
+                }
+                .metrics-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 10px 0;
+                    border-bottom: 1.5px solid #000;
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #111;
+                    font-family: 'Space Mono', monospace;
+                }
+                .badge {
+                    display: inline-block;
+                    background: #f3f4f6;
+                    border: 1px solid #d1d5db;
+                    padding: 3px 8px;
+                    border-radius: 4px;
+                    font-size: 11px;
+                }
+                .items-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 8px;
+                }
+                .items-table th {
+                    text-align: left;
+                    font-size: 10px;
+                    text-transform: uppercase;
+                    color: #6b7280;
+                    padding: 4px 8px;
+                    border-bottom: 1.5px solid #000;
+                    background: #f9fafb;
+                    font-family: 'Space Mono', monospace;
+                }
+                .footer {
+                    margin-top: 12px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 9px;
+                    color: #6b7280;
+                    border-top: 1px solid #e5e7eb;
+                    padding-top: 8px;
+                    font-family: 'Space Mono', monospace;
+                }
+                .verified-stamp {
+                    display: inline-block;
+                    font-size: 10px;
+                    font-weight: 800;
+                    color: #008236;
+                    border: 1.5px solid #008236;
+                    padding: 2px 6px;
+                    border-radius: 4px;
+                    letter-spacing: 0.5px;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="label-container">
+                <div class="header">
+                    <div>
+                        <div class="brand">ADINSI QUICK COMMERCE</div>
+                        <div class="order-id">${orderId}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="verified-stamp">SEALED & PACKED</span>
+                    </div>
+                </div>
+
+                <div class="barcode-wrap">
+                    ${generateBarcodeSvg(orderId)}
+                    <div class="barcode-text">* ${orderId} *</div>
+                </div>
+
+                ${isSuperAdminOnly ? `
+                <div class="section">
+                    <div class="section-title">DELIVER TO STORE:</div>
+                    <div class="store-name">${storeName}</div>
+                    <div class="store-meta">${storeCode} • ${storePhone}</div>
+                    <div class="store-address">${storeAddress}</div>
+                </div>
+                ` : `
+                <div class="section">
+                    <div class="section-title">DELIVER TO CUSTOMER:</div>
+                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${customerName}</div>
+                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">ORDER ID: <strong>${orderId}</strong> • ${customerPhone}</div>
+                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${customerAddress}</div>
+                </div>
+                `}
+
+                <div class="metrics-row">
+                    <span class="badge">${itemCount} items</span>
+                    <span class="badge">Wt: ${packageWeight} kg</span>
+                    <span class="badge">${boxType}</span>
+                </div>
+
+                <div style="margin-top: 10px;">
+                    <div class="section-title">PACKED ITEMS MANIFEST:</div>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th style="text-align: center;">Qty</th>
+                                <th style="text-align: right;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsRows}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="footer">
+                    <span>Generated: ${dateStr}</span>
+                    <span>PACKING STATION VERIFIED</span>
+                </div>
+            </div>
+        </body>
+        </html>
+        `;
+
+        printWindow.document.write(labelHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 300);
+    };
+
+    const statusOptions = [
+        { 
+            value: 'Pending', 
+            label: 'Pending',
+            icon: <span className="w-2 h-2 rounded-full bg-[#D97706]" />
+        },
+        { 
+            value: 'Picking', 
+            label: 'Picking',
+            icon: <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
+        },
+        { 
+            value: 'Packing', 
+            label: 'Packing',
+            icon: <span className="w-2 h-2 rounded-full bg-[#1447E6]" />
+        },
+        { 
+            value: 'Packed', 
+            label: 'Packed',
+            icon: <span className="w-2 h-2 rounded-full bg-[#00A63E]" />
+        },
+        { 
+            value: 'Dispatched', 
+            label: 'Dispatched',
+            icon: <span className="w-2 h-2 rounded-full bg-[#00A63E]" />
+        }
+    ];
+
     const getStatusStyle = (status) => {
         switch (status) {
             case 'Packed':
             case 'Dispatched':
             case 'Picked':
-                return 'text-[#00A63E] bg-[#E3FFF3] border-[#00A63E]/30';
+                return '!text-[#00A63E] !bg-[#E3FFF3] !border-[#00A63E]/30';
             case 'Packing':
-                return 'text-[#1447E6] bg-[#DBEAFE] border-[#1447E6]/30';
+                return '!text-[#1447E6] !bg-[#DBEAFE] !border-[#1447E6]/30';
             case 'Pending':
-                return 'text-[#D97706] bg-[#FEF3C7] border-[#D97706]/30';
+                return '!text-[#D97706] !bg-[#FEF3C7] !border-[#D97706]/30';
             case 'Picking':
-                return 'text-[#DC2626] bg-[#FEE2E2] border-[#DC2626]/30';
+                return '!text-[#DC2626] !bg-[#FEE2E2] !border-[#DC2626]/30';
             default:
-                return 'text-gray-700 bg-gray-100 border-gray-300';
+                return '!text-gray-700 !bg-gray-100 !border-gray-300';
         }
     };
 
@@ -181,7 +496,9 @@ const PicklistDetails = () => {
         <div className="w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50 font-inter">
             {/* Header Section */}
             <div className="flex items-center gap-4 mb-6">
-                <BackButton fallbackPath={fallbackPath} />
+                <div className="print:hidden">
+                    <BackButton fallbackPath={fallbackPath} />
+                </div>
                 <div className="flex-1 flex items-center justify-between flex-wrap gap-4">
                     <div>
                         <div className="flex items-center gap-2.5">
@@ -195,29 +512,33 @@ const PicklistDetails = () => {
                         </div>
                     </div>
 
-                    {/* Central Hub Admin Status Update Selector (available for Central Hub Admin) */}
-                    {!isSuperAdminOnly && (
-                        <div className="flex items-center gap-2.5 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-2xs font-inter">
-                            <span className="text-xs font-semibold text-gray-600 font-inter">Update Status:</span>
-                            <div className="relative inline-block font-inter">
-                                <select
+                    {/* Actions: Print Button & Status Dropdown */}
+                    <div className="flex items-center gap-3 print:hidden">
+                        <button
+                            type="button"
+                            onClick={handlePrintPackingLabel}
+                            className="flex items-center gap-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-3.5 py-2 rounded-xl shadow-2xs font-inter text-xs font-semibold transition-colors cursor-pointer"
+                            title="Print Shipping Label"
+                        >
+                            <Printer className="w-4 h-4 text-gray-600" />
+                            <span>Print</span>
+                        </button>
+
+                        {!isSuperAdminOnly && (
+                            <div className="flex items-center gap-2.5 bg-white border border-gray-200 px-3 py-1.5 rounded-xl shadow-2xs font-inter">
+                                <span className="text-xs font-semibold text-gray-600 font-inter">Update Status:</span>
+                                <CustomDropdown
                                     value={currentStatus}
-                                    onChange={(e) => handleStatusChange(e.target.value)}
-                                    className={`font-inter text-xs font-semibold px-3 py-1.5 rounded-lg border appearance-none pr-7 cursor-pointer transition-colors outline-none focus:ring-2 focus:ring-[#00A63E]/30 ${getStatusStyle(currentStatus)}`}
-                                    title="Change picklist status"
-                                >
-                                    <option value="Pending" className="text-dark bg-white font-inter">Pending</option>
-                                    <option value="Picking" className="text-dark bg-white font-inter">Picking</option>
-                                    <option value="Packing" className="text-dark bg-white font-inter">Packing</option>
-                                    <option value="Packed" className="text-dark bg-white font-inter">Packed</option>
-                                    <option value="Dispatched" className="text-dark bg-white font-inter">Dispatched</option>
-                                </select>
-                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-current opacity-70">
-                                    <ChevronDown width={12} height={12} />
-                                </div>
+                                    onChange={(val) => handleStatusChange(val)}
+                                    options={statusOptions}
+                                    showCheckmark={true}
+                                    className="min-w-[140px]"
+                                    triggerClassName={`!py-1.5 !px-3 !text-xs !font-semibold !rounded-lg !border ${getStatusStyle(currentStatus)}`}
+                                    menuClassName="min-w-[150px] right-0 left-auto"
+                                />
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
             </div>
 

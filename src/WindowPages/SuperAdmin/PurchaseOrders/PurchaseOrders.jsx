@@ -33,6 +33,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import PODetails from './PODetails';
 import CreatePOModal from './CreatePO';
 import ManualPOModal from './ManualPOModal';
+import CentralHubRestockRequests from './CentralHubRestockRequests';
 
 // =========================================================================================================
 // 1. DATASETS FOR SUPER ADMIN CENTRAL HUB-WISE PURCHASE ORDERS
@@ -770,12 +771,52 @@ const SuperAdminCentralHubPO = () => {
     }
   });
 
-  const [selectedHubForView, setSelectedHubForView] = useState(null);
-  const [selectedSupplierForView, setSelectedSupplierForView] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [selectedHubForView, setSelectedHubForView] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hubId = params.get('hub_id');
+      const saved = sessionStorage.getItem('superadmin_hub_view');
+      const targetId = hubId ? Number(hubId) : (saved ? JSON.parse(saved)?.id : null);
+      if (targetId) {
+        const found = hubOrders.find(h => h.id === targetId || h.hub_id === targetId);
+        if (found) return found;
+      }
+    } catch {}
+    return null;
+  });
+  const [selectedSupplierForView, setSelectedSupplierForView] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const suppName = params.get('supplier_name');
+      const saved = sessionStorage.getItem('superadmin_supplier_view');
+      if (suppName) return { supplier_name: suppName };
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
+  const [searchQuery, setSearchQuery] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('superadmin_hub_search') || '';
+    } catch { return ''; }
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('status') || sessionStorage.getItem('superadmin_hub_status') || 'All';
+    } catch { return 'All'; }
+  });
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('superadmin_po_hub_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const rowsPerPage = 10;
 
   // Supplier View State (Level 2: Hub's Suppliers List)
@@ -898,6 +939,58 @@ const SuperAdminCentralHubPO = () => {
 
   const totalResults = filteredHubs.length;
   const totalPages = Math.max(Math.ceil(totalResults / rowsPerPage), 1);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (filteredHubs.length > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredHubs.length, totalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('superadmin_po_hub_page', String(currentPage));
+      sessionStorage.setItem('superadmin_hub_search', searchQuery || '');
+      sessionStorage.setItem('superadmin_hub_status', statusFilter || 'All');
+
+      if (selectedHubForView) {
+        sessionStorage.setItem('superadmin_hub_view', JSON.stringify(selectedHubForView));
+      } else {
+        sessionStorage.removeItem('superadmin_hub_view');
+      }
+
+      if (selectedSupplierForView) {
+        sessionStorage.setItem('superadmin_supplier_view', JSON.stringify(selectedSupplierForView));
+      } else {
+        sessionStorage.removeItem('superadmin_supplier_view');
+      }
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (selectedHubForView?.id) {
+        url.searchParams.set('hub_id', String(selectedHubForView.id));
+      } else {
+        url.searchParams.delete('hub_id');
+      }
+
+      if (selectedSupplierForView?.supplier_name) {
+        url.searchParams.set('supplier_name', selectedSupplierForView.supplier_name);
+      } else {
+        url.searchParams.delete('supplier_name');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync PO hub state to URL/storage:', e);
+    }
+  }, [currentPage, searchQuery, statusFilter, selectedHubForView, selectedSupplierForView]);
+
   const paginatedHubs = useMemo(() => {
     const start = (currentPage - 1) * rowsPerPage;
     return filteredHubs.slice(start, start + rowsPerPage);
@@ -1824,13 +1917,36 @@ const StandardPurchaseOrders = () => {
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) return p;
+      const saved = parseInt(sessionStorage.getItem('superadmin_standard_po_page'), 10);
+      if (!isNaN(saved) && saved > 0) return saved;
+    } catch {}
+    return 1;
+  });
   const [loading, setLoading] = useState(false);
   const [ordersData, setOrdersData] = useState([]);
   const [totalResults, setTotalResults] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All Status' });
+  const [searchQuery, setSearchQuery] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || sessionStorage.getItem('superadmin_standard_po_search') || '';
+    } catch { return ''; }
+  });
+  const [activeFilter, setActiveFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const f = params.get('filter') || sessionStorage.getItem('superadmin_standard_po_filter');
+      if (f && f !== 'all') {
+        return { value: f, label: f.charAt(0).toUpperCase() + f.slice(1) };
+      }
+    } catch {}
+    return { value: 'all', label: 'All Status' };
+  });
   const [isManualPOOpen, setIsManualPOOpen] = useState(false);
 
   const statusOptions = [
@@ -1843,6 +1959,45 @@ const StandardPurchaseOrders = () => {
 
   useEffect(() => {
     fetchOrders();
+  }, [currentPage, searchQuery, activeFilter]);
+
+  // Safe clamping for currentPage
+  useEffect(() => {
+    if (totalResults > 0 && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalResults, totalPages, currentPage]);
+
+  // Synchronize state with URL search params and sessionStorage across refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('superadmin_standard_po_page', String(currentPage));
+      sessionStorage.setItem('superadmin_standard_po_search', searchQuery || '');
+      sessionStorage.setItem('superadmin_standard_po_filter', activeFilter?.value || 'all');
+
+      const url = new URL(window.location.href);
+      if (currentPage > 1) {
+        url.searchParams.set('page', String(currentPage));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (searchQuery && searchQuery.trim()) {
+        url.searchParams.set('search', searchQuery.trim());
+      } else {
+        url.searchParams.delete('search');
+      }
+
+      if (activeFilter?.value && activeFilter.value !== 'all') {
+        url.searchParams.set('filter', activeFilter.value);
+      } else {
+        url.searchParams.delete('filter');
+      }
+
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error('Failed to sync PO state to URL/storage:', e);
+    }
   }, [currentPage, searchQuery, activeFilter]);
 
   const handleCreatePO = (newPO) => {
@@ -2187,24 +2342,22 @@ const StandardPurchaseOrders = () => {
 // 5. ROOT COMPONENT: ROLE-AWARE PURCHASE ORDERS
 // =========================================================================================================
 const PurchaseOrders = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').toUpperCase();
 
   const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY');
 
-  useEffect(() => {
-    if (isCentralHubAdmin) {
-      navigate('/dashboard/purchase-order-details', { replace: true });
-    }
-  }, [isCentralHubAdmin, navigate]);
-
   // Strict check: ONLY Super Admin gets the Central Hub-wise PO view.
-  // All other roles (Operations Manager, Inventory Manager, Store Admin, etc.) get the standard PO view.
+  // Central Hub Admin gets the Central Hub Restock Requests view (with navigation to Restock Order Details).
+  // All other roles get the standard PO view.
   const isSuperAdminOnly = rawRole === 'SA' || rawRole === 'SUPER_ADMIN';
 
   if (isSuperAdminOnly) {
     return <SuperAdminCentralHubPO />;
+  }
+
+  if (isCentralHubAdmin) {
+    return <CentralHubRestockRequests />;
   }
 
   return <StandardPurchaseOrders />;
