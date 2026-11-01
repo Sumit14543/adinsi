@@ -3,8 +3,6 @@ import { BagIcon } from '../../../../assets/SvgIcons/SvgIcons';
 import { X } from 'lucide-react';
 
 const RecentOrders = ({ customerId, customerData }) => {
-  const [selectedModalOrder, setSelectedModalOrder] = useState(null);
-
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Delivered':
@@ -20,10 +18,25 @@ const RecentOrders = ({ customerId, customerData }) => {
     }
   };
 
-  const customerFullName = customerData?.fullName || `${customerData?.firstName || 'John'} ${customerData?.lastName || 'Smith'}`.trim();
-  const customerAddress = customerData?.address1 
-    ? `${customerData.address1}, ${customerData.address2 ? customerData.address2 + ', ' : ''}${customerData.city || 'Karnataka'} - ${customerData.pincode || '577120'}`
-    : '123 Main St, New York, NY 10001, Gandhinagar Koppa, Karnataka - 577120';
+  const superAdminFrom = {
+    name: 'Adinsi Central Warehouse',
+    address: 'National Logistics Park, Sector 62, Noida, Uttar Pradesh - 201309'
+  };
+
+  const centralHubs = {
+    del: {
+      name: 'Delhi NCR Central Hub (CH-DEL-03)',
+      address: 'Plot 18, Sector 62, Industrial Area, Noida, Uttar Pradesh - 201301'
+    },
+    blr: {
+      name: 'Bengaluru Central Hub (CH-BLR-01)',
+      address: 'Plot 42, Electronic City Phase 1, Bengaluru, Karnataka - 560100'
+    },
+    bom: {
+      name: 'Mumbai Metro Central Hub (CH-BOM-02)',
+      address: 'Bldg 7, Logistics Park, Andheri East, Mumbai, Maharashtra - 400072'
+    }
+  };
 
   const ordersList = [
     {
@@ -31,14 +44,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '09 Feb 2026',
       status: 'Out for Delivery',
       totalAmount: 450,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.del,
       products: [
         { id: 1, name: 'Amul Taaza Homogenised Toned Milk', quantity: 2, total: 108 },
         { id: 2, name: 'Modern White Sandwich Bread', quantity: 1, total: 45 },
@@ -51,14 +58,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '02 Feb 2026',
       status: 'Delivered',
       totalAmount: 1250,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.blr,
       products: [
         { id: 1, name: 'Aashirvaad Superior MP Sharbati Atta (5 kg)', quantity: 1, total: 345 },
         { id: 2, name: 'India Gate Basmati Rice (5 kg)', quantity: 1, total: 420 },
@@ -71,14 +72,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '26 Jan 2026',
       status: 'Delivered',
       totalAmount: 890,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.bom,
       products: [
         { id: 1, name: 'Cadbury Dairy Milk Silk Chocolate', quantity: 3, total: 525 },
         { id: 2, name: 'Haldiram Nagpur Aloo Bhujia', quantity: 2, total: 190 },
@@ -90,14 +85,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '15 Jan 2026',
       status: 'Delivered',
       totalAmount: 2150,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.blr,
       products: [
         { id: 1, name: 'Tata Tea Gold Leaf Tea', quantity: 2, total: 640 },
         { id: 2, name: 'Nescafe Classic Instant Coffee', quantity: 1, total: 425 },
@@ -110,14 +99,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '08 Jan 2026',
       status: 'Delivered',
       totalAmount: 620,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.del,
       products: [
         { id: 1, name: 'Britannia Good Day Butter Cookies', quantity: 4, total: 160 },
         { id: 2, name: 'Amul Butter 500g', quantity: 1, total: 275 },
@@ -129,14 +112,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '22 Dec 2025',
       status: 'Delivered',
       totalAmount: 1450,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.blr,
       products: [
         { id: 1, name: 'Surf Excel Matic Liquid Detergent', quantity: 1, total: 430 },
         { id: 2, name: 'Dettol Original Liquid Handwash Refill', quantity: 2, total: 190 },
@@ -149,14 +126,8 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '10 Dec 2025',
       status: 'Delivered',
       totalAmount: 380,
-      from: {
-        storeName: 'Adinsi Central Store - Noida Sec 62',
-        address: 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309'
-      },
-      to: {
-        customerName: customerFullName,
-        address: customerAddress
-      },
+      from: superAdminFrom,
+      to: centralHubs.del,
       products: [
         { id: 1, name: 'Lay\'s India\'s Magic Masala Potato Chips', quantity: 5, total: 100 },
         { id: 2, name: 'Kurkure Masala Munch Crisps', quantity: 5, total: 100 },
@@ -164,6 +135,41 @@ const RecentOrders = ({ customerId, customerData }) => {
       ]
     }
   ];
+
+  // Persistent modal order so refresh does not close the popup
+  const [selectedModalOrder, setSelectedModalOrder] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlOrderId = params.get('orderId');
+      const savedOrderId = sessionStorage.getItem('super_admin_customer_order_modal');
+      const targetId = urlOrderId || savedOrderId;
+      if (targetId) {
+        const cleanTarget = targetId.replace('#', '').toLowerCase();
+        return ordersList.find((o) => o.orderId.replace('#', '').toLowerCase() === cleanTarget) || null;
+      }
+    } catch (e) {}
+    return null;
+  });
+
+  const handleOpenModal = (order) => {
+    setSelectedModalOrder(order);
+    try {
+      sessionStorage.setItem('super_admin_customer_order_modal', order.orderId);
+      const url = new URL(window.location.href);
+      url.searchParams.set('orderId', order.orderId.replace('#', ''));
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {}
+  };
+
+  const handleCloseModal = () => {
+    setSelectedModalOrder(null);
+    try {
+      sessionStorage.removeItem('super_admin_customer_order_modal');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('orderId');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {}
+  };
 
   return (
     <div className='bg-light border border-bordrColor rounded-2xl p-5'>
@@ -175,7 +181,7 @@ const RecentOrders = ({ customerId, customerData }) => {
         {ordersList.map((order, index) => (
           <div 
             key={index} 
-            onClick={() => setSelectedModalOrder(order)}
+            onClick={() => handleOpenModal(order)}
             className='flex justify-between border px-4 py-3 items-center border-gray-200 rounded-xl bg-white hover:bg-gray-50/50 transition-colors cursor-pointer'
           >
             <div className='flex items-center gap-3'>
@@ -201,7 +207,7 @@ const RecentOrders = ({ customerId, customerData }) => {
       {/* Order Details Popup Modal (Clean, matches design system) */}
       {selectedModalOrder && (
         <div 
-          onClick={() => setSelectedModalOrder(null)}
+          onClick={handleCloseModal}
           className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4'
         >
           <div 
@@ -220,7 +226,7 @@ const RecentOrders = ({ customerId, customerData }) => {
               </div>
               <button
                 type='button'
-                onClick={() => setSelectedModalOrder(null)}
+                onClick={handleCloseModal}
                 className='w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer flex-shrink-0 ml-3'
                 title='Close'
               >
@@ -229,14 +235,29 @@ const RecentOrders = ({ customerId, customerData }) => {
             </div>
 
             {/* Modal Body */}
-            <div className='p-6 pt-4 overflow-y-auto hide-scrollbar flex-1 space-y-5'>
-              {/* TO Destination Card */}
+            <div className='p-6 pt-4 overflow-y-auto hide-scrollbar flex-1 space-y-4'>
+              {/* FROM Super Admin Card */}
+              {selectedModalOrder.from && (
+                <div className='bg-[#F8FAFC] border border-gray-200/80 rounded-2xl p-4 text-left'>
+                  <span className='font-bold text-[11px] text-gray-500 uppercase tracking-wider block'>
+                    FROM
+                  </span>
+                  <p className='font-bold text-sm text-dark mt-1'>
+                    {selectedModalOrder.from.name || selectedModalOrder.from.storeName}
+                  </p>
+                  <p className='text-xs text-gray-500 mt-0.5 leading-relaxed'>
+                    {selectedModalOrder.from.address}
+                  </p>
+                </div>
+              )}
+
+              {/* TO Central Hub Card */}
               <div className='bg-[#F8FAFC] border border-gray-200/80 rounded-2xl p-4 text-left'>
                 <span className='font-bold text-[11px] text-gray-500 uppercase tracking-wider block'>
                   TO
                 </span>
                 <p className='font-bold text-sm text-dark mt-1'>
-                  {selectedModalOrder.to.customerName}
+                  {selectedModalOrder.to.name || selectedModalOrder.to.hubName || selectedModalOrder.to.customerName}
                 </p>
                 <p className='text-xs text-gray-500 mt-0.5 leading-relaxed'>
                   {selectedModalOrder.to.address}

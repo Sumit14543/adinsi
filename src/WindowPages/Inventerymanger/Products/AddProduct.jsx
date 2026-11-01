@@ -18,7 +18,175 @@ import { getStoredRegionalSuppliers } from '../../SuperAdmin/Suppliers/regionalS
 import { useAuth } from '../../../hooks/useAuth';
 import { getSupplierMaterialTypeMap } from '../../SuperAdmin/Suppliers/Add_Edit';
 import { getStoredLooseProducts, saveStoredLooseProducts } from '../../SuperAdmin/LooseProducts/looseProductData';
-import { Package } from 'lucide-react';
+import { Package, ChevronDown } from 'lucide-react';
+
+const MultiSupplierSelect = ({
+  suppliersList = [],
+  selectedSuppliers = [],
+  onChange,
+  disabled = false
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isOpen]);
+
+  const handleToggle = (idVal) => {
+    if (disabled) return;
+    const strId = String(idVal);
+    if (selectedSuppliers.includes(strId)) {
+      onChange(selectedSuppliers.filter(id => id !== strId));
+    } else {
+      onChange([...selectedSuppliers, strId]);
+    }
+  };
+
+  const handleRemove = (idVal) => {
+    if (disabled) return;
+    const strId = String(idVal);
+    onChange(selectedSuppliers.filter(id => id !== strId));
+  };
+
+  const filtered = suppliersList.filter(s => {
+    const name = (s.supp_name || s.name || s.supplier_name || '').toLowerCase();
+    const city = (s.supp_city || s.city || '').toLowerCase();
+    const q = searchQuery.toLowerCase().trim();
+    return !q || name.includes(q) || city.includes(q);
+  });
+
+  return (
+    <div className="relative w-full" ref={dropdownRef}>
+      {/* Trigger Button */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) setIsOpen(prev => !prev);
+        }}
+        className={`w-full min-h-[46px] flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-sm text-gray-700 hover:border-gray-300 focus:outline-none transition ${
+          isOpen ? 'border-[#00A63E] ring-1 ring-[#00A63E]/20' : ''
+        } ${disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'cursor-pointer'}`}
+      >
+        <div className="flex flex-wrap gap-1.5 items-center flex-1 min-w-0 text-left">
+          {selectedSuppliers.length === 0 ? (
+            <span className="text-gray-400 text-sm">Select Suppliers</span>
+          ) : (
+            selectedSuppliers.map(idVal => {
+              const supp = suppliersList.find(s => String(s.id || s.supp_slug || s.supp_name) === String(idVal));
+              const displayName = supp?.supp_name || supp?.name || supp?.supplier_name || `Supplier #${idVal}`;
+              return (
+                <span
+                  key={idVal}
+                  className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-900 border border-emerald-200/90 px-2.5 py-1 rounded-lg text-xs font-medium shadow-2xs max-w-full"
+                >
+                  <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">
+                    {displayName}
+                  </span>
+                  {!disabled && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(idVal);
+                      }}
+                      className="text-emerald-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-emerald-100 shrink-0"
+                      title="Remove"
+                    >
+                      <FiX className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </span>
+              );
+            })
+          )}
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#00A63E]' : ''
+          }`}
+        />
+      </button>
+
+      {/* Dropdown Menu */}
+      {isOpen && !disabled && (
+        <div className="absolute z-50 top-full left-0 mt-1.5 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden py-2 animate-in fade-in duration-150">
+          {/* Search bar inside dropdown if there are multiple suppliers */}
+          {suppliersList.length > 3 && (
+            <div className="px-3 pb-2 border-b border-gray-100">
+              <input
+                type="text"
+                placeholder="Search suppliers..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-[#00A63E] bg-gray-50/50"
+              />
+            </div>
+          )}
+
+          {/* Supplier Checkbox Options */}
+          <div className="max-h-56 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-gray-400 text-center">
+                No suppliers found
+              </div>
+            ) : (
+              filtered.map((s, idx) => {
+                const idVal = String(s.id || s.supp_slug || s.supp_name || idx);
+                const displayName = s.supp_name || s.name || s.supplier_name || `Supplier #${s.id}`;
+                const isSelected = selectedSuppliers.includes(idVal);
+                const city = s.supp_city || s.city || '';
+
+                return (
+                  <div
+                    key={`${idVal}-${idx}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggle(idVal);
+                    }}
+                    className={`px-3.5 py-2 text-xs cursor-pointer flex items-center justify-between gap-2.5 transition-colors select-none ${
+                      isSelected
+                        ? 'bg-emerald-50/70 text-emerald-900 font-semibold'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        readOnly
+                        className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                      />
+                      <div className="truncate">
+                        <span className="block truncate">{displayName}</span>
+                        {city && (
+                          <span className="text-[11px] text-gray-400 font-normal block truncate">
+                            {city}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const DEFAULT_VARIATIONS = ['Standard', 'Small', 'Medium', 'Large', 'Pack of 1', 'Pack of 2', 'Pack of 6', '100g', '250g', '500g', '1kg'];
 const DEFAULT_TAGS = ['Bestseller', 'New Arrival', 'Organic', 'Featured', 'On Sale', 'Fresh', 'Popular'];
@@ -66,8 +234,9 @@ const AddProduct = () => {
   const [variation, setVariation] = useState('');
   const [productTag, setProductTag] = useState('');
   const [dispositionStatus, setDispositionStatus] = useState('Returned');
-  const [supplier, setSupplier] = useState('');
+  const [selectedSuppliers, setSelectedSuppliers] = useState([]);
   const [suppliersList, setSuppliersList] = useState([]);
+  const supplier = selectedSuppliers.join(', ');
   const [price, setPrice] = useState('');
   const [unit, setUnit] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -195,30 +364,33 @@ const AddProduct = () => {
 
   useEffect(() => {
     if (isSuperAdmin && mode === 'add' && defaultSupplierId) {
-      setSupplier(String(defaultSupplierId));
+      setSelectedSuppliers([String(defaultSupplierId)]);
     }
   }, [isSuperAdmin, mode, defaultSupplierId]);
 
-  // Auto-detect if selected supplier is classified as Raw Material
+  // Auto-detect if any selected supplier is classified as Raw Material
   useEffect(() => {
-    if (!supplier) return;
+    if (!selectedSuppliers.length) return;
     try {
       const map = getSupplierMaterialTypeMap();
-      const sType = map[String(supplier).toLowerCase()] || '';
-      if (sType.toUpperCase().includes('RAW') || sType.toUpperCase().includes('BOTH')) {
+      const hasRaw = selectedSuppliers.some(suppId => {
+        const sType = map[String(suppId).toLowerCase()] || '';
+        return sType.toUpperCase().includes('RAW') || sType.toUpperCase().includes('BOTH');
+      });
+      if (hasRaw) {
         setIsRawMaterialProduct(true);
       }
     } catch (e) {
       console.error(e);
     }
-  }, [supplier]);
+  }, [selectedSuppliers]);
 
-  // Fetch suppliers list for Super Admin only (top 3-4 suppliers)
+  // Fetch suppliers list for Super Admin only
   useEffect(() => {
     if (!isSuperAdmin) return;
     const fetchSuppliers = async () => {
       try {
-        const response = await GetSuppliers({ page: 1, length: 10, is_active: true });
+        const response = await GetSuppliers({ page: 1, length: 50, is_active: true });
         const list = response?.data?.data || [];
         const regional = getStoredRegionalSuppliers() || [];
         const combined = [...list];
@@ -227,30 +399,27 @@ const AddProduct = () => {
             combined.push(r);
           }
         });
-        
-        let sliced = combined.slice(0, 4);
 
-        // If a default supplier is passed from Supplier Details and not in top 4, include it so the select shows it
+        // If a default supplier is passed from Supplier Details and not in list, include it
         if (defaultSupplierId) {
           const match = combined.find(s => String(s.id) === String(defaultSupplierId) || s.supp_slug === defaultSupplierId || s.supp_name === defaultSupplierId);
           if (match) {
-            if (!sliced.some(s => String(s.id) === String(match.id) || s.supp_slug === match.supp_slug)) {
-              sliced = [match, ...sliced];
+            if (!combined.some(s => String(s.id) === String(match.id) || s.supp_slug === match.supp_slug)) {
+              combined.unshift(match);
             }
           } else if (defaultSupplierObj) {
-            sliced = [defaultSupplierObj, ...sliced];
+            combined.unshift(defaultSupplierObj);
           }
         }
 
-        setSuppliersList(sliced);
+        setSuppliersList(combined);
       } catch (error) {
         console.error('Error fetching suppliers:', error);
         const regional = getStoredRegionalSuppliers() || [];
-        let sliced = regional.slice(0, 4);
-        if (defaultSupplierObj && !sliced.some(s => s.id === defaultSupplierObj.id)) {
-          sliced = [defaultSupplierObj, ...sliced];
+        if (defaultSupplierObj && !regional.some(s => s.id === defaultSupplierObj.id)) {
+          regional.unshift(defaultSupplierObj);
         }
-        setSuppliersList(sliced);
+        setSuppliersList(regional);
       }
     };
     fetchSuppliers();
@@ -270,19 +439,25 @@ const AddProduct = () => {
     setPrice(product.selling_price || product.price || '');
     setUnit(product.unit?.toString() || '');
 
-    // Supplier population (Super Admin only)
+    // Supplier population (Super Admin only - supports single or multiple)
     if (isSuperAdmin) {
       try {
         const suppMap = JSON.parse(localStorage.getItem('product_suppliers_map') || '{}');
         const key = (product.product_sku || product.sku || product.slug || product.name || '').toLowerCase();
-        if (suppMap[key]) {
-          setSupplier(suppMap[key]);
+        const mapped = suppMap[key];
+        if (mapped) {
+          const arr = Array.isArray(mapped) ? mapped : String(mapped).split(',').map(s => s.trim()).filter(Boolean);
+          setSelectedSuppliers(arr.map(String));
+        } else if (product.supplier_ids || product.suppliers) {
+          const raw = product.supplier_ids || product.suppliers;
+          const arr = Array.isArray(raw) ? raw : String(raw).split(',').map(s => s.trim()).filter(Boolean);
+          setSelectedSuppliers(arr.map(String));
         } else if (product.supplier_id || product.supplier || product.supplier_slug) {
-          setSupplier(product.supplier_id || product.supplier || product.supplier_slug);
+          setSelectedSuppliers([String(product.supplier_id || product.supplier || product.supplier_slug)]);
         }
       } catch {
         if (product.supplier_id || product.supplier) {
-          setSupplier(product.supplier_id || product.supplier);
+          setSelectedSuppliers([String(product.supplier_id || product.supplier)]);
         }
       }
     }
@@ -517,13 +692,18 @@ const AddProduct = () => {
       tag: productTag || null,
       selling_price: price ? parseFloat(price) : 0,
       unit: unit ? parseInt(unit) : null,
-      date_range: formattedDateRange,
-      start_date: startDate || null,
-      end_date: endDate || null,
-      discount_amount: discountAmount ? parseFloat(discountAmount) : 0,
-      discount_type: discountType,
+      date_range: isSuperAdmin ? '' : formattedDateRange,
+      start_date: isSuperAdmin ? null : (startDate || null),
+      end_date: isSuperAdmin ? null : (endDate || null),
+      discount_amount: isSuperAdmin ? 0 : (discountAmount ? parseFloat(discountAmount) : 0),
+      discount_type: isSuperAdmin ? '' : discountType,
       images: imageKeys,
-      ...(isSuperAdmin && supplier ? { supplier_id: supplier, supplier } : {})
+      ...(isSuperAdmin && selectedSuppliers.length > 0 ? {
+        supplier_ids: selectedSuppliers,
+        suppliers: selectedSuppliers,
+        supplier_id: selectedSuppliers[0],
+        supplier: selectedSuppliers.join(', ')
+      } : {})
     };
 
     try {
@@ -545,11 +725,12 @@ const AddProduct = () => {
             localStorage.setItem('product_disposition_status', JSON.stringify(dispMap));
           }
 
-          if (supplier && (sku || name)) {
+          if (selectedSuppliers.length > 0 && (sku || name)) {
             const suppMap = JSON.parse(localStorage.getItem('product_suppliers_map') || '{}');
-            if (sku) suppMap[sku.trim().toLowerCase()] = supplier;
-            if (name) suppMap[name.trim().toLowerCase()] = supplier;
-            if (productSlug) suppMap[productSlug.trim().toLowerCase()] = supplier;
+            const suppVal = selectedSuppliers.join(', ');
+            if (sku) suppMap[sku.trim().toLowerCase()] = suppVal;
+            if (name) suppMap[name.trim().toLowerCase()] = suppVal;
+            if (productSlug) suppMap[productSlug.trim().toLowerCase()] = suppVal;
             localStorage.setItem('product_suppliers_map', JSON.stringify(suppMap));
           }
         }
@@ -564,7 +745,7 @@ const AddProduct = () => {
               (name && p.name.toLowerCase() === name.trim().toLowerCase())
             );
             
-            const selectedSupplierObj = suppliersList.find(s => String(s.id || s.supp_slug || s.supp_name) === String(supplier));
+            const selectedSupplierObj = suppliersList.find(s => selectedSuppliers.includes(String(s.id || s.supp_slug || s.supp_name)));
             const selectedCategoryObj = categories.find(c => String(c.id) === String(category));
             const selectedUnitObj = unitsList.find(u => String(u.id) === String(unit));
 
@@ -712,29 +893,17 @@ const AddProduct = () => {
                 />
               </div>
 
-              {/* Supplier (Super Admin Only, and only when NOT already on a specific supplier page) */}
-              {isSuperAdmin && !isFromSpecificSupplier && (
+              {/* Supplier (Super Admin Only) - Supports Multiple Suppliers */}
+              {isSuperAdmin && (
                 <div className="md:col-span-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Supplier
                   </label>
-                  <select
-                    name="supplier"
-                    value={supplier}
-                    onChange={(e) => setSupplier(e.target.value)}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
-                  >
-                    <option value="">Select Supplier</option>
-                    {suppliersList.map((s, idx) => {
-                      const idVal = s.id || s.supp_slug || s.supp_name || idx;
-                      const displayName = s.supp_name || s.name || s.supplier_name || `Supplier #${s.id}`;
-                      return (
-                        <option key={idVal} value={idVal}>
-                          {displayName}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <MultiSupplierSelect
+                    suppliersList={suppliersList}
+                    selectedSuppliers={selectedSuppliers}
+                    onChange={(newList) => setSelectedSuppliers(newList)}
+                  />
                 </div>
               )}
             </div>
@@ -984,64 +1153,66 @@ const AddProduct = () => {
           )}
         </div>
 
-        {/* Product Discount */}
-        <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 mb-5">Product Discount</h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {/* Start Date Calendar Picker */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                name="startDate"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
-              />
-            </div>
+        {/* Product Discount (Hidden for Super Admin) */}
+        {!isSuperAdmin && (
+          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm">
+            <h2 className="text-lg font-semibold text-gray-900 mb-5">Product Discount</h2>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              {/* Start Date Calendar Picker */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input
+                  type="date"
+                  name="startDate"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
+                />
+              </div>
 
-            {/* End Date Calendar Picker */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                name="endDate"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
-              />
-            </div>
+              {/* End Date Calendar Picker */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <input
+                  type="date"
+                  name="endDate"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition cursor-pointer bg-white"
+                />
+              </div>
 
-            {/* Discount Amount */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Discount Amount</label>
-              <input
-                type="number"
-                name="discountAmount"
-                placeholder="Enter Amount"
-                value={discountAmount}
-                onChange={(e) => setDiscountAmount(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
-              />
-            </div>
+              {/* Discount Amount */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Discount Amount</label>
+                <input
+                  type="number"
+                  name="discountAmount"
+                  placeholder="Enter Amount"
+                  value={discountAmount}
+                  onChange={(e) => setDiscountAmount(e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition"
+                />
+              </div>
 
-            {/* Discount Type (Percent or Fixed) */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Percent or Fixed</label>
-              <select
-                name="discountType"
-                value={discountType}
-                onChange={(e) => setDiscountType(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
-              >
-                <option value="">Percent or Fixed</option>
-                <option value="Percent">Percent</option>
-                <option value="Fixed">Fixed</option>
-              </select>
+              {/* Discount Type (Percent or Fixed) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Percent or Fixed</label>
+                <select
+                  name="discountType"
+                  value={discountType}
+                  onChange={(e) => setDiscountType(e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 outline-none focus:border-[#00A63E] transition bg-white cursor-pointer"
+                >
+                  <option value="">Percent or Fixed</option>
+                  <option value="Percent">Percent</option>
+                  <option value="Fixed">Fixed</option>
+                </select>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Bottom Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-4 pb-6">

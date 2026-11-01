@@ -275,24 +275,6 @@ const AddDeliveryPartner = ({ isOpen, onClose, onSuccess, mode = 'add', partnerD
           </p>
         </div>
 
-        {/* User Type - Dropdown with only Delivery Partner option */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            User Type <span className="text-red-500">*</span>
-          </label>
-          <select
-            name="user_type"
-            value={formData.user_type}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-gray-50"
-            required
-            disabled={isLoading}
-          >
-            <option value="DM">Delivery Partner</option>
-          </select>
-          <p className="text-xs text-gray-500 mt-1">User type is set to Delivery Partner by default</p>
-        </div>
-
         {/* Info Note */}
         <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
           <p className="text-xs text-blue-700">

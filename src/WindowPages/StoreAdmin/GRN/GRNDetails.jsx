@@ -139,7 +139,7 @@ const GRNDetails = () => {
                     <BackButton fallbackPath='/dashboard/grn' />
                     <div className='flex items-center gap-3'>
                         <Title title={displayGRN} />
-                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>Purchase Order: <span className='text-[#9810FA]'>{displayPO}</span></span>
+                        <span className='font-inter font-normal text-[16px] text-[#7E6F67] leading-6'>Stock Order: <span className='text-[#9810FA]'>{displayPO?.replace(/^PO/i, 'SO')}</span></span>
                     </div>
                 </div>
 

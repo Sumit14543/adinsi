@@ -75,6 +75,13 @@ const PicklistDetails = () => {
     const picklist = location.state?.picklist || fallbackPicklist;
     const fallbackPath = location.state?.from || '/dashboard/picklist-packing';
 
+    // Store Admin delivers to customer, while Central Hub / Super Admin always fulfills and delivers to Stores
+    const isStoreCustomerDelivery = Boolean(
+        fallbackPath.includes('/dashboard/picklist') &&
+        !fallbackPath.includes('picklist-packing') &&
+        (normalizedRole === 'STORE_ADMIN' || normalizedRole === 'STORE_INVENTORY_MANAGER' || normalizedRole === 'AD' || normalizedRole === 'IM')
+    );
+
     // Status state initialized from picklist or localStorage
     const [currentStatus, setCurrentStatus] = useState(() => {
         try {
@@ -346,19 +353,19 @@ const PicklistDetails = () => {
                     <div class="barcode-text">* ${orderId} *</div>
                 </div>
 
-                ${isSuperAdminOnly ? `
-                <div class="section">
-                    <div class="section-title">DELIVER TO STORE:</div>
-                    <div class="store-name">${storeName}</div>
-                    <div class="store-meta">${storeCode} • ${storePhone}</div>
-                    <div class="store-address">${storeAddress}</div>
-                </div>
-                ` : `
+                ${isStoreCustomerDelivery ? `
                 <div class="section">
                     <div class="section-title">DELIVER TO CUSTOMER:</div>
                     <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${customerName}</div>
                     <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">ORDER ID: <strong>${orderId}</strong> • ${customerPhone}</div>
                     <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${customerAddress}</div>
+                </div>
+                ` : `
+                <div class="section">
+                    <div class="section-title">DELIVER TO STORE:</div>
+                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${storeName}</div>
+                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">STORE CODE: <strong>${storeCode}</strong> • ${storePhone}</div>
+                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${storeAddress}</div>
                 </div>
                 `}
 
@@ -451,16 +458,16 @@ const PicklistDetails = () => {
     // Summary Cards: Role-aware
     const summaryCards = [
         {
-            title: isSuperAdminOnly ? 'Customer Details' : 'Store Details',
-            value: isSuperAdminOnly
+            title: isStoreCustomerDelivery ? 'Customer Details' : 'Store Details',
+            value: isStoreCustomerDelivery
                 ? (picklist.customer?.name || 'Customer Name')
-                : (picklist.store || 'Mumbai Central Store'),
-            subValue: isSuperAdminOnly
+                : (picklist.store || picklist.storeName || 'Mumbai Central Store'),
+            subValue: isStoreCustomerDelivery
                 ? (picklist.customer?.phone || '-')
                 : (picklist.storeCode
                     ? `${picklist.storeCode} • ${picklist.storePhone || '+91 98765 43210'}`
                     : (picklist.storePhone || '+91 98765 43210')),
-            icon: isSuperAdminOnly
+            icon: isStoreCustomerDelivery
                 ? <PhoneIcon width={20} height={20} stroke={'#2563EB'} />
                 : <StoreIcon width={20} height={20} stroke={'#2563EB'} />,
             color: 'text-dark text-base',

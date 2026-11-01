@@ -233,6 +233,9 @@ const UserDetails = () => {
       email: userData.email,
       phone: userData.mobile,
       role: userData.user_type,
+      department: userData.department || '',
+      location: userData.location || userData.address || '',
+      joinDate: userData.join_date || (userData.created_at ? userData.created_at.slice(0, 10) : ''),
     };
     setSelectedUser(editUser);
     setIsAddUserOpen(true);

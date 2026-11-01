@@ -8,6 +8,7 @@ import Card from '../DeliveryPartners/components/Card';
 import { ChevronDown, Calendar, Repeat, Eye, X, CheckCircle2 } from 'lucide-react';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
+import MultiSelectDropdown from '../../../components/DeshBoardComponents/common/MultiSelectDropdown';
 
 const REPEAT_PATTERN_OPTIONS = [
   { value: 'daily', label: 'Daily' },
@@ -30,9 +31,9 @@ const ScheduleCount = () => {
   const [untilDate, setUntilDate] = useState('');
   const [assignTo, setAssignTo] = useState(['Priya Sharma (CH-Inventory Manager)']);
   const [notes, setNotes] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState('');
-  const [selectedItems, setSelectedItems] = useState([]);
+  const [selectedItemIds, setSelectedItemIds] = useState([]);
   
   // Preview Modal
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -67,23 +68,30 @@ const ScheduleCount = () => {
 
   const mockItems = [
     { id: 1, name: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', category: 'Vegetables & Fruits', location: 'Zone A' },
-    { id: 2, name: 'Capsicum (Green)', sku: 'VEG-CAP-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 2, name: 'Capsicum (Green) 500g', sku: 'VEG-CAP-001', category: 'Vegetables & Fruits', location: 'Zone A' },
     { id: 3, name: 'Cucumber 500g', sku: 'VEG-CUC-001', category: 'Vegetables & Fruits', location: 'Zone A' },
     { id: 4, name: 'Amul Paneer 200g', sku: 'DAI-PNR-001', category: 'Dairy & Eggs', location: 'Zone B' },
-    { id: 5, name: 'Tomatoes 1kg', sku: 'VEG-TOM-001', category: 'Vegetables & Fruits', location: 'Zone A' },
-    { id: 6, name: 'Onions 1kg', sku: 'VEG-ONI-001', category: 'Vegetables & Fruits', location: 'Zone A' },
-    { id: 7, name: 'Whole Milk 1L', sku: 'DAI-MIL-001', category: 'Dairy & Eggs', location: 'Zone B' },
-    { id: 8, name: 'Gluten Free Oats 1kg', sku: 'GRN-OAT-001', category: 'Grains & Staples', location: 'Zone C' }
+    { id: 5, name: 'Fresh Tomatoes 1kg', sku: 'VEG-TOM-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 6, name: 'Red Onions 1kg', sku: 'VEG-ONI-001', category: 'Vegetables & Fruits', location: 'Zone A' },
+    { id: 7, name: 'Amul Taaza Whole Milk 1L', sku: 'DAI-MIL-001', category: 'Dairy & Eggs', location: 'Zone B' },
+    { id: 8, name: 'Gluten Free Oats 1kg', sku: 'GRN-OAT-001', category: 'Grains & Staples', location: 'Zone C' },
+    { id: 9, name: 'Modern White Sandwich Bread', sku: 'BAK-BRD-001', category: 'Bakery & Snacks', location: 'Zone B' },
+    { id: 10, name: 'Tata Tea Gold Leaf Tea 500g', sku: 'BEV-TEA-001', category: 'Beverages & Smoothies', location: 'Zone C' },
+    { id: 11, name: 'Fortune Sunlite Sunflower Oil 1L', sku: 'OIL-SUN-001', category: 'Grains & Staples', location: 'Zone C' },
+    { id: 12, name: 'Aashirvaad Sharbati Atta 5kg', sku: 'GRN-ATT-001', category: 'Grains & Staples', location: 'Zone C' },
+    { id: 13, name: 'India Gate Basmati Rice 5kg', sku: 'GRN-RIC-001', category: 'Grains & Staples', location: 'Zone C' },
+    { id: 14, name: 'Cadbury Dairy Milk Silk 150g', sku: 'SNK-CHOC-001', category: 'Bakery & Snacks', location: 'Zone D' },
+    { id: 15, name: 'Frozen Green Peas 500g', sku: 'FRZ-PEA-001', category: 'Frozen Foods', location: 'Zone D' }
   ];
 
   const getItemsToCount = () => {
     switch (countType) {
       case 'full':
-        return mockItems.length * 15; // Represents full store items
+        return mockItems.length * 15;
       case 'partial':
-        return selectedItems.length;
+        return selectedItemIds.length;
       case 'category':
-        return selectedCategory ? 24 : 0;
+        return selectedCategories.length * 24;
       case 'location':
         return selectedLocation ? 18 : 0;
       default:
@@ -140,20 +148,49 @@ const ScheduleCount = () => {
       toast.error('Please select an "Until" end date for the recurring audit');
       return;
     }
-    if (countType === 'category' && !selectedCategory) {
-      toast.error('Please select a category for Category Count');
+    if (countType === 'category' && selectedCategories.length === 0) {
+      toast.error('Please select at least one category for Category Count');
       return;
     }
     if (countType === 'location' && !selectedLocation) {
       toast.error('Please select a location/zone for Location Count');
       return;
     }
-    if (countType === 'partial' && selectedItems.length === 0) {
-      toast.error('Please add at least one item for Partial Count');
+    if (countType === 'partial' && selectedItemIds.length === 0) {
+      toast.error('Please select at least one item to audit for Partial Count');
       return;
     }
 
     const generatedAuditId = `AUD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newAudit = {
+      countId: generatedAuditId,
+      requestedBy: { name: 'Store Admin', role: 'Store Admin' },
+      countedBy: { name: assignTo[0]?.split('(')[0]?.trim() || 'Priya Sharma', role: 'Store Inventory Manager' },
+      auditType: countType === 'full' 
+        ? 'Full Count' 
+        : countType === 'partial' 
+        ? `Partial Count (${selectedItemIds.length} Items)` 
+        : countType === 'category' 
+        ? `Category Count (${selectedCategories.join(', ') || 'General'})` 
+        : `Location Count (${selectedLocation || 'Zone A'})`,
+      schedulePattern: scheduleType === 'once' ? 'Once' : repeatPattern === 'daily' ? 'Daily' : repeatPattern === 'weekly' ? 'Weekly' : repeatPattern === 'biweekly' ? 'Bi-Weekly' : 'Monthly',
+      scheduledDate: scheduledDate,
+      completedDate: '-',
+      store: 'Adinsi Retail Store',
+      systemItems: getItemsToCount(),
+      physicalItems: 0,
+      varianceQty: 0,
+      damageQty: 0,
+      writeOffGenerated: false,
+      status: 'Pending',
+      itemsList: countType === 'partial' ? mockItems.filter(item => selectedItemIds.includes(item.id)) : []
+    };
+    try {
+      const existing = JSON.parse(localStorage.getItem('adinsi_stock_audits') || 'null');
+      const base = existing && Array.isArray(existing) ? existing : [];
+      localStorage.setItem('adinsi_stock_audits', JSON.stringify([newAudit, ...base]));
+    } catch (e) {}
+
     toast.success(`Stock Audit ${generatedAuditId} scheduled successfully!`);
     navigate('/dashboard/cycle-count');
   };
@@ -257,13 +294,20 @@ const ScheduleCount = () => {
 
               {countType === 'category' && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                    Select Category <span className="text-red-500">*</span>
-                  </label>
-                  <CustomDropdown
-                    value={selectedCategory}
-                    onChange={(val) => setSelectedCategory(val)}
-                    options={categories}
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-xs font-semibold text-gray-700">
+                      Select Category <span className="text-red-500">*</span>
+                    </label>
+                    {selectedCategories.length > 0 && (
+                      <span className="text-xs text-[#00A63E] font-medium">
+                        {selectedCategories.length} {selectedCategories.length === 1 ? 'category' : 'categories'} selected
+                      </span>
+                    )}
+                  </div>
+                  <MultiSelectDropdown
+                    selectedValues={selectedCategories}
+                    onChange={(vals) => setSelectedCategories(vals)}
+                    options={categories.map((c) => ({ value: c, label: c }))}
                     placeholder="Choose a category to audit..."
                     className="w-full"
                     triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
@@ -289,37 +333,67 @@ const ScheduleCount = () => {
 
               {countType === 'partial' && (
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-semibold text-gray-700">Selected Specific Items ({selectedItems.length})</span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedItems(mockItems.slice(0, 4))}
-                      className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-xs font-medium transition"
-                    >
-                      + Select Sample Items
-                    </button>
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <label className="block text-xs font-semibold text-gray-700">
+                        Select Items to Count <span className="text-red-500">*</span>
+                      </label>
+                      {selectedItemIds.length > 0 && (
+                        <span className="text-xs text-[#00A63E] font-medium">
+                          {selectedItemIds.length} {selectedItemIds.length === 1 ? 'item' : 'items'} selected
+                        </span>
+                      )}
+                    </div>
+                    <MultiSelectDropdown
+                      selectedValues={selectedItemIds}
+                      onChange={(newIds) => setSelectedItemIds(newIds)}
+                      options={mockItems.map((item) => ({
+                        value: item.id,
+                        label: item.name,
+                        sublabel: `SKU: ${item.sku} • ${item.category}`,
+                      }))}
+                      placeholder="Choose items to count..."
+                      searchable={true}
+                      className="w-full"
+                      triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
+                    />
                   </div>
-                  {selectedItems.length > 0 ? (
-                    <div className="border border-gray-200 rounded-xl divide-y text-xs">
-                      {selectedItems.map((item, idx) => (
-                        <div key={idx} className="p-2.5 flex justify-between items-center">
-                          <div>
-                            <span className="font-semibold text-gray-900">{item.name}</span>
-                            <span className="text-gray-500 ml-2">SKU: {item.sku}</span>
+
+                  {/* Selected Specific Items Preview */}
+                  {selectedItemIds.length > 0 ? (
+                    <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
+                      <div className="bg-gray-50 px-3 py-2 border-b border-gray-200 flex justify-between items-center">
+                        <span className="font-semibold text-gray-700">Selected Specific Items ({selectedItemIds.length})</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedItemIds([])}
+                          className="text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                        >
+                          Clear All
+                        </button>
+                      </div>
+                      <div className="divide-y divide-gray-100 max-h-56 overflow-y-auto">
+                        {mockItems.filter((item) => selectedItemIds.includes(item.id)).map((item) => (
+                          <div key={item.id} className="p-2.5 flex justify-between items-center hover:bg-gray-50/60 transition-colors">
+                            <div>
+                              <span className="font-semibold text-gray-900">{item.name}</span>
+                              <span className="text-gray-500 ml-2">SKU: {item.sku}</span>
+                              <span className="text-gray-400 ml-2">({item.category})</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedItemIds(selectedItemIds.filter((id) => id !== item.id))}
+                              className="text-red-600 hover:text-red-700 font-medium cursor-pointer ml-2"
+                            >
+                              Remove
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedItems(selectedItems.filter((_, i) => i !== idx))}
-                            className="text-red-600 hover:text-red-700 text-xs font-medium"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   ) : (
-                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-xs text-gray-500">
-                      No items added yet. Click "+ Select Sample Items" to pick items for partial audit.
+                    <div className="text-center py-5 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-xs text-gray-500">
+                      No items selected yet. Use the dropdown above to choose specific items to audit.
                     </div>
                   )}
                 </div>
@@ -492,6 +566,24 @@ const ScheduleCount = () => {
                   <span className="text-xs text-gray-500">Audit Scope:</span>
                   <span className="font-semibold text-gray-900 capitalize">{countType} Count</span>
                 </div>
+
+                {countType === 'category' && selectedCategories.length > 0 && (
+                  <div className="flex justify-between items-start border-b pb-2 text-xs">
+                    <span className="text-gray-500">Categories:</span>
+                    <span className="font-semibold text-gray-900 text-right max-w-44 truncate" title={selectedCategories.join(', ')}>
+                      {selectedCategories.join(', ')}
+                    </span>
+                  </div>
+                )}
+
+                {countType === 'partial' && selectedItemIds.length > 0 && (
+                  <div className="flex justify-between items-center border-b pb-2 text-xs">
+                    <span className="text-gray-500">Selected Items:</span>
+                    <span className="font-semibold text-gray-900">
+                      {selectedItemIds.length} {selectedItemIds.length === 1 ? 'item' : 'items'}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex justify-between items-center border-b pb-2">
                   <span className="text-xs text-gray-500">Schedule Pattern:</span>

@@ -4,6 +4,7 @@ import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderB
 import {
   SearchIcon,
   LocationIcon,
+  PhoneIcon,
   BackArrowIcon,
   CheckCircleIcon,
   DeliveredIcon,
@@ -1289,7 +1290,7 @@ const SuperAdminCentralHubPO = () => {
     },
     {
       id: 'contact',
-      header: 'CONTACT & LOCATION',
+      header: 'CONTACT',
       accessor: 'phone',
       minWidth: '180px',
       headerClassName: 'text-left',
@@ -1297,10 +1298,24 @@ const SuperAdminCentralHubPO = () => {
       render: (row) => (
         <div className="flex flex-col py-2">
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#008236]" />
+            <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="flex-shrink-0" />
             <span className="font-inter text-sm text-[#434241]">{row.phone}</span>
           </div>
-          <span className="font-inter text-xs text-[#7E6F67] mt-0.5">{row.city} • {row.email}</span>
+          <span className="font-inter text-xs text-[#7E6F67] mt-0.5">{row.email}</span>
+        </div>
+      )
+    },
+    {
+      id: 'location',
+      header: 'LOCATION',
+      accessor: 'city',
+      minWidth: '130px',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
+      render: (row) => (
+        <div className="flex items-center gap-1.5 py-2">
+          <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="flex-shrink-0" />
+          <span className="font-inter text-sm text-[#434241]">{row.city || 'N/A'}</span>
         </div>
       )
     },
@@ -1311,19 +1326,13 @@ const SuperAdminCentralHubPO = () => {
       minWidth: '180px',
       headerClassName: 'text-center',
       cellClassName: 'text-center',
-      render: (row) => {
-        const productPreview = row.products.map((p) => p.product).slice(0, 2).join(', ') + (row.products.length > 2 ? '...' : '');
-        return (
-          <div className="flex flex-col items-center justify-center py-2">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-dark border border-gray-200">
-              {row.products.length} {row.products.length === 1 ? 'Product' : 'Products'}
-            </span>
-            <span className="font-inter text-[11px] text-[#7E6F67] mt-1 max-w-[170px] truncate" title={row.products.map((p) => p.product).join(', ')}>
-              {productPreview}
-            </span>
-          </div>
-        );
-      }
+      render: (row) => (
+        <div className="flex items-center justify-center py-2">
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-dark border border-gray-200">
+            {row.products.length} {row.products.length === 1 ? 'Product' : 'Products'}
+          </span>
+        </div>
+      )
     },
     {
       id: 'stock_health',

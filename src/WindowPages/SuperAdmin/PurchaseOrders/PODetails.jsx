@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { PrinterIcon, XIcon, FileIcon } from '../../../assets/SvgIcons/SvgIcons'
 
-const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentralHubAdmin: propIsCentralHubAdmin }) => {
+const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentralHubAdmin: propIsCentralHubAdmin, title: propTitle }) => {
   const navigate = useNavigate();
   if (!poData) return null;
 
@@ -210,7 +210,7 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentral
   return (
     <Dialog
       isOpen={isOpen}
-      title={isCentralHubAdmin ? 'Restock Order Details' : 'Purchase Order Details'}
+      title={propTitle || (isCentralHubAdmin ? 'Restock Order Details' : 'Purchase Order Details')}
       onClose={onClose}
       size="xl"
       showCloseButton={true}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import { CheckCircleIcon, DeliveredIcon, FileIcon, HorizontalMoreIcon, PlusIcon, PrinterIcon, RupeeIcon, SuppliersIcon, TruckIcon } from '../../../assets/SvgIcons/SvgIcons'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
@@ -14,7 +14,7 @@ import CreatePOModal from './CreatePO'
 const dummyPOData = [
   {
     id: 1,
-    poNumber: 'PO-2024-001',
+    poNumber: 'SO-2024-001',
     supplier: 'Fresh Foods Supply Co.',
     supplierDetails: {
       name: 'Fresh Foods Supply Co.',
@@ -40,7 +40,7 @@ const dummyPOData = [
   },
   {
     id: 2,
-    poNumber: 'PO-2024-002',
+    poNumber: 'SO-2024-002',
     supplier: 'Dairy Fresh Farms',
     supplierDetails: {
       name: 'Dairy Fresh Farms',
@@ -66,7 +66,7 @@ const dummyPOData = [
   },
   {
     id: 3,
-    poNumber: 'PO-2024-003',
+    poNumber: 'SO-2024-003',
     supplier: 'Bakery Express',
     supplierDetails: {
       name: 'Bakery Express',
@@ -92,7 +92,7 @@ const dummyPOData = [
   },
   {
     id: 4,
-    poNumber: 'PO-2024-004',
+    poNumber: 'SO-2024-004',
     supplier: 'Beverage World',
     supplierDetails: {
       name: 'Beverage World',
@@ -118,7 +118,7 @@ const dummyPOData = [
   },
   {
     id: 5,
-    poNumber: 'PO-2024-005',
+    poNumber: 'SO-2024-005',
     supplier: 'Spice Hub',
     supplierDetails: {
       name: 'Spice Hub',
@@ -144,7 +144,7 @@ const dummyPOData = [
   },
   {
     id: 6,
-    poNumber: 'PO-2024-006',
+    poNumber: 'SO-2024-006',
     supplier: 'Meat & More',
     supplierDetails: {
       name: 'Meat & More',
@@ -170,7 +170,7 @@ const dummyPOData = [
   },
   {
     id: 7,
-    poNumber: 'PO-2024-007',
+    poNumber: 'SO-2024-007',
     supplier: 'Organic Harvest',
     supplierDetails: {
       name: 'Organic Harvest',
@@ -196,7 +196,7 @@ const dummyPOData = [
   },
   {
     id: 8,
-    poNumber: 'PO-2024-008',
+    poNumber: 'SO-2024-008',
     supplier: 'Seafood Specialists',
     supplierDetails: {
       name: 'Seafood Specialists',
@@ -222,7 +222,7 @@ const dummyPOData = [
   },
   {
     id: 9,
-    poNumber: 'PO-2024-009',
+    poNumber: 'SO-2024-009',
     supplier: 'Frozen Foods Ltd',
     supplierDetails: {
       name: 'Frozen Foods Ltd',
@@ -248,7 +248,7 @@ const dummyPOData = [
   },
   {
     id: 10,
-    poNumber: 'PO-2024-010',
+    poNumber: 'SO-2024-010',
     supplier: 'Grains & Pulses Co',
     supplierDetails: {
       name: 'Grains & Pulses Co',
@@ -274,7 +274,7 @@ const dummyPOData = [
   },
   {
     id: 11,
-    poNumber: 'PO-2024-011',
+    poNumber: 'SO-2024-011',
     supplier: 'Paper Products Inc',
     supplierDetails: {
       name: 'Paper Products Inc',
@@ -299,7 +299,7 @@ const dummyPOData = [
   },
   {
     id: 12,
-    poNumber: 'PO-2024-012',
+    poNumber: 'SO-2024-012',
     supplier: 'Cleaning Solutions',
     supplierDetails: {
       name: 'Cleaning Solutions',
@@ -325,7 +325,7 @@ const dummyPOData = [
   },
   {
     id: 13,
-    poNumber: 'PO-2024-013',
+    poNumber: 'SO-2024-013',
     supplier: 'Packaging World',
     supplierDetails: {
       name: 'Packaging World',
@@ -351,7 +351,7 @@ const dummyPOData = [
   },
   {
     id: 14,
-    poNumber: 'PO-2024-014',
+    poNumber: 'SO-2024-014',
     supplier: 'Kitchen Equipment Co',
     supplierDetails: {
       name: 'Kitchen Equipment Co',
@@ -377,7 +377,7 @@ const dummyPOData = [
   },
   {
     id: 15,
-    poNumber: 'PO-2024-015',
+    poNumber: 'SO-2024-015',
     supplier: 'Fresh Produce Ltd',
     supplierDetails: {
       name: 'Fresh Produce Ltd',
@@ -403,7 +403,7 @@ const dummyPOData = [
   },
   {
     id: 16,
-    poNumber: 'PO-2024-016',
+    poNumber: 'SO-2024-016',
     supplier: 'Beverage Distributors',
     supplierDetails: {
       name: 'Beverage Distributors',
@@ -429,7 +429,7 @@ const dummyPOData = [
   },
   {
     id: 17,
-    poNumber: 'PO-2024-017',
+    poNumber: 'SO-2024-017',
     supplier: 'Snacks & More',
     supplierDetails: {
       name: 'Snacks & More',
@@ -455,7 +455,7 @@ const dummyPOData = [
   },
   {
     id: 18,
-    poNumber: 'PO-2024-018',
+    poNumber: 'SO-2024-018',
     supplier: 'Dairy Delight',
     supplierDetails: {
       name: 'Dairy Delight',
@@ -481,7 +481,7 @@ const dummyPOData = [
   },
   {
     id: 19,
-    poNumber: 'PO-2024-019',
+    poNumber: 'SO-2024-019',
     supplier: 'Organic Farms',
     supplierDetails: {
       name: 'Organic Farms',
@@ -507,7 +507,7 @@ const dummyPOData = [
   },
   {
     id: 20,
-    poNumber: 'PO-2024-020',
+    poNumber: 'SO-2024-020',
     supplier: 'Bakery Fresh',
     supplierDetails: {
       name: 'Bakery Fresh',
@@ -607,12 +607,10 @@ const PurchaseOrders = () => {
 
   };
 
-  // Add this function to handle new PO creation
   const handleCreatePOModal = (newPO) => {
-    // Here you can add the new PO to your data
-    console.log('New PO created:', newPO);
-    // You can update your dummyPOData or make an API call
-    toast.success('Purchase Order created successfully');
+    setOrdersData(prev => [newPO, ...prev]);
+    setTotalResults(prev => prev + 1);
+    fetchOrders();
   };
 
   // Status options for dropdown
@@ -661,25 +659,31 @@ const PurchaseOrders = () => {
     setLoading(true);
     try {
       setTimeout(() => {
-        let filteredData = [...dummyPOData];
+        let generated = [];
+        try {
+          generated = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+        } catch (e) {}
+
+        let filteredData = [...generated, ...dummyPOData];
 
         if (activeFilter.value !== 'all') {
-          filteredData = filteredData.filter(po => po.status === activeFilter.value);
+          filteredData = filteredData.filter(po => (po.status || '').toLowerCase() === activeFilter.value.toLowerCase());
         }
 
         if (searchQuery) {
+          const q = searchQuery.toLowerCase();
           filteredData = filteredData.filter(po =>
-            po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            po.items.toLowerCase().includes(searchQuery.toLowerCase())
+            (po.poNumber || '').toLowerCase().includes(q) ||
+            (po.supplier || '').toLowerCase().includes(q) ||
+            (po.items || '').toLowerCase().includes(q)
           );
         }
 
         setOrdersData(filteredData);
         setTotalResults(filteredData.length);
-        setTotalPages(Math.ceil(filteredData.length / 10));
+        setTotalPages(Math.ceil(filteredData.length / 10) || 1);
         setLoading(false);
-      }, 500);
+      }, 250);
     } catch (error) {
       console.error('Error fetching orders:', error);
       setOrdersData(dummyPOData);
@@ -687,6 +691,16 @@ const PurchaseOrders = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleStorage = () => fetchOrders();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleStorage);
+    };
+  }, []);
 
 
 
@@ -701,8 +715,8 @@ const PurchaseOrders = () => {
   };
 
   const handleViewDetails = (row) => {
-    toast.info(`Viewing PO: ${row.poNumber}`);
-    console.log('View PO details:', row);
+    toast.info(`Viewing Stock Order: ${row.poNumber}`);
+    console.log('View Stock Order details:', row);
     setSelectedPOData(row);
     setIsPODetailsOpen(true);
     setActiveActionDropdown(null);
@@ -710,34 +724,81 @@ const PurchaseOrders = () => {
 
 
   const handlePrintPO = (row) => {
-    console.log('Print PO:', row);
-    toast.info(`Printing PO: ${row.poNumber}`);
+    console.log('Print Stock Order:', row);
+    toast.info(`Printing Stock Order: ${row.poNumber}`);
     setActiveActionDropdown(null);
   };
 
   const handleStatusChange = (row, newStatus) => {
-    // Update status in local state
     const updatedData = ordersData.map(item =>
-      item.id === row.id ? { ...item, status: newStatus } : item
+      item.id === row.id || item.poNumber === row.poNumber ? { ...item, status: newStatus } : item
     );
     setOrdersData(updatedData);
 
-    // Show success message
-    const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label;
-    toast.success(`PO ${row.poNumber} status updated to ${statusLabel}`);
+    try {
+      const generatedPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+      const updatedPOs = generatedPOs.map(po => {
+        if (po.id === row.id || po.poNumber === row.poNumber) {
+          return { ...po, status: newStatus };
+        }
+        return po;
+      });
+      localStorage.setItem('generated_purchase_orders', JSON.stringify(updatedPOs));
+    } catch (e) {}
 
-    // Close dropdown
+    // When status changes to delivered / completed, sync GRN to Completed and update store inventory
+    if (newStatus === 'delivered' || newStatus === 'completed') {
+      try {
+        const updatedGRNsMap = JSON.parse(localStorage.getItem('updated_grns') || '{}');
+        const grnKey = row.grnNumber || `GRN-${(row.poNumber || '').replace('PO-', '').replace('SO-', '')}` || row.id;
+        const totalItemsQty = row.itemsList ? row.itemsList.reduce((acc, i) => acc + (i.orderedQty || i.quantity || 0), 0) : 50;
+
+        updatedGRNsMap[grnKey] = {
+          ...(updatedGRNsMap[grnKey] || row),
+          status: 'Completed',
+          receivedQty: totalItemsQty
+        };
+        localStorage.setItem('updated_grns', JSON.stringify(updatedGRNsMap));
+
+        // Update Store inventory stock
+        const storeStock = JSON.parse(localStorage.getItem('store_inventory_stock') || '{}');
+        if (row.itemsList && Array.isArray(row.itemsList)) {
+          row.itemsList.forEach(item => {
+            const key = item.sku || item.name;
+            if (key) {
+              storeStock[key] = (storeStock[key] || 0) + (item.orderedQty || item.quantity || 0);
+            }
+          });
+          localStorage.setItem('store_inventory_stock', JSON.stringify(storeStock));
+        }
+      } catch (e) {}
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label || newStatus;
+    toast.success(`Stock Order ${row.poNumber} status updated to ${statusLabel}`);
     setActiveStatusDropdown(null);
   };
+
+  const allOrdersList = useMemo(() => {
+    let generated = [];
+    try {
+      generated = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+    } catch (e) {}
+    return [...generated, ...dummyPOData];
+  }, [ordersData]);
 
   // Calculate counts for each status
   const getStatusCount = (status) => {
     switch (status) {
-      case 'all': return dummyPOData.length;
-      case 'pending': return dummyPOData.filter(o => o.status === 'pending').length;
-      case 'shipped': return dummyPOData.filter(o => o.status === 'shipped').length;
-      case 'confirmed': return dummyPOData.filter(o => o.status === 'confirmed').length;
-      case 'delivered': return dummyPOData.filter(o => o.status === 'delivered').length;
+      case 'all': return allOrdersList.length;
+      case 'pending': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'pending').length;
+      case 'shipped': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'shipped').length;
+      case 'confirmed': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'confirmed').length;
+      case 'delivered': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'delivered').length;
       default: return 0;
     }
   };
@@ -779,7 +840,7 @@ const PurchaseOrders = () => {
   const badge = [
     {
       title: 'Total Orders',
-      value: dummyPOData.length,
+      value: allOrdersList.length,
       icon: <FileIcon width={24} height={24} stroke={'#2563EB'} />
     },
     {
@@ -804,7 +865,7 @@ const PurchaseOrders = () => {
     },
     {
       title: 'Total Value',
-      value: dummyPOData.reduce((sum, po) => sum + po.totalAmount, 0),
+      value: allOrdersList.reduce((sum, po) => sum + (Number(po.totalAmount) || 0), 0),
       icon: <RupeeIcon width={24} height={24} stroke={'#B84F0A'} />
     },
   ];
@@ -875,14 +936,14 @@ const PurchaseOrders = () => {
   const columns = [
     {
       id: 'poNumber',
-      header: 'PO Number',
+      header: 'SO NUMBER',
       accessor: 'poNumber',
       headerClassName: "flex justify-center",
       cellClassName: 'text-sm font-medium text-gray-900',
       minWidth: '180px',
       render: (row) => (
         <div className='flex flex-col ml-3 h-full'>
-          <p className='font-normal text-[16px] text-dark leading-6'>{row.poNumber}</p>
+          <p className='font-normal text-[16px] text-dark leading-6'>{row.poNumber?.replace(/^PO-/i, 'SO-') || row.poNumber}</p>
           <p className='font-normal text-[12px] text-[#6A7282] leading-4'>ID: {row.id}</p>
 
         </div>
@@ -1042,7 +1103,7 @@ const PurchaseOrders = () => {
         <HeaderButton
           onClick={handleCreatePO}
           icon={<PlusIcon width={20} height={20} />}
-          title={'Create PO'}
+          title={'Create Stock Order'}
           titleClass={'text-white'}
           hoverClass={'hover:bg-green-600'}
           className={'bg-[#00C900] rounded-xl'}
@@ -1069,7 +1130,7 @@ const PurchaseOrders = () => {
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
         filters={filterOptions}
-        searchPlaceholder="Search by PO number or items..."
+        searchPlaceholder="Search by SO number or items..."
         showSearch={true}
         showFilterCount={true}
       />

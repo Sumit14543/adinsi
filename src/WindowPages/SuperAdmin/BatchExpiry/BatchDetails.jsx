@@ -71,14 +71,7 @@ const BatchDetails = () => {
       bgLight: 'bg-yellow-50',
       borderColor: 'border-yellow-200'
     };
-    return {
-      label: 'Fresh',
-      color: 'text-[#008236] bg-[#DCFCE7]',
-      icon: <CheckCircleIcon width={20} height={20} stroke={'#008236'} />,
-      alert: 'This batch is fresh and has good shelf life.',
-      bgLight: 'bg-green-50',
-      borderColor: 'border-green-200'
-    };
+    return null;
   };
 
   const daysToExpiry = batch.daysToExpiry;
@@ -105,10 +98,12 @@ const BatchDetails = () => {
             titleClassName={'font-bold text-2xl text-dark'}
           />
         </div>
-        <span className={`px-3 border py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
-          {status.icon}
-          {status.label}
-        </span>
+        {status && (
+          <span className={`px-3 border py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
+            {status.icon}
+            {status.label}
+          </span>
+        )}
       </div>
 
       {/* Main Content Grid */}
@@ -117,66 +112,33 @@ const BatchDetails = () => {
         <div className='col-span-2 space-y-4'>
           <ProductInformation batch={batch} />
           <DatesExpiryCard batch={batch} status={status} />
+        </div>
+
+        {/* Right Column - Quick Summary & Supplier Information */}
+        <div className='col-span-1 space-y-4'>
+          {/* Quick Summary Card */}
+          <QuickSummary batch={batch} status={status} batchId={batchId} />
 
           {/* Supplier Information Card */}
           <Card className="p-6">
             <h2 className="text-[20px] font-bold text-dark mb-4">Supplier Information</h2>
             <div className='bg-[#F9FAFB] rounded-xl p-5'>
               <p className="text-sm font-normal text-[#4A5565] mb-1">Supplier Name</p>
-              <p className="font-bold text-[18px] text-dark">{batch.supplier}</p>
+              <p className="font-bold text-[18px] text-dark">{batch.supplier || 'N/A'}</p>
             </div>
           </Card>
 
-          {/* Additional Information Card */}
-          <Card className="p-6">
-            <h2 className="text-[20px] font-bold text-dark mb-4">Additional Information</h2>
-            <div className="space-y-3">
-              <div className='border-b pb-4 border-bordrColor'>
-                <p className="text-sm text-[#4A5565]">Created By</p>
-                <p className="font-bold text-[16px] text-dark">Admin</p>
-                <p className='text-[#4A5565] text-sm font-normal'>09 Feb 2026 10:30 AM</p>
-              </div>
-              <div className="">
-                <p className="text-sm text-[#4A5565] font-bold">Notes</p>
-                <div className='bg-[#F9FAFB] rounded-2xl w-full mt-4 p-5'>
-                  <p className="font-normal text-[16px] text-dark">{batch.notes}</p>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Right Column - Quick Summary & Actions */}
-        <div className='col-span-1 space-y-4'>
-          {/* Quick Summary Card */}
-          <QuickSummary batch={batch} status={status} batchId={batchId} />
-
-          {/* Actions Card (shown if write-off action is available) */}
-          {daysToExpiry <= 3 && (
-            <Card className="p-6">
-              <h2 className="text-[20px] font-bold text-dark mb-4">Actions</h2>
-              <div className="space-y-3">
-                <button
-                  type="button"
-                  onClick={handleCreateWriteOff}
-                  className="w-full flex items-center bg-[#00A63E] justify-center gap-2 p-3 rounded-lg hover:bg-green-700 transition-colors cursor-pointer"
-                >
-                  <AlertIcon width={16} height={16} stroke={'#fff'} />
-                  <span className="font-medium text-white">Create Write-Off</span>
-                </button>
+          {/* Alert Card */}
+          {status && (
+            <Card className={`p-6 border-2 ${status.borderColor} ${status.bgLight}`}>
+              <div className="flex items-start gap-2">
+                {status.icon}
+                <p className="text-sm font-medium text-dark">
+                  {status.alert}
+                </p>
               </div>
             </Card>
           )}
-
-          {/* Alert Card */}
-          <Card className={`p-6 border-2 ${status.borderColor} ${status.bgLight}`}>
-            <div className="flex items-start gap-2">
-              {status.icon}
-              <p className="text-sm font-medium text-dark">
-                {status.alert}
-              </p>
-            </div>
-          </Card>
         </div>
       </div>
 

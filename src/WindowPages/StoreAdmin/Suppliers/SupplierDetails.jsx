@@ -43,6 +43,12 @@ const SupplierDetails = () => {
     setLoading(true);
     setError(null);
 
+    if (location.state?.supplier) {
+      setSupplierData(location.state.supplier);
+      setLoading(false);
+      return;
+    }
+
     try {
       // Get token from localStorage or your auth context
       const token = localStorage.getItem('access_token') ||

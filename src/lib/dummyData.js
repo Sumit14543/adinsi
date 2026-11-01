@@ -841,16 +841,16 @@ const dummySuppliers = [
 ];
 
 const dummyCSUsers = [
-    { id: 1, first_name: 'Rohit', last_name: 'Sharma', email: 'rohit.sharma@adinsi.com', mobile: '9000010001', user_type: 'AD', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2024-01-15', last_active: '2026-08-10 09:12:00', last_update: '2026-08-10 09:12:00', created_at: '2024-01-15T09:00:00Z' },
-    { id: 2, first_name: 'Priya', last_name: 'Patel', email: 'priya.patel@adinsi.com', mobile: '9000010002', user_type: 'IM', is_active: true, is_mobile_verified: true, is_email_verified: false, join_date: '2024-03-22', last_active: '2026-08-10 08:45:00', last_update: '2026-08-10 08:45:00', created_at: '2024-03-22T09:00:00Z' },
-    { id: 3, first_name: 'Amit', last_name: 'Verma', email: 'amit.verma@adinsi.com', mobile: '9000010003', user_type: 'IM', is_active: false, is_mobile_verified: true, is_email_verified: true, join_date: '2024-06-10', last_active: '2026-07-28 14:20:00', last_update: '2026-07-28 14:20:00', created_at: '2024-06-10T09:00:00Z' },
-    { id: 4, first_name: 'Sneha', last_name: 'Iyer', email: 'sneha.iyer@adinsi.com', mobile: '9000010004', user_type: 'AD', is_active: true, is_mobile_verified: false, is_email_verified: true, join_date: '2024-09-01', last_active: '2026-08-09 18:30:00', last_update: '2026-08-09 18:30:00', created_at: '2024-09-01T09:00:00Z' },
-    { id: 5, first_name: 'Vikram', last_name: 'Singh', email: 'vikram.singh@adinsi.com', mobile: '9000010005', user_type: 'IM', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-01-20', last_active: '2026-08-10 10:05:00', last_update: '2026-08-10 10:05:00', created_at: '2025-01-20T09:00:00Z' },
-    { id: 6, first_name: 'Kavya', last_name: 'Reddy', email: 'kavya.reddy@adinsi.com', mobile: '9000010006', user_type: 'AD', is_active: false, is_mobile_verified: true, is_email_verified: false, join_date: '2025-02-11', last_active: '2026-06-30 12:00:00', last_update: '2026-06-30 12:00:00', created_at: '2025-02-11T09:00:00Z' },
-    { id: 7, first_name: 'Arjun', last_name: 'Nair', email: 'arjun.nair@adinsi.com', mobile: '9000010007', user_type: 'DM', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-04-05', last_active: '2026-08-10 11:40:00', last_update: '2026-08-10 11:40:00', created_at: '2025-04-05T09:00:00Z' },
-    { id: 8, first_name: 'Neha', last_name: 'Gupta', email: 'neha.gupta@adinsi.com', mobile: '9000010008', user_type: 'DM', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-05-17', last_active: '2026-08-10 08:15:00', last_update: '2026-08-10 08:15:00', created_at: '2025-05-17T09:00:00Z' },
-    { id: 9, first_name: 'Rahul', last_name: 'Das', email: 'rahul.das@adinsi.com', mobile: '9000010009', user_type: 'DM', is_active: false, is_mobile_verified: false, is_email_verified: true, join_date: '2025-07-02', last_active: '2026-07-15 16:50:00', last_update: '2026-07-15 16:50:00', created_at: '2025-07-02T09:00:00Z' },
-    { id: 10, first_name: 'Pooja', last_name: 'Kulkarni', email: 'pooja.k@adinsi.com', mobile: '9000010010', user_type: 'IM', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-09-28', last_active: '2026-08-09 20:00:00', last_update: '2026-08-09 20:00:00', created_at: '2025-09-28T09:00:00Z' },
+    { id: 1, first_name: 'Rohit', last_name: 'Sharma', email: 'rohit.sharma@adinsi.com', mobile: '9000010001', user_type: 'AD', department: 'Store Operations', location: 'Mumbai Central Store, Unit 4', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2024-01-15', last_active: '2026-08-10 09:12:00', last_update: '2026-08-10 09:12:00', created_at: '2024-01-15T09:00:00Z' },
+    { id: 2, first_name: 'Priya', last_name: 'Patel', email: 'priya.patel@adinsi.com', mobile: '9000010002', user_type: 'IM', department: 'Inventory Management', location: 'Andheri Hub, Store 2', is_active: true, is_mobile_verified: true, is_email_verified: false, join_date: '2024-03-22', last_active: '2026-08-10 08:45:00', last_update: '2026-08-10 08:45:00', created_at: '2024-03-22T09:00:00Z' },
+    { id: 3, first_name: 'Amit', last_name: 'Verma', email: 'amit.verma@adinsi.com', mobile: '9000010003', user_type: 'IM', department: 'Inventory Management', location: 'Borivali Store, Sector 5', is_active: false, is_mobile_verified: true, is_email_verified: true, join_date: '2024-06-10', last_active: '2026-07-28 14:20:00', last_update: '2026-07-28 14:20:00', created_at: '2024-06-10T09:00:00Z' },
+    { id: 4, first_name: 'Sneha', last_name: 'Iyer', email: 'sneha.iyer@adinsi.com', mobile: '9000010004', user_type: 'AD', department: 'Store Administration', location: 'Bandra West Branch', is_active: true, is_mobile_verified: false, is_email_verified: true, join_date: '2024-09-01', last_active: '2026-08-09 18:30:00', last_update: '2026-08-09 18:30:00', created_at: '2024-09-01T09:00:00Z' },
+    { id: 5, first_name: 'Vikram', last_name: 'Singh', email: 'vikram.singh@adinsi.com', mobile: '9000010005', user_type: 'IM', department: 'Stock Audits', location: 'Thane Central Warehouse', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-01-20', last_active: '2026-08-10 10:05:00', last_update: '2026-08-10 10:05:00', created_at: '2025-01-20T09:00:00Z' },
+    { id: 6, first_name: 'Kavya', last_name: 'Reddy', email: 'kavya.reddy@adinsi.com', mobile: '9000010006', user_type: 'AD', department: 'Store Operations', location: 'Navi Mumbai Hub', is_active: false, is_mobile_verified: true, is_email_verified: false, join_date: '2025-02-11', last_active: '2026-06-30 12:00:00', last_update: '2026-06-30 12:00:00', created_at: '2025-02-11T09:00:00Z' },
+    { id: 7, first_name: 'Arjun', last_name: 'Nair', email: 'arjun.nair@adinsi.com', mobile: '9000010007', user_type: 'DM', department: 'Logistics', location: 'Koramangala, Bengaluru', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-04-05', last_active: '2026-08-10 11:40:00', last_update: '2026-08-10 11:40:00', created_at: '2025-04-05T09:00:00Z' },
+    { id: 8, first_name: 'Neha', last_name: 'Gupta', email: 'neha.gupta@adinsi.com', mobile: '9000010008', user_type: 'DM', department: 'Logistics', location: 'Indiranagar, Bengaluru', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-05-17', last_active: '2026-08-10 08:15:00', last_update: '2026-08-10 08:15:00', created_at: '2025-05-17T09:00:00Z' },
+    { id: 9, first_name: 'Rahul', last_name: 'Das', email: 'rahul.das@adinsi.com', mobile: '9000010009', user_type: 'DM', department: 'Logistics', location: 'Salt Lake, Kolkata', is_active: false, is_mobile_verified: false, is_email_verified: true, join_date: '2025-07-02', last_active: '2026-07-15 16:50:00', last_update: '2026-07-15 16:50:00', created_at: '2025-07-02T09:00:00Z' },
+    { id: 10, first_name: 'Pooja', last_name: 'Kulkarni', email: 'pooja.k@adinsi.com', mobile: '9000010010', user_type: 'IM', department: 'Inventory Management', location: 'Pune Shivaji Nagar', is_active: true, is_mobile_verified: true, is_email_verified: true, join_date: '2025-09-28', last_active: '2026-08-09 20:00:00', last_update: '2026-08-09 20:00:00', created_at: '2025-09-28T09:00:00Z' },
 ];
 
 const dummyDeliveryPartners = [
@@ -918,16 +918,20 @@ export const getSupplierById = async (slug) => {
 };
 
 // --- Users (Admin / Inventory Manager) --------------------------------------
-export const CsUserReg = async (first_name, last_name, email, mobile, user_type) => {
+export const CsUserReg = async (first_name, last_name, email, mobile, user_type, department = 'Inventory Management', location = 'Mumbai Central Store', join_date = null, is_active = true) => {
     await delay();
     _csUsers.unshift({
         id: _csIdSeq.user++,
         first_name, last_name, email, mobile, user_type,
-        is_active: true,
+        department: department || 'Inventory Management',
+        location: location || 'Mumbai Central Store',
+        address: location || 'Mumbai Central Store',
+        is_active: is_active ?? true,
         is_mobile_verified: false,
         is_email_verified: false,
-        join_date: new Date().toISOString().slice(0, 10),
+        join_date: join_date || new Date().toISOString().slice(0, 10),
         last_active: '—',
+        last_update: new Date().toISOString(),
         created_at: new Date().toISOString(),
     });
     return ok({ message: 'User created successfully' }, 201);
@@ -941,9 +945,17 @@ export const CSgetAllusers = async (page = 1, length = 10, filters = {}) => {
     const results = list.slice((page - 1) * length, page * length);
     return ok({ results, count: list.length });
 };
-export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_active }) => {
+export const CSupdateUser = async ({ id, first_name, last_name, user_type, is_active, email, mobile, department, location, join_date }) => {
     await delay();
     const update = { first_name, last_name, user_type, last_update: new Date().toISOString() };
+    if (email !== undefined) update.email = email;
+    if (mobile !== undefined) update.mobile = mobile;
+    if (department !== undefined) update.department = department;
+    if (location !== undefined) {
+        update.location = location;
+        update.address = location;
+    }
+    if (join_date !== undefined) update.join_date = join_date;
     if (is_active !== undefined) update.status = is_active;
     if (is_active === true || is_active === 'ACTIVE') update.is_active = true;
     else if (is_active === false || is_active === 'INACTIVE') update.is_active = false;

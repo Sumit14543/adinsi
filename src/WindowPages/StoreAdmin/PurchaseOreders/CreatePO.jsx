@@ -17,10 +17,10 @@ const getCurrentISTDate = () => {
 
 const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
   const [formData, setFormData] = useState({
-    supplier: '',
+    supplier: 'Central Hub',
     expectedDelivery: '',
     notes: '',
-    items: [{ name: '', quantity: 0, unit: 'kg', price: 0 }]
+    items: [{ name: '', quantity: '', unit: 'kg', price: '' }]
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -75,10 +75,6 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
   };
 
   const handleSubmit = () => {
-    if (!formData.supplier) {
-      toast.error('Please select a supplier');
-      return;
-    }
     if (!formData.expectedDelivery) {
       toast.error('Please select expected delivery date');
       return;
@@ -96,33 +92,96 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
     setIsLoading(true);
 
     setTimeout(() => {
-      const processedItems = formData.items.map(item => ({
+      const processedItems = formData.items.map((item, idx) => ({
         ...item,
+        name: item.name.trim(),
+        sku: item.sku || (item.name ? item.name.substring(0, 3).toUpperCase() + '-SKU-' + (idx + 1) : `SKU-00${idx + 1}`),
         quantity: parseFloat(item.quantity),
+        orderedQty: parseFloat(item.quantity),
+        receivedQty: 0,
         price: parseFloat(item.price)
       }));
 
+      const uniqueSuffix = Date.now().toString().slice(-4);
+      const currentYear = new Date().getFullYear();
+      const poNumber = `SO-${currentYear}-${uniqueSuffix}`;
+      const grnNumber = `GRN-${currentYear}-${uniqueSuffix}`;
+
+      let storeName = 'Noida Sector 62 Cloud Store';
+      try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        if (u?.store_name || u?.store) storeName = u.store_name || u.store;
+      } catch (e) {}
+
       const newPO = {
         ...formData,
-        items: processedItems,
         id: Date.now(),
-        poNumber: `PO-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
-        createdDate: new Date().toISOString().split('T')[0], // store creation date in UTC (or IST, adjust as needed)
+        poNumber,
+        grnNumber,
+        store: storeName,
+        supplier: 'Central Hub',
+        supplierDetails: {
+          name: 'Central Hub',
+          contact: 'Central Hub Operations Manager',
+          email: 'hub.operations@adinsi.com',
+          phone: '+91 98765 00001'
+        },
+        items: processedItems.map(i => i.name).filter(Boolean).join(', ') || 'Store Replenishment Products',
+        itemsList: processedItems,
+        itemsCount: processedItems.length,
+        createdDate: new Date().toISOString().split('T')[0],
         status: 'pending',
-        totalAmount: calculateGrandTotal()
+        totalAmount: calculateGrandTotal(),
+        priority: 'Medium',
+        department: 'Store Operations'
       };
 
+      // 1. Automatic GRN Creation: Save to generated_purchase_orders
+      try {
+        const existingPOs = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
+        localStorage.setItem('generated_purchase_orders', JSON.stringify([newPO, ...existingPOs]));
+      } catch (err) {
+        console.error('Error saving stock order:', err);
+      }
+
+      // 2. Automatically generate GRN entry in updated_grns
+      try {
+        const existingUpdated = JSON.parse(localStorage.getItem('updated_grns') || '{}');
+        existingUpdated[grnNumber] = {
+          id: newPO.id,
+          grnNumber: grnNumber,
+          poNumber: poNumber,
+          supplier: 'Central Hub',
+          store: storeName,
+          date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          items: newPO.itemsCount,
+          expectedQty: processedItems.reduce((acc, i) => acc + (i.quantity || 0), 0),
+          receivedQty: 0,
+          amount: `₹${newPO.totalAmount.toLocaleString()}`,
+          status: 'Pending',
+          itemsList: newPO.itemsList
+        };
+        localStorage.setItem('updated_grns', JSON.stringify(existingUpdated));
+      } catch (err) {
+        console.error('Error auto-creating GRN:', err);
+      }
+
+      // 3. Dispatch storage event for real-time automatic workflow sync
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('storage'));
+      }
+
       onCreatePO?.(newPO);
-      toast.success('Purchase Order created successfully');
+      toast.success(`Stock Order ${poNumber} created and GRN ${grnNumber} generated automatically!`);
       setIsLoading(false);
       setFormData({
-        supplier: '',
+        supplier: 'Central Hub',
         expectedDelivery: '',
         notes: '',
         items: [{ name: '', quantity: '', unit: 'kg', price: '' }]
       });
       onClose();
-    }, 2000);
+    }, 600);
   };
 
   const footer = (
@@ -158,7 +217,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Purchase Order"
+      title="Create Stock Order"
       size="full"
       footer={footer}
     >
@@ -166,23 +225,16 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Supplier <span className="text-red-500">*</span>
+              Fulfillment Source (Central Hub)
             </label>
-            <select
-              value={formData.supplier}
-              onChange={handleSupplierChange}
-              disabled={isLoading}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#00C900] focus:border-transparent outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
-            >
-              <option value="">Select supplier</option>
-              <option value="Fresh Foods Supply Co.">Fresh Foods Supply Co.</option>
-              <option value="Dairy Fresh Farms">Dairy Fresh Farms</option>
-              <option value="Bakery Express">Bakery Express</option>
-              <option value="Beverage World">Beverage World</option>
-              <option value="Spice Hub">Spice Hub</option>
-              <option value="Meat & More">Meat & More</option>
-              <option value="Organic Harvest">Organic Harvest</option>
-            </select>
+            <input
+              type="text"
+              readOnly
+              value={formData.supplier || 'Central Hub'}
+              disabled={true}
+              className="w-full px-4 py-2 border border-gray-200 bg-gray-50 text-gray-800 font-medium rounded-lg text-sm outline-none cursor-default"
+            />
+            <p className="text-xs text-gray-400 mt-1">All store products are fulfilled directly by the single Central Hub</p>
           </div>
 
           <div>

@@ -48,24 +48,47 @@ const Suppliers = ({
   // ==========================================
   // TOP MAIN TAB: 'central' | 'regional' | 'requests'
   // ==========================================
+  const canAccessRequests = isSuperAdmin || isCentralHubAdmin;
+
   const [mainTab, setMainTab] = useState(() => {
     if (hideCentralSuppliers) return 'regional';
     try {
       const params = new URLSearchParams(window.location.search);
       const q = (params.get('tab') || '').toLowerCase().trim();
       if (q === 'regional' || q === 'regional-suppliers' || q === 'regional_suppliers') return 'regional';
-      if (q === 'requests' || q === 'supplier-requests' || q === 'supplier_requests') return 'requests';
+      if (canAccessRequests && (q === 'requests' || q === 'supplier-requests' || q === 'supplier_requests' || q === 'requested-suppliers' || q === 'requested_suppliers')) return 'requests';
       if (q === 'central' || q === 'central-suppliers') return 'central';
 
       if (!embedded) {
         const saved = sessionStorage.getItem('suppliers_main_tab');
-        if (saved && ['central', 'regional', 'requests'].includes(saved)) {
+        const allowedTabs = canAccessRequests ? ['central', 'regional', 'requests'] : ['central', 'regional'];
+        if (saved && allowedTabs.includes(saved)) {
           return saved;
         }
       }
     } catch {}
-    return defaultMainTab || 'central';
+    return defaultMainTab || (hideCentralSuppliers ? 'regional' : 'central');
   });
+
+  // Effective tab to guarantee one tab is ALWAYS open by default and never blank
+  const activeMainTab = useMemo(() => {
+    if (hideCentralSuppliers) return 'regional';
+    if (!canAccessRequests && mainTab === 'requests') {
+      return 'central';
+    }
+    const allowed = ['central', 'regional'];
+    if (canAccessRequests) allowed.push('requests');
+    if (allowed.includes(mainTab)) {
+      return mainTab;
+    }
+    return 'central';
+  }, [mainTab, canAccessRequests, hideCentralSuppliers]);
+
+  useEffect(() => {
+    if (activeMainTab !== mainTab) {
+      setMainTab(activeMainTab);
+    }
+  }, [activeMainTab, mainTab]);
 
   useEffect(() => {
     if (hideCentralSuppliers && defaultMainTab === 'central') {
@@ -75,20 +98,20 @@ const Suppliers = ({
     }
   }, [defaultMainTab, hideCentralSuppliers, embedded]);
 
-  // Keep mainTab in sync with sessionStorage and URL search params when standalone
+  // Keep activeMainTab in sync with sessionStorage and URL search params when standalone
   useEffect(() => {
     if (embedded) return;
     try {
-      sessionStorage.setItem('suppliers_main_tab', mainTab);
+      sessionStorage.setItem('suppliers_main_tab', activeMainTab);
       const url = new URL(window.location.href);
-      if (mainTab !== 'central') {
-        url.searchParams.set('tab', mainTab);
+      if (activeMainTab !== 'central') {
+        url.searchParams.set('tab', activeMainTab);
       } else {
         url.searchParams.delete('tab');
       }
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
     } catch (e) {}
-  }, [mainTab, embedded]);
+  }, [activeMainTab, embedded]);
 
   // ==========================================
   // CENTRAL SUPPLIERS STATE
@@ -220,10 +243,10 @@ const Suppliers = ({
   }, []);
 
   useEffect(() => {
-    if (mainTab === 'central') {
+    if (activeMainTab === 'central') {
       fetchData(currentPage, statusFilter, debouncedSearch);
     }
-  }, [fetchData, currentPage, statusFilter, debouncedSearch, mainTab]);
+  }, [fetchData, currentPage, statusFilter, debouncedSearch, activeMainTab]);
 
   // Debounced search for Central Suppliers
   useEffect(() => {
@@ -408,8 +431,8 @@ const Suppliers = ({
             </span>
             <span className='flex items-center gap-2'>
               <div className={`w-1.75 h-1.75 ${row?.supp_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
-              <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                {row.supp_email ? (row.supp_email.length > 14 ? `${row.supp_email.substring(0, 14)}...` : row.supp_email) : 'N/A'}
+              <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5 break-all'>
+                {row.supp_email || 'N/A'}
               </p>
             </span>
           </div>
@@ -667,7 +690,11 @@ const Suppliers = ({
     setRegionalSuppliers(updated);
     setIsReviewModalOpen(false);
     setSelectedReviewSupplier(null);
-    toast.success(`Supplier approved successfully! Now active for store orders.`);
+    setMainTab('regional');
+    setRegionalActiveTab('all');
+    setRegionalSearchTerm('');
+    setRegionalCurrentPage(1);
+    toast.success(`Supplier approved successfully! Moved to Regional Suppliers.`);
   };
 
   const handleRejectRegional = (id) => {
@@ -739,7 +766,7 @@ const Suppliers = ({
         id: 'contact',
         header: 'CONTACT',
         accessor: 'supp_mobile',
-        minWidth: '180px',
+        minWidth: '230px',
         headerClassName: "text-left",
         render: (row) => (
           <div className="flex gap-2 items-start py-1">
@@ -749,23 +776,37 @@ const Suppliers = ({
                 <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
                 <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
               </div>
-              <span className="text-xs text-[#7E6F67] truncate max-w-[150px] mt-0.5">{row.supp_email || 'N/A'}</span>
+              <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
             </div>
           </div>
         )
       },
-      ...(!embedded ? [{
+      ...((!embedded && isSuperAdmin) ? [{
         id: 'requested_by',
-        header: 'REQUESTED BY / SOURCE',
-        accessor: 'requested_by_source',
-        minWidth: '170px',
-        headerClassName: "text-left",
-        render: (row) => (
-          <div className="flex flex-col">
-            <span className="font-inter font-medium text-xs text-dark">{row.requested_by_source || row.requested_by_admin || 'Store Admin'}</span>
-            <span className="font-inter text-[11px] text-[#7E6F67]">{row.requested_by_admin || 'Store'}</span>
-          </div>
-        )
+        header: 'REQUESTED BY',
+        accessor: 'requested_by_admin',
+        minWidth: '160px',
+        headerClassName: "text-left pl-3",
+        cellClassName: "pl-3",
+        render: (row) => {
+          const isStoreAdmin = String(row.requested_by_admin || '').toLowerCase().includes('store');
+          return (
+            <div className="flex items-center py-1">
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit border ${
+                isStoreAdmin
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-purple-50 text-purple-700 border-purple-200'
+              }`}>
+                {isStoreAdmin ? (
+                  <Store className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                {isStoreAdmin ? 'Store Admin' : 'Central Hub Admin'}
+              </span>
+            </div>
+          );
+        }
       }] : []),
       {
         id: 'total_purchase',
@@ -872,7 +913,7 @@ const Suppliers = ({
         id: 'contact',
         header: 'CONTACT',
         accessor: 'supp_mobile',
-        minWidth: '180px',
+        minWidth: '230px',
         headerClassName: "text-left",
         render: (row) => (
           <div className="flex gap-2 items-start py-1">
@@ -882,12 +923,12 @@ const Suppliers = ({
                 <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
                 <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
               </div>
-              <span className="text-xs text-[#7E6F67] truncate max-w-[150px] mt-0.5">{row.supp_email || 'N/A'}</span>
+              <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
             </div>
           </div>
         )
       },
-      ...(!embedded ? [{
+      ...((!embedded && isSuperAdmin) ? [{
         id: 'requested_by',
         header: 'REQUESTED BY',
         accessor: 'requested_by_admin',
@@ -961,8 +1002,9 @@ const Suppliers = ({
         cellClassName: "flex justify-center items-center",
         render: (row) => (
           <div className="flex justify-center">
-            {row.approval_status === 'Pending Approval' ? (
+            {isSuperAdmin && row.approval_status === 'Pending Approval' ? (
               <button
+                type="button"
                 onClick={() => handleOpenReviewModal(row)}
                 className="bg-[#00A63E] text-white flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-green-700 transition-colors text-xs font-semibold shadow-xs cursor-pointer"
               >
@@ -971,6 +1013,7 @@ const Suppliers = ({
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => handleViewDetails(row)}
                 className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
               >
@@ -984,12 +1027,12 @@ const Suppliers = ({
     ];
 
     return cols;
-  }, [embedded]);
+  }, [isSuperAdmin, embedded]);
 
   const handleAdd = () => {
     navigate('/dashboard/suppliers-add-edit', {
       state: {
-        defaultSupplierType: mainTab === 'regional' ? 'Regional Supplier' : 'Central Supplier'
+        defaultSupplierType: activeMainTab === 'regional' ? 'Regional Supplier' : 'Central Supplier'
       }
     });
   };
@@ -1005,7 +1048,7 @@ const Suppliers = ({
             type="button"
             onClick={() => setMainTab('central')}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer ${
-              mainTab === 'central'
+              activeMainTab === 'central'
                 ? 'bg-white text-dark shadow-sm'
                 : 'text-[#7E6F67] hover:text-dark'
             }`}
@@ -1017,24 +1060,24 @@ const Suppliers = ({
             type="button"
             onClick={() => setMainTab('regional')}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer ${
-              mainTab === 'regional'
+              activeMainTab === 'regional'
                 ? 'bg-white text-dark shadow-sm'
                 : 'text-[#7E6F67] hover:text-dark'
             }`}
           >
             Regional Suppliers
           </button>
-          {isSuperAdmin && (
+          {(isSuperAdmin || isCentralHubAdmin) && (
           <button
             type="button"
             onClick={() => setMainTab('requests')}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 relative cursor-pointer ${
-              mainTab === 'requests'
+              activeMainTab === 'requests'
                 ? 'bg-white text-dark shadow-sm'
                 : 'text-[#7E6F67] hover:text-dark'
             }`}
           >
-            Supplier Requests
+            {isCentralHubAdmin ? 'Requested Suppliers' : 'Supplier Requests'}
             {pendingRequestsCount > 0 && (
               <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-[#00A63E] text-white">
                 {pendingRequestsCount}
@@ -1044,8 +1087,8 @@ const Suppliers = ({
         )}
         </div>
 
-        {/* Add / Request Supplier Button (Hidden specifically for Central Hub Admin on Central Suppliers tab) */}
-        {!(isCentralHubAdmin && mainTab === 'central') && mainTab !== 'requests' && (
+        {/* Add / Request Supplier Button (Hidden specifically for Central Hub Admin on Central Suppliers tab and Requests tab) */}
+        {!(isCentralHubAdmin && activeMainTab === 'central') && activeMainTab !== 'requests' && (
           <HeaderButton
             title={!isSuperAdmin ? 'Request Supplier' : 'Add Supplier'}
             icon={<PlusIcon width={16} height={16} />}
@@ -1067,7 +1110,7 @@ const Suppliers = ({
       {/* ========================================================================= */}
       {/* CENTRAL SUPPLIERS VIEW                                                    */}
       {/* ========================================================================= */}
-      {mainTab === 'central' && (
+      {activeMainTab === 'central' && (
         <>
           {/* Header */}
           <div className='flex items-center justify-between px-1'>
@@ -1152,7 +1195,7 @@ const Suppliers = ({
       {/* ========================================================================= */}
       {/* REGIONAL SUPPLIERS DIRECTORY (VERIFIED & APPROVED REGIONAL SUPPLIERS ONLY) */}
       {/* ========================================================================= */}
-      {mainTab === 'regional' && (
+      {activeMainTab === 'regional' && (
         <>
           {/* Header */}
           <div className='flex items-center justify-between px-1'>
@@ -1214,13 +1257,17 @@ const Suppliers = ({
       {/* ========================================================================= */}
       {/* SUPPLIER REQUESTS VIEW (ONBOARDING REQUESTS SUBMITTED FOR APPROVAL)         */}
       {/* ========================================================================= */}
-      {isSuperAdmin && mainTab === 'requests' && (
+      {(isSuperAdmin || isCentralHubAdmin) && activeMainTab === 'requests' && (
         <>
           {/* Header with Subtitle */}
           <div className='flex items-center justify-between px-1'>
             <Title
-              title={'Supplier Requests'}
-              des={'Here, you can review and approve supplier onboarding requests submitted by Central Hub Admin and Store Admin.'}
+              title={isCentralHubAdmin ? 'Requested Suppliers' : 'Supplier Requests'}
+              des={
+                isCentralHubAdmin
+                  ? 'Track and monitor supplier onboarding requests submitted for Super Admin review and approval.'
+                  : 'Here, you can review and approve supplier onboarding requests submitted by Central Hub Admin and Store Admin.'
+              }
             />
           </div>
 

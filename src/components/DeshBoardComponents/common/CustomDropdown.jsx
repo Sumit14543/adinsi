@@ -30,6 +30,7 @@ const CustomDropdown = ({
   showCheckmark = false,
   name = '',
   direction = 'down',
+  align = 'left',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -118,10 +119,10 @@ const CustomDropdown = ({
           disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
         } ${isOpen ? 'border-gray-400 ring-1 ring-gray-200' : ''} ${triggerClassName}`}
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex items-center gap-2 truncate min-w-0">
           {icon && <span className="shrink-0 text-gray-500">{icon}</span>}
           {currentOption?.icon && <span className="shrink-0">{currentOption.icon}</span>}
-          <span className={`truncate ${!currentOption && !hasValue ? 'text-gray-400 font-normal' : ''}`}>{displayLabel}</span>
+          <span className={`whitespace-nowrap ${!currentOption && !hasValue ? 'text-gray-400 font-normal' : ''}`}>{displayLabel}</span>
         </span>
         <ChevronDown
           width={16}
@@ -137,8 +138,8 @@ const CustomDropdown = ({
       {isOpen && (
         <div
           className={`absolute z-50 ${
-            direction === 'up' ? 'bottom-full left-0 mb-1.5' : 'top-full left-0 mt-1.5'
-          } w-full min-w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto animate-in fade-in duration-150 ${menuClassName}`}
+            direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          } ${align === 'right' ? 'right-0' : 'left-0'} min-w-full w-max max-w-sm sm:max-w-md bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto animate-in fade-in duration-150 ${menuClassName}`}
         >
           {normalizedOptions.length === 0 ? (
             <div className="px-4 py-2.5 text-xs text-gray-400 text-center">
@@ -160,9 +161,9 @@ const CustomDropdown = ({
                       : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
                   }`}
                 >
-                  <span className="flex items-center gap-2 truncate">
+                  <span className="flex items-center gap-2 whitespace-nowrap">
                     {opt.icon && <span className="shrink-0">{opt.icon}</span>}
-                    <span className="truncate">{opt.label}</span>
+                    <span className="whitespace-nowrap">{opt.label}</span>
                   </span>
                   {showCheckmark && isSelected && (
                     <Check width={14} height={14} className="text-green-600 shrink-0 ml-2" />

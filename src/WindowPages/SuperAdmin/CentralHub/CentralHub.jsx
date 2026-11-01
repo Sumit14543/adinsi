@@ -135,22 +135,16 @@ const CentralHub = () => {
             id: 'contact',
             header: 'Contact',
             accessor: 'phone',
-            minWidth: '180px',
+            minWidth: '230px',
             headerClassName: 'flex justify-center',
             render: (row) => (
                 <div className="flex gap-2">
                     <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
-                    <div className="flex flex-col">
-                        <span className="flex items-center gap-2">
-                            <div className={`w-1.75 h-1.75 ${row.is_mobile_verified ? 'bg-green' : 'bg-red-500'} rounded-full`} />
-                            <p className="font-inter font-normal text-sm text-[#7E6F67] leading-5">{row.phone}</p>
-                        </span>
-                        <span className="flex items-center gap-2">
-                            <div className={`w-1.75 h-1.75 ${row.is_email_verified ? 'bg-green' : 'bg-red-500'} rounded-full`} />
-                            <p className="font-inter font-normal text-sm text-[#7E6F67] leading-5 truncate max-w-[150px]" title={row.email}>
-                                {row.email}
-                            </p>
-                        </span>
+                    <div className="flex flex-col min-w-0">
+                        <p className="font-inter font-normal text-sm text-[#7E6F67] leading-5 whitespace-nowrap">{row.phone}</p>
+                        <p className="font-inter font-normal text-sm text-[#7E6F67] leading-5 break-all" title={row.email}>
+                            {row.email}
+                        </p>
                     </div>
                 </div>
             )

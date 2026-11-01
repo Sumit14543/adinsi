@@ -6,9 +6,205 @@ import { CheckCircleIcon, AlertIcon, ClockIcon, PlusIcon, CubeIcon, FileIcon } f
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, FileText, ArrowRight, DollarSign, Edit3, X } from 'lucide-react';
+import { AlertTriangle, Check, FileText, ArrowRight, DollarSign, Edit3, X, ChevronDown, Plus } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 
+
+const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], disabled = false, direction = 'up' }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [showOtherInput, setShowOtherInput] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setShowOtherInput(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
+
+  const activeNonNone = selectedReasons.filter(r => r && r !== 'None');
+
+  const handleToggleReason = (reason) => {
+    if (disabled) return;
+    if (reason === 'Other') {
+      setShowOtherInput(prev => !prev);
+      return;
+    }
+    if (reason === 'None') {
+      onChange(['None']);
+      return;
+    }
+    const filtered = selectedReasons.filter(r => r !== 'None');
+    if (filtered.includes(reason)) {
+      const next = filtered.filter(r => r !== reason);
+      onChange(next.length > 0 ? next : ['None']);
+    } else {
+      onChange([...filtered, reason]);
+    }
+  };
+
+  const handleRemove = (reason) => {
+    if (disabled) return;
+    const next = selectedReasons.filter(r => r !== reason);
+    onChange(next.length > 0 ? next : ['None']);
+  };
+
+  const handleAddCustom = () => {
+    const trimmed = customText.trim();
+    if (trimmed) {
+      const filtered = selectedReasons.filter(r => r !== 'None');
+      if (!filtered.includes(trimmed)) {
+        onChange([...filtered, trimmed]);
+      }
+    }
+    setCustomText('');
+    setShowOtherInput(false);
+  };
+
+  const isNoneOnly = activeNonNone.length === 0;
+
+  return (
+    <div className="relative w-full min-w-[180px] max-w-[260px] text-left" ref={containerRef}>
+      {/* Trigger Button - displays selected reasons with multi-line wrap (no ellipsis) */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) setIsOpen(prev => !prev);
+        }}
+        className={`w-full max-w-full flex items-center justify-between gap-1.5 bg-white border border-gray-300 rounded-xl px-2.5 py-1.5 min-h-[38px] text-xs font-medium text-gray-700 hover:border-gray-400 focus:outline-none transition-colors cursor-pointer select-none shadow-2xs ${
+          disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
+        } ${isOpen ? 'border-[#00A63E] ring-1 ring-[#00A63E]/20' : ''}`}
+      >
+        <div className="flex flex-wrap gap-1.5 items-center flex-1 py-0.5 text-left min-w-0 max-w-full overflow-hidden">
+          {isNoneOnly ? (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+              None
+            </span>
+          ) : (
+            activeNonNone.map((r, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
+              >
+                <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">{r}</span>
+                {!disabled && (
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemove(r);
+                    }}
+                    className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
+                    title="Remove"
+                  >
+                    <X className="w-3 h-3" />
+                  </span>
+                )}
+              </span>
+            ))
+          )}
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#00A63E]' : ''
+          }`}
+        />
+      </button>
+
+      {/* Dropdown Menu - matches existing CustomDropdown UI */}
+      {isOpen && !disabled && (
+        <div
+          className={`absolute z-[9999] right-0 ${
+            direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          } w-full min-w-[220px] max-w-[270px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto animate-in fade-in duration-150`}
+        >
+          {options.filter(o => o !== 'Other').map((opt, idx) => {
+            const isSelected = selectedReasons.includes(opt);
+            return (
+              <div
+                key={`${opt}-${idx}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleReason(opt);
+                }}
+                className={`px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2.5 transition-colors select-none ${
+                  isSelected
+                    ? 'bg-green-50 text-[#008236] font-semibold'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  readOnly
+                  className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                />
+                <span className="truncate">{opt}</span>
+              </div>
+            );
+          })}
+
+          {/* Add custom reason */}
+          <div className="border-t border-gray-100 pt-1 mt-1">
+            {!showOtherInput ? (
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowOtherInput(true);
+                }}
+                className="px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2 text-blue-600 hover:bg-blue-50/70 font-medium transition select-none"
+              >
+                <span className="font-bold text-sm leading-none">+</span>
+                <span>Add Custom Reason</span>
+              </div>
+            ) : (
+              <div className="p-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  autoFocus
+                  maxLength={40}
+                  placeholder="Enter reason..."
+                  value={customText}
+                  onChange={(e) => setCustomText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustom();
+                    }
+                  }}
+                  className="flex-1 text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-[#00A63E] bg-white font-medium text-gray-900"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustom}
+                  className="px-2.5 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs shrink-0"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  title="Cancel"
+                  onClick={() => setShowOtherInput(false)}
+                  className="p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 const reasonOptions = [
     'None',
     'Damaged (Handling)',
@@ -154,8 +350,16 @@ const CycleCountDetails = () => {
         setCountItems(prev => prev.map(item => item.id === id ? { ...item, damagedQty: val } : item));
     }, []);
 
-    const handleReasonChange = useCallback((id, newReason) => {
-        setCountItems(prev => prev.map(item => item.id === id ? { ...item, damageReason: newReason } : item));
+    const handleReasonChange = useCallback((id, newReasons) => {
+        setCountItems(prev => prev.map(item => {
+            if (item.id !== id) return item;
+            const reasonsArr = Array.isArray(newReasons) ? newReasons : [newReasons];
+            return {
+                ...item,
+                damageReason: reasonsArr.join(', '),
+                damageReasons: reasonsArr
+            };
+        }));
     }, []);
 
     // Calculate Summary Statistics using useMemo
@@ -340,23 +544,24 @@ const CycleCountDetails = () => {
         },
         {
             id: 'damageReason',
-            header: 'WRITE-OFF REASON',
+            header: 'WRITE-OFF REASONS',
             accessor: 'damageReason',
             headerClassName: 'text-left pl-2',
             cellClassName: 'text-sm pl-2',
-            minWidth: '190px',
+            minWidth: '220px',
             render: (row) => {
                 const isEditable = !isAuditLocked && (cycleCount.status !== 'Completed' || isEditingCount);
-                return !isEditable ? (
-                    <span className="text-xs text-gray-700 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg inline-block">{row.damageReason}</span>
-                ) : (
-                    <select
-                        value={row.damageReason}
-                        onChange={(e) => handleReasonChange(row.id, e.target.value)}
-                        className="text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs"
-                    >
-                        {reasonOptions.map((opt, i) => <option key={i} value={opt}>{opt}</option>)}
-                    </select>
+                const currentReasons = Array.isArray(row.damageReasons)
+                    ? row.damageReasons
+                    : (row.damageReason ? row.damageReason.split(',').map(s => s.trim()).filter(Boolean) : ['None']);
+
+                return (
+                    <MultiReasonDropdown
+                        selectedReasons={currentReasons}
+                        onChange={(reasons) => handleReasonChange(row.id, reasons)}
+                        options={reasonOptions}
+                        disabled={!isEditable}
+                    />
                 );
             }
         },

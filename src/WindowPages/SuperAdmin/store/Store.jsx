@@ -144,13 +144,22 @@ const Store = () => {
             if (result && result.length > 0) {
                 setStores(result);
                 setTotalResults(totalCount);
-                setTotalPages(Math.ceil(totalCount / rowsPerPage) || 1);
+                const computedPages = Math.ceil(totalCount / rowsPerPage) || 1;
+                setTotalPages(computedPages);
+                if (page > computedPages) {
+                    setCurrentPage(computedPages);
+                }
             } else {
                 const fallback = getFilteredDummyStores(activeStatus, filterParams);
-                const startIndex = (page - 1) * rowsPerPage;
+                const computedPages = Math.ceil(fallback.length / rowsPerPage) || 1;
+                const safePage = page > computedPages ? computedPages : page;
+                if (safePage !== page) {
+                    setCurrentPage(safePage);
+                }
+                const startIndex = (safePage - 1) * rowsPerPage;
                 setStores(fallback.slice(startIndex, startIndex + rowsPerPage));
                 setTotalResults(fallback.length);
-                setTotalPages(Math.ceil(fallback.length / rowsPerPage) || 1);
+                setTotalPages(computedPages);
             }
         } catch (error) {
             if (error.name === 'AbortError' || !mountedRef.current) return;
@@ -231,7 +240,6 @@ const Store = () => {
         const timer = setTimeout(() => {
             setFilters(prev => {
                 if (prev.cs_code_name === searchTerm) return prev;
-                setCurrentPage(1); // Reset to first page only when user actively searches
                 return {
                     ...prev,
                     cs_code_name: searchTerm,
@@ -245,7 +253,6 @@ const Store = () => {
     // Handle advanced filter confirmation from dialog
     const handleFilterConfirm = (newFilters) => {
         setFilters(newFilters);
-        setCurrentPage(1);
     };
 
     // Reset all filters and search
@@ -282,7 +289,6 @@ const Store = () => {
     // Handle status filter change
     const handleStatusChange = (status) => {
         setStatusFilter(status);
-        setCurrentPage(1);
         setShowStatusDropdown(false);
     };
 

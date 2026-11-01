@@ -146,8 +146,8 @@ const CreateGRN = () => {
 
   const PurchaseOrderSummary = [
     {
-      title: 'PO Number',
-      value: "PO001",
+      title: 'SO Number',
+      value: "SO001",
       icon: <FileIcon width={20} height={20} stroke={'#99A1AF'} />
     },
     {
@@ -155,7 +155,7 @@ const CreateGRN = () => {
       value: "Fresh Farms Pvt Ltd",
       icon: <SuppliersIcon width={20} height={20} stroke={'#99A1AF'} />
     }, {
-      title: 'PO Date',
+      title: 'SO Date',
       value: "10 Feb 2026",
       icon: <CalenderIcon width={20} height={20} stroke={'#99A1AF'} />
     }, {

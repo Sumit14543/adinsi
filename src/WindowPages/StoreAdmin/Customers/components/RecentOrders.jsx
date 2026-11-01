@@ -3,8 +3,6 @@ import { BagIcon } from '../../../../assets/SvgIcons/SvgIcons';
 import { X } from 'lucide-react';
 
 const RecentOrders = ({ customerId, customerData }) => {
-  const [selectedModalOrder, setSelectedModalOrder] = useState(null);
-
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Delivered':
@@ -25,19 +23,12 @@ const RecentOrders = ({ customerId, customerData }) => {
     ? `${customerData.address1}, ${customerData.address2 ? customerData.address2 + ', ' : ''}${customerData.city || 'Karnataka'} - ${customerData.pincode || '577120'}`
     : 'House No. 45, Near Bus Stand, Gandhinagar Koppa, Karnataka - 577120';
 
-  const storeName = customerData?.storeName || 'Adinsi Store - Noida Sec 62';
-  const storeAddress = customerData?.storeAddress || 'Plot A-42, Sector 62, Electronic City, Noida, Uttar Pradesh 201309';
-
   const ordersList = [
     {
       orderId: '#ADINSI-045',
       orderDate: '09 Feb 2026',
       status: 'Out for Delivery',
       totalAmount: 450,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -54,10 +45,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '02 Feb 2026',
       status: 'Delivered',
       totalAmount: 1250,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -74,10 +61,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '26 Jan 2026',
       status: 'Delivered',
       totalAmount: 890,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -93,10 +76,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '15 Jan 2026',
       status: 'Delivered',
       totalAmount: 2150,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -113,10 +92,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '08 Jan 2026',
       status: 'Delivered',
       totalAmount: 620,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -132,10 +107,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '22 Dec 2025',
       status: 'Delivered',
       totalAmount: 1450,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -152,10 +123,6 @@ const RecentOrders = ({ customerId, customerData }) => {
       orderDate: '10 Dec 2025',
       status: 'Delivered',
       totalAmount: 380,
-      from: {
-        storeName: storeName,
-        address: storeAddress
-      },
       to: {
         customerName: customerFullName,
         address: customerAddress
@@ -168,6 +135,41 @@ const RecentOrders = ({ customerId, customerData }) => {
     }
   ];
 
+  // Persistent modal order so refresh does not close the popup
+  const [selectedModalOrder, setSelectedModalOrder] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlOrderId = params.get('orderId');
+      const savedOrderId = sessionStorage.getItem('store_admin_customer_order_modal');
+      const targetId = urlOrderId || savedOrderId;
+      if (targetId) {
+        const cleanTarget = targetId.replace('#', '').toLowerCase();
+        return ordersList.find((o) => o.orderId.replace('#', '').toLowerCase() === cleanTarget) || null;
+      }
+    } catch (e) {}
+    return null;
+  });
+
+  const handleOpenModal = (order) => {
+    setSelectedModalOrder(order);
+    try {
+      sessionStorage.setItem('store_admin_customer_order_modal', order.orderId);
+      const url = new URL(window.location.href);
+      url.searchParams.set('orderId', order.orderId.replace('#', ''));
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {}
+  };
+
+  const handleCloseModal = () => {
+    setSelectedModalOrder(null);
+    try {
+      sessionStorage.removeItem('store_admin_customer_order_modal');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('orderId');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {}
+  };
+
   return (
     <div className='bg-light border border-bordrColor rounded-2xl p-5'>
       {/* Title matching design */}
@@ -178,7 +180,7 @@ const RecentOrders = ({ customerId, customerData }) => {
         {ordersList.map((order, index) => (
           <div 
             key={index} 
-            onClick={() => setSelectedModalOrder(order)}
+            onClick={() => handleOpenModal(order)}
             className='flex justify-between border px-4 py-3 items-center border-gray-200 rounded-xl bg-white hover:bg-gray-50/50 transition-colors cursor-pointer'
           >
             <div className='flex items-center gap-3'>
@@ -204,7 +206,7 @@ const RecentOrders = ({ customerId, customerData }) => {
       {/* Order Details Popup Modal */}
       {selectedModalOrder && (
         <div 
-          onClick={() => setSelectedModalOrder(null)}
+          onClick={handleCloseModal}
           className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4'
         >
           <div 
@@ -223,7 +225,7 @@ const RecentOrders = ({ customerId, customerData }) => {
               </div>
               <button
                 type='button'
-                onClick={() => setSelectedModalOrder(null)}
+                onClick={handleCloseModal}
                 className='w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer flex-shrink-0 ml-3'
                 title='Close'
               >
@@ -232,8 +234,8 @@ const RecentOrders = ({ customerId, customerData }) => {
             </div>
 
             {/* Modal Body */}
-            <div className='p-6 pt-4 overflow-y-auto hide-scrollbar flex-1 space-y-5'>
-              {/* TO Destination Card */}
+            <div className='p-6 pt-4 overflow-y-auto hide-scrollbar flex-1 space-y-4'>
+              {/* TO Destination Card (Store Admin delivers directly to customer, NO FROM) */}
               <div className='bg-[#F8FAFC] border border-gray-200/80 rounded-2xl p-4 text-left'>
                 <span className='font-bold text-[11px] text-gray-500 uppercase tracking-wider block'>
                   TO

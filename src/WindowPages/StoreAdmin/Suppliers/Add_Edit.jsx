@@ -8,10 +8,12 @@ import Card from '../DeliveryPartners/components/Card'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import ConfirmationModal from './componenets/ConfirmationMoadle'
-import { addSupplier, updateSupplier, deleteSupplier } from '../../../lib/dummyData'
+import { addSupplier, updateSupplier, deleteSupplier, dummyCategories } from '../../../lib/dummyData'
 import { getSuggestion } from '../../../lib/Im_Api'
 import { getApiError } from '../../../lib/error'
 import { GetSupplierDetail } from '../../../lib/CS_Api'
+import { saveRegionalSupplier } from '../../SuperAdmin/Suppliers/regionalSupplierData'
+import { useAuth } from '../../../hooks/useAuth'
 
 // Map API supplier object into form state - removed contact_person and payment_terms
 const mapSupplierToForm = (supplier) => {
@@ -41,6 +43,7 @@ const mapSupplierToForm = (supplier) => {
 const Add_Edit = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
 
   // Check if we're in edit mode from navigation state or URL param
   const isEditMode = location.state?.isEditMode;
@@ -165,25 +168,36 @@ const Add_Edit = () => {
   }, [isEditMode, supp_slug]);
 
   // Fetch categories using getSuggestion API
+  const fallbackCategoriesList = useMemo(() => [
+    { id: 1, category_name: 'Fresh Produce & Vegetables' },
+    { id: 2, category_name: 'Dairy & Milk' },
+    { id: 3, category_name: 'Organic Vegetables' },
+    { id: 4, category_name: 'Bakery & Confectionery' },
+    { id: 5, category_name: 'Spices & Condiments' },
+    { id: 6, category_name: 'Packaging Materials' },
+    { id: 7, category_name: 'Beverages' },
+    { id: 8, category_name: 'Snacks' },
+    { id: 9, category_name: 'Grains & Staples' },
+    { id: 10, category_name: 'FMCG' },
+    ...(Array.isArray(dummyCategories) ? dummyCategories : [])
+  ], []);
+
+  // Fetch categories safely with fallback to prevent 404 toast popup
   const fetchCategoriesAndData = async () => {
     try {
       setLoadingCategories(true);
-      const response = await getSuggestion({});
+      const response = await getSuggestion({}).catch(() => null);
 
-      // Extract categories from the response
-      if (response?.data?.categories) {
+      if (response?.data?.categories && response.data.categories.length > 0) {
         setCategoriesList(response.data.categories);
-      } else if (response?.categories) {
+      } else if (response?.categories && response.categories.length > 0) {
         setCategoriesList(response.categories);
       } else {
-        setCategoriesList([]);
+        setCategoriesList(fallbackCategoriesList);
       }
-
-      console.log('Fetched categories:', response?.data?.categories || response?.categories);
     } catch (error) {
-      console.error('Error fetching categories:', error);
-      toast.error(getApiError(error, 'Failed to load categories'));
-      setCategoriesList([]);
+      console.warn('Backend suggestion API not available, using fallback categories');
+      setCategoriesList(fallbackCategoriesList);
     } finally {
       setLoadingCategories(false);
     }
@@ -374,16 +388,15 @@ const Add_Edit = () => {
         if (response.status === 200) {
           // Sync into regional_suppliers_list so Super Admin sees it under Regional Suppliers Pending Approval
           try {
-            const currentReg = JSON.parse(localStorage.getItem('regional_suppliers_list') || '[]');
-            const currentRegV2 = JSON.parse(localStorage.getItem('regional_suppliers_list_v2') || '[]');
+            const currentStoreName = user?.store_name || user?.store || 'Koramangala Store #105';
             const newRegional = {
               id: `REG-${Date.now().toString().slice(-4)}`,
               supp_name: payload.supp_name,
               supp_slug: String(payload.supp_name).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
               category_name: payload.category?.[0]?.category_name || 'General Products',
               materialType: 'FMCG',
-              requested_by_store: 'Koramangala Store #105',
-              requested_by_source: 'Koramangala Store #105',
+              requested_by_store: currentStoreName,
+              requested_by_source: currentStoreName,
               requested_by_admin: 'Store Admin',
               supp_city: payload.supp_city || 'Bengaluru',
               supp_state: payload.supp_state || 'Karnataka',
@@ -409,18 +422,17 @@ const Add_Edit = () => {
                   id: 'c_' + Date.now(),
                   author: 'Store Admin',
                   role: 'Store Admin',
-                  text: `Onboarding request for ${payload.supp_name} submitted by Koramangala Store #105.`,
+                  text: `Onboarding request for ${payload.supp_name} submitted by ${currentStoreName}.`,
                   date: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
                 }
               ]
             };
-            localStorage.setItem('regional_suppliers_list', JSON.stringify([newRegional, ...currentReg]));
-            localStorage.setItem('regional_suppliers_list_v2', JSON.stringify([newRegional, ...currentRegV2]));
+            saveRegionalSupplier(newRegional);
           } catch (syncErr) {
             console.error('Failed to sync regional supplier:', syncErr);
           }
 
-          toast.success(response.data?.message || 'Supplier added successfully');
+          toast.success(response.data?.message || 'Supplier request submitted successfully');
         } else {
           toast.error(response.data?.message || 'Failed to add supplier. Please try again.');
         }
@@ -499,8 +511,8 @@ const Add_Edit = () => {
             </span>
           )}
           <Title
-            title={isEditMode ? 'Edit Supplier' : 'Add New Supplier'}
-            des={isEditMode ? 'Update supplier information' : 'Create a new supplier profile'}
+            title={isEditMode ? 'Edit Supplier' : 'Supplier Request'}
+            des={isEditMode ? 'Update supplier information' : 'Submit a new regional supplier onboarding request for approval'}
           />
         </div>
 
@@ -923,7 +935,7 @@ const Add_Edit = () => {
             ) : (
               <>
                 <SaveIcon width={16} height={16} stroke={'#fff'} />
-                {isEditMode ? 'Update Supplier' : 'Add Supplier'}
+                {isEditMode ? 'Update Supplier' : 'Submit Supplier Request'}
               </>
             )}
           </button>

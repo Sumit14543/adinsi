@@ -102,14 +102,16 @@ const SearchDialogBox = ({ isOpen, onClose, onConfirm, initialValues }) => {
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 cursor-pointer"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 cursor-pointer"
           >
             Confirm
           </button>

@@ -1,13 +1,219 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { SearchIcon, PlusIcon, ClipBoardIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package } from 'lucide-react';
+import { ChevronDown, Eye, AlertTriangle, CheckCircle, Clock, XCircle, FileText, Package, Check, X } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { toast } from 'sonner';
+
+const MultiReasonModalSelect = ({
+  reasons = [],
+  onChange,
+  options = [],
+  disabled = false,
+  direction = 'up'
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [showOtherInput, setShowOtherInput] = useState(false);
+  const [customOtherText, setCustomOtherText] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setShowOtherInput(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isOpen]);
+
+  const currentList = Array.isArray(reasons)
+    ? reasons
+    : (reasons ? String(reasons).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
+
+  const handleToggleOption = (opt) => {
+    if (disabled) return;
+    if (opt === 'Other') {
+      setShowOtherInput(prev => !prev);
+      return;
+    }
+    if (opt === 'Matched') {
+      onChange(['Matched']);
+      return;
+    }
+    const filtered = currentList.filter(r => r !== 'Matched');
+    if (filtered.includes(opt)) {
+      const next = filtered.filter(r => r !== opt);
+      onChange(next.length > 0 ? next : ['Matched']);
+    } else {
+      onChange([...filtered, opt]);
+    }
+  };
+
+  const handleRemove = (opt) => {
+    if (disabled) return;
+    const next = currentList.filter(r => r !== opt);
+    onChange(next.length > 0 ? next : ['Matched']);
+  };
+
+  const handleAddCustomOther = () => {
+    const trimmed = customOtherText.trim();
+    if (trimmed) {
+      const filtered = currentList.filter(r => r !== 'Matched');
+      if (!filtered.includes(trimmed)) {
+        onChange([...filtered, trimmed]);
+      }
+    }
+    setCustomOtherText('');
+    setShowOtherInput(false);
+  };
+
+  const isMatchedOnly = currentList.length === 0 || (currentList.length === 1 && currentList[0] === 'Matched');
+
+  return (
+    <div className="relative w-full min-w-[180px] max-w-[260px] mx-auto text-left" ref={dropdownRef}>
+      {/* Trigger Button - displays selected reasons with multi-line wrap (no ellipsis) */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) setIsOpen(prev => !prev);
+        }}
+        className={`w-full max-w-full flex items-center justify-between gap-1.5 bg-white border border-gray-300 rounded-xl px-2.5 py-1.5 min-h-[38px] text-xs font-medium text-gray-700 hover:border-gray-400 focus:outline-none transition-colors cursor-pointer select-none shadow-2xs ${
+          disabled ? 'opacity-90 bg-gray-50/60 cursor-default' : ''
+        } ${isOpen ? 'border-[#00A63E] ring-1 ring-[#00A63E]/20' : ''}`}
+      >
+        <div className="flex flex-wrap gap-1.5 items-center flex-1 py-0.5 text-left min-w-0 max-w-full overflow-hidden">
+          {isMatchedOnly ? (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-[#008236] border border-green-200">
+              Matched
+            </span>
+          ) : (
+            currentList.map((r, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
+              >
+                <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">{r}</span>
+                {!disabled && (
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemove(r);
+                    }}
+                    className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
+                    title="Remove"
+                  >
+                    <X className="w-3 h-3" />
+                  </span>
+                )}
+              </span>
+            ))
+          )}
+        </div>
+        {!disabled && (
+          <ChevronDown
+            className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#00A63E]' : ''
+            }`}
+          />
+        )}
+      </button>
+
+      {/* Dropdown Menu - opens dynamically (down for top rows, up for bottom rows) */}
+      {isOpen && !disabled && (
+        <div
+          className={`absolute z-[9999] right-0 ${
+            direction === 'down' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+          } w-full min-w-[220px] max-w-[270px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto animate-in fade-in duration-150`}
+        >
+          {options.filter(o => o !== 'Other').map((opt, idx) => {
+            const isSelected = currentList.includes(opt);
+            return (
+              <div
+                key={`${opt}-${idx}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleOption(opt);
+                }}
+                className={`px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2.5 transition-colors select-none ${
+                  isSelected
+                    ? 'bg-green-50 text-[#008236] font-semibold'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  readOnly
+                  className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                />
+                <span className="truncate">{opt}</span>
+              </div>
+            );
+          })}
+
+          {/* Add custom reason */}
+          <div className="border-t border-gray-100 pt-1 mt-1">
+            {!showOtherInput ? (
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowOtherInput(true);
+                }}
+                className="px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2 text-blue-600 hover:bg-blue-50/70 font-medium transition select-none"
+              >
+                <span className="font-bold text-sm leading-none">+</span>
+                <span>Add Custom Reason</span>
+              </div>
+            ) : (
+              <div className="p-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  autoFocus
+                  maxLength={40}
+                  placeholder="Type custom reason..."
+                  value={customOtherText}
+                  onChange={(e) => setCustomOtherText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomOther();
+                    }
+                  }}
+                  className="flex-1 text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-[#00A63E] bg-white font-medium text-gray-900"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomOther}
+                  className="px-2.5 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs shrink-0"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  title="Cancel"
+                  onClick={() => setShowOtherInput(false)}
+                  className="p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const REASON_OPTIONS = [
   'Matched',
@@ -371,14 +577,15 @@ const StockControl = ({ embedded = false, context = '' }) => {
       setEditableItems(
         (current.itemsList || []).map(item => {
           const rawReason = item.reason || (item.variance === 0 ? 'Matched' : 'Damaged in Handling');
-          const isStandard = REASON_OPTIONS.filter(opt => opt !== 'Other').includes(rawReason);
+          const reasonsList = item.reasons
+            ? item.reasons
+            : (rawReason ? String(rawReason).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
           return {
             ...item,
             physicalCount: item.physicalCount !== undefined ? item.physicalCount : (item.systemCount ?? 0),
             variance: item.variance !== undefined ? item.variance : ((item.physicalCount ?? item.systemCount ?? 0) - (item.systemCount ?? 0)),
-            selectedReasonOption: isStandard ? rawReason : 'Other',
-            customReasonText: isStandard ? '' : rawReason,
-            reason: rawReason
+            reasons: reasonsList,
+            reason: reasonsList.join(', ')
           };
         })
       );
@@ -403,37 +610,15 @@ const StockControl = ({ embedded = false, context = '' }) => {
     });
   };
 
-  const handleReasonOptionChange = (idx, selectedOption) => {
+  const handleReasonChange = (idx, newReasons) => {
     setEditableItems(prev => {
       const next = [...prev];
       const current = next[idx];
-      let newReason = selectedOption;
-      const currentCustom = current.customReasonText || '';
-
-      if (selectedOption === 'Other') {
-        newReason = currentCustom ? currentCustom : 'Other';
-      } else {
-        newReason = selectedOption;
-      }
-
+      const reasonsList = Array.isArray(newReasons) ? newReasons : [newReasons];
       next[idx] = {
         ...current,
-        selectedReasonOption: selectedOption,
-        customReasonText: currentCustom,
-        reason: newReason
-      };
-      return next;
-    });
-  };
-
-  const handleCustomReasonChange = (idx, customText) => {
-    setEditableItems(prev => {
-      const next = [...prev];
-      const current = next[idx];
-      next[idx] = {
-        ...current,
-        customReasonText: customText,
-        reason: customText ? customText : 'Other'
+        reasons: reasonsList,
+        reason: reasonsList.join(', ')
       };
       return next;
     });
@@ -445,15 +630,16 @@ const StockControl = ({ embedded = false, context = '' }) => {
     const updatedItems = editableItems.map(item => {
       const physical = item.physicalCount === '' ? 0 : Number(item.physicalCount);
       const system = Number(item.systemCount) || 0;
-      let finalReason = item.selectedReasonOption === 'Other'
-        ? (item.customReasonText?.trim() || 'Other')
-        : (item.selectedReasonOption || item.reason || 'Matched');
+      const finalReason = Array.isArray(item.reasons) && item.reasons.length > 0
+        ? item.reasons.join(', ')
+        : (item.reason || 'Matched');
 
       return {
         ...item,
         physicalCount: physical,
         variance: physical - system,
-        reason: finalReason
+        reason: finalReason,
+        reasons: item.reasons || finalReason.split(',').map(s => s.trim())
       };
     });
 
@@ -963,8 +1149,8 @@ const StockControl = ({ embedded = false, context = '' }) => {
                 </div>
 
                 {/* Item Variance & Damage Log Table */}
-                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                    <div className="overflow-x-auto min-h-[220px]">
+                <div className="border border-gray-200 rounded-xl overflow-visible bg-white shadow-2xs">
+                    <div className="overflow-visible min-h-[260px]">
                       <table className="w-full text-left border-collapse">
                         <thead className="bg-[#F8FAFC] border-b border-gray-200">
                           <tr>
@@ -1048,48 +1234,15 @@ const StockControl = ({ embedded = false, context = '' }) => {
                                     </span>
                                   </td>
 
-                                  {/* Reason Column (Dropdown + Conditional Custom Input on 'Other') */}
-                                  <td className="px-4 py-3 text-center whitespace-nowrap min-w-[210px]">
-                                    {isEditDisabled ? (
-                                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
-                                        (item.selectedReasonOption === 'Matched' || item.reason === 'Matched')
-                                          ? 'bg-[#DCFCE7] text-[#008236] border-green-200'
-                                          : String(item.reason || item.selectedReasonOption || '').toLowerCase().includes('other')
-                                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                            : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
-                                      }`}>
-                                        {item.selectedReasonOption === 'Other' && item.customReasonText ? item.customReasonText : (item.selectedReasonOption || item.reason || 'Matched')}
-                                      </span>
-                                    ) : (
-                                      <div className="flex flex-col gap-1.5 items-center justify-center">
-                                        <CustomDropdown
-                                          value={item.selectedReasonOption || 'Matched'}
-                                          onChange={(val) => handleReasonOptionChange(idx, val)}
-                                          options={REASON_OPTIONS}
-                                          direction={idx >= (editableItems.length > 2 ? editableItems.length - 2 : 1) ? 'up' : 'down'}
-                                          className="w-full max-w-[200px]"
-                                          triggerClassName={`!py-1.5 !px-3 !text-xs !font-medium !rounded-lg !border ${
-                                            item.selectedReasonOption === 'Matched'
-                                              ? '!bg-[#DCFCE7] !text-[#008236] !border-green-200'
-                                              : item.selectedReasonOption === 'Other'
-                                                ? '!bg-blue-50 !text-blue-700 !border-blue-200'
-                                                : '!bg-[#FEF3C7] !text-[#92400E] !border-[#FDE68A]'
-                                          }`}
-                                          menuClassName="w-max min-w-[210px] max-w-[260px] text-xs text-left"
-                                        />
-
-                                        {item.selectedReasonOption === 'Other' && (
-                                          <input
-                                            type="text"
-                                            autoFocus
-                                            placeholder="Type reason here..."
-                                            value={item.customReasonText || ''}
-                                            onChange={(e) => handleCustomReasonChange(idx, e.target.value)}
-                                            className="w-full max-w-[200px] px-2.5 py-1.5 border border-blue-300 rounded-lg text-xs font-inter text-dark focus:outline-none focus:ring-2 focus:ring-[#00A63E]/30 focus:border-[#00A63E] bg-white transition shadow-2xs placeholder:text-gray-400"
-                                          />
-                                        )}
-                                      </div>
-                                    )}
+                                  {/* Reason Column (Supports multiple selected reasons with checkboxes and multi-line wrapping) */}
+                                  <td className="px-4 py-3 text-center whitespace-normal min-w-[210px] max-w-[260px]">
+                                    <MultiReasonModalSelect
+                                      reasons={item.reasons || (item.reason ? item.reason.split(',').map(s => s.trim()).filter(Boolean) : ['Matched'])}
+                                      onChange={(newReasons) => handleReasonChange(idx, newReasons)}
+                                      options={REASON_OPTIONS}
+                                      disabled={isEditDisabled}
+                                      direction="up"
+                                    />
                                   </td>
                                 </tr>
                               );

@@ -382,6 +382,13 @@ export const DashboardProvider = ({ children }) => {
           description: 'Create and track store stock orders for restocking'
         };
       }
+      if (pathTab === 'suppliers' || pathTab === 'regional-suppliers' || location.pathname.startsWith('/dashboard/suppliers')) {
+        return {
+          ...tabData,
+          title: 'Regional Suppliers',
+          description: 'Manage regional suppliers and supplier onboarding requests'
+        };
+      }
     }
 
     if (isCentralHubAdmin) {

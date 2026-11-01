@@ -11,14 +11,16 @@ const QuickSummary = ({ batch, status, batchId }) => {
                     <span className="text-[#4A5565] font-normal text-xs">Batch ID</span>
                     <span className="font-bold text-[18px] mt-1  text-dark">{batchId}</span>
                 </div>
-                <div className="flex relative flex-col pb-4 border-b border-bordrColor">
-                    <span className="text-[#4A5565] font-normal text-xs">Status</span>
+                {status && (
+                    <div className="flex relative flex-col pb-4 border-b border-bordrColor">
+                        <span className="text-[#4A5565] font-normal text-xs">Status</span>
 
-                    <span className={`self-start mt-1 border mt-2 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
-                        {status.icon}
-                        {status.label}
-                    </span>
-                </div>
+                        <span className={`self-start mt-1 border mt-2 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
+                            {status.icon}
+                            {status.label}
+                        </span>
+                    </div>
+                )}
                 <div className="flex flex-col border-b border-bordrColor pb-4">
                     <span className="text-[#4A5565] font-normal text-xs">Current Quantity</span>
                     <span className="font-bold text-3xl mt-1 text-[#9810FA]">{batch.quantity} {batch.unit}</span>

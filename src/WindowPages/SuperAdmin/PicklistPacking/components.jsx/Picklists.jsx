@@ -383,17 +383,11 @@ const Picklists = ({ embedded = false }) => {
                     )
                 },
                 {
-                    header: 'CUSTOMER',
-                    accessor: 'customer',
+                    header: 'STORE NAME',
+                    accessor: 'store',
                     minWidth: '180px',
                     render: (row) => (
-                        <div className="flex flex-col">
-                            <span className="text-sm font-normal text-[#1A1C1E]">{row.customer?.name || row.store}</span>
-                            <div className="flex items-center gap-1 text-xs text-[#5F6A7A]">
-                                <PhoneIcon width={12} height={12} stroke={'#5F6A7A'} />
-                                {row.customer?.phone || row.storePhone}
-                            </div>
-                        </div>
+                        <span className="text-sm font-medium text-[#1A1C1E]">{row.store}</span>
                     )
                 },
                 {
@@ -480,26 +474,11 @@ const Picklists = ({ embedded = false }) => {
                 )
             },
             {
-                header: 'STORE DETAILS',
+                header: 'STORE NAME',
                 accessor: 'store',
-                minWidth: '220px',
+                minWidth: '180px',
                 render: (row) => (
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-green-50 border border-green-200 flex items-center justify-center flex-shrink-0">
-                            <StoreIcon width={16} height={16} stroke={'#00A63E'} />
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                            <span className="text-sm font-semibold text-[#1A1C1E] truncate">{row.store}</span>
-                            <div className="flex items-center gap-1.5 text-xs text-[#5F6A7A]">
-                                <span className="font-mono">{row.storeCode}</span>
-                                <span>•</span>
-                                <div className="flex items-center gap-1">
-                                    <PhoneIcon width={11} height={11} stroke={'#5F6A7A'} />
-                                    <span>{row.storePhone}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <span className="text-sm font-medium text-[#1A1C1E]">{row.store}</span>
                 )
             },
             {
@@ -584,7 +563,7 @@ const Picklists = ({ embedded = false }) => {
                 onSearch={handleSearch}
                 onFilterChange={handleFilterChange}
                 filters={filterOptions}
-                searchPlaceholder={isSuperAdminOnly ? "Search by picklist, order, or customer..." : "Search by Order ID, Store Name, or Store Code..."}
+                searchPlaceholder={isSuperAdminOnly ? "Search by picklist, order, or store..." : "Search by Order ID, Store Name, or Store Code..."}
                 showSearch={true}
                 showFilterCount={true}
                 className="mb-4"

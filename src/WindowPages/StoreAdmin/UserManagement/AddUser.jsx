@@ -11,7 +11,10 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
     lastName: '',
     email: '',
     phone: '',
-    role: 'Store Admin'
+    role: 'Store Admin',
+    department: '',
+    location: '',
+    joinDate: new Date().toISOString().slice(0, 10),
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -49,7 +52,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
     if (charCode < 48 || charCode > 57) e.preventDefault();
   };
 
-  // Populate form when editing
+  // Populate form when editing or reset for add mode
   useEffect(() => {
     if (user && mode === 'edit') {
       setFormData({
@@ -58,7 +61,10 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: user.last_name || user.lastName || '',
         email: user.email || '',
         phone: user.mobile || user.phone || '',
-        role: getRoleText(user.user_type || user.role)
+        role: getRoleText(user.user_type || user.role),
+        department: user.department || '',
+        location: user.location || user.address || '',
+        joinDate: user.joinDate || user.join_date || (user.created_at ? user.created_at.slice(0, 10) : new Date().toISOString().slice(0, 10)),
       });
     } else {
       // Reset for add mode
@@ -68,7 +74,10 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
         lastName: '',
         email: '',
         phone: '',
-        role: 'Store Admin'
+        role: 'Store Admin',
+        department: '',
+        location: '',
+        joinDate: new Date().toISOString().slice(0, 10),
       });
     }
     setIsLoading(false);
@@ -76,7 +85,7 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // Function to reload the page
@@ -115,7 +124,11 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
           formData.lastName,
           formData.email,
           formData.phone,
-          userType
+          userType,
+          formData.department,
+          formData.location,
+          formData.joinDate,
+          true
         );
         if (response?.status === 200 || response?.status === 201) {
           toast.success(`${formData.role} created successfully`);
@@ -153,7 +166,12 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
           id: formData.id,
           first_name: formData.firstName,
           last_name: formData.lastName,
-          user_type: userType
+          user_type: userType,
+          email: formData.email,
+          mobile: formData.phone,
+          department: formData.department,
+          location: formData.location,
+          join_date: formData.joinDate,
         });
         if (response?.status === 200) {
           toast.success('User updated successfully');
@@ -207,23 +225,18 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
   );
 
   const dialogTitle = mode === 'edit' ? 'Edit User' : 'Add New User';
-  const dialogDescription = mode === 'edit'
-    ? 'Update user account details and roles'
-    : 'Create a new admin user account and role';
 
   return (
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
       title={dialogTitle}
-      size="md"
+      size="lg"
       footer={footer}
     >
       <form id="userForm" onSubmit={handleSubmit} className="space-y-4 font-inter">
-        <p className="text-sm text-gray-600 mb-4">{dialogDescription}</p>
-
         {/* First Name & Last Name */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               First Name <span className="text-red-500">*</span>
@@ -233,8 +246,8 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               name="firstName"
               value={formData.firstName}
               onChange={handleChange}
-              placeholder="Enter first name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              placeholder="e.g. Rahul"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
               required
               disabled={isLoading}
             />
@@ -248,16 +261,31 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               name="lastName"
               value={formData.lastName}
               onChange={handleChange}
-              placeholder="Enter last name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              placeholder="e.g. Sharma"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
               required
               disabled={isLoading}
             />
           </div>
         </div>
 
-        {/* Mobile & Role */}
-        <div className="grid grid-cols-2 gap-4">
+        {/* Email & Mobile */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="user@example.com"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm disabled:bg-gray-100"
+              required
+              disabled={mode === 'edit' || isLoading}
+            />
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Mobile Number <span className="text-red-500">*</span>
@@ -270,11 +298,15 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               onKeyPress={handleNumericInput}
               placeholder="9876543210"
               maxLength="10"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 disabled:bg-gray-100"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm disabled:bg-gray-100"
               required
               disabled={mode === 'edit' || isLoading}
             />
           </div>
+        </div>
+
+        {/* Role & Department */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Role <span className="text-red-500">*</span>
@@ -282,11 +314,11 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
             <CustomDropdown
               value={formData.role}
               onChange={(val) => {
-                setFormData(prev => ({ ...prev, role: val }));
+                setFormData((prev) => ({ ...prev, role: val }));
               }}
               options={[
                 { value: 'Store Admin', label: 'Store Admin' },
-                { value: 'Store Inventory Manager', label: 'Store Inventory Manager' }
+                { value: 'Store Inventory Manager', label: 'Store Inventory Manager' },
               ]}
               placeholder="Select Role"
               showCheckmark={true}
@@ -296,23 +328,51 @@ const AddUser = ({ isOpen, onClose, user = null, mode = 'add', onUserCreated }) 
               menuClassName="border-gray-200 shadow-xl rounded-xl z-50 py-1"
             />
           </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Department
+            </label>
+            <input
+              type="text"
+              name="department"
+              value={formData.department}
+              onChange={handleChange}
+              placeholder="e.g. Inventory Management, Store Operations"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+              disabled={isLoading}
+            />
+          </div>
         </div>
 
-        {/* Email */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Email <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="user@example.com"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 disabled:bg-gray-100"
-            required
-            disabled={mode === 'edit' || isLoading}
-          />
+        {/* Location & Join Date */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Location / Address
+            </label>
+            <input
+              type="text"
+              name="location"
+              value={formData.location}
+              onChange={handleChange}
+              placeholder="e.g. Mumbai Central Store, Unit 4"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+              disabled={isLoading}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Join Date
+            </label>
+            <input
+              type="date"
+              name="joinDate"
+              value={formData.joinDate}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+              disabled={isLoading}
+            />
+          </div>
         </div>
       </form>
     </Dialog>

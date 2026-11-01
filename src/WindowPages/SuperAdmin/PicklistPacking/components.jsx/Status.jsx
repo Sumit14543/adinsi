@@ -412,8 +412,8 @@ const StatusScreen = ({ onClick, order }) => {
                                             <p className="text-sm"> {orderItems.length}</p>
                                         </div>
                                         <div className='flex items-center justify-between'>
-                                            <span className="text-gray-600">Customer:</span>
-                                            <p className="text-sm"> Karthik Reddy</p>
+                                            <span className="text-gray-600">Store:</span>
+                                            <p className="text-sm font-medium text-dark">{storeInfo.name}</p>
                                         </div>
                                     </div>
                                     <div className="mb-4">

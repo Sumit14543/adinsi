@@ -120,9 +120,12 @@ const DemoPagedTable = ({ data = [], columns, onRowClick, emptyMessage, pageSize
 const tabSlugMap = {
     'details': 'Details',
     'grn': 'GRN',
-    'purchase-orders': 'Purchase Orders',
-    'purchase_orders': 'Purchase Orders',
-    'po': 'Purchase Orders',
+    'purchase-orders': 'Stock Orders',
+    'purchase_orders': 'Stock Orders',
+    'po': 'Stock Orders',
+    'stock-orders': 'Stock Orders',
+    'stock_orders': 'Stock Orders',
+    'stock-order': 'Stock Orders',
     'picklist': 'Picklist & Packing Station',
     'picklist-packing-station': 'Picklist & Packing Station',
     'picklist-&-packing-station': 'Picklist & Packing Station',
@@ -170,7 +173,9 @@ const tabSlugMap = {
 const tabToSlugMap = {
     'Details': 'details',
     'GRN': 'grn',
-    'Purchase Orders': 'purchase-orders',
+    'Stock Orders': 'stock-orders',
+    'Purchase Orders': 'stock-orders',
+    'Stock Order': 'stock-orders',
     'Picklist & Packing Station': 'picklist-packing-station',
     'Delivery Partners': 'delivery-partners',
     'Inventory': 'inventory',
@@ -194,6 +199,9 @@ const resolveStoreTab = (inputTab, isCHAdmin, isSuperAdmin) => {
     if (!matched) return null;
     
     if (matched === 'Regional Suppliers' && !isSuperAdmin) {
+        return 'Details';
+    }
+    if (matched === 'Product Requests' && isCHAdmin) {
         return 'Details';
     }
     return matched;
@@ -502,7 +510,7 @@ const StoreDetails = () => {
             isFirstRender.current = false;
             return;
         }
-        const tableTabs = ['Delivery Partners', 'Inventory', 'Product Requests', ...(isCentralHubAdmin ? ['Stock Order'] : []), 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station', ...(isSuperAdmin ? ['Regional Suppliers'] : [])];
+        const tableTabs = ['Delivery Partners', 'Inventory', ...(!isCentralHubAdmin ? ['Product Requests'] : []), ...(isCentralHubAdmin ? ['Stock Order'] : []), 'Customers', 'Members', 'Payout', 'Revenue', 'Batch & Expiry', 'GRN', 'Stock Orders', 'Purchase Orders', 'Stock Audit', 'Stock Ledger', 'Stock Alerts', 'Picklist', 'Picklist & Packing Station', ...(isSuperAdmin ? ['Regional Suppliers'] : [])];
         if (tableTabs.includes(selectedTab) && tabContentRef.current) {
             setTimeout(() => {
                 tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -637,7 +645,7 @@ const StoreDetails = () => {
 
     // Deep-link & external state navigation support
     useEffect(() => {
-        const params = new URLSearchParams(location.search || window.location.search);
+        const params = new URLSearchParams(window.location.search || location.search);
         const queryTab = params.get('tab');
         const stateTab = location?.state?.activeTab || location?.state?.tabOverride || location?.state?.selectedTab;
         const candidate = queryTab || stateTab;
@@ -659,7 +667,7 @@ const StoreDetails = () => {
     }, [selectedGRN, selectedTab]);
 
     useEffect(() => {
-        if (selectedPO && selectedTab === 'Purchase Orders' && poDetailsRef.current) {
+        if (selectedPO && (selectedTab === 'Stock Orders' || selectedTab === 'Purchase Orders') && poDetailsRef.current) {
             setTimeout(() => {
                 poDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 120);
@@ -748,12 +756,11 @@ const StoreDetails = () => {
     const tabs = isCentralHubAdmin ? [
         { title: 'Details' },
         { title: 'Inventory' },
-        { title: 'Product Requests' },
-        { title: 'Stock Order' }
+        { title: 'Stock Orders' }
     ] : [
         { title: 'Details' },
         { title: 'GRN' },
-        { title: 'Purchase Orders' },
+        { title: 'Stock Orders' },
         { title: 'Picklist & Packing Station' },
         { title: 'Delivery Partners' },
         { title: 'Inventory' },
@@ -1386,11 +1393,13 @@ const StoreDetails = () => {
         { id: 9, store: 'Kolkata West Store', product: 'Chicken Breast', category: 'Meat', batchNumber: 'CHKN-2026-0210', quantity: 10, unit: 'kg', expiryDate: '2026-02-17', supplier: 'Fresh Poultry', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Keep frozen' },
         { id: 10, store: 'Nagpur Central Store', product: 'Orange Juice', category: 'Beverages', batchNumber: 'OJ-2026-0208', quantity: 24, unit: 'units', expiryDate: '2026-02-20', supplier: 'Fresh Press', supplierLocation: 'Nagpur', manufacturedDate: '2026-02-08', notes: 'Shake well' },
     ];
-    const batchExpiryData = React.useMemo(() => mockBatchData.map(batch => {
-        const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
-        const status = getExpiryStatus(daysToExpiry);
-        return { ...batch, daysToExpiry, statusLabel: status.label, statusColor: status.color, expiryDisplay: getExpiryDisplay(daysToExpiry) };
-    }), []);
+    const batchExpiryData = React.useMemo(() => mockBatchData
+        .map(batch => {
+            const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
+            const status = getExpiryStatus(daysToExpiry);
+            return { ...batch, daysToExpiry, statusLabel: status.label, statusColor: status.color, expiryDisplay: getExpiryDisplay(daysToExpiry) };
+        })
+        .filter(batch => batch.daysToExpiry <= 7), []);
     const filteredBatchData = React.useMemo(() => {
         return batchExpiryData.filter(item => {
             const matchesSearch = batchSearchTerm === '' || item.product?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.batchNumber?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.supplier?.toLowerCase().includes(batchSearchTerm.toLowerCase());
@@ -1400,7 +1409,7 @@ const StoreDetails = () => {
         });
     }, [batchExpiryData, batchSearchTerm, batchStatusFilter, batchSupplierFilter]);
     const uniqueBatchSuppliers = React.useMemo(() => ['All Suppliers', ...new Set(batchExpiryData.map(item => item.supplier))], [batchExpiryData]);
-    const batchStatusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
+    const batchStatusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
     const batchColumns = [
         {
             id: 'product',
@@ -1435,6 +1444,9 @@ const StoreDetails = () => {
             minWidth: '130px',
             render: (row) => {
                 const status = getExpiryStatus(row.daysToExpiry);
+                if (!status || status.label === 'Fresh') {
+                    return null;
+                }
                 return <span className={`px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${status.color}`}>{status.icon}{status.label}</span>;
             }
         },
@@ -1507,7 +1519,7 @@ const StoreDetails = () => {
         },
         {
             id: 'poNumber',
-            header: 'PO NUMBER',
+            header: 'STOCK ORDER NO.',
             accessor: 'poNumber',
             minWidth: '130px',
             render: (row) => <span className="text-sm font-medium text-[#155DFC]">{row.poNumber}</span>
@@ -1574,18 +1586,18 @@ const StoreDetails = () => {
     const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
 
     const poMockData = React.useMemo(() => [
-        { id: 1, poNumber: 'PO-2024-001', items: 'Mixed Vegetables, Fruits, Dairy Products', itemsCount: 4, totalAmount: 17450, status: 'delivered', createdDate: '2024-03-01', expectedDelivery: '2024-03-05', itemsList: [{ name: 'Potatoes', quantity: 50, unit: 'kg', price: 30 }, { name: 'Tomatoes', quantity: 30, unit: 'kg', price: 40 }, { name: 'Onions', quantity: 40, unit: 'kg', price: 35 }, { name: 'Milk', quantity: 20, unit: 'ltr', price: 60 }], supplier: 'Amul Distributors' },
-        { id: 2, poNumber: 'PO-2024-002', items: 'Vegetables, Fruits, Herbs', itemsCount: 3, totalAmount: 6440, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Vegetables', quantity: 30, unit: 'kg', price: 40 }, { name: 'Fruits', quantity: 20, unit: 'kg', price: 50 }], supplier: 'Fresh Farms Pvt Ltd' },
-        { id: 3, poNumber: 'PO-2024-003', items: 'Snacks, Beverages', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 20, unit: 'packet', price: 30 }], supplier: 'FMCG Wholesale' },
-        { id: 4, poNumber: 'PO-2024-004', items: 'Detergents, Cleaners', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 10, unit: 'ltr', price: 40 }], supplier: 'CleanHome Supplies' },
-        { id: 5, poNumber: 'PO-2024-005', items: 'Yogurt, Cream', itemsCount: 2, totalAmount: 6440, status: 'draft', createdDate: '2024-03-05', expectedDelivery: '2024-03-09', itemsList: [{ name: 'Yogurt', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
-        { id: 6, poNumber: 'PO-2024-015', items: 'Fresh Fruits, Vegetables, Herbs', itemsCount: 4, totalAmount: 36700, status: 'delivered', createdDate: '2024-01-08', expectedDelivery: '2024-01-15', itemsList: [{ name: 'Apples', quantity: 150, unit: 'kg', price: 160 }], supplier: 'Fresh Produce Ltd' },
-        { id: 7, poNumber: 'PO-2024-014', items: 'Utensils, Cookware, Cutlery', itemsCount: 3, totalAmount: 82750, status: 'pending', createdDate: '2024-01-09', expectedDelivery: '2024-01-16', itemsList: [{ name: 'Cooking Pots', quantity: 30, unit: 'pcs', price: 1200 }], supplier: 'Kitchen Equipment Co' },
-        { id: 8, poNumber: 'PO-2024-006', items: 'Ice Cream, Milk', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-06', expectedDelivery: '2024-03-10', itemsList: [{ name: 'Ice Cream', quantity: 20, unit: 'ltr', price: 50 }], supplier: 'Amul Distributors' },
-        { id: 9, poNumber: 'PO-2024-007', items: 'Cheese, Butter', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-07', expectedDelivery: '2024-03-11', itemsList: [{ name: 'Cheese', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
-        { id: 10, poNumber: 'PO-2024-010', items: 'Milk, Cheese, Butter', itemsCount: 3, totalAmount: 12800, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Milk', quantity: 30, unit: 'ltr', price: 40 }], supplier: 'Amul Distributors' },
-        { id: 11, poNumber: 'PO-2024-011', items: 'Snacks, Beverages, Biscuits', itemsCount: 3, totalAmount: 9620, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 10, unit: 'packet', price: 20 }], supplier: 'FMCG Wholesale' },
-        { id: 12, poNumber: 'PO-2024-012', items: 'Detergents', itemsCount: 1, totalAmount: 3250, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 5, unit: 'ltr', price: 20 }], supplier: 'CleanHome Supplies' },
+        { id: 1, poNumber: 'SO-2024-001', items: 'Mixed Vegetables, Fruits, Dairy Products', itemsCount: 4, totalAmount: 17450, status: 'delivered', createdDate: '2024-03-01', expectedDelivery: '2024-03-05', itemsList: [{ name: 'Potatoes', quantity: 50, unit: 'kg', price: 30 }, { name: 'Tomatoes', quantity: 30, unit: 'kg', price: 40 }, { name: 'Onions', quantity: 40, unit: 'kg', price: 35 }, { name: 'Milk', quantity: 20, unit: 'ltr', price: 60 }], supplier: 'Amul Distributors' },
+        { id: 2, poNumber: 'SO-2024-002', items: 'Vegetables, Fruits, Herbs', itemsCount: 3, totalAmount: 6440, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Vegetables', quantity: 30, unit: 'kg', price: 40 }, { name: 'Fruits', quantity: 20, unit: 'kg', price: 50 }], supplier: 'Fresh Farms Pvt Ltd' },
+        { id: 3, poNumber: 'SO-2024-003', items: 'Snacks, Beverages', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 20, unit: 'packet', price: 30 }], supplier: 'FMCG Wholesale' },
+        { id: 4, poNumber: 'SO-2024-004', items: 'Detergents, Cleaners', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 10, unit: 'ltr', price: 40 }], supplier: 'CleanHome Supplies' },
+        { id: 5, poNumber: 'SO-2024-005', items: 'Yogurt, Cream', itemsCount: 2, totalAmount: 6440, status: 'draft', createdDate: '2024-03-05', expectedDelivery: '2024-03-09', itemsList: [{ name: 'Yogurt', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
+        { id: 6, poNumber: 'SO-2024-015', items: 'Fresh Fruits, Vegetables, Herbs', itemsCount: 4, totalAmount: 36700, status: 'delivered', createdDate: '2024-01-08', expectedDelivery: '2024-01-15', itemsList: [{ name: 'Apples', quantity: 150, unit: 'kg', price: 160 }], supplier: 'Fresh Produce Ltd' },
+        { id: 7, poNumber: 'SO-2024-014', items: 'Utensils, Cookware, Cutlery', itemsCount: 3, totalAmount: 82750, status: 'pending', createdDate: '2024-01-09', expectedDelivery: '2024-01-16', itemsList: [{ name: 'Cooking Pots', quantity: 30, unit: 'pcs', price: 1200 }], supplier: 'Kitchen Equipment Co' },
+        { id: 8, poNumber: 'SO-2024-006', items: 'Ice Cream, Milk', itemsCount: 2, totalAmount: 6440, status: 'pending', createdDate: '2024-03-06', expectedDelivery: '2024-03-10', itemsList: [{ name: 'Ice Cream', quantity: 20, unit: 'ltr', price: 50 }], supplier: 'Amul Distributors' },
+        { id: 9, poNumber: 'SO-2024-007', items: 'Cheese, Butter', itemsCount: 2, totalAmount: 6440, status: 'confirmed', createdDate: '2024-03-07', expectedDelivery: '2024-03-11', itemsList: [{ name: 'Cheese', quantity: 20, unit: 'kg', price: 30 }], supplier: 'Amul Distributors' },
+        { id: 10, poNumber: 'SO-2024-010', items: 'Milk, Cheese, Butter', itemsCount: 3, totalAmount: 12800, status: 'shipped', createdDate: '2024-03-02', expectedDelivery: '2024-03-06', itemsList: [{ name: 'Milk', quantity: 30, unit: 'ltr', price: 40 }], supplier: 'Amul Distributors' },
+        { id: 11, poNumber: 'SO-2024-011', items: 'Snacks, Beverages, Biscuits', itemsCount: 3, totalAmount: 9620, status: 'confirmed', createdDate: '2024-03-03', expectedDelivery: '2024-03-07', itemsList: [{ name: 'Snacks', quantity: 10, unit: 'packet', price: 20 }], supplier: 'FMCG Wholesale' },
+        { id: 12, poNumber: 'SO-2024-012', items: 'Detergents', itemsCount: 1, totalAmount: 3250, status: 'pending', createdDate: '2024-03-04', expectedDelivery: '2024-03-08', itemsList: [{ name: 'Detergents', quantity: 5, unit: 'ltr', price: 20 }], supplier: 'CleanHome Supplies' },
     ], []);
 
     const poStatusFilters = ['All Status', 'pending', 'shipped', 'confirmed', 'delivered', 'draft'];
@@ -2471,6 +2483,7 @@ const StoreDetails = () => {
                     { title: 'Partial', value: partial, icon: <GRNIcon width={16} height={16} stroke={'#155DFC'} /> },
                 ];
             }
+            case 'Stock Orders':
             case 'Purchase Orders': {
                 const total = poMockData.length;
                 const pending = poMockData.filter(p => p.status.toLowerCase() === 'pending').length;
@@ -3191,7 +3204,7 @@ const StoreDetails = () => {
                 </div>
             )}
 
-            {selectedTab === 'Product Requests' && (
+            {!isCentralHubAdmin && selectedTab === 'Product Requests' && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
                         {/* Search & Filter Container Box */}
@@ -3537,14 +3550,14 @@ const StoreDetails = () => {
                 </div>
             )}
 
-            {selectedTab === 'Purchase Orders' && (
+            {(selectedTab === 'Stock Orders' || selectedTab === 'Purchase Orders') && (
                 <div className="mt-4 w-full max-w-full overflow-hidden">
                     <div className="bg-white rounded-lg border border-[#E9E9E9] p-4 w-full max-w-full overflow-hidden">
                         <FilterWithDropDown
                             onSearch={(query) => setPoSearchTerm(query)}
                             onFilterChange={(filter) => setPoStatusFilter(filter.value)}
                             filters={poFilterOptions}
-                            searchPlaceholder="Search by PO number..."
+                            searchPlaceholder="Search by Stock Order number..."
                             showSearch={true}
                             showFilterCount={true}
                         />
@@ -3553,8 +3566,8 @@ const StoreDetails = () => {
                                 <DemoPagedTable
                                     data={filteredPOData}
                                     columns={poColumns}
-                                    tableId="purchase-orders"
-                                    emptyMessage="No purchase orders found for this store"
+                                    tableId="stock-orders"
+                                    emptyMessage="No stock orders found for this store"
                                 />
                             </div>
                         </div>
@@ -3753,6 +3766,7 @@ const StoreDetails = () => {
             {selectedPO && (
                 <PODetails
                     isOpen={!!selectedPO}
+                    title="Stock Order Details"
                     embedded={false}
                     poData={selectedPO}
                     onClose={() => setSelectedPO(null)}
@@ -4271,10 +4285,16 @@ const StoreDetails = () => {
                         <div className='md:w-1/2 bg-[#F7F7F7] rounded-2xl flex flex-col items-center justify-center p-6 gap-3'>
                             <p className='font-inter font-bold text-[22px] text-dark leading-8 text-center'>{selectedBatch.batchNumber}</p>
                             <p className='font-inter font-normal text-[13px] text-[#7E6F67] text-center'>{selectedBatch.product} • {selectedBatch.category}</p>
-                            <span className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${getExpiryStatus(selectedBatch.daysToExpiry).color}`}>
-                                {getExpiryStatus(selectedBatch.daysToExpiry).icon}
-                                {getExpiryStatus(selectedBatch.daysToExpiry).label}
-                            </span>
+                            {(() => {
+                                const status = getExpiryStatus(selectedBatch.daysToExpiry);
+                                if (!status || status.label === 'Fresh') return null;
+                                return (
+                                    <span className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${status.color}`}>
+                                        {status.icon}
+                                        {status.label}
+                                    </span>
+                                );
+                            })()}
                             <p className='font-inter font-normal text-[12px] text-[#7E6F67]'>{selectedBatch.expiryDisplay}</p>
                         </div>
                         <div className='md:w-1/2 flex flex-col gap-4'>

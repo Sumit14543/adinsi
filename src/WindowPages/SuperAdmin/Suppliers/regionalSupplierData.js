@@ -427,7 +427,10 @@ export const saveRegionalSupplier = (supplier) => {
 export const updateRegionalSupplierApproval = (id, newApprovalStatus, reason = '') => {
   try {
     const current = getStoredRegionalSuppliers();
-    const updated = current.map(item => {
+    let approvedSupplier = null;
+    const remaining = [];
+
+    for (const item of current) {
       if (item.id === id || item.supp_slug === id) {
         const comments = Array.isArray(item.comments) ? [...item.comments] : [];
         if (newApprovalStatus === 'Approved') {
@@ -448,7 +451,7 @@ export const updateRegionalSupplierApproval = (id, newApprovalStatus, reason = '
           });
         }
 
-        return {
+        approvedSupplier = {
           ...item,
           approval_status: newApprovalStatus,
           approved_by: newApprovalStatus === 'Approved' ? 'Super Admin' : null,
@@ -457,10 +460,16 @@ export const updateRegionalSupplierApproval = (id, newApprovalStatus, reason = '
           rejection_reason: newApprovalStatus === 'Rejected' ? reason : null,
           comments
         };
+      } else {
+        remaining.push(item);
       }
-      return item;
-    });
+    }
+
+    const updated = approvedSupplier ? [approvedSupplier, ...remaining] : current;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('storage'));
+    }
     return updated;
   } catch (err) {
     console.error('Error updating regional supplier approval:', err);

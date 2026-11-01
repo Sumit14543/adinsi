@@ -31,16 +31,23 @@ const ProductsSupplied = ({ supplierData }) => {
     
     const matched = allProducts.filter(p => {
       const pKey = (p.sku || p.product_sku || p.slug || p.name || '').toLowerCase();
-      const mappedSupp = String(suppMap[pKey] || '').toLowerCase();
+      const rawMapped = suppMap[pKey];
+      const mappedList = Array.isArray(rawMapped)
+        ? rawMapped.map(s => String(s).toLowerCase().trim())
+        : String(rawMapped || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+
       const directSuppId = String(p.supplier_id || p.supplier || p.supplier_slug || '').toLowerCase();
+      const directSuppList = Array.isArray(p.supplier_ids || p.suppliers)
+        ? (p.supplier_ids || p.suppliers).map(s => String(s).toLowerCase().trim())
+        : directSuppId.split(',').map(s => s.trim()).filter(Boolean);
 
       return (
-        mappedSupp === suppId ||
-        mappedSupp === suppSlug ||
-        mappedSupp === suppName ||
-        directSuppId === suppId ||
-        directSuppId === suppSlug ||
-        directSuppId === suppName
+        mappedList.includes(suppId) ||
+        mappedList.includes(suppSlug) ||
+        mappedList.includes(suppName) ||
+        directSuppList.includes(suppId) ||
+        directSuppList.includes(suppSlug) ||
+        directSuppList.includes(suppName)
       );
     }).map(p => ({
       product: p.name || 'Product',

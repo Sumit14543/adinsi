@@ -38,14 +38,7 @@ const DatesExpiryCard = ({ batch, }) => {
             bgLight: 'bg-yellow-50',
             borderColor: 'border-yellow-200'
         };
-        return {
-            label: 'Fresh',
-            color: 'text-[#008236] bg-[#DCFCE7]',
-            icon: <CheckCircleIcon width={20} height={20} stroke={'#008236'} />,
-            alert: 'This batch is fresh and has good shelf life.',
-            bgLight: 'bg-green-50',
-            borderColor: 'border-green-200'
-        };
+        return null;
     };
 
     const daysToExpiry = batch.daysToExpiry;
@@ -88,9 +81,9 @@ const DatesExpiryCard = ({ batch, }) => {
                     </div>
                 </div>
             </div>
-            <div className="mt-4 p-5 rounded-xl bg-[#FFF7ED] border-[#FFD6A8] border-2" style={{ backgroundColor: status.bgLight }}>
+            <div className="mt-4 p-5 rounded-xl border-2" style={{ backgroundColor: status ? status.bgLight : '#F9FAFB', borderColor: status ? status.borderColor : '#E5E7EB' }}>
                 <p className="text-sm font-normal font-inter text-[#4A5565]">Days to Expiry</p>
-                <p className={`text-2xl  font-bold ${status.label === 'Expired' ? 'text-[#F54900]' : 'text-dark'}`}>
+                <p className={`text-2xl  font-bold ${status?.label === 'Expired' ? 'text-[#F54900]' : 'text-dark'}`}>
                     {batch.expiryDisplay}
                 </p>
             </div>

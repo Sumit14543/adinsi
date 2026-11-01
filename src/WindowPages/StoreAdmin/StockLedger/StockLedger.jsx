@@ -9,8 +9,19 @@ import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import TransactionDetails from './components/TransactionDetails';
+import { useAuth } from '../../../hooks/useAuth';
 
 const StockLedger = () => {
+  const { user } = useAuth();
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isStoreAdmin = rawRole === 'STORE_ADMIN' || rawRole === 'AD' || (rawRole.includes('ADMIN') && !rawRole.includes('SUPER') && !rawRole.includes('CENTRAL') && !rawRole.includes('HUB'));
+
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -480,12 +491,6 @@ const StockLedger = () => {
             titleClassName={'font-bold text-2xl text-dark'}
           />
         </div>
-        <HeaderButton
-          icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00A63E] border border-gray-200 rounded-lg text-white hover:bg-green-700'}
-          title={'Stock Adjustment'}
-          onClick={handleAdjust}
-        />
       </div>
 
       {/* Summary Cards */}

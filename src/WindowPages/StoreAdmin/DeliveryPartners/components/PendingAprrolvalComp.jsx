@@ -85,8 +85,28 @@ export const initialPendingPartners = [
 
 const PendingAprrolvalComp = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [pendingList] = useState(initialPendingPartners);
+  const [pendingList, setPendingList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('store_pending_partners_list');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(item => !item.status || item.status === 'Pending Approval');
+      }
+    } catch {}
+    return initialPendingPartners;
+  });
   const navigate = useNavigate();
+
+  // Keep list updated if changed
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem('store_pending_partners_list');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setPendingList(parsed.filter(item => !item.status || item.status === 'Pending Approval'));
+      }
+    } catch {}
+  }, []);
 
   const handleReviewApplication = (partner) => {
     navigate('/dashboard/delivery-panding-approval', {

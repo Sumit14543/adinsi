@@ -19,7 +19,6 @@ const BatchExpiry = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
-  const [supplierFilter, setSupplierFilter] = useState('All Suppliers');
 
   // Remove dialog state
   // const [isBatchDialogOpen, setIsBatchDialogOpen] = useState(false);
@@ -74,11 +73,6 @@ const BatchExpiry = () => {
       title: "Warning (≤7 days)",
       value: 0,
       color: "text-[#EAB308]"
-    },
-    {
-      title: "Fresh",
-      value: 0,
-      color: "text-[#00A63E]"
     },
   ];
 
@@ -221,20 +215,22 @@ const BatchExpiry = () => {
     setLoading(true);
     try {
       setTimeout(() => {
-        // Add calculated fields to each batch
-        const enhancedData = mockBatchData.map(batch => {
-          const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
-          const status = getExpiryStatus(daysToExpiry);
-          return {
-            ...batch,
-            daysToExpiry,
-            statusLabel: status.label,
-            statusColor: status.color,
-            // Don't store the icon in the data
-            // statusIcon: status.icon,
-            expiryDisplay: getExpiryDisplay(daysToExpiry)
-          };
-        });
+        // Add calculated fields to each batch, only show at-risk batches (<= 7 days)
+        const enhancedData = mockBatchData
+          .map(batch => {
+            const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
+            const status = getExpiryStatus(daysToExpiry);
+            return {
+              ...batch,
+              daysToExpiry,
+              statusLabel: status?.label || '',
+              statusColor: status?.color || '',
+              // Don't store the icon in the data
+              // statusIcon: status.icon,
+              expiryDisplay: getExpiryDisplay(daysToExpiry)
+            };
+          })
+          .filter(batch => batch.daysToExpiry <= 7);
         setBatchData(enhancedData);
         setTotalResults(enhancedData.length);
         setTotalPages(Math.ceil(enhancedData.length / 10));
@@ -256,14 +252,12 @@ const BatchExpiry = () => {
     const expired = batchData.filter(b => b.daysToExpiry < 0).length;
     const critical = batchData.filter(b => b.daysToExpiry >= 0 && b.daysToExpiry <= 3).length;
     const warning = batchData.filter(b => b.daysToExpiry > 3 && b.daysToExpiry <= 7).length;
-    const fresh = batchData.filter(b => b.daysToExpiry > 7).length;
 
     return {
       total,
       expired,
       critical,
-      warning,
-      fresh
+      warning
     };
   };
 
@@ -304,21 +298,15 @@ const BatchExpiry = () => {
   const filteredBatchData = batchData.filter(item => {
     const matchesSearch = searchTerm === '' ||
       item.product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'All Status' ||
       item.statusLabel === statusFilter;
 
-    const matchesSupplier = supplierFilter === 'All Suppliers' ||
-      item.supplier === supplierFilter;
-
-    return matchesSearch && matchesStatus && matchesSupplier;
+    return matchesSearch && matchesStatus;
   });
 
-  // Get unique suppliers for filter
-  const uniqueSuppliers = ['All Suppliers', ...new Set(batchData.map(item => item.supplier))];
-  const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
+  const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
 
   const columns = [
     {
@@ -396,6 +384,9 @@ const BatchExpiry = () => {
       minWidth: '100px',
       render: (row) => {
         const status = getExpiryStatus(row.daysToExpiry);
+        if (!status || status.label === 'Fresh') {
+          return null;
+        }
         return (
           <span className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 ${status.color}`}>
             {status.icon} {/* Get icon dynamically, not from row data */}
@@ -449,14 +440,13 @@ const BatchExpiry = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className='grid grid-cols-5 gap-4 mt-4'>
+      <div className='grid grid-cols-2 md:grid-cols-4 gap-4 mt-4'>
         {summaryData.map((item, index) => {
           let value = item.value;
           if (item.title === "Total Batches") value = stats.total;
           if (item.title === "Expired") value = stats.expired;
           if (item.title === "Critical (≤3 days)") value = stats.critical;
           if (item.title === "Warning (≤7 days)") value = stats.warning;
-          if (item.title === "Fresh") value = stats.fresh;
 
           return (
             <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
@@ -475,24 +465,17 @@ const BatchExpiry = () => {
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
             type='text'
-            placeholder='Search by product, batch number, or supplier...'
+            placeholder='Search by product or batch number...'
             className='w-full outline-none bg-transparent text-sm'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
-                <CustomDropdown
+        <CustomDropdown
           value={statusFilter}
           onChange={(val) => setStatusFilter(val)}
           options={statusFilters}
-          className="min-w-40"
-        />
-
-        <CustomDropdown
-          value={supplierFilter}
-          onChange={(val) => setSupplierFilter(val)}
-          options={uniqueSuppliers}
           className="min-w-40"
         />
       </div>

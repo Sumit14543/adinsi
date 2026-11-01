@@ -4,8 +4,6 @@ import FilterWithDropDown from '../../../../components/DeshBoardComponents/commo
 import Title from '../../../../components/DeshBoardComponents/common/Title'
 import { ClipBoardIcon, CubeIcon, PhoneIcon, ScannerIcon2 } from '../../../../assets/SvgIcons/SvgIcons'
 import DataTable from '../../../../components/DeshBoardComponents/DataTable'
-import { Printer } from 'lucide-react'
-import { printCustomerShippingLabel } from './printShippingLabel'
 
 const EyeIcon = (props) => (
     <svg
@@ -143,15 +141,6 @@ const getFilterCounts = (data) => {
 const Picklists = () => {
     const navigate = useNavigate()
 
-    const handlePrintPicklist = (row) => {
-        printCustomerShippingLabel({
-            orderId: row.order,
-            picklistId: row.picklist,
-            customerName: row.customer?.name,
-            customerPhone: row.customer?.phone,
-            totalCount: row.items?.total || row.items?.picked || 3
-        });
-    };
     const [searchTerm, setSearchTerm] = useState('')
     const [currentPage, setCurrentPage] = useState(1)
     const [activeFilter, setActiveFilter] = useState({ value: 'all', label: 'All' })
@@ -315,7 +304,7 @@ const Picklists = () => {
         {
             header: 'ACTION',
             accessor: 'action',
-            minWidth: '240px',
+            minWidth: '150px',
             render: (row) => (
                 <div className="flex items-center gap-2">
                     {row.action && (
@@ -337,17 +326,6 @@ const Picklists = () => {
                     >
                         <EyeIcon width={14} height={14} />
                         View
-                    </button>
-                    <button 
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handlePrintPicklist(row);
-                        }}
-                        className="text-xs text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 flex items-center gap-1.5 font-medium px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
-                        title="Print Shipping Label"
-                    >
-                        <Printer className="w-3.5 h-3.5 text-gray-600" />
-                        Print
                     </button>
                 </div>
             )

@@ -15,7 +15,8 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Trash2
+  Trash2,
+  Send
 } from 'lucide-react'
 import { toast } from 'sonner'
 import InventoryThresholds, { initialInventoryData } from './InventoryThresholds'
@@ -25,7 +26,8 @@ import { useAuth } from '../../../hooks/useAuth'
 import StoreInventoryStockAlerts from './StoreInventoryStockAlerts'
 import { 
   getStoredRestockRequests, 
-  updateRestockRequest 
+  updateRestockRequest,
+  updateRestockRequestStatus
 } from '../../SuperAdmin/StockAlerts/restockRequestsHelper'
 
 const StockAlerts = () => {
@@ -69,6 +71,8 @@ const StockAlerts = () => {
   const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
   const [requestsPage, setRequestsPage] = useState(1);
   const requestsPerPage = 10;
+
+
 
   const refreshRequests = () => {
     setRestockRequestsList(getStoredRestockRequests());
@@ -533,6 +537,43 @@ const StockAlerts = () => {
             ? selectedRequestDetails.itemsList
             : [];
 
+        const handleSubmitRestockRequestToCentralHub = () => {
+          const reqId = selectedRequestDetails.id || selectedRequestDetails.requestId;
+          updateRestockRequestStatus(reqId, 'Pending Central Hub Approval', 'Restock request submitted to Central Hub by Store Admin.');
+          
+          try {
+            const chNotifs = JSON.parse(localStorage.getItem('central_hub_notifications') || '[]');
+            chNotifs.unshift({
+              id: `notif-${Date.now()}`,
+              title: 'New Restock Request Submitted',
+              message: `Store Admin (${currentStoreName}) submitted Restock Request ${reqId} for Central Hub review.`,
+              type: 'restock',
+              requestId: reqId,
+              date: new Date().toISOString(),
+              read: false
+            });
+            localStorage.setItem('central_hub_notifications', JSON.stringify(chNotifs));
+
+            const adminNotifs = JSON.parse(localStorage.getItem('admin_notifications') || '[]');
+            adminNotifs.unshift({
+              id: `notif-${Date.now()}`,
+              title: 'New Restock Request Submitted',
+              message: `Store Admin (${currentStoreName}) submitted Restock Request ${reqId}.`,
+              type: 'restock',
+              requestId: reqId,
+              date: new Date().toISOString(),
+              read: false
+            });
+            localStorage.setItem('admin_notifications', JSON.stringify(adminNotifs));
+          } catch (e) {
+            console.error('Error saving notification', e);
+          }
+
+          setRestockRequestsList(getStoredRestockRequests());
+          toast.success(`Restock Request ${reqId} submitted to Central Hub successfully!`);
+          setSelectedRequestDetails(null);
+        };
+
         const handleDeleteItem = (index) => {
           const nextItems = [...orderItems];
           if (nextItems.length <= 1) {
@@ -663,9 +704,17 @@ const StockAlerts = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedRequestDetails(null)}
-                    className="px-5 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-xl transition cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-xl transition cursor-pointer"
                   >
                     Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSubmitRestockRequestToCentralHub}
+                    className="px-5 py-2 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Submit Restock Request</span>
                   </button>
                 </div>
               </div>

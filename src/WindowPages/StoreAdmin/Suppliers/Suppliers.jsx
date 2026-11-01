@@ -1,568 +1,867 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
-import Title from '../../../components/DeshBoardComponents/common/Title'
+import React, { useState, useEffect, useMemo } from 'react';
+import Title from '../../../components/DeshBoardComponents/common/Title';
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
-import { PhoneIcon, PlusIcon, HorizontalMoreIcon, StarIcon, EmailIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye } from 'lucide-react';
+import { PhoneIcon, LocationIcon, PlusIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye, Clock, CheckCircle2, X, MessageSquare, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
-import Skeleton from '../../../components/DeshBoardComponents/common/Skeleton';
-import { getAllSupplier } from '../../../lib/dummyData';
-import { getApiError } from '../../../lib/error';
+import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
+import {
+  getStoredRegionalSuppliers,
+  addRegionalSupplierComment
+} from '../../SuperAdmin/Suppliers/regionalSupplierData';
+import { useAuth } from '../../../hooks/useAuth';
 
 const Suppliers = () => {
-  // State management
-  const [currentPage, setCurrentPage] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const p = parseInt(params.get('page'), 10);
-      if (!isNaN(p) && p > 0) return p;
-      const saved = parseInt(sessionStorage.getItem('storeadmin_suppliers_page'), 10);
-      if (!isNaN(saved) && saved > 0) return saved;
-    } catch {}
-    return 1;
-  });
-  const [loading, setLoading] = useState(false);
-  const [suppliersData, setSuppliersData] = useState([]);
-  const [searchTerm, setSearchTerm] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || '';
-    } catch { return ''; }
-  });
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || '';
-    } catch { return ''; }
-  });
-  const [activeActionDropdown, setActiveActionDropdown] = useState(null);
   const navigate = useNavigate();
-  const [filterState, setFilterState] = useState(() => {
+  const { user } = useAuth();
+
+  const currentStoreName = user?.store_name || user?.store || 'Koramangala Store #105';
+  const rowsPerPage = 10;
+
+  // Nested Section Tab: 'regional' | 'requests'
+  const [activeSection, setActiveSection] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return {
-        tab: params.get('tab') || sessionStorage.getItem('storeadmin_suppliers_tab') || 'all',
-        search: params.get('search') || sessionStorage.getItem('storeadmin_suppliers_search') || ''
-      };
-    } catch {
-      return { tab: 'all', search: '' };
-    }
-  });
-  const [totalRecords, setTotalRecords] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  
-  // Use ref to track if this is the initial mount
-  const isInitialMount = useRef(true);
-
-  const rowsPerPage = 5; // Match API default
-
-  // Define tabs array with dynamic counts
-  const [tabs, setTabs] = useState([
-    { id: 'all', label: 'All', count: 0 },
-    { id: 'active', label: 'Active', count: 0 },
-    { id: 'inactive', label: 'Inactive', count: 0 },
-    { id: 'blocked', label: 'Blocked', count: 0 }
-  ]);
-
-  // Dynamic stats based on API data
-  const [stats, setStats] = useState({
-    totalSuppliers: 0,
-    activeSuppliers: 0,
-    inactiveSuppliers: 0,
-    blockedSuppliers: 0,
-    totalOrders: 0,
-    totalPurchases: 0
+      const tab = (params.get('tab') || '').toLowerCase().trim();
+      if (tab === 'requests' || tab === 'supplier-requests' || tab === 'supplier_requests') return 'requests';
+      const saved = sessionStorage.getItem('storeadmin_suppliers_section');
+      if (saved && ['regional', 'requests'].includes(saved)) return saved;
+    } catch {}
+    return 'regional';
   });
 
-  // Badge configuration with dynamic values
-  const badge = [
-    { title: "Total Suppliers", value: stats.totalSuppliers, key: 'totalSuppliers' },
-    { title: "Active Suppliers", value: stats.activeSuppliers, key: 'activeSuppliers' },
-    { title: "Inactive Suppliers", value: stats.inactiveSuppliers, key: 'inactiveSuppliers' },
-    { title: "Blocked Suppliers", value: stats.blockedSuppliers, key: 'blockedSuppliers' },
-    { title: "Total Orders", value: stats.totalOrders, key: 'totalOrders' },
-    { title: "Total Purchases", value: stats.totalPurchases, key: 'totalPurchases' },
-  ];
-
-  // Debounce search term
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
-    }, 500);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [searchTerm]);
-
-  // Reset to first page when search or tab changes (except on initial mount)
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-    setCurrentPage(1);
-  }, [debouncedSearchTerm, filterState.tab]);
-
-  // Synchronize state with URL search params and sessionStorage across refreshes
+  // Sync active section to URL & sessionStorage
   useEffect(() => {
     try {
-      sessionStorage.setItem('storeadmin_suppliers_page', String(currentPage));
-      sessionStorage.setItem('storeadmin_suppliers_tab', filterState.tab || 'all');
-      sessionStorage.setItem('storeadmin_suppliers_search', debouncedSearchTerm || '');
-
+      sessionStorage.setItem('storeadmin_suppliers_section', activeSection);
       const url = new URL(window.location.href);
-      if (currentPage > 1) {
-        url.searchParams.set('page', String(currentPage));
-      } else {
-        url.searchParams.delete('page');
-      }
-
-      if (filterState.tab && filterState.tab !== 'all') {
-        url.searchParams.set('tab', filterState.tab);
+      if (activeSection === 'requests') {
+        url.searchParams.set('tab', 'requests');
       } else {
         url.searchParams.delete('tab');
       }
-
-      const activeSearch = (debouncedSearchTerm || '').trim();
-      if (activeSearch) {
-        url.searchParams.set('search', activeSearch);
-      } else {
-        url.searchParams.delete('search');
-      }
-
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
-    } catch (e) {
-      console.error('Failed to sync suppliers state to URL/storage:', e);
-    }
-  }, [currentPage, filterState.tab, debouncedSearchTerm]);
+    } catch (e) {}
+  }, [activeSection]);
 
-  // Fetch suppliers data with pagination
-  const fetchSuppliers = useCallback(async (page = 1) => {
-    setLoading(true);
-    try {
-      const params = {
-        page: page,
-        length: rowsPerPage,
-      };
+  // Master Regional Suppliers state loaded from regionalSupplierData
+  const [allRegionalSuppliers, setAllRegionalSuppliers] = useState(() => getStoredRegionalSuppliers());
 
-      // Add search term if exists
-      if (debouncedSearchTerm) {
-        params.search = debouncedSearchTerm;
-      }
-
-      // Add status filter based on tab
-      if (filterState.tab === 'active') {
-        params.is_active = true;
-      } else if (filterState.tab === 'inactive') {
-        params.is_active = false;
-      }
-      // Note: Add is_blocked filter when API supports it
-      if (filterState.tab === 'blocked') {
-        params.is_blocked = true;
-      }
-
-      const payload = { params };
-      console.log("Fetching suppliers with payload:", payload);
-
-      const response = await getAllSupplier(payload);
-      console.log("API response:", response.data);
-
-      if (response?.data) {
-        const data = response.data.data || [];
-        
-        // IMPORTANT: Use recordsTotal for ALL tab, recordsFiltered for filtered tabs
-        let totalCount;
-        if (filterState.tab === 'all' && !debouncedSearchTerm) {
-          // On "All" tab without search, use recordsTotal
-          totalCount = response.data.recordsTotal || 0;
-        } else {
-          // On filtered tabs or with search, use recordsFiltered
-          totalCount = response.data.recordsFiltered || 0;
-        }
-        
-        const totalRecordsCount = response.data.recordsTotal || 0;
-        const totalFilteredCount = response.data.recordsFiltered || 0;
-        
-        setSuppliersData(data);
-        setTotalRecords(totalCount);
-        
-        // Calculate total pages
-        const pages = Math.ceil(totalCount / rowsPerPage);
-        setTotalPages(pages > 0 ? pages : 1);
-
-        console.log("Pagination Debug:", {
-          tab: filterState.tab,
-          hasSearch: !!debouncedSearchTerm,
-          totalCount,
-          recordsTotal: totalRecordsCount,
-          recordsFiltered: totalFilteredCount,
-          rowsPerPage,
-          calculatedPages: pages,
-          currentPage: page
-        });
-
-        // For accurate tab counts, you might want to make separate API calls
-        // But for now, we'll update only the 'all' tab count accurately
-        setTabs(prevTabs => {
-          const newTabs = [...prevTabs];
-          newTabs[0] = { ...newTabs[0], count: totalRecordsCount };
-          return newTabs;
-        });
-
-        // Update stats with accurate total
-        setStats(prevStats => ({
-          ...prevStats,
-          totalSuppliers: totalRecordsCount,
-          totalOrders: data.reduce((sum, supplier) => sum + (supplier.supp_orders || 0), 0),
-          totalPurchases: data.reduce((sum, supplier) => sum + (supplier.total_purchase || 0), 0)
-        }));
-      } else {
-        setSuppliersData([]);
-        setTotalRecords(0);
-        setTotalPages(1);
-      }
-    } catch (error) {
-      console.error('Error fetching suppliers:', error);
-      toast.error(getApiError(error, 'Failed to fetch suppliers'));
-      setSuppliersData([]);
-      setTotalRecords(0);
-      setTotalPages(1);
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedSearchTerm, filterState.tab, rowsPerPage]);
-
-  // Handle page change with validation
-  const handlePageChange = (newPage) => {
-    console.log("Page change requested:", { newPage, currentPage, totalPages });
-    if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
-      setCurrentPage(newPage);
-      setActiveActionDropdown(null);
-      // Scroll to top of table
-      const tableElement = document.querySelector('.data-table-container');
-      if (tableElement) {
-        tableElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-  };
-
-  // Fetch data when page, search, or tab changes
   useEffect(() => {
-    fetchSuppliers(currentPage);
-  }, [currentPage, debouncedSearchTerm, filterState.tab]); // Added proper dependencies
+    const handleSync = () => {
+      setAllRegionalSuppliers(getStoredRegionalSuppliers());
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('focus', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
+  }, []);
 
-  // Handle filter change
-  const handleFilterChange = (filters) => {
-    setFilterState(filters);
-    setCurrentPage(1);
-    console.log('Filters changed:', filters);
-  };
+  // Filter regional suppliers associated with Store Admin
+  const storeScopedSuppliers = useMemo(() => {
+    const list = allRegionalSuppliers.filter(s => {
+      const reqAdmin = String(s.requested_by_admin || '').toLowerCase();
+      const isStoreAdmin = reqAdmin.includes('store');
+      const matchesStoreName =
+        s.requested_by_source === currentStoreName ||
+        s.requested_by_store === currentStoreName;
 
-  const handleSearch = (searchTerm) => {
-    setSearchTerm(searchTerm);
-    console.log('Search term:', searchTerm);
-  };
+      return isStoreAdmin || matchesStoreName;
+    });
 
-  // Clear search
-  const handleClearSearch = () => {
-    setSearchTerm('');
-    setDebouncedSearchTerm('');
-    setCurrentPage(1);
-  };
+    return list.length > 0 ? list : allRegionalSuppliers.filter(s => s.requested_by_admin === 'Store Admin');
+  }, [allRegionalSuppliers, currentStoreName]);
 
-  const handleViewDetails = (row) => {
-    toast.info(`Viewing Supplier: ${row.supp_name}`);
-    console.log('View supplier details:', row);
-    navigate('/dashboard/suppliers-details', { state: { supplier: row } });
-    setActiveActionDropdown(null);
-  };
+  // =========================================================================
+  // SECTION 1: REGIONAL SUPPLIERS (Approved Directory)
+  // =========================================================================
+  const approvedSuppliers = useMemo(() => {
+    return storeScopedSuppliers.filter(s => s.approval_status === 'Approved');
+  }, [storeScopedSuppliers]);
 
-  const getvalueColor = (title) => {
-    switch (title) {
-      case "Total Suppliers":
-        return "text-dark";
-      case "Active Suppliers":
-        return "text-[#00A63E]";
-      case "Inactive Suppliers":
-        return "text-[#4A5565]";
-      case "Blocked Suppliers":
-        return "text-[#E7000B]";
-      case "Total Orders":
-        return "text-[#155DFC]";
-      case "Total Purchases":
-        return "text-[#9810FA]";
-      default:
-        return 'text-dark';
+  const [regionalSubTab, setRegionalSubTab] = useState('all');
+  const [regionalSearch, setRegionalSearch] = useState('');
+  const [regionalPage, setRegionalPage] = useState(1);
+
+  const activeRegionalCount = useMemo(() => approvedSuppliers.filter(s => s.is_active).length, [approvedSuppliers]);
+  const inactiveRegionalCount = useMemo(() => approvedSuppliers.filter(s => !s.is_active).length, [approvedSuppliers]);
+
+  const regionalBadges = useMemo(() => {
+    const totalPurchases = approvedSuppliers.reduce((sum, s) => sum + (s.total_purchase || 0), 0);
+    const totalOrders = approvedSuppliers.reduce((sum, s) => sum + (s.supp_orders || 0), 0);
+    return [
+      { title: 'Total Regional Suppliers', value: approvedSuppliers.length },
+      { title: 'Active Suppliers', value: activeRegionalCount },
+      { title: 'Inactive Suppliers', value: inactiveRegionalCount },
+      { title: 'Total Orders', value: totalOrders },
+      { title: 'Total Purchases', value: totalPurchases },
+    ];
+  }, [approvedSuppliers, activeRegionalCount, inactiveRegionalCount]);
+
+  const regionalFilterTabs = useMemo(() => [
+    { id: 'all', label: 'All Suppliers', count: approvedSuppliers.length },
+    { id: 'active', label: 'Active', count: activeRegionalCount },
+    { id: 'inactive', label: 'Inactive', count: inactiveRegionalCount },
+  ], [approvedSuppliers.length, activeRegionalCount, inactiveRegionalCount]);
+
+  const filteredApprovedSuppliers = useMemo(() => {
+    let list = [...approvedSuppliers];
+    if (regionalSubTab === 'active') list = list.filter(s => s.is_active);
+    if (regionalSubTab === 'inactive') list = list.filter(s => !s.is_active);
+
+    if (regionalSearch.trim()) {
+      const q = regionalSearch.toLowerCase().trim();
+      list = list.filter(s =>
+        s.supp_name?.toLowerCase().includes(q) ||
+        s.supp_email?.toLowerCase().includes(q) ||
+        s.supp_mobile?.includes(q) ||
+        s.supp_city?.toLowerCase().includes(q) ||
+        s.category_name?.toLowerCase().includes(q)
+      );
     }
-  };
+    return list;
+  }, [approvedSuppliers, regionalSubTab, regionalSearch]);
 
-  // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2
-    }).format(amount || 0);
-  };
-
-  // Get status badge style
-  const getStatusBadge = (supplier) => {
-    if (supplier.is_blocked) {
-      return { text: 'Blocked', className: 'bg-red-100 text-red-600' };
-    } else if (supplier.is_active) {
-      return { text: 'Active', className: 'bg-green-100 text-[#00A63E]' };
-    } else {
-      return { text: 'Inactive', className: 'bg-gray-100 text-gray-600' };
-    }
-  };
-
-  // Get category names as string - Fixed to handle both object and string arrays
-  const getCategoryNames = (categories) => {
-    if (!categories || categories.length === 0) return 'N/A';
-    try {
-      if (typeof categories[0] === 'object') {
-        return categories.map(cat => cat.category_name || cat.name || 'Unknown').join(', ');
-      } else if (typeof categories[0] === 'string') {
-        return categories.join(', ');
-      }
-      return 'N/A';
-    } catch (error) {
-      console.error('Error parsing categories:', error);
-      return 'N/A';
-    }
-  };
-
-  // Table columns configuration
-  const columns = [
+  const regionalColumns = useMemo(() => [
     {
-      id: 'name',
-      header: 'Supplier',
+      id: 'supplier',
+      header: 'SUPPLIER',
       accessor: 'supp_name',
-      minWidth: '200px',
-      headerClassName: "text-center flex items-center justify-center",
+      minWidth: '220px',
+      cellClassName: 'pl-3',
+      headerClassName: 'text-left pl-3',
       render: (row) => (
-        <div className="flex items-center pl-2">
+        <div className="flex items-center gap-3 py-1">
+          <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
+            {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+              {row.supp_name}
+            </span>
+            <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'location',
+      header: 'LOCATION',
+      accessor: 'supp_city',
+      minWidth: '150px',
+      headerClassName: 'text-left',
+      render: (row) => (
+        <div className="flex items-start gap-1.5">
+          <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
           <div className="flex flex-col">
-            <span className="font-normal text-[16px] text-gray-900 truncate">{row.supp_name}</span>
-            <span className="font-normal text-xs text-[#6A7282] leading-4">ID: {row.id}</span>
+            <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
+            <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_state ? `${row.supp_state} - ` : ''}{row.supp_pin || ''}</span>
           </div>
         </div>
       )
     },
     {
       id: 'contact',
-      header: 'Contact',
-      accessor: 'contact',
-      minWidth: '200px',
-      headerClassName: "text-center flex items-center justify-center",
+      header: 'CONTACT',
+      accessor: 'supp_mobile',
+      minWidth: '230px',
+      headerClassName: 'text-left',
       render: (row) => (
-        <div>
-          <div className="flex flex-row gap-2 items-center">
-            <EmailIcon width={16} height={16} stroke={'#434241'} />
-            <span className="text-sm text-[#101828] truncate">{row.supp_email || 'N/A'}</span>
-          </div>
-          <div className="flex flex-row gap-2 items-center mt-1">
-            <PhoneIcon width={16} height={16} stroke={'#434241'} />
-            <span className="text-sm text-[#434241]">{row.supp_mobile || 'N/A'}</span>
+        <div className="flex gap-2 items-start py-1">
+          <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+              <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+            </div>
+            <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
           </div>
         </div>
       )
     },
     {
-      id: 'category',
-      header: 'Category',
-      accessor: 'category',
-      minWidth: '170px',
-      headerClassName: "text-center flex items-center justify-center",
+      id: 'store',
+      header: 'STORE',
+      accessor: 'requested_by_source',
+      minWidth: '160px',
+      headerClassName: 'text-left',
       render: (row) => (
-        <div className='inline-flex px-3 py-1 border-bordrColor rounded-xl border'>
-          <span className="text-sm text-dark leading-5 truncate">{getCategoryNames(row.category)}</span>
+        <div className="flex items-center gap-1.5 text-xs text-[#374151]">
+          <StoreIcon width={14} height={14} stroke={'#00A63E'} />
+          <span className="font-medium truncate">{row.requested_by_source || currentStoreName}</span>
         </div>
       )
     },
     {
-      id: 'orders',
-      header: 'Orders',
+      id: 'total_orders',
+      header: 'ORDERS',
       accessor: 'supp_orders',
-      minWidth: '100px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: "flex justify-center",
+      minWidth: '90px',
+      headerClassName: 'text-center flex justify-center',
+      cellClassName: 'flex justify-center items-center',
       render: (row) => (
-        <div className='flex items-center gap-2 ml-2'>
-          <span className="font-normal text-sm leading-5 text-gray-900">{row.supp_orders || 0}</span>
-        </div>
+        <span className="font-medium text-sm text-dark font-inter">{row.supp_orders || 0}</span>
       )
     },
     {
-      id: 'totalValue',
-      header: 'Total Purchases',
+      id: 'total_purchase',
+      header: 'TOTAL PURCHASES',
       accessor: 'total_purchase',
-      minWidth: '130px',
-      headerClassName: "flex justify-center",
-      cellClassName: "flex justify-center items-center",
+      minWidth: '140px',
+      headerClassName: 'text-left',
       render: (row) => (
-        <span className="font-normal text-sm leading-5 text-dark">{formatCurrency(row.total_purchase)}</span>
-      )
-    },
-    {
-      id: 'rating',
-      header: 'Rating',
-      accessor: 'rating',
-      minWidth: '100px',
-      headerClassName: "text-center flex justify-center",
-      cellClassName: "flex justify-center items-center",
-      render: (row) => (
-        <div className='flex items-center gap-1'>
-          <StarIcon width={16} height={16} fill={'#EAB308'} />
-          <span className="text-sm text-[#4A5565] leading-5">{row.rating || 0}</span>
-        </div>
+        <span className="font-semibold text-sm text-dark font-inter">
+          ₹{(row.total_purchase || 0).toLocaleString()}
+        </span>
       )
     },
     {
       id: 'status',
-      header: 'Status',
-      accessor: 'status',
+      header: 'STATUS',
+      accessor: 'is_active',
       minWidth: '100px',
-      headerClassName: "flex justify-center",
-      cellClassName: 'justify-center flex items-center',
+      headerClassName: 'flex justify-center',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => (
+        <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${row.is_active ? 'bg-green-100 text-[#00A63E]' : 'bg-gray-100 text-gray-600'}`}>
+          {row.is_active ? 'Active' : 'Inactive'}
+        </span>
+      )
+    },
+    {
+      id: 'actions',
+      header: 'ACTION',
+      accessor: 'actions',
+      minWidth: '90px',
+      headerClassName: 'flex justify-center',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard/suppliers-details', { state: { supplier: row, isRegional: true } })}
+            className="text-dark border flex items-center gap-1.5 border-gray-200 px-3.5 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-xs font-medium cursor-pointer"
+          >
+            <Eye width={14} height={14} />
+            View
+          </button>
+        </div>
+      )
+    }
+  ], [navigate, currentStoreName]);
+
+  // =========================================================================
+  // SECTION 2: SUPPLIER REQUESTS (Submitted by Store for Approval)
+  // =========================================================================
+  const [requestSubTab, setRequestSubTab] = useState('all');
+  const [requestSearch, setRequestSearch] = useState('');
+  const [requestPage, setRequestPage] = useState(1);
+  const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [selectedCommentSupplier, setSelectedCommentSupplier] = useState(null);
+  const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+
+  const pendingRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Pending Approval').length, [storeScopedSuppliers]);
+  const approvedRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Approved').length, [storeScopedSuppliers]);
+  const rejectedRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Rejected').length, [storeScopedSuppliers]);
+
+  const requestBadges = useMemo(() => [
+    { title: 'Total Requests', value: storeScopedSuppliers.length },
+    { title: 'Pending Approval', value: pendingRequestsCount },
+    { title: 'Approved Requests', value: approvedRequestsCount },
+    { title: 'Rejected Requests', value: rejectedRequestsCount },
+  ], [storeScopedSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+
+  const requestFilterTabs = useMemo(() => [
+    { id: 'all', label: 'All Requests', count: storeScopedSuppliers.length },
+    { id: 'pending', label: 'Pending Approval', count: pendingRequestsCount },
+    { id: 'approved', label: 'Approved', count: approvedRequestsCount },
+    { id: 'rejected', label: 'Rejected', count: rejectedRequestsCount },
+  ], [storeScopedSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+
+  const filteredRequests = useMemo(() => {
+    let list = [...storeScopedSuppliers];
+    if (requestSubTab === 'pending') list = list.filter(s => s.approval_status === 'Pending Approval');
+    if (requestSubTab === 'approved') list = list.filter(s => s.approval_status === 'Approved');
+    if (requestSubTab === 'rejected') list = list.filter(s => s.approval_status === 'Rejected');
+
+    if (requestSearch.trim()) {
+      const q = requestSearch.toLowerCase().trim();
+      list = list.filter(s =>
+        s.supp_name?.toLowerCase().includes(q) ||
+        s.supp_email?.toLowerCase().includes(q) ||
+        s.supp_mobile?.includes(q) ||
+        s.supp_city?.toLowerCase().includes(q) ||
+        s.category_name?.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [storeScopedSuppliers, requestSubTab, requestSearch]);
+
+  const handleOpenCommentsModal = (supplier) => {
+    setSelectedCommentSupplier(supplier);
+    setNewCommentText('');
+    setIsCommentModalOpen(true);
+  };
+
+  const handleAddCommentFromModal = () => {
+    if (!newCommentText.trim()) {
+      toast.error('Please enter a note or message');
+      return;
+    }
+    const updated = addRegionalSupplierComment(
+      selectedCommentSupplier.id,
+      newCommentText.trim(),
+      'Store Admin',
+      'Store Admin'
+    );
+    setAllRegionalSuppliers(updated);
+    const fresh = updated.find(s => s.id === selectedCommentSupplier.id);
+    if (fresh) setSelectedCommentSupplier(fresh);
+    setNewCommentText('');
+    toast.success('Note added successfully!');
+  };
+
+  const requestColumns = useMemo(() => [
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      accessor: 'supp_name',
+      minWidth: '220px',
+      cellClassName: 'pl-3',
+      headerClassName: 'text-left pl-3',
+      render: (row) => (
+        <div className="flex items-center gap-3 py-1">
+          <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
+            {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+              {row.supp_name}
+            </span>
+            <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'location',
+      header: 'LOCATION',
+      accessor: 'supp_city',
+      minWidth: '150px',
+      headerClassName: 'text-left',
+      render: (row) => (
+        <div className="flex items-start gap-1.5">
+          <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+          <div className="flex flex-col">
+            <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
+            <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_state ? `${row.supp_state} - ` : ''}{row.supp_pin || ''}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'contact',
+      header: 'CONTACT',
+      accessor: 'supp_mobile',
+      minWidth: '230px',
+      headerClassName: 'text-left',
+      render: (row) => (
+        <div className="flex gap-2 items-start py-1">
+          <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+              <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+            </div>
+            <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'created_at',
+      header: 'SUBMITTED ON',
+      accessor: 'created_at',
+      minWidth: '130px',
+      headerClassName: 'text-left',
+      render: (row) => (
+        <span className="text-sm text-[#4A5565] font-inter">{row.created_at || 'Recently'}</span>
+      )
+    },
+    {
+      id: 'approval_status',
+      header: 'APPROVAL STATUS',
+      accessor: 'approval_status',
+      minWidth: '160px',
+      headerClassName: 'text-center flex justify-center',
+      cellClassName: 'flex justify-center items-center',
       render: (row) => {
-        const status = getStatusBadge(row);
+        if (row.approval_status === 'Approved') {
+          return (
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#DCFCE7] text-[#008236] flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Approved
+            </span>
+          );
+        }
+        if (row.approval_status === 'Pending Approval') {
+          return (
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#D97706] flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" />
+              Pending Approval
+            </span>
+          );
+        }
         return (
-          <span className={`px-3 py-1 rounded-full text-xs font-medium inline-block ${status.className}`}>
-            {status.text}
+          <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 flex items-center gap-1">
+            <X className="w-3.5 h-3.5" />
+            Rejected
           </span>
         );
       }
     },
     {
-      id: 'actions',
-      header: 'Action',
-      accessor: 'actions',
-      headerClassName: "text-center flex justify-center",
+      id: 'notes',
+      header: 'NOTES',
+      accessor: 'comments',
       minWidth: '100px',
+      headerClassName: 'text-center flex justify-center',
+      cellClassName: 'flex justify-center items-center',
       render: (row) => (
-        <div className='flex justify-center items-center h-full relative'>
-          <button
-            onClick={() => setActiveActionDropdown(activeActionDropdown === row.id ? null : row.id)}
-            className="text-dark border border-bordrColor p-2 rounded-xl hover:bg-gray-50 transition-colors"
-          >
-            <HorizontalMoreIcon className="text-gray-500" />
-          </button>
-
-          {/* Action Dropdown */}
-          {activeActionDropdown === row.id && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setActiveActionDropdown(null)}
-              />
-              <div className="absolute left-12 top-10 mt-1 w-30 flex justify-center items-center bg-white rounded-lg shadow-lg border border-gray-200 z-20 -translate-x-3/4">
-                <button
-                  onClick={() => handleViewDetails(row)}
-                  className="w-full px-2 py-2 text-left text-xs text-gray-700 hover:bg-gray-100 flex items-center gap-2 first:rounded-t-lg"
-                >
-                  <Eye size={16} className="text-gray-500" />
-                  View Details
-                </button>
-              </div>
-            </>
+        <button
+          type="button"
+          onClick={() => handleOpenCommentsModal(row)}
+          className="relative p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-[#4A5565] hover:text-green-600 transition cursor-pointer"
+          title="View / Add Request Notes"
+        >
+          <MessageSquare className="w-4 h-4" />
+          {Array.isArray(row.comments) && row.comments.length > 0 && (
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#00A63E] text-white text-[10px] font-bold flex items-center justify-center">
+              {row.comments.length}
+            </span>
           )}
+        </button>
+      )
+    },
+    {
+      id: 'actions',
+      header: 'ACTION',
+      accessor: 'actions',
+      minWidth: '100px',
+      headerClassName: 'flex justify-center',
+      cellClassName: 'flex justify-center items-center',
+      render: (row) => (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedRequestDetails(row);
+              setIsDetailsModalOpen(true);
+            }}
+            className="text-dark border flex items-center gap-1.5 border-gray-200 px-3.5 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-xs font-medium cursor-pointer"
+          >
+            <Eye width={14} height={14} />
+            Details
+          </button>
         </div>
       )
     }
-  ];
+  ], []);
 
-  const handleAdd = () => {
+  const getvalueColor = (title) => {
+    switch (title) {
+      case 'Total Regional Suppliers':
+      case 'Total Requests':
+        return 'text-dark';
+      case 'Active Suppliers':
+      case 'Approved Requests':
+        return 'text-[#00A63E]';
+      case 'Inactive Suppliers':
+        return 'text-[#4A5565]';
+      case 'Pending Approval':
+        return 'text-[#D97706]';
+      case 'Rejected Requests':
+        return 'text-[#E7000B]';
+      case 'Total Orders':
+        return 'text-[#155DFC]';
+      case 'Total Purchases':
+        return 'text-[#9810FA]';
+      default:
+        return 'text-dark';
+    }
+  };
+
+  const handleOpenAdd = () => {
     navigate('/dashboard/suppliers-add-edit');
   };
 
-  // Debug logging
-  console.log("Current Page:", currentPage);
-  console.log("Total Pages:", totalPages);
-  console.log("Total Records:", totalRecords);
-  console.log("Rows Per Page:", rowsPerPage);
-  console.log("Suppliers Data Length:", suppliersData.length);
-  console.log("Can go to next page:", currentPage < totalPages);
-
-  if (loading && suppliersData.length === 0) {
-    return <div className='p-5'>
-      <Skeleton />
-    </div>
-  }
-
   return (
-    <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
-      {/* Header */}
-      <div className='flex items-center justify-between px-4'>
-        <Title title={'Suppliers'} des={'Manage supplier database and relationships'} />
+    <div className="w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100">
+      {/* Header with Supplier Request Button */}
+      <div className="flex items-center justify-between px-1">
+        <Title
+          title="Regional Suppliers"
+          des="Manage regional suppliers associated with the store and track onboarding requests submitted for approval."
+        />
         <HeaderButton
-          title={'Add Supplier'}
+          title="Supplier Request"
           icon={<PlusIcon width={16} height={16} />}
-          className={'bg-[#00C900] rounded-2xl px-4'}
-          titleClass={'text-white font-normal text-sm leading-5'}
-          hoverClass='hover:bg-green-600'
-          onClick={() => handleAdd()}
+          className="bg-[#00C900] rounded-2xl px-4"
+          titleClass="text-white font-normal text-sm leading-5"
+          hoverClass="hover:bg-green-600"
+          onClick={handleOpenAdd}
         />
       </div>
 
-      {/* Status Cards */}
-      <div
-        style={{ display: 'flex', gap: '16px', overflowX: 'auto', padding: '10px', minHeight: '120px' }}
+      {/* Nested Navigation Tabs Switcher */}
+      <div className="flex items-center gap-2 p-1.5 bg-gray-200/80 rounded-2xl w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveSection('regional')}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer ${
+            activeSection === 'regional'
+              ? 'bg-white text-dark shadow-sm'
+              : 'text-[#7E6F67] hover:text-dark'
+          }`}
+        >
+          Regional Suppliers
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('requests')}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 relative cursor-pointer ${
+            activeSection === 'requests'
+              ? 'bg-white text-dark shadow-sm'
+              : 'text-[#7E6F67] hover:text-dark'
+          }`}
+        >
+          Supplier Requests
+          {pendingRequestsCount > 0 && (
+            <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-[#00A63E] text-white">
+              {pendingRequestsCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* NESTED SECTION 1: REGIONAL SUPPLIERS (Store Associated Approved Suppliers) */}
+      {/* ========================================================================= */}
+      {activeSection === 'regional' && (
+        <>
+          {/* KPI Cards */}
+          <div className="flex gap-4 overflow-x-auto py-1 hide-scrollbar">
+            {regionalBadges.map((item, index) => (
+              <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 min-w-[180px] border-2 rounded-2xl border-gray-200">
+                <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+                  {item.title === 'Total Purchases' ? `₹${item.value.toLocaleString()}` : item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Filter Bar */}
+          <Filter
+            tabs={regionalFilterTabs}
+            defaultTab="all"
+            onFilterChange={(f) => {
+              setRegionalSubTab(f.tab);
+              setRegionalSearch(f.search || '');
+              setRegionalPage(1);
+            }}
+            onSearch={(term) => {
+              setRegionalSearch(term);
+              setRegionalPage(1);
+            }}
+            showSearch={true}
+            searchPlaceholder="Search regional suppliers by name, contact, city, category..."
+            searchValue={regionalSearch}
+            onClearSearch={() => {
+              setRegionalSearch('');
+              setRegionalPage(1);
+            }}
+          />
+
+          {/* Table */}
+          <div className="mt-1">
+            <DataTable
+              title="Regional Suppliers List"
+              data={filteredApprovedSuppliers}
+              columns={regionalColumns}
+              showPagination={true}
+              currentPage={regionalPage}
+              totalPages={Math.ceil(filteredApprovedSuppliers.length / rowsPerPage) || 1}
+              totalResults={filteredApprovedSuppliers.length}
+              onPageChange={(p) => setRegionalPage(p)}
+              emptyMessage="No regional suppliers associated with this store found"
+              rowsPerPage={rowsPerPage}
+              maxHeight="520px"
+            />
+          </div>
+        </>
+      )}
+
+      {/* ========================================================================= */}
+      {/* NESTED SECTION 2: SUPPLIER REQUESTS (Submitted for Super Admin Approval)  */}
+      {/* ========================================================================= */}
+      {activeSection === 'requests' && (
+        <>
+          {/* KPI Cards */}
+          <div className="grid grid-cols-4 gap-4 mt-1">
+            {requestBadges.map((item, index) => (
+              <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200">
+                <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Filter Bar */}
+          <Filter
+            tabs={requestFilterTabs}
+            defaultTab="all"
+            onFilterChange={(f) => {
+              setRequestSubTab(f.tab);
+              setRequestSearch(f.search || '');
+              setRequestPage(1);
+            }}
+            onSearch={(term) => {
+              setRequestSearch(term);
+              setRequestPage(1);
+            }}
+            showSearch={true}
+            searchPlaceholder="Search requests by supplier name, contact, city..."
+            searchValue={requestSearch}
+            onClearSearch={() => {
+              setRequestSearch('');
+              setRequestPage(1);
+            }}
+          />
+
+          {/* Table */}
+          <div className="mt-1">
+            <DataTable
+              title="Supplier Onboarding Requests"
+              data={filteredRequests}
+              columns={requestColumns}
+              showPagination={true}
+              currentPage={requestPage}
+              totalPages={Math.ceil(filteredRequests.length / rowsPerPage) || 1}
+              totalResults={filteredRequests.length}
+              onPageChange={(p) => setRequestPage(p)}
+              emptyMessage="No supplier requests found matching criteria"
+              rowsPerPage={rowsPerPage}
+              maxHeight="520px"
+            />
+          </div>
+        </>
+      )}
+
+      {/* ========================================================================= */}
+      {/* REQUEST DETAILS MODAL                                                     */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isDetailsModalOpen}
+        onClose={() => {
+          setIsDetailsModalOpen(false);
+          setSelectedRequestDetails(null);
+        }}
+        title="Supplier Request Details"
+        size="lg"
       >
-        {badge.map((item, index) => (
-          <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 min-w-[180px] border-2 rounded-2xl border-gray-200'>
-            <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item.title}</h1>
-            <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
-              {item.title === "Total Purchases" ? formatCurrency(item.value) : item.value}
-            </p>
-          </div>
-        ))}
-      </div>
+        {selectedRequestDetails && (
+          <div className="flex flex-col gap-4 text-dark font-inter">
+            {/* Header Status Banner */}
+            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-emerald-100 text-[#008236]">
+                  <StoreIcon width={16} height={16} stroke={'#008236'} />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-sm text-[#101828]">
+                    Requested by: Store Admin ({selectedRequestDetails.requested_by_source || currentStoreName})
+                  </h4>
+                  <p className="text-xs text-[#4A5565]">
+                    Submitted on {selectedRequestDetails.created_at || 'Recently'}
+                  </p>
+                </div>
+              </div>
+              <div>
+                {selectedRequestDetails.approval_status === 'Approved' ? (
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#008236]">
+                    Approved
+                  </span>
+                ) : selectedRequestDetails.approval_status === 'Pending Approval' ? (
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706]">
+                    Pending Approval
+                  </span>
+                ) : (
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                    Rejected
+                  </span>
+                )}
+              </div>
+            </div>
 
-      <Filter
-        tabs={tabs}
-        defaultTab="all"
-        onFilterChange={handleFilterChange}
-        onSearch={handleSearch}
-        showSearch={true}
-        searchPlaceholder="Search suppliers by name, email, or mobile..."
-        searchValue={searchTerm}
-        onClearSearch={handleClearSearch}
-      />
+            {/* Supplier Details Grid */}
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1">
+                <span className="text-xs text-[#6A7282]">Supplier Name</span>
+                <span className="font-semibold text-[#101828] text-base">{selectedRequestDetails.supp_name}</span>
+                <span className="text-xs text-[#008236] font-medium">{selectedRequestDetails.materialType || 'Regional'} • {selectedRequestDetails.category_name}</span>
+              </div>
 
-      {/* Data Table with Pagination Info */}
-      <div className='mt-2'>
-        {/* Pagination Info Bar */}
-        <div className='flex justify-between items-center mb-4 px-4'>
-          <div className='text-sm text-gray-600'>
-            Showing {suppliersData.length > 0 ? ((currentPage - 1) * rowsPerPage) + 1 : 0} to{' '}
-            {Math.min(currentPage * rowsPerPage, totalRecords)} of {totalRecords} entries
+              <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1">
+                <span className="text-xs text-[#6A7282]">Contact & Location</span>
+                <span className="font-medium text-[#101828]">{selectedRequestDetails.supp_mobile}</span>
+                <span className="text-xs text-[#6A7282]">{selectedRequestDetails.supp_email}</span>
+                <span className="text-xs text-[#374151] mt-0.5">{selectedRequestDetails.supp_city}, {selectedRequestDetails.supp_state || ''} - {selectedRequestDetails.supp_pin}</span>
+              </div>
+            </div>
+
+            {/* Compliance & Banking */}
+            <div className="border border-gray-200 rounded-xl p-3.5 bg-white">
+              <h5 className="font-semibold text-xs text-[#4A5565] uppercase tracking-wider mb-2.5">
+                Tax & Banking Information
+              </h5>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-[#6A7282]">GSTIN Number:</span>
+                  <p className="font-mono font-medium text-sm text-[#101828] mt-0.5">{selectedRequestDetails.supp_gst || 'Not Provided'}</p>
+                </div>
+                <div>
+                  <span className="text-[#6A7282]">PAN Number:</span>
+                  <p className="font-mono font-medium text-sm text-[#101828] mt-0.5">{selectedRequestDetails.supp_pan || 'Not Provided'}</p>
+                </div>
+                <div>
+                  <span className="text-[#6A7282]">Bank & Branch:</span>
+                  <p className="font-medium text-[#101828] mt-0.5">{selectedRequestDetails.supp_bank_name_branch || 'Not Provided'}</p>
+                </div>
+                <div>
+                  <span className="text-[#6A7282]">Account & IFSC:</span>
+                  <p className="font-medium text-[#101828] mt-0.5">
+                    A/C: {selectedRequestDetails.supp_bank_account_no || 'N/A'} • IFSC: {selectedRequestDetails.supp_bank_ifsc || 'N/A'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Rejection remark if any */}
+            {selectedRequestDetails.approval_status === 'Rejected' && selectedRequestDetails.rejection_reason && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+                <span className="font-semibold">Rejection Reason: </span>
+                {selectedRequestDetails.rejection_reason}
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDetailsModalOpen(false);
+                  setSelectedRequestDetails(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
-          <div className='text-sm text-gray-600'>
-            Page {currentPage} of {totalPages}
+        )}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* COMMENTS / NOTES MODAL                                                    */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isCommentModalOpen}
+        onClose={() => {
+          setIsCommentModalOpen(false);
+          setSelectedCommentSupplier(null);
+        }}
+        title={`Supplier Request Notes: ${selectedCommentSupplier?.supp_name || ''}`}
+        size="md"
+      >
+        {selectedCommentSupplier && (
+          <div className="flex flex-col gap-4 text-dark font-inter">
+            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between text-xs">
+              <span className="font-semibold text-gray-700">
+                {selectedCommentSupplier.requested_by_source || currentStoreName}
+              </span>
+              <span className="text-gray-400">{selectedCommentSupplier.created_at || 'Recent'}</span>
+            </div>
+
+            {/* Comments Stream */}
+            <div className="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+              {Array.isArray(selectedCommentSupplier.comments) && selectedCommentSupplier.comments.length > 0 ? (
+                selectedCommentSupplier.comments.map((comm) => (
+                  <div key={comm.id} className="p-3 bg-white border border-gray-200 rounded-xl shadow-xs flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        String(comm.role || '').toLowerCase().includes('super')
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-blue-100 text-blue-800'
+                      }`}>
+                        {comm.author || comm.role || 'Admin'}
+                      </span>
+                      <span className="text-[11px] text-gray-400">{comm.date}</span>
+                    </div>
+                    <p className="text-xs text-gray-800 leading-relaxed mt-0.5">{comm.text}</p>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-6 text-gray-400 text-xs">
+                  No notes or comments added yet.
+                </div>
+              )}
+            </div>
+
+            {/* Add Note Input */}
+            <div className="flex flex-col gap-2 pt-2 border-t border-gray-200">
+              <label className="text-xs font-semibold text-gray-700">Add Note / Request Message</label>
+              <textarea
+                value={newCommentText}
+                onChange={(e) => setNewCommentText(e.target.value)}
+                placeholder="Type note or comment for this supplier request..."
+                rows={2}
+                className="w-full text-xs p-2.5 border border-gray-300 rounded-xl outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600 resize-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCommentModalOpen(false);
+                    setSelectedCommentSupplier(null);
+                  }}
+                  className="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddCommentFromModal}
+                  className="px-4 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Post Note
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-        
-        <DataTable
-          title="Suppliers List"
-          data={suppliersData}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={totalRecords}
-          onPageChange={handlePageChange}
-          isLoading={loading}
-          emptyMessage="No suppliers found"
-          rowsPerPage={rowsPerPage}
-          maxHeight="500px"
-        />
-      </div>
+        )}
+      </Dialog>
     </div>
-  )
-}
+  );
+};
 
 export default Suppliers;

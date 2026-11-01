@@ -52,7 +52,7 @@ const Dialog = ({
   };
 
   // Check if title exists and is not empty
-  const hasTitle = title && title.trim() !== '';
+  const hasTitle = Boolean(title && (typeof title === 'string' ? title.trim() !== '' : true));
 
   return (
     <div
@@ -67,9 +67,15 @@ const Dialog = ({
         {/* Header */}
         <div className={`flex items-center ${hasTitle ? 'justify-between' : 'justify-end'} px-6 pt-4`}>
           {hasTitle && (
-            <h2 id="dialog-title" className="text-xl font-semibold text-dark">
-              {title}
-            </h2>
+            typeof title === 'string' ? (
+              <h2 id="dialog-title" className="text-xl font-semibold text-dark">
+                {title}
+              </h2>
+            ) : (
+              <div id="dialog-title" className="flex items-center">
+                {title}
+              </div>
+            )
           )}
           {showCloseButton && (
             <button
@@ -83,13 +89,13 @@ const Dialog = ({
         </div>
 
         {/* Content */}
-        <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
+        <div className="px-6 py-4 max-h-[80vh] overflow-y-auto">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="px-6 py-4 border-t border-bordrColor bg-gray-50 rounded-b-2xl">
+          <div className="px-6 pt-3 border-t border-gray-100">
             {footer}
           </div>
         )}

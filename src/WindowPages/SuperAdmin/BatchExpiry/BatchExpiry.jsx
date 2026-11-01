@@ -83,11 +83,6 @@ const BatchExpiry = ({ embedded = false }) => {
       value: 0,
       color: "text-[#EAB308]"
     },
-    {
-      title: "Fresh",
-      value: 0,
-      color: "text-[#00A63E]"
-    },
   ];
 
   // Helper for realistic relative dates so all status categories are represented
@@ -384,20 +379,22 @@ const BatchExpiry = ({ embedded = false }) => {
     setLoading(true);
     try {
       setTimeout(() => {
-        // Add calculated fields to each batch
-        const enhancedData = mockBatchData.map(batch => {
-          const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
-          const status = getExpiryStatus(daysToExpiry);
-          return {
-            ...batch,
-            daysToExpiry,
-            statusLabel: status.label,
-            statusColor: status.color,
-            // Don't store the icon in the data
-            // statusIcon: status.icon,
-            expiryDisplay: getExpiryDisplay(daysToExpiry)
-          };
-        });
+        // Add calculated fields to each batch, only show at-risk batches (<= 7 days)
+        const enhancedData = mockBatchData
+          .map(batch => {
+            const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
+            const status = getExpiryStatus(daysToExpiry);
+            return {
+              ...batch,
+              daysToExpiry,
+              statusLabel: status?.label || '',
+              statusColor: status?.color || '',
+              // Don't store the icon in the data
+              // statusIcon: status.icon,
+              expiryDisplay: getExpiryDisplay(daysToExpiry)
+            };
+          })
+          .filter(batch => batch.daysToExpiry <= 7);
         setBatchData(enhancedData);
         setTotalResults(enhancedData.length);
         setTotalPages(Math.ceil(enhancedData.length / 10));
@@ -419,14 +416,12 @@ const BatchExpiry = ({ embedded = false }) => {
     const expired = batchData.filter(b => b.daysToExpiry < 0).length;
     const critical = batchData.filter(b => b.daysToExpiry >= 0 && b.daysToExpiry <= 3).length;
     const warning = batchData.filter(b => b.daysToExpiry > 3 && b.daysToExpiry <= 7).length;
-    const fresh = batchData.filter(b => b.daysToExpiry > 7).length;
 
     return {
       total,
       expired,
       critical,
-      warning,
-      fresh
+      warning
     };
   };
 
@@ -484,7 +479,7 @@ const BatchExpiry = ({ embedded = false }) => {
 
   // Get unique suppliers for filter
   const uniqueSuppliers = ['All Suppliers', ...new Set(batchData.map(item => item.supplier))];
-  const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Fresh', 'Expires Today'];
+  const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
 
   const columns = [
     ...(!shouldHideHubColumn && !embedded ? [{
@@ -587,6 +582,9 @@ const BatchExpiry = ({ embedded = false }) => {
       minWidth: '140px',
       render: (row) => {
         const status = getExpiryStatus(row.daysToExpiry);
+        if (!status || status.label === 'Fresh') {
+          return null;
+        }
         return (
           <span className={`px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 leading-4 whitespace-nowrap border ${status.color}`}>
             {status.icon}
@@ -667,14 +665,13 @@ const BatchExpiry = ({ embedded = false }) => {
 
       {/* Summary Cards */}
       {!embedded && (
-        <div className='grid grid-cols-5 gap-4 mt-4'>
+        <div className='grid grid-cols-2 md:grid-cols-4 gap-4 mt-4'>
           {summaryData.map((item, index) => {
             let value = item.value;
             if (item.title === "Total Batches") value = stats.total;
             if (item.title === "Expired") value = stats.expired;
             if (item.title === "Critical (≤3 days)") value = stats.critical;
             if (item.title === "Warning (≤7 days)") value = stats.warning;
-            if (item.title === "Fresh") value = stats.fresh;
 
             return (
               <div key={index} className='bg-white flex flex-col justify-between px-5 py-4 gap-2 w-full border-2 rounded-2xl border-gray-100'>
@@ -712,7 +709,8 @@ const BatchExpiry = ({ embedded = false }) => {
           value={supplierFilter}
           onChange={(val) => setSupplierFilter(val)}
           options={uniqueSuppliers}
-          className="min-w-40"
+          className="min-w-56"
+          align="right"
         />
       </div>
 

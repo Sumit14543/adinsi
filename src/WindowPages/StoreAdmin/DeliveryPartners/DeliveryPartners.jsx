@@ -51,10 +51,31 @@ const DeliveryPartners = () => {
     console.log('Partner added successfully');
   };
 
+  const [pendingCount, setPendingCount] = useState(() => {
+    try {
+      const saved = localStorage.getItem('store_pending_partners_list');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(item => !item.status || item.status === 'Pending Approval').length;
+      }
+    } catch {}
+    return 3;
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('store_pending_partners_list');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setPendingCount(parsed.filter(item => !item.status || item.status === 'Pending Approval').length);
+      }
+    } catch {}
+  }, [selectedTab]);
+
   // Tab configuration matching Figma
   const tabs = [
     { id: 'All Partners', label: 'All Partners', count: 0 },
-    { id: 'Pending Approvals', label: 'Pending Approvals', count: 3 }
+    { id: 'Pending Approvals', label: 'Pending Approvals', count: pendingCount }
   ];
 
   return (

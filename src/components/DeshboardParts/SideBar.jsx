@@ -79,10 +79,10 @@ const SideBar = () => {
       notification: 3,
       path: '/dashboard/purchase-orders'
     },
-    // 7. Supplier
+    // 7. Regional Suppliers
     {
-      id: 'supplier',
-      label: 'Supplier',
+      id: 'regional-suppliers',
+      label: 'Regional Suppliers',
       icon: <SuppliersIcon stroke={'currentColor'} width={20} height={20} />,
       notification: 0,
       path: '/dashboard/suppliers'

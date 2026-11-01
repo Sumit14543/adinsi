@@ -52,6 +52,16 @@ const GRN = () => {
     return false;
   });
   const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const handleStorage = () => setRefreshKey(k => k + 1);
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleStorage);
+    };
+  }, []);
   const navigate = useNavigate();
   const [filterState, setFilterState] = useState(() => {
     try {
@@ -97,33 +107,33 @@ const GRN = () => {
     } catch (e) {}
 
     const defaultList = [
-      { id: 1, grnNumber: "GRN008", poNumber: "PO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Active" },
-      { id: 2, grnNumber: "GRN008", poNumber: "PO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
-      { id: 3, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Active" },
-      { id: 4, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-      { id: 5, grnNumber: "GRN008", poNumber: "PO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
-      { id: 6, grnNumber: "GRN008", poNumber: "PO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
-      { id: 7, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
-      { id: 8, grnNumber: "GRN008", poNumber: "PO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Active" },
-      { id: 9, grnNumber: "GRN009", poNumber: "PO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
-      { id: 10, grnNumber: "GRN010", poNumber: "PO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
-      { id: 11, grnNumber: "GRN011", poNumber: "PO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
-      { id: 12, grnNumber: "GRN012", poNumber: "PO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
-      { id: 13, grnNumber: "GRN013", poNumber: "PO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Active" },
-      { id: 14, grnNumber: "GRN014", poNumber: "PO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
-      { id: 15, grnNumber: "GRN015", poNumber: "PO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
-      { id: 16, grnNumber: "GRN016", poNumber: "PO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
-      { id: 17, grnNumber: "GRN017", poNumber: "PO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
-      { id: 18, grnNumber: "GRN018", poNumber: "PO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
-      { id: 19, grnNumber: "GRN019", poNumber: "PO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
-      { id: 20, grnNumber: "GRN020", poNumber: "PO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
-      { id: 21, grnNumber: "GRN021", poNumber: "PO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
-      { id: 22, grnNumber: "GRN022", poNumber: "PO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
-      { id: 23, grnNumber: "GRN023", poNumber: "PO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Active" },
-      { id: 24, grnNumber: "GRN024", poNumber: "PO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
-      { id: 25, grnNumber: "GRN025", poNumber: "PO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
-      { id: 26, grnNumber: "GRN026", poNumber: "PO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
-      { id: 28, grnNumber: "GRN028", poNumber: "PO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
+      { id: 1, grnNumber: "GRN008", poNumber: "SO001", supplier: "Fresh Farms Pvt Ltd", date: "12 Feb 2026", items: 8, expectedQty: 190, receivedQty: 187, amount: "₹4,500", status: "Active" },
+      { id: 2, grnNumber: "GRN008", poNumber: "SO002", supplier: "Dairy Valley Suppliers", date: "11 Feb 2026", items: 5, expectedQty: 100, receivedQty: 98, amount: "₹5,200", status: "Partial" },
+      { id: 3, grnNumber: "GRN008", poNumber: "SO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Active" },
+      { id: 4, grnNumber: "GRN008", poNumber: "SO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 5, grnNumber: "GRN008", poNumber: "SO005", supplier: "Fresh Farms Pvt Ltd", date: "08 Feb 2026", items: 6, expectedQty: 120, receivedQty: 0, amount: "₹3,800", status: "Returned" },
+      { id: 6, grnNumber: "GRN008", poNumber: "SO003", supplier: "Golden Grains Co", date: "10 Feb 2026", items: 12, expectedQty: 200, receivedQty: 200, amount: "₹8,900", status: "Pending" },
+      { id: 7, grnNumber: "GRN008", poNumber: "SO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Completed" },
+      { id: 8, grnNumber: "GRN008", poNumber: "SO004", supplier: "Fruit Paradise", date: "09 Feb 2026", items: 10, expectedQty: 180, receivedQty: 175, amount: "₹7,200", status: "Active" },
+      { id: 9, grnNumber: "GRN009", poNumber: "SO006", supplier: "Organic Harvest Farms", date: "07 Feb 2026", items: 15, expectedQty: 250, receivedQty: 245, amount: "₹12,500", status: "Completed" },
+      { id: 10, grnNumber: "GRN010", poNumber: "SO007", supplier: "Fresh Catch Seafood", date: "06 Feb 2026", items: 8, expectedQty: 80, receivedQty: 72, amount: "₹9,800", status: "Partial" },
+      { id: 11, grnNumber: "GRN011", poNumber: "SO008", supplier: "Pure Dairy Products", date: "05 Feb 2026", items: 7, expectedQty: 150, receivedQty: 150, amount: "₹6,700", status: "Completed" },
+      { id: 12, grnNumber: "GRN012", poNumber: "SO009", supplier: "Spice World", date: "04 Feb 2026", items: 20, expectedQty: 300, receivedQty: 0, amount: "₹15,200", status: "Returned" },
+      { id: 13, grnNumber: "GRN013", poNumber: "SO010", supplier: "Bakery Essentials Co", date: "03 Feb 2026", items: 9, expectedQty: 180, receivedQty: 165, amount: "₹5,900", status: "Active" },
+      { id: 14, grnNumber: "GRN014", poNumber: "SO011", supplier: "Premium Meats", date: "02 Feb 2026", items: 11, expectedQty: 140, receivedQty: 140, amount: "₹14,300", status: "Completed" },
+      { id: 15, grnNumber: "GRN015", poNumber: "SO012", supplier: "Green Valley Produce", date: "01 Feb 2026", items: 16, expectedQty: 220, receivedQty: 210, amount: "₹8,400", status: "Pending" },
+      { id: 16, grnNumber: "GRN016", poNumber: "SO013", supplier: "Herbal Life Supplements", date: "31 Jan 2026", items: 13, expectedQty: 160, receivedQty: 155, amount: "₹11,200", status: "Completed" },
+      { id: 17, grnNumber: "GRN017", poNumber: "SO014", supplier: "Frozen Foods Ltd", date: "30 Jan 2026", items: 18, expectedQty: 280, receivedQty: 0, amount: "₹16,800", status: "Returned" },
+      { id: 18, grnNumber: "GRN018", poNumber: "SO015", supplier: "Daily Bread Bakery", date: "29 Jan 2026", items: 6, expectedQty: 90, receivedQty: 85, amount: "₹3,600", status: "Partial" },
+      { id: 19, grnNumber: "GRN019", poNumber: "SO016", supplier: "Tropical Fruits Inc", date: "28 Jan 2026", items: 14, expectedQty: 200, receivedQty: 200, amount: "₹9,500", status: "Completed" },
+      { id: 20, grnNumber: "GRN020", poNumber: "SO017", supplier: "Organic Grains Co", date: "27 Jan 2026", items: 22, expectedQty: 350, receivedQty: 340, amount: "₹18,200", status: "Pending" },
+      { id: 21, grnNumber: "GRN021", poNumber: "SO018", supplier: "Fresh Dairy Products", date: "26 Jan 2026", items: 8, expectedQty: 120, receivedQty: 115, amount: "₹5,800", status: "Completed" },
+      { id: 22, grnNumber: "GRN022", poNumber: "SO019", supplier: "Spice Garden", date: "25 Jan 2026", items: 17, expectedQty: 240, receivedQty: 230, amount: "₹13,400", status: "Partial" },
+      { id: 23, grnNumber: "GRN023", poNumber: "SO020", supplier: "Premium Beverages", date: "24 Jan 2026", items: 12, expectedQty: 180, receivedQty: 175, amount: "₹10,200", status: "Active" },
+      { id: 24, grnNumber: "GRN024", poNumber: "SO021", supplier: "Fresh Catch Fisheries", date: "23 Jan 2026", items: 9, expectedQty: 110, receivedQty: 0, amount: "₹7,900", status: "Returned" },
+      { id: 25, grnNumber: "GRN025", poNumber: "SO022", supplier: "Organic Valley", date: "22 Jan 2026", items: 19, expectedQty: 290, receivedQty: 285, amount: "₹15,600", status: "Pending" },
+      { id: 26, grnNumber: "GRN026", poNumber: "SO023", supplier: "Bakery Fresh", date: "21 Jan 2026", items: 7, expectedQty: 100, receivedQty: 98, amount: "₹4,200", status: "Completed" },
+      { id: 28, grnNumber: "GRN028", poNumber: "SO025", supplier: "Fresh Farms Pvt Ltd", date: "19 Jan 2026", items: 11, expectedQty: 150, receivedQty: 148, amount: "₹6,900", status: "Completed" }
     ];
 
     return [
@@ -303,7 +313,7 @@ const GRN = () => {
       return [
         {
           id: 'poNumber',
-          header: 'GRN / PO',
+          header: 'GRN / SO',
           accessor: 'poNumber',
           minWidth: '130px',
           headerClassName: "text-left pl-4",
@@ -311,7 +321,7 @@ const GRN = () => {
           render: (row) => (
             <div className='flex flex-col'>
               <span className="text-sm font-normal text-[#101828]">{row.grnNumber}</span>
-              <span className="text-xs font-normal text-[#155DFC]">{row.poNumber}</span>
+              <span className="text-xs font-normal text-[#155DFC]">{row.poNumber?.replace(/^PO/i, 'SO') || row.poNumber}</span>
             </div>
           )
         },
@@ -431,13 +441,13 @@ const GRN = () => {
       },
       {
         id: 'poNumber',
-        header: 'PO NUMBER',
+        header: 'SO NUMBER',
         accessor: 'poNumber',
         minWidth: '100px',
         headerClassName: "text-left ",
         cellClassName: "flex justify-start items-center",
         render: (row) => (
-          <span className="text-sm text-[#155DFC]">{row.poNumber}</span>
+          <span className="text-sm text-[#155DFC]">{row.poNumber?.replace(/^PO/i, 'SO') || row.poNumber}</span>
         )
       },
       {

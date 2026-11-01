@@ -382,7 +382,10 @@ const Add_Edit = () => {
 
         saveRegionalSupplier(regionalSupplierObj);
         toast.success('Supplier request submitted to Super Admin for approval successfully!');
-        navigate('/dashboard/suppliers');
+        try {
+          sessionStorage.setItem('suppliers_main_tab', 'requests');
+        } catch (e) {}
+        navigate('/dashboard/suppliers?tab=requests');
       } else {
         if (formData.supplierType === 'Regional Supplier') {
           const matchedCat = categoriesList.find(c => String(c.id) === String(formData.categoryIds) || c.category_name === formData.categoryIds);

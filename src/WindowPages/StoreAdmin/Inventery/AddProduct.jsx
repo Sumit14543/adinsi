@@ -53,13 +53,57 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, onSwitchToEdit 
     'Tools', 'Home Textile'
   ];
 
-  // Status options
-  const statusOptions = [
-    { value: 'in_stock', label: 'In Stock' },
-    { value: 'low_stock', label: 'Low Stock' },
-    { value: 'critical', label: 'Critical' },
-    { value: 'out_of_stock', label: 'Out of Stock' }
-  ];
+  // Status badge styling and text helper
+  const getStockStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'text-[#008236] bg-[#DCFCE7] border border-[#86EFAC]';
+      case 'low_stock':
+        return 'text-[#F54900] bg-[#FEF3C7] border border-[#FDE68A]';
+      case 'critical':
+        return 'text-[#E7000B] bg-[#FEE2E2] border border-[#FECACA]';
+      case 'out_of_stock':
+        return 'text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB]';
+      default:
+        return 'text-[#364153] bg-[#F3F4F6] border border-[#E5E7EB]';
+    }
+  };
+
+  const getStockStatusText = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'In Stock';
+      case 'low_stock':
+        return 'Low Stock';
+      case 'critical':
+        return 'Critical';
+      case 'out_of_stock':
+        return 'Out of Stock';
+      default:
+        return status ? status.replace(/_/g, ' ') : 'In Stock';
+    }
+  };
+
+  // Auto-calculate stock status based on stock quantity and reorder level
+  const computedStockStatus = React.useMemo(() => {
+    const stockVal = formData.stock;
+    const reorderVal = formData.reorderLevel;
+
+    if (stockVal !== '' && stockVal !== null && stockVal !== undefined) {
+      const stockNum = Number(stockVal);
+      const reorderNum = Number(reorderVal);
+
+      if (!isNaN(stockNum)) {
+        if (stockNum <= 0) return 'out_of_stock';
+        if (!isNaN(reorderNum) && reorderNum > 0) {
+          if (stockNum <= Math.max(1, Math.floor(reorderNum * 0.5))) return 'critical';
+          if (stockNum <= reorderNum) return 'low_stock';
+        }
+        return 'in_stock';
+      }
+    }
+    return formData.status || product?.status || 'in_stock';
+  }, [formData.stock, formData.reorderLevel, formData.status, product?.status]);
 
   // Load product data when in edit or view mode
   useEffect(() => {
@@ -170,6 +214,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, onSwitchToEdit 
       const productData = {
         id: mode === 'edit' ? product.id : `PRD-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
         ...formData,
+        status: computedStockStatus,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock),
         reorderLevel: parseInt(formData.reorderLevel),
@@ -254,7 +299,19 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, onSwitchToEdit 
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
-      title={isViewOnly ? 'Product Details' : mode === 'edit' ? 'Edit Inventory Details' : 'Add New Product'}
+      title={
+        <div className="flex items-center gap-3">
+          <span className="text-xl font-semibold text-dark">
+            {isViewOnly ? 'Product Details' : mode === 'edit' ? 'Edit Inventory Details' : 'Add New Product'}
+          </span>
+          {(mode === 'edit' || isViewOnly) && (
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs ${getStockStatusColor(computedStockStatus)}`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              {getStockStatusText(computedStockStatus)}
+            </span>
+          )}
+        </div>
+      }
       size="lg"
       footer={footer}
     >
@@ -489,25 +546,7 @@ const AddProduct = ({ isOpen, onClose, product, mode, onSuccess, onSwitchToEdit 
             />
           </div>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Stock Status
-            </label>
-            <CustomDropdown
-              value={formData.status}
-              onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
-              disabled={isViewOnly}
-              placeholder="Select Status"
-              className="w-full"
-              triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${
-                isViewOnly 
-                  ? '!bg-gray-100 !text-gray-800 !border-gray-200 cursor-default' 
-                  : 'border-gray-300'
-              }`}
-              options={statusOptions}
-            />
-          </div>
+
 
           {/* Description */}
           <div className="col-span-2">

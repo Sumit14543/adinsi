@@ -36,12 +36,57 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
     'Tools', 'Home Textile'
   ];
 
-  const statusOptions = [
-    { value: 'in_stock', label: 'In Stock' },
-    { value: 'low_stock', label: 'Low Stock' },
-    { value: 'critical', label: 'Critical' },
-    { value: 'out_of_stock', label: 'Out of Stock' }
-  ];
+  // Status badge styling and text helper
+  const getStockStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'text-[#008236] bg-[#DCFCE7] border border-[#86EFAC]';
+      case 'low_stock':
+        return 'text-[#F54900] bg-[#FEF3C7] border border-[#FDE68A]';
+      case 'critical':
+        return 'text-[#E7000B] bg-[#FEE2E2] border border-[#FECACA]';
+      case 'out_of_stock':
+        return 'text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB]';
+      default:
+        return 'text-[#364153] bg-[#F3F4F6] border border-[#E5E7EB]';
+    }
+  };
+
+  const getStockStatusText = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'in_stock':
+        return 'In Stock';
+      case 'low_stock':
+        return 'Low Stock';
+      case 'critical':
+        return 'Critical';
+      case 'out_of_stock':
+        return 'Out of Stock';
+      default:
+        return status ? status.replace(/_/g, ' ') : 'In Stock';
+    }
+  };
+
+  // Auto-calculate stock status based on stock quantity and reorder level
+  const computedStockStatus = React.useMemo(() => {
+    const stockVal = formData.stock;
+    const reorderVal = formData.reorderLevel;
+
+    if (stockVal !== '' && stockVal !== null && stockVal !== undefined) {
+      const stockNum = Number(stockVal);
+      const reorderNum = Number(reorderVal);
+
+      if (!isNaN(stockNum)) {
+        if (stockNum <= 0) return 'out_of_stock';
+        if (!isNaN(reorderNum) && reorderNum > 0) {
+          if (stockNum <= Math.max(1, Math.floor(reorderNum * 0.5))) return 'critical';
+          if (stockNum <= reorderNum) return 'low_stock';
+        }
+        return 'in_stock';
+      }
+    }
+    return formData.status || product?.status || 'in_stock';
+  }, [formData.stock, formData.reorderLevel, formData.status, product?.status]);
 
   const isView = mode === 'view';
 
@@ -142,6 +187,7 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
       const productData = {
         id: mode === 'edit' ? product.id : `PRD-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
         ...formData,
+        status: computedStockStatus,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock),
         reorderLevel: parseInt(formData.reorderLevel),
@@ -217,7 +263,19 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
     <Dialog
       isOpen={isOpen}
       onClose={isLoading ? undefined : onClose}
-      title={isView ? 'Product Details' : mode === 'edit' ? 'Edit Product' : 'Add New Product'}
+      title={
+        <div className="flex items-center gap-3">
+          <span className="text-xl font-semibold text-dark">
+            {isView ? 'Product Details' : mode === 'edit' ? 'Edit Product' : 'Add New Product'}
+          </span>
+          {(mode === 'edit' || isView) && (
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs ${getStockStatusColor(computedStockStatus)}`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              {getStockStatusText(computedStockStatus)}
+            </span>
+          )}
+        </div>
+      }
       size="lg"
       footer={footer}
     >
@@ -438,26 +496,7 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Stock Status
-            </label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              disabled={isView}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none transition-colors ${
-                isView 
-                  ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed select-none' 
-                  : 'border-gray-300 focus:ring-2 focus:ring-green-500'
-              }`}
-            >
-              {statusOptions.map(status => (
-                <option key={status.value} value={status.value}>{status.label}</option>
-              ))}
-            </select>
-          </div>
+
 
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">

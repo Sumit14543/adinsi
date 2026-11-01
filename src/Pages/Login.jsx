@@ -132,7 +132,7 @@ const Login = () => {
       setResendCountdown(30)
       setCanResend(false)
       setOtp(['', '', '', '', '', ''])
-      toast.info('Verification code sent to your email (Demo OTP: 201426)')
+      toast.info('Verification code sent to your email')
     }, 400)
   }
 
@@ -179,7 +179,7 @@ const Login = () => {
     setOtp(['', '', '', '', '', ''])
     setResendCountdown(30)
     setCanResend(false)
-    toast.success('New OTP sent to your email (Demo OTP: 201426)')
+    toast.success('New OTP sent to your email')
     otpInputsRef.current[0]?.focus()
   }
 
@@ -199,7 +199,7 @@ const Login = () => {
     }
 
     if (enteredOtp !== '201426') {
-      toast.error('Invalid OTP. Please enter 201426')
+      toast.error('Invalid OTP. Please try again')
       return
     }
 
