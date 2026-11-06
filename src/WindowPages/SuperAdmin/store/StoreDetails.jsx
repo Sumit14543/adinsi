@@ -161,9 +161,6 @@ const tabSlugMap = {
     'batch-expiry': 'Batch & Expiry',
     'batch_expiry': 'Batch & Expiry',
     'batch-&-expiry': 'Batch & Expiry',
-    'stock-order': 'Stock Order',
-    'stock_order': 'Stock Order',
-    'stock-orders': 'Stock Order',
     'regional-suppliers': 'Regional Suppliers',
     'regional_suppliers': 'Regional Suppliers',
     'regional-supplier': 'Regional Suppliers',
@@ -188,7 +185,6 @@ const tabToSlugMap = {
     'Payout': 'payout',
     'Revenue': 'revenue',
     'Batch & Expiry': 'batch-expiry',
-    'Stock Order': 'stock-order',
     'Regional Suppliers': 'regional-suppliers',
 };
 
@@ -296,6 +292,11 @@ const StoreDetails = () => {
         try {
             return sessionStorage.getItem('store_batch_status_filter') || 'All Status';
         } catch { return 'All Status'; }
+    });
+    const [batchCategoryFilter, setBatchCategoryFilter] = useState(() => {
+        try {
+            return sessionStorage.getItem('store_batch_category_filter') || 'All Categories';
+        } catch { return 'All Categories'; }
     });
     const [batchSupplierFilter, setBatchSupplierFilter] = useState('All Suppliers');
     // GRN tab state - view-only, supplier column removed, linked to PO
@@ -617,6 +618,7 @@ const StoreDetails = () => {
             else sessionStorage.removeItem('store_modal_packing_order');
 
             sessionStorage.setItem('store_batch_status_filter', batchStatusFilter);
+            sessionStorage.setItem('store_batch_category_filter', batchCategoryFilter);
             sessionStorage.setItem('store_grn_status_filter', grnStatusFilter);
             sessionStorage.setItem('store_po_status_filter', poStatusFilter);
             sessionStorage.setItem('store_picklist_status_filter', picklistStatusFilter);
@@ -1382,32 +1384,46 @@ const StoreDetails = () => {
         return `${days} days remaining`;
     };
     const mockBatchData = [
-        { id: 1, store: 'Mumbai Central Store', product: 'Whole Milk (1L)', category: 'Dairy', batchNumber: 'MILK-2026-0210', quantity: 15, unit: 'units', expiryDate: '2026-03-18', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-01', notes: 'Store at 4°C' },
-        { id: 2, store: 'Delhi South Store', product: 'White Bread Loaf', category: 'Bakery', batchNumber: 'BREAD-2026-0213', quantity: 8, unit: 'units', expiryDate: '2026-03-10', supplier: 'Modern Bakery', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Ambient storage' },
-        { id: 3, store: 'Bangalore East Store', product: 'Fresh Apples', category: 'Fruits', batchNumber: 'APPLE-2026-0201', quantity: 20, unit: 'kg', expiryDate: '2026-03-08', supplier: 'Kashmir Fruits Ltd', supplierLocation: 'Kashmir', manufacturedDate: '2026-02-01', notes: 'Cold storage required' },
-        { id: 4, store: 'Pune City Store', product: 'Organic Tomatoes', category: 'Vegetables', batchNumber: 'TOMATO-2026-0214', quantity: 30, unit: 'kg', expiryDate: '2026-02-28', supplier: 'Green Valley Farms', supplierLocation: 'Pune', manufacturedDate: '2026-02-14', notes: 'Farm fresh' },
-        { id: 5, store: 'Mumbai Central Store', product: 'Greek Yogurt (500g)', category: 'Dairy', batchNumber: 'YOGURT-2026-0209', quantity: 12, unit: 'units', expiryDate: '2026-02-16', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-09', notes: 'Refrigerated section' },
-        { id: 6, store: 'Bangalore East Store', product: 'Cheddar Cheese', category: 'Dairy', batchNumber: 'CHEESE-2026-0205', quantity: 5, unit: 'kg', expiryDate: '2026-02-19', supplier: 'Britannia Foods', supplierLocation: 'Bangalore', manufacturedDate: '2026-02-05', notes: 'Aged cheese' },
-        { id: 7, store: 'Chennai North Store', product: 'Ripe Bananas', category: 'Fruits', batchNumber: 'BANANA-2026-0212', quantity: 18, unit: 'dozen', expiryDate: '2026-02-24', supplier: 'Tropical Imports', supplierLocation: 'Kerala', manufacturedDate: '2026-02-12', notes: 'Ripening chamber' },
-        { id: 8, store: 'Delhi South Store', product: 'Basmati Rice (5kg)', category: 'Grains', batchNumber: 'RICE-2025-1120', quantity: 45, unit: 'bags', expiryDate: '2026-11-20', supplier: 'India Gate Foods', supplierLocation: 'Delhi', manufacturedDate: '2025-11-20', notes: 'Long shelf life' },
-        { id: 9, store: 'Kolkata West Store', product: 'Chicken Breast', category: 'Meat', batchNumber: 'CHKN-2026-0210', quantity: 10, unit: 'kg', expiryDate: '2026-02-17', supplier: 'Fresh Poultry', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Keep frozen' },
-        { id: 10, store: 'Nagpur Central Store', product: 'Orange Juice', category: 'Beverages', batchNumber: 'OJ-2026-0208', quantity: 24, unit: 'units', expiryDate: '2026-02-20', supplier: 'Fresh Press', supplierLocation: 'Nagpur', manufacturedDate: '2026-02-08', notes: 'Shake well' },
+        { id: 1, store: 'Mumbai Central Store', product: 'Whole Milk (1L)', sku: 'MILK-2026-0210', category: 'Dairy', batchNumber: 'MILK-2026-0210', quantity: 15, unit: 'units', expiryDate: '2026-03-18', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-01', notes: 'Store at 4°C' },
+        { id: 2, store: 'Delhi South Store', product: 'White Bread Loaf', sku: 'BREAD-2026-0213', category: 'Bakery', batchNumber: 'BREAD-2026-0213', quantity: 8, unit: 'units', expiryDate: '2026-03-10', supplier: 'Modern Bakery', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Ambient storage' },
+        { id: 3, store: 'Bangalore East Store', product: 'Fresh Apples', sku: 'APPLE-2026-0201', category: 'Fruits', batchNumber: 'APPLE-2026-0201', quantity: 20, unit: 'kg', expiryDate: '2026-03-08', supplier: 'Kashmir Fruits Ltd', supplierLocation: 'Kashmir', manufacturedDate: '2026-02-01', notes: 'Cold storage required' },
+        { id: 4, store: 'Pune City Store', product: 'Organic Tomatoes', sku: 'TOMATO-2026-0214', category: 'Vegetables', batchNumber: 'TOMATO-2026-0214', quantity: 30, unit: 'kg', expiryDate: '2026-02-28', supplier: 'Green Valley Farms', supplierLocation: 'Pune', manufacturedDate: '2026-02-14', notes: 'Farm fresh' },
+        { id: 5, store: 'Mumbai Central Store', product: 'Greek Yogurt (500g)', sku: 'YOGURT-2026-0209', category: 'Dairy', batchNumber: 'YOGURT-2026-0209', quantity: 12, unit: 'units', expiryDate: '2026-02-16', supplier: 'Amul Dairy', supplierLocation: 'Gujarat', manufacturedDate: '2026-02-09', notes: 'Refrigerated section' },
+        { id: 6, store: 'Bangalore East Store', product: 'Cheddar Cheese', sku: 'CHEESE-2026-0205', category: 'Dairy', batchNumber: 'CHEESE-2026-0205', quantity: 5, unit: 'kg', expiryDate: '2026-02-19', supplier: 'Britannia Foods', supplierLocation: 'Bangalore', manufacturedDate: '2026-02-05', notes: 'Aged cheese' },
+        { id: 7, store: 'Chennai North Store', product: 'Ripe Bananas', sku: 'BANANA-2026-0212', category: 'Fruits', batchNumber: 'BANANA-2026-0212', quantity: 18, unit: 'dozen', expiryDate: '2026-02-24', supplier: 'Tropical Imports', supplierLocation: 'Kerala', manufacturedDate: '2026-02-12', notes: 'Ripening chamber' },
+        { id: 8, store: 'Delhi South Store', product: 'Basmati Rice (5kg)', sku: 'RICE-2025-1120', category: 'Grains', batchNumber: 'RICE-2025-1120', quantity: 45, unit: 'bags', expiryDate: '2026-11-20', supplier: 'India Gate Foods', supplierLocation: 'Delhi', manufacturedDate: '2025-11-20', notes: 'Long shelf life' },
+        { id: 9, store: 'Kolkata West Store', product: 'Chicken Breast', sku: 'CHKN-2026-0210', category: 'Meat', batchNumber: 'CHKN-2026-0210', quantity: 10, unit: 'kg', expiryDate: '2026-02-17', supplier: 'Fresh Poultry', supplierLocation: 'Mumbai', manufacturedDate: '2026-02-10', notes: 'Keep frozen' },
+        { id: 10, store: 'Nagpur Central Store', product: 'Orange Juice', sku: 'OJ-2026-0208', category: 'Beverages', batchNumber: 'OJ-2026-0208', quantity: 24, unit: 'units', expiryDate: '2026-02-20', supplier: 'Fresh Press', supplierLocation: 'Nagpur', manufacturedDate: '2026-02-08', notes: 'Shake well' },
     ];
     const batchExpiryData = React.useMemo(() => mockBatchData
         .map(batch => {
             const daysToExpiry = calculateDaysToExpiry(batch.expiryDate);
             const status = getExpiryStatus(daysToExpiry);
-            return { ...batch, daysToExpiry, statusLabel: status.label, statusColor: status.color, expiryDisplay: getExpiryDisplay(daysToExpiry) };
+            const sku = batch.sku || (batch.product ? 'SKU-' + batch.product.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() + '-001' : 'SKU-N/A');
+            return { ...batch, sku, daysToExpiry, statusLabel: status.label, statusColor: status.color, expiryDisplay: getExpiryDisplay(daysToExpiry) };
         })
         .filter(batch => batch.daysToExpiry <= 7), []);
+
     const filteredBatchData = React.useMemo(() => {
         return batchExpiryData.filter(item => {
-            const matchesSearch = batchSearchTerm === '' || item.product?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.batchNumber?.toLowerCase().includes(batchSearchTerm.toLowerCase()) || item.supplier?.toLowerCase().includes(batchSearchTerm.toLowerCase());
+            const matchesSearch = batchSearchTerm === '' ||
+                item.product?.toLowerCase().includes(batchSearchTerm.toLowerCase()) ||
+                item.sku?.toLowerCase().includes(batchSearchTerm.toLowerCase()) ||
+                item.category?.toLowerCase().includes(batchSearchTerm.toLowerCase()) ||
+                item.batchNumber?.toLowerCase().includes(batchSearchTerm.toLowerCase()) ||
+                item.supplier?.toLowerCase().includes(batchSearchTerm.toLowerCase());
             const matchesStatus = batchStatusFilter === 'All Status' || item.statusLabel === batchStatusFilter;
+            const matchesCategory = batchCategoryFilter === 'All Categories' || item.category === batchCategoryFilter;
             const matchesSupplier = batchSupplierFilter === 'All Suppliers' || item.supplier === batchSupplierFilter;
-            return matchesSearch && matchesStatus && matchesSupplier;
+            return matchesSearch && matchesStatus && matchesCategory && matchesSupplier;
         });
-    }, [batchExpiryData, batchSearchTerm, batchStatusFilter, batchSupplierFilter]);
+    }, [batchExpiryData, batchSearchTerm, batchStatusFilter, batchCategoryFilter, batchSupplierFilter]);
+
+    const uniqueBatchCategories = React.useMemo(() => [
+        'All Categories',
+        ...new Set(batchExpiryData.map(item => item.category).filter(Boolean))
+    ], [batchExpiryData]);
+
     const uniqueBatchSuppliers = React.useMemo(() => ['All Suppliers', ...new Set(batchExpiryData.map(item => item.supplier))], [batchExpiryData]);
     const batchStatusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
     const batchColumns = [
@@ -1417,9 +1433,11 @@ const StoreDetails = () => {
             accessor: 'product',
             minWidth: '160px',
             render: (row) => (
-                <div>
-                    <div className="font-medium text-dark text-[14px]">{row.product}</div>
-                    <div className="text-xs text-gray-500">{row.category}</div>
+                <div className="flex flex-col py-1">
+                    <span className="font-medium text-dark text-[14px] leading-5">{row.product}</span>
+                    <span className="font-normal text-xs text-[#7E6F67] leading-4 mt-0.5">
+                        {row.sku || (row.product ? 'SKU-' + row.product.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() + '-001' : 'SKU-N/A')}
+                    </span>
                 </div>
             )
         },
@@ -2657,12 +2675,35 @@ const StoreDetails = () => {
                                 <h1 className='font-inter font-medium text-[20px] text-dark leading-6 mb-4'>Contact & Location</h1>
 
                                 <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Address</h1>
-                                <div className='flex gap-2 items-start mt-1'>
-                                    <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5" />
-                                    <h1 className="font-inter font-medium text-[14px] text-dark leading-5">
-                                        {storeData?.cs_addr ?? '123 Main Road'}
-                                    </h1>
-                                </div>
+                                {(() => {
+                                    let mapUrl = storeData?.map_link || storeData?.cs_map_link || storeData?.google_map_link || null;
+                                    if (!mapUrl) {
+                                        try {
+                                            const storeMapLinks = JSON.parse(localStorage.getItem('store_map_links') || '{}');
+                                            mapUrl = storeMapLinks[storeData?.cs_name] || storeMapLinks[storeData?.cs_code] || storeMapLinks[storeData?.email] || storeMapLinks[storeData?.id] || null;
+                                        } catch {}
+                                    }
+                                    if (!mapUrl) {
+                                        const q = [storeData?.cs_name, storeData?.cs_addr, storeData?.cs_city, storeData?.cs_pin].filter(Boolean).join(', ');
+                                        mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'India')}`;
+                                    } else if (!/^https?:\/\//i.test(mapUrl)) {
+                                        mapUrl = 'https://' + mapUrl;
+                                    }
+                                    return (
+                                        <a
+                                            href={mapUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className='flex gap-2 items-start mt-1 group cursor-pointer'
+                                            title="View in Google Maps"
+                                        >
+                                            <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 group-hover:stroke-[#155DFC] transition-colors" />
+                                            <h1 className="font-inter font-medium text-[14px] text-dark group-hover:text-[#155DFC] group-hover:underline transition-colors leading-5">
+                                                {storeData?.cs_addr ?? '123 Main Road'}
+                                            </h1>
+                                        </a>
+                                    );
+                                })()}
 
                                 <div className='grid grid-cols-3 gap-3 mt-4'>
                                     <div>
@@ -3478,21 +3519,43 @@ const StoreDetails = () => {
                                     onChange={(e) => setBatchSearchTerm(e.target.value)}
                                 />
                             </div>
-                            <div className="flex gap-2 flex-wrap">
-                                <div className="relative">
-                                    <select value={batchStatusFilter} onChange={(e) => setBatchStatusFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
-                                        {batchStatusFilters.map((s, i) => <option key={i} value={s}>{s}</option>)}
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                <div className="relative">
-                                    <select value={batchSupplierFilter} onChange={(e) => setBatchSupplierFilter(e.target.value)} className="appearance-none bg-white border border-gray-200 rounded-xl px-3 py-2 pr-8 text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-400 cursor-pointer">
-                                        {uniqueBatchSuppliers.map((s, i) => <option key={i} value={s}>{s}</option>)}
-                                    </select>
-                                    <ChevronDown width={14} height={14} stroke={'#000'} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                                {(batchSearchTerm || batchStatusFilter !== 'All Status' || batchSupplierFilter !== 'All Suppliers') && (
-                                    <button onClick={() => { setBatchSearchTerm(''); setBatchStatusFilter('All Status'); setBatchSupplierFilter('All Suppliers'); }} className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">Reset</button>
+                            <div className="flex gap-2 flex-wrap items-center">
+                                <CustomDropdown
+                                    value={batchStatusFilter}
+                                    onChange={(val) => setBatchStatusFilter(val)}
+                                    options={batchStatusFilters}
+                                    className="min-w-36"
+                                    triggerClassName="!rounded-xl border-gray-200 !px-3 !py-2 text-xs font-medium text-gray-700 bg-white hover:border-gray-300"
+                                    menuClassName="w-44 max-h-56 shadow-lg z-50 text-xs"
+                                />
+                                <CustomDropdown
+                                    value={batchCategoryFilter}
+                                    onChange={(val) => setBatchCategoryFilter(val)}
+                                    options={uniqueBatchCategories}
+                                    className="min-w-40"
+                                    triggerClassName="!rounded-xl border-gray-200 !px-3 !py-2 text-xs font-medium text-gray-700 bg-white hover:border-gray-300"
+                                    menuClassName="w-48 max-h-56 shadow-lg z-50 text-xs"
+                                />
+                                <CustomDropdown
+                                    value={batchSupplierFilter}
+                                    onChange={(val) => setBatchSupplierFilter(val)}
+                                    options={uniqueBatchSuppliers}
+                                    className="min-w-40"
+                                    triggerClassName="!rounded-xl border-gray-200 !px-3 !py-2 text-xs font-medium text-gray-700 bg-white hover:border-gray-300"
+                                    menuClassName="w-52 max-h-56 shadow-lg z-50 text-xs"
+                                />
+                                {(batchSearchTerm || batchStatusFilter !== 'All Status' || batchCategoryFilter !== 'All Categories' || batchSupplierFilter !== 'All Suppliers') && (
+                                    <button
+                                        onClick={() => {
+                                            setBatchSearchTerm('');
+                                            setBatchStatusFilter('All Status');
+                                            setBatchCategoryFilter('All Categories');
+                                            setBatchSupplierFilter('All Suppliers');
+                                        }}
+                                        className="text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
                                 )}
                             </div>
                         </div>
@@ -4300,7 +4363,7 @@ const StoreDetails = () => {
                         <div className='md:w-1/2 flex flex-col gap-4'>
                             <div>
                                 <p className='font-inter font-medium text-[20px] text-dark leading-7'>{selectedBatch.product}</p>
-                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedBatch.category} • {selectedBatch.supplier}</p>
+                                <p className='font-inter font-normal text-[13px] text-[#7E6F67] mt-1'>{selectedBatch.sku || ('SKU-' + selectedBatch.product?.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() + '-001')} • {selectedBatch.category} • {selectedBatch.supplier}</p>
                             </div>
                             <div className='flex flex-wrap gap-3'>
                                 <div className='flex flex-col bg-[#F7F7F7] rounded-xl px-4 py-3 min-w-[130px]'>

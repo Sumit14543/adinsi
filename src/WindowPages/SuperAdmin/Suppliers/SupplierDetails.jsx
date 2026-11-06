@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton'
 import Title from '../../../components/DeshBoardComponents/common/Title'
@@ -26,8 +26,33 @@ const CustomerDetails = () => {
     Boolean(user?.hub_id || user?.hub_name)
   );
   const searchParams = new URLSearchParams(location.search);
-  const fromParam = searchParams.get('from') || location?.state?.fromTab;
   const slug = location?.state?.supplier_slug || location?.state?.supplier?.supp_slug || searchParams.get('slug');
+  const fromParam = useMemo(() => {
+    const fromQuery = searchParams.get('from') || location?.state?.fromTab;
+    if (fromQuery) {
+      try {
+        sessionStorage.setItem(`supplier_origin_${slug || 'current'}`, fromQuery);
+      } catch (e) {}
+      return fromQuery;
+    }
+    try {
+      return sessionStorage.getItem(`supplier_origin_${slug || 'current'}`) || '';
+    } catch (e) {
+      return '';
+    }
+  }, [location.search, location?.state, slug]);
+
+  // Strictly identify if viewing supplier from Super Admin's Central Hub section
+  const isSuperAdminCentralHubSupplier = isSuperAdmin && (
+    fromParam === 'central-hub' ||
+    fromParam === 'central_hub' ||
+    location.state?.fromTab === 'central-hub' ||
+    location.state?.fromTab === 'central_hub' ||
+    Boolean(location.state?.returnUrl?.includes('central-hub')) ||
+    searchParams.get('from') === 'central-hub' ||
+    searchParams.get('from') === 'central_hub'
+  );
+
   const initialSupplier = location?.state?.supplier || null;
   const isRegionalSupplier = Boolean(
     location?.state?.isRegional ||
@@ -243,7 +268,9 @@ const CustomerDetails = () => {
         {/* left  */}
         <div className='flex gap-4 py-4 flex-col '>
           <ContectInfirmation supplierData={supplierData} />
-          <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} isRegionalSupplier={isRegionalSupplier} />
+          {!isSuperAdminCentralHubSupplier && (
+            <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} isRegionalSupplier={isRegionalSupplier} />
+          )}
         </div>
 
         {/* right  */}

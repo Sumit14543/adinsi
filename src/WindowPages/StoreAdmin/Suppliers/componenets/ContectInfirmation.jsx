@@ -18,19 +18,27 @@ const ContactInformation = ({ supplierData }) => {
         
         <div>
           <label className='text-sm text-gray-500'>Address</label>
-          <p className='text-gray-900'>
-            {supplierData?.supp_address ? (
-              <>
-                {supplierData.supp_address}<br />
-                {supplierData.supp_city && `${supplierData.supp_city}, `}
-                {supplierData.supp_state && `${supplierData.supp_state} - `}
-                {supplierData.supp_pin}<br />
-                {supplierData.supp_country}
-              </>
-            ) : (
-              'N/A'
-            )}
-          </p>
+          <p className='text-gray-900'>{supplierData?.supp_address || 'N/A'}</p>
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>City</label>
+          <p className='text-gray-900'>{supplierData?.supp_city || supplierData?.city || 'N/A'}</p>
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>Pincode</label>
+          <p className='text-gray-900'>{supplierData?.supp_pin || supplierData?.pincode || supplierData?.pin || 'N/A'}</p>
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>State</label>
+          <p className='text-gray-900'>{supplierData?.supp_state || supplierData?.state || 'N/A'}</p>
+        </div>
+
+        <div>
+          <label className='text-sm text-gray-500'>Country</label>
+          <p className='text-gray-900'>{supplierData?.supp_country || supplierData?.country || 'India'}</p>
         </div>
       </div>
     </div>

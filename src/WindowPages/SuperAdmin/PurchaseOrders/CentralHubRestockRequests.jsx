@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import Card from '../DeliveryPartners/components/Card';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
@@ -11,7 +12,8 @@ import {
   RupeeIcon,
   TruckIcon,
   CheckCircleIcon,
-  DeliveredIcon
+  DeliveredIcon,
+  PlusIcon
 } from '../../../assets/SvgIcons/SvgIcons';
 import { Clock, Eye } from 'lucide-react';
 import { toast } from 'sonner';
@@ -85,7 +87,33 @@ const CentralHubRestockRequests = () => {
   const [requestsFilter, setRequestsFilter] = useState({ value: 'all', label: 'All Status' });
   const [requestsPage, setRequestsPage] = useState(1);
   const [loading] = useState(false);
-  const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(false);
+  const [isCreatePOModalOpen, setIsCreatePOModalOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modal') === 'restock' || params.get('create') === 'true') return true;
+      return sessionStorage.getItem('central_hub_restock_modal_open') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (isCreatePOModalOpen) {
+        sessionStorage.setItem('central_hub_restock_modal_open', 'true');
+        url.searchParams.set('modal', 'restock');
+      } else {
+        sessionStorage.removeItem('central_hub_restock_modal_open');
+        url.searchParams.delete('modal');
+        url.searchParams.delete('create');
+      }
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    } catch (e) {
+      console.error(e);
+    }
+  }, [isCreatePOModalOpen]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
@@ -158,14 +186,15 @@ const CentralHubRestockRequests = () => {
       const stored = JSON.parse(localStorage.getItem('restocking_requests') || '[]');
       if (Array.isArray(stored) && stored.length > 0) {
         const formatted = stored.map((r, i) => ({
-          id: `REQ-LOCAL-${i}`,
-          requestId: r.requestId || r.id || `REQ-00${i + 7}`,
-          poNumber: r.requestId || r.id || `REQ-00${i + 7}`,
-          createdDate: r.createdAt ? new Date(r.createdAt).toISOString().split('T')[0] : '2026-10-14',
-          itemsCount: r.totalItems || (r.items ? r.items.length : 1),
-          items: r.items ? r.items.map(it => it.product || it.name || 'Item') : ['Item'],
-          totalAmount: r.totalAmount || (r.items ? r.items.reduce((s, it) => s + (it.price || 100) * (it.quantity || 1), 0) : 15000),
-          status: String(r.status || 'Pending').toLowerCase()
+          ...r,
+          id: r.id || `REQ-LOCAL-${i}`,
+          requestId: r.requestId || r.poNumber || r.id || `REQ-00${i + 7}`,
+          poNumber: r.poNumber || r.requestId || r.id || `REQ-00${i + 7}`,
+          createdDate: r.createdDate || (r.createdAt ? new Date(r.createdAt).toISOString().split('T')[0] : '2026-10-14'),
+          itemsCount: r.itemsCount || (Array.isArray(r.items) ? r.items.length : 1),
+          items: Array.isArray(r.items) ? r.items.map(it => (typeof it === 'string' ? it : it.name || it.product || 'Item')) : ['Item'],
+          totalAmount: r.totalAmount || (Array.isArray(r.items) ? r.items.reduce((s, it) => s + (it.price || 100) * (it.quantity || 1), 0) : 15000),
+          status: String(r.status || 'pending').toLowerCase()
         }));
         list = [...formatted, ...list];
       }
@@ -185,7 +214,7 @@ const CentralHubRestockRequests = () => {
       );
     }
     return list;
-  }, [requestsFilter, requestsSearch]);
+  }, [requestsFilter, requestsSearch, refreshKey]);
 
   const paginatedRequests = useMemo(() => {
     return filteredRequests.slice((requestsPage - 1) * 10, requestsPage * 10);
@@ -333,19 +362,26 @@ const CentralHubRestockRequests = () => {
   ];
 
   const handleCreatePOModal = (newPO) => {
-    console.log('New PO created:', newPO);
-    toast.success('Purchase Order created successfully');
+    setRefreshKey(prev => prev + 1);
   };
 
   return (
     <div className='w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100'>
       {/* Header */}
-      <div className='flex justify-between items-center'>
+      <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3'>
         <div className='flex items-center gap-3'>
           <BackButton fallbackPath="/dashboard" />
           <Title
-            title={'Restock Orders'}
+            title={'Restock'}
             des={'Create and track supplier orders for restocking'}
+          />
+        </div>
+        <div className="flex items-center gap-2.5">
+          <HeaderButton
+            icon={<PlusIcon width={16} height={16} stroke={'#fff'} />}
+            className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-semibold cursor-pointer shadow-xs'}
+            title={'Restock'}
+            onClick={() => setIsCreatePOModalOpen(true)}
           />
         </div>
       </div>
@@ -384,7 +420,7 @@ const CentralHubRestockRequests = () => {
       {/* Data Table */}
       <div className='mt-2'>
         <DataTable
-          title="Restock Orders List"
+          title="Restock List"
           data={paginatedRequests}
           columns={requestColumns}
           showPagination={true}
@@ -400,8 +436,29 @@ const CentralHubRestockRequests = () => {
 
       <CreatePOModal
         isOpen={isCreatePOModalOpen}
-        onClose={() => setIsCreatePOModalOpen(false)}
-        onCreatePO={handleCreatePOModal}
+        onClose={() => {
+          sessionStorage.removeItem('central_hub_restock_modal_open');
+          sessionStorage.removeItem('central_hub_restock_draft');
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('modal');
+            url.searchParams.delete('create');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+          } catch (e) {}
+          setIsCreatePOModalOpen(false);
+        }}
+        onCreatePO={(newPO) => {
+          sessionStorage.removeItem('central_hub_restock_modal_open');
+          sessionStorage.removeItem('central_hub_restock_draft');
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('modal');
+            url.searchParams.delete('create');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+          } catch (e) {}
+          setIsCreatePOModalOpen(false);
+          handleCreatePOModal(newPO);
+        }}
         isCentralHubAdmin={true}
       />
     </div>

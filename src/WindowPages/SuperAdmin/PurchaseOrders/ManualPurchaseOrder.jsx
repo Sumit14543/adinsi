@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { SearchIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { 
   Building2, 
@@ -212,15 +213,15 @@ const ManualPurchaseOrder = () => {
           <label className="block text-xs font-semibold text-gray-700 mb-1.5">
             Select Supplier <span className="text-red-500">*</span>
           </label>
-          <select
+          <CustomDropdown
             value={selectedSupplier}
-            onChange={(e) => setSelectedSupplier(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium text-dark outline-none focus:ring-2 focus:ring-[#00A63E]"
-          >
-            {supplierList.map(s => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedSupplier(val)}
+            options={supplierList.map(s => ({ value: s, label: s }))}
+            placeholder="Select supplier"
+            className="w-full"
+            triggerClassName="w-full !rounded-xl border-gray-300 !px-3.5 !py-2.5 text-sm font-medium text-dark bg-white focus:ring-2 focus:ring-[#00A63E]"
+            menuClassName="w-full max-h-56 shadow-lg z-50"
+          />
         </div>
 
         <div>

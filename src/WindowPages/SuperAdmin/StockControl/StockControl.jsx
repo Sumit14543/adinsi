@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
@@ -11,14 +11,17 @@ import { toast } from 'sonner';
 
 const MultiReasonModalSelect = ({
   reasons = [],
+  reasonCounts = {},
   onChange,
   options = [],
   disabled = false,
-  direction = 'up'
+  direction = 'up',
+  variance = 0
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [showOtherInput, setShowOtherInput] = useState(false);
   const [customOtherText, setCustomOtherText] = useState('');
+  const [inputDrafts, setInputDrafts] = useState({});
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -34,9 +37,58 @@ const MultiReasonModalSelect = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [isOpen]);
 
-  const currentList = Array.isArray(reasons)
-    ? reasons
-    : (reasons ? String(reasons).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
+  // Parse raw reasons (strings or objects) into a clean list of reason names and counts
+  const { currentList, countsMap } = useMemo(() => {
+    const rawList = Array.isArray(reasons)
+      ? reasons
+      : (reasons ? String(reasons).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
+
+    const list = [];
+    const counts = { ...(reasonCounts || {}) };
+
+    rawList.forEach(item => {
+      if (!item) return;
+      if (typeof item === 'object' && item.reason) {
+        list.push(item.reason);
+        if (item.count !== undefined) counts[item.reason] = Number(item.count) || 1;
+      } else {
+        const str = String(item).trim();
+        const match = str.match(/^(.+?)\s*\((?:(\d+)\s*(?:pcs)?|(\d+))\)$/i);
+        if (match) {
+          const name = match[1].trim();
+          const parsedCount = parseInt(match[2] || match[3], 10) || 1;
+          list.push(name);
+          if (!counts[name]) counts[name] = parsedCount;
+        } else {
+          list.push(str);
+          if (!counts[str] && str !== 'Matched') {
+            const absVar = Math.abs(Number(variance) || 0);
+            counts[str] = (rawList.length === 1 && absVar > 0) ? absVar : 1;
+          }
+        }
+      }
+    });
+
+    return {
+      currentList: list.length > 0 ? list : ['Matched'],
+      countsMap: counts
+    };
+  }, [reasons, reasonCounts, variance]);
+
+  const emitChange = (newList, newCounts) => {
+    if (!onChange) return;
+    const cleanedCounts = {};
+    newList.forEach(r => {
+      if (r !== 'Matched') {
+        cleanedCounts[r] = Number(newCounts[r]) > 0 ? Number(newCounts[r]) : 1;
+      }
+    });
+    const formattedString = newList.includes('Matched') && newList.length === 1
+      ? 'Matched'
+      : newList.map(r => r === 'Matched' ? 'Matched' : `${r} (${cleanedCounts[r] || 1} pcs)`).join(', ');
+
+    onChange(newList, cleanedCounts, formattedString);
+  };
 
   const handleToggleOption = (opt) => {
     if (disabled) return;
@@ -45,22 +97,88 @@ const MultiReasonModalSelect = ({
       return;
     }
     if (opt === 'Matched') {
-      onChange(['Matched']);
+      emitChange(['Matched'], {});
       return;
     }
+
     const filtered = currentList.filter(r => r !== 'Matched');
+    const newCounts = { ...countsMap };
+
     if (filtered.includes(opt)) {
       const next = filtered.filter(r => r !== opt);
-      onChange(next.length > 0 ? next : ['Matched']);
+      delete newCounts[opt];
+      setInputDrafts(prev => {
+        const copy = { ...prev };
+        delete copy[opt];
+        return copy;
+      });
+      if (next.length === 0) {
+        emitChange(['Matched'], {});
+      } else {
+        emitChange(next, newCounts);
+      }
     } else {
-      onChange([...filtered, opt]);
+      const absVar = Math.abs(Number(variance) || 0);
+      const defaultQty = (filtered.length === 0 && absVar > 0) ? absVar : 1;
+      newCounts[opt] = defaultQty;
+      setInputDrafts(prev => ({ ...prev, [opt]: String(defaultQty) }));
+      emitChange([...filtered, opt], newCounts);
     }
+  };
+
+  const handleStepCount = (opt, delta) => {
+    if (disabled) return;
+    const current = Number(countsMap[opt]) || 1;
+    const nextVal = Math.max(1, current + delta);
+    setInputDrafts(prev => ({ ...prev, [opt]: String(nextVal) }));
+    const newCounts = {
+      ...countsMap,
+      [opt]: nextVal
+    };
+    emitChange(currentList, newCounts);
+  };
+
+  const handleCountInputChange = (opt, val) => {
+    if (disabled) return;
+    setInputDrafts(prev => ({ ...prev, [opt]: val }));
+    if (val === '') return;
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      const newCounts = {
+        ...countsMap,
+        [opt]: parsed
+      };
+      emitChange(currentList, newCounts);
+    }
+  };
+
+  const handleCountInputBlur = (opt) => {
+    const raw = inputDrafts[opt];
+    const parsed = parseInt(raw, 10);
+    const valid = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+    setInputDrafts(prev => ({ ...prev, [opt]: String(valid) }));
+    const newCounts = {
+      ...countsMap,
+      [opt]: valid
+    };
+    emitChange(currentList, newCounts);
   };
 
   const handleRemove = (opt) => {
     if (disabled) return;
     const next = currentList.filter(r => r !== opt);
-    onChange(next.length > 0 ? next : ['Matched']);
+    const newCounts = { ...countsMap };
+    delete newCounts[opt];
+    setInputDrafts(prev => {
+      const copy = { ...prev };
+      delete copy[opt];
+      return copy;
+    });
+    if (next.length === 0) {
+      emitChange(['Matched'], {});
+    } else {
+      emitChange(next, newCounts);
+    }
   };
 
   const handleAddCustomOther = () => {
@@ -68,7 +186,9 @@ const MultiReasonModalSelect = ({
     if (trimmed) {
       const filtered = currentList.filter(r => r !== 'Matched');
       if (!filtered.includes(trimmed)) {
-        onChange([...filtered, trimmed]);
+        const newCounts = { ...countsMap, [trimmed]: 1 };
+        setInputDrafts(prev => ({ ...prev, [trimmed]: '1' }));
+        emitChange([...filtered, trimmed], newCounts);
       }
     }
     setCustomOtherText('');
@@ -78,8 +198,8 @@ const MultiReasonModalSelect = ({
   const isMatchedOnly = currentList.length === 0 || (currentList.length === 1 && currentList[0] === 'Matched');
 
   return (
-    <div className="relative w-full min-w-[180px] max-w-[260px] mx-auto text-left" ref={dropdownRef}>
-      {/* Trigger Button - displays selected reasons with multi-line wrap (no ellipsis) */}
+    <div className="relative w-full min-w-[200px] max-w-[290px] mx-auto text-left" ref={dropdownRef}>
+      {/* Trigger Button - displays selected reasons with product counts and multi-line wrap */}
       <button
         type="button"
         disabled={disabled}
@@ -97,26 +217,31 @@ const MultiReasonModalSelect = ({
               Matched
             </span>
           ) : (
-            currentList.map((r, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
-              >
-                <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">{r}</span>
-                {!disabled && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(r);
-                    }}
-                    className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
-                    title="Remove"
-                  >
-                    <X className="w-3 h-3" />
+            currentList.map((r, i) => {
+              const count = countsMap[r] || 1;
+              return (
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
+                >
+                  <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">
+                    {r} <span className="font-bold text-amber-950 font-mono">({count} pcs)</span>
                   </span>
-                )}
-              </span>
-            ))
+                  {!disabled && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(r);
+                      }}
+                      className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
+                      title="Remove"
+                    >
+                      <X className="w-3 h-3" />
+                    </span>
+                  )}
+                </span>
+              );
+            })
           )}
         </div>
         {!disabled && (
@@ -128,35 +253,77 @@ const MultiReasonModalSelect = ({
         )}
       </button>
 
-      {/* Dropdown Menu - opens dynamically (down for top rows, up for bottom rows) */}
+      {/* Dropdown Menu - opens dynamically with quantity stepper input for each selected reason */}
       {isOpen && !disabled && (
         <div
           className={`absolute z-[9999] right-0 ${
             direction === 'down' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
-          } w-full min-w-[220px] max-w-[270px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto animate-in fade-in duration-150`}
+          } w-full min-w-[310px] max-w-[370px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-64 overflow-y-auto animate-in fade-in duration-150`}
         >
           {options.filter(o => o !== 'Other').map((opt, idx) => {
             const isSelected = currentList.includes(opt);
+            const currentCountVal = inputDrafts[opt] !== undefined ? inputDrafts[opt] : (countsMap[opt] || 1);
             return (
               <div
                 key={`${opt}-${idx}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggleOption(opt);
-                }}
-                className={`px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2.5 transition-colors select-none ${
+                className={`px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors select-none ${
                   isSelected
-                    ? 'bg-green-50 text-[#008236] font-semibold'
+                    ? 'bg-green-50/70 text-gray-900 font-semibold'
                     : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  readOnly
-                  className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
-                />
-                <span className="truncate">{opt}</span>
+                <div
+                  className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleOption(opt);
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    readOnly
+                    className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                  />
+                  <span className="truncate">{opt}</span>
+                </div>
+
+                {isSelected && opt !== 'Matched' && (
+                  <div
+                    className="flex items-center gap-1.5 shrink-0 ml-1 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-2xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="text-[10px] text-gray-400 font-medium">Qty:</span>
+                    <div className="flex items-center border border-gray-300 rounded-md bg-white overflow-hidden shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => handleStepCount(opt, -1)}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Decrease"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={currentCountVal}
+                        onChange={(e) => handleCountInputChange(opt, e.target.value)}
+                        onBlur={() => handleCountInputBlur(opt)}
+                        className="w-10 h-6 px-1 text-center text-xs font-bold text-gray-900 focus:outline-none bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        title="Specify quantity for this reason"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleStepCount(opt, 1)}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Increase"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-gray-500 font-medium">pcs</span>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -228,6 +395,23 @@ const REASON_OPTIONS = [
 ];
 
 
+// Helper to format audit type to always show numbers instead of long lists
+export const formatAuditType = (type) => {
+  if (!type) return '-';
+  const str = String(type).trim();
+  const match = str.match(/^Category Count \((.+)\)$/);
+  if (match) {
+    const content = match[1].trim();
+    if (/^\d+\s+Categor/i.test(content)) {
+      return str;
+    }
+    const items = content.split(',').map(s => s.trim()).filter(Boolean);
+    const count = items.length;
+    return `Category Count (${count} ${count === 1 ? 'Category' : 'Categories'})`;
+  }
+  return str;
+};
+
 // Helper to render person (name on top, role on bottom)
 const renderPersonCell = (person) => {
   if (!person) return <span className="text-gray-400 text-xs font-inter">-</span>;
@@ -266,10 +450,10 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Completed',
     itemsList: [
-      { product: 'Fortune Sunlite Refined Sunflower Oil 1L', sku: 'SKU-OIL-1024', systemCount: 45, physicalCount: 42, variance: -3, reason: 'Leakage / Seal Broken' },
-      { product: 'Aashirvaad Select Sharbati Atta 5kg', sku: 'SKU-ATT-5082', systemCount: 60, physicalCount: 58, variance: -2, reason: 'Packaging Torn' },
-      { product: 'Amul Salted Butter Pasteurized 500g', sku: 'SKU-BTR-2041', systemCount: 35, physicalCount: 33, variance: -2, reason: 'Near Expiry Spoilage' },
-      { product: 'Tata Tea Gold Premium Leaf Tea 500g', sku: 'SKU-TEA-3301', systemCount: 50, physicalCount: 50, variance: 0, reason: 'Matched' },
+      { product: 'Fortune Sunlite Refined Sunflower Oil 1L', sku: 'SKU-OIL-1024', systemCount: 45, physicalCount: 42, variance: -3, reason: 'Leakage / Seal Broken (3 pcs)', reasons: ['Leakage / Seal Broken'], reasonCounts: { 'Leakage / Seal Broken': 3 } },
+      { product: 'Aashirvaad Select Sharbati Atta 5kg', sku: 'SKU-ATT-5082', systemCount: 60, physicalCount: 58, variance: -2, reason: 'Packaging Torn (2 pcs)', reasons: ['Packaging Torn'], reasonCounts: { 'Packaging Torn': 2 } },
+      { product: 'Amul Salted Butter Pasteurized 500g', sku: 'SKU-BTR-2041', systemCount: 35, physicalCount: 33, variance: -2, reason: 'Near Expiry Spoilage (2 pcs)', reasons: ['Near Expiry Spoilage'], reasonCounts: { 'Near Expiry Spoilage': 2 } },
+      { product: 'Tata Tea Gold Premium Leaf Tea 500g', sku: 'SKU-TEA-3301', systemCount: 50, physicalCount: 50, variance: 0, reason: 'Matched', reasons: ['Matched'], reasonCounts: {} },
     ]
   },
   {
@@ -288,7 +472,7 @@ const mockCycleCounts = [
     writeOffGenerated: false,
     status: 'In Progress',
     itemsList: [
-      { product: 'India Gate Feast Rozzana Basmati Rice 5kg', sku: 'SKU-RCE-8812', systemCount: 80, physicalCount: 80, variance: 0, reason: 'Matched' }
+      { product: 'India Gate Feast Rozzana Basmati Rice 5kg', sku: 'SKU-RCE-8812', systemCount: 80, physicalCount: 80, variance: 0, reason: 'Matched', reasons: ['Matched'], reasonCounts: {} }
     ]
   },
   {
@@ -307,7 +491,7 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Pending',
     itemsList: [
-      { product: 'Cadbury Celebrations Rich Dry Fruit Box 177g', sku: 'SKU-BOX-4410', systemCount: 40, physicalCount: 35, variance: -5, reason: 'Outer Box Crushed' }
+      { product: 'Cadbury Celebrations Rich Dry Fruit Box 177g', sku: 'SKU-BOX-4410', systemCount: 40, physicalCount: 35, variance: -5, reason: 'Outer Box Crushed (5 pcs)', reasons: ['Outer Box Crushed'], reasonCounts: { 'Outer Box Crushed': 5 } }
     ]
   },
   {
@@ -326,7 +510,7 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Partial',
     itemsList: [
-      { product: 'Nescafe Classic Instant Coffee Glass Jar 200g', sku: 'SKU-COF-9022', systemCount: 65, physicalCount: 62, variance: -3, reason: 'Glass Jar Damaged' }
+      { product: 'Nescafe Classic Instant Coffee Glass Jar 200g', sku: 'SKU-COF-9022', systemCount: 65, physicalCount: 62, variance: -3, reason: 'Glass Jar Damaged (3 pcs)', reasons: ['Glass Jar Damaged'], reasonCounts: { 'Glass Jar Damaged': 3 } }
     ]
   },
   {
@@ -345,7 +529,7 @@ const mockCycleCounts = [
     writeOffGenerated: true,
     status: 'Completed',
     itemsList: [
-      { product: 'Surf Excel Matic Front Load Detergent 2kg', sku: 'SKU-DET-6110', systemCount: 100, physicalCount: 90, variance: -10, reason: 'Transit Bag Leakage' }
+      { product: 'Surf Excel Matic Front Load Detergent 2kg', sku: 'SKU-DET-6110', systemCount: 100, physicalCount: 90, variance: -10, reason: 'Transit Bag Leakage (10 pcs)', reasons: ['Transit Bag Leakage'], reasonCounts: { 'Transit Bag Leakage': 10 } }
     ]
   }
 ];
@@ -477,7 +661,13 @@ const StockControl = ({ embedded = false, context = '' }) => {
     try {
       const saved = localStorage.getItem('adinsi_stock_audits');
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => ({
+            ...item,
+            auditType: formatAuditType(item.auditType)
+          }));
+        }
       }
     } catch (e) {
       console.error('Failed to load audits from localStorage', e);
@@ -570,22 +760,75 @@ const StockControl = ({ embedded = false, context = '' }) => {
   );
   const isEditDisabled = Boolean((isSuperAdmin && isStoreStockAudit) || isAuditLocked);
 
+const defaultAuditProducts = [
+  { product: 'Amul Taaza Whole Milk 1L', sku: 'DAI-MIL-001', category: 'Dairy & Eggs', systemCount: 50 },
+  { product: 'Amul Paneer 200g', sku: 'DAI-PNR-001', category: 'Dairy & Eggs', systemCount: 25 },
+  { product: 'Modern White Sandwich Bread', sku: 'BAK-BRD-001', category: 'Bakery & Snacks', systemCount: 40 },
+  { product: 'Cadbury Dairy Milk Silk 150g', sku: 'SNK-CHOC-001', category: 'Bakery & Snacks', systemCount: 65 },
+  { product: 'Fortune Sunlite Refined Sunflower Oil 1L', sku: 'OIL-SUN-001', category: 'Grains & Staples', systemCount: 45 },
+  { product: 'Aashirvaad Select Sharbati Atta 5kg', sku: 'GRN-ATT-5082', category: 'Grains & Staples', systemCount: 60 },
+  { product: 'Tata Tea Gold Premium Leaf Tea 500g', sku: 'BEV-TEA-001', category: 'Beverages & Smoothies', systemCount: 55 },
+  { product: 'Fresh Carrots 500g', sku: 'VEG-CAR-001', category: 'Vegetables & Fruits', systemCount: 45 },
+  { product: 'Fresh Tomatoes 1kg', sku: 'VEG-TOM-001', category: 'Vegetables & Fruits', systemCount: 60 },
+  { product: 'Frozen Green Peas 500g', sku: 'FRZ-PEA-001', category: 'Frozen Foods', systemCount: 50 }
+];
+
+const getFallbackItemsForAudit = (audit) => {
+  if (!audit) return [];
+  const type = String(audit.auditType || '').toLowerCase();
+  let matched = [];
+
+  if (type.includes('category')) {
+    const cats = Array.isArray(audit.selectedCategories) ? audit.selectedCategories : [];
+    if (cats.length > 0) {
+      matched = defaultAuditProducts.filter(p => cats.some(c => c.toLowerCase() === (p.category || '').toLowerCase()));
+    }
+    if (matched.length === 0) {
+      matched = defaultAuditProducts.slice(0, 4);
+    }
+  } else if (type.includes('location')) {
+    matched = defaultAuditProducts.slice(0, 3);
+  } else if (type.includes('partial')) {
+    matched = defaultAuditProducts.slice(0, 3);
+  } else {
+    matched = defaultAuditProducts.slice(0, 5);
+  }
+
+  return matched.map(item => ({
+    product: item.product,
+    sku: item.sku,
+    systemCount: item.systemCount,
+    physicalCount: item.systemCount,
+    variance: 0,
+    reason: 'Matched',
+    reasons: ['Matched']
+  }));
+};
+
   // Sync editable items when selectedAudit changes
   useEffect(() => {
     if (selectedAudit) {
       const current = cycleCounts.find(c => c.countId === selectedAudit.countId) || selectedAudit;
+      let rawList = (current.itemsList && current.itemsList.length > 0)
+        ? current.itemsList
+        : getFallbackItemsForAudit(current);
+
       setEditableItems(
-        (current.itemsList || []).map(item => {
+        rawList.map(item => {
           const rawReason = item.reason || (item.variance === 0 ? 'Matched' : 'Damaged in Handling');
           const reasonsList = item.reasons
             ? item.reasons
             : (rawReason ? String(rawReason).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
           return {
             ...item,
-            physicalCount: item.physicalCount !== undefined ? item.physicalCount : (item.systemCount ?? 0),
-            variance: item.variance !== undefined ? item.variance : ((item.physicalCount ?? item.systemCount ?? 0) - (item.systemCount ?? 0)),
+            product: item.product || item.name || 'Store Item',
+            sku: item.sku || 'SKU-001',
+            systemCount: item.systemCount ?? 40,
+            physicalCount: item.physicalCount !== undefined ? item.physicalCount : (item.systemCount ?? 40),
+            variance: item.variance !== undefined ? item.variance : 0,
             reasons: reasonsList,
-            reason: reasonsList.join(', ')
+            reasonCounts: item.reasonCounts || {},
+            reason: rawReason
           };
         })
       );
@@ -601,24 +844,41 @@ const StockControl = ({ embedded = false, context = '' }) => {
       const system = Number(next[idx]?.systemCount) || 0;
       const physical = value === '' ? 0 : Number(value);
       const variance = physical - system;
-      next[idx] = {
+      const item = {
         ...next[idx],
         physicalCount: parsedVal,
         variance: variance
       };
+      if (variance === 0) {
+        item.reasons = ['Matched'];
+        item.reason = 'Matched';
+        item.reasonCounts = {};
+      } else if (!item.reason || item.reason === 'Matched') {
+        const absVar = Math.abs(variance);
+        item.reasons = ['Leakage / Seal Broken'];
+        item.reasonCounts = { 'Leakage / Seal Broken': absVar };
+        item.reason = `Leakage / Seal Broken (${absVar} pcs)`;
+      }
+      next[idx] = item;
       return next;
     });
   };
 
-  const handleReasonChange = (idx, newReasons) => {
+  const handleReasonChange = (idx, newReasons, newCounts, formattedReason) => {
     setEditableItems(prev => {
       const next = [...prev];
       const current = next[idx];
       const reasonsList = Array.isArray(newReasons) ? newReasons : [newReasons];
+      const finalFormatted = formattedReason || (
+        reasonsList.includes('Matched') && reasonsList.length === 1
+          ? 'Matched'
+          : reasonsList.map(r => newCounts?.[r] ? `${r} (${newCounts[r]} pcs)` : r).join(', ')
+      );
       next[idx] = {
         ...current,
         reasons: reasonsList,
-        reason: reasonsList.join(', ')
+        reasonCounts: newCounts || {},
+        reason: finalFormatted
       };
       return next;
     });
@@ -630,16 +890,19 @@ const StockControl = ({ embedded = false, context = '' }) => {
     const updatedItems = editableItems.map(item => {
       const physical = item.physicalCount === '' ? 0 : Number(item.physicalCount);
       const system = Number(item.systemCount) || 0;
-      const finalReason = Array.isArray(item.reasons) && item.reasons.length > 0
-        ? item.reasons.join(', ')
-        : (item.reason || 'Matched');
+      const finalReason = item.reason || (
+        Array.isArray(item.reasons) && item.reasons.length > 0
+          ? item.reasons.join(', ')
+          : 'Matched'
+      );
 
       return {
         ...item,
         physicalCount: physical,
         variance: physical - system,
         reason: finalReason,
-        reasons: item.reasons || finalReason.split(',').map(s => s.trim())
+        reasons: item.reasons || ['Matched'],
+        reasonCounts: item.reasonCounts || {}
       };
     });
 
@@ -733,11 +996,18 @@ const StockControl = ({ embedded = false, context = '' }) => {
       cellClassName: 'text-sm font-medium text-gray-900 pl-4 whitespace-nowrap',
       minWidth: '200px',
       render: (row) => (
-        <div className='flex items-center gap-2.5'>
-          <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] flex-shrink-0'>
+        <div
+          className='flex items-center gap-2.5 cursor-pointer group'
+          onClick={(e) => {
+            e.stopPropagation();
+            const latestAudit = cycleCounts.find(c => c.countId === row.countId) || row;
+            setSelectedAudit(latestAudit);
+          }}
+        >
+          <div className='w-8 h-8 rounded-lg flex justify-center items-center bg-[#d7e7fc] group-hover:bg-blue-100 flex-shrink-0 transition'>
             <ClipBoardIcon width={16} height={16} stroke={'#155DFC'} />
           </div>
-          <span className="font-inter font-medium text-[13px] text-blue-600 tracking-wide">{row.countId}</span>
+          <span className="font-inter font-medium text-[13px] text-blue-600 tracking-wide group-hover:underline">{row.countId}</span>
         </div>
       )
     },
@@ -774,10 +1044,13 @@ const StockControl = ({ embedded = false, context = '' }) => {
       accessor: 'auditType',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '240px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200">
-          {row.auditType}
+        <span
+          title={row.auditType}
+          className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200"
+        >
+          {formatAuditType(row.auditType)}
         </span>
       )
     },
@@ -1058,6 +1331,10 @@ const StockControl = ({ embedded = false, context = '' }) => {
           columns={finalCycleCountColumns}
           emptyMessage="No stock audits found matching filters"
           hideScrollBar={false}
+          onRowClick={(row) => {
+            const latestAudit = cycleCounts.find(c => c.countId === row.countId) || row;
+            setSelectedAudit(latestAudit);
+          }}
         />
       ) : (
         <DataTable
@@ -1066,6 +1343,7 @@ const StockControl = ({ embedded = false, context = '' }) => {
           columns={finalWriteOffColumns}
           emptyMessage="No write-off logs found matching filters"
           hideScrollBar={false}
+          onRowClick={(row) => setSelectedWriteOff(row)}
         />
       )}
 
@@ -1112,7 +1390,9 @@ const StockControl = ({ embedded = false, context = '' }) => {
                 </div>
                 <div>
                   <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Audit Type</span>
-                  <p className="font-inter font-medium text-[13px] text-dark mt-1">{selectedAudit.auditType}</p>
+                  <p className="font-inter font-medium text-[13px] text-dark mt-1" title={selectedAudit.auditType}>
+                    {formatAuditType(selectedAudit.auditType)}
+                  </p>
                 </div>
                 <div>
                   <span className="text-[11px] font-inter font-medium text-[#7E6F67] uppercase tracking-wider block">Schedule Pattern</span>
@@ -1234,14 +1514,16 @@ const StockControl = ({ embedded = false, context = '' }) => {
                                     </span>
                                   </td>
 
-                                  {/* Reason Column (Supports multiple selected reasons with checkboxes and multi-line wrapping) */}
-                                  <td className="px-4 py-3 text-center whitespace-normal min-w-[210px] max-w-[260px]">
+                                  {/* Reason Column (Supports multiple selected reasons with checkboxes, quantity input, and multi-line wrapping) */}
+                                  <td className="px-4 py-3 text-center whitespace-normal min-w-[220px] max-w-[280px]">
                                     <MultiReasonModalSelect
                                       reasons={item.reasons || (item.reason ? item.reason.split(',').map(s => s.trim()).filter(Boolean) : ['Matched'])}
-                                      onChange={(newReasons) => handleReasonChange(idx, newReasons)}
+                                      reasonCounts={item.reasonCounts}
+                                      onChange={(newReasons, newCounts, formattedReason) => handleReasonChange(idx, newReasons, newCounts, formattedReason)}
                                       options={REASON_OPTIONS}
                                       disabled={isEditDisabled}
-                                      direction="up"
+                                      direction={idx < 2 ? 'down' : 'up'}
+                                      variance={varianceNum}
                                     />
                                   </td>
                                 </tr>

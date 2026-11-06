@@ -2,10 +2,30 @@ import React, { useState, useEffect } from 'react';
 import Dialog from '../../../../components/DeshBoardComponents/common/Dialog';
 import { toast } from 'sonner';
 import { CheckCircleIcon, FileIcon, CubeIcon, TruckIcon } from '../../../../assets/SvgIcons/SvgIcons';
-import { AlertTriangle, Check, Info } from 'lucide-react';
+import { AlertTriangle, Check, Info, Plus, X } from 'lucide-react';
 
-const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplier = false }) => {
+const UpdateGRNModal = ({
+  isOpen,
+  onClose,
+  grnData,
+  onUpdateSuccess,
+  hideSupplier = false,
+  isStoreAdmin = false,
+  orderLabel
+}) => {
   if (!grnData) return null;
+
+  // Determine whether this modal is operating in SO (Stock Order) or PO (Purchase Order) mode
+  const isSO = Boolean(
+    orderLabel === 'SO' ||
+    isStoreAdmin ||
+    hideSupplier ||
+    (grnData?.poNumber && grnData.poNumber.startsWith('SO'))
+  );
+  const currentOrderLabel = orderLabel || (isSO ? 'SO' : 'PO');
+  const displayOrderNumber = grnData?.poNumber
+    ? (isSO ? grnData.poNumber.replace(/^PO/i, 'SO') : grnData.poNumber)
+    : `${currentOrderLabel}001`;
 
   // Initialize receiving items from grnData.itemsList or defaults
   const [items, setItems] = useState([]);
@@ -20,15 +40,33 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
 
     if (grnData.itemsList && Array.isArray(grnData.itemsList) && grnData.itemsList.length > 0) {
       setItems(
-        grnData.itemsList.map((item, idx) => ({
-          name: item.name || `Item ${idx + 1}`,
-          sku: item.sku || `SKU-${idx + 1}`,
-          ordered: item.orderedQty ?? item.ordered ?? item.quantity ?? 50,
-          received: item.receivedQty ?? item.received ?? item.orderedQty ?? item.ordered ?? 50,
-          damaged: item.damaged ?? 0,
-          batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-          unit: item.unit || 'pcs'
-        }))
+        grnData.itemsList.map((item, idx) => {
+          const ordered = item.orderedQty ?? item.ordered ?? item.quantity ?? 50;
+          const received = item.receivedQty ?? item.received ?? item.orderedQty ?? item.ordered ?? 50;
+          let batches = [];
+          if (Array.isArray(item.batches) && item.batches.length > 0) {
+            batches = item.batches.map(b => ({
+              batchNo: b.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
+              quantity: b.quantity ?? received
+            }));
+          } else {
+            batches = [
+              {
+                batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
+                quantity: received
+              }
+            ];
+          }
+          return {
+            name: item.name || `Item ${idx + 1}`,
+            sku: item.sku || `SKU-${idx + 1}`,
+            ordered,
+            received,
+            damaged: item.damaged ?? 0,
+            batches,
+            unit: item.unit || 'pcs'
+          };
+        })
       );
     } else {
       // Default items when itemsList is not explicitly populated
@@ -40,24 +78,45 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
       ];
 
       setItems(
-        defaultProducts.map((p, idx) => ({
-          name: p.name,
-          sku: p.sku,
-          ordered: p.ordered,
-          received: grnData.receivedQty > 0 ? Math.round(p.ordered * (grnData.receivedQty / (grnData.expectedQty || 190))) : p.ordered,
-          damaged: 0,
-          batchNo: `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-          unit: p.unit
-        }))
+        defaultProducts.map((p, idx) => {
+          const rec = grnData.receivedQty > 0
+            ? Math.round(p.ordered * (grnData.receivedQty / (grnData.expectedQty || 190)))
+            : (p.ordered > 5 ? p.ordered - 1 : p.ordered);
+          return {
+            name: p.name,
+            sku: p.sku,
+            ordered: p.ordered,
+            received: rec,
+            damaged: 0,
+            batches: [
+              {
+                batchNo: `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
+                quantity: rec
+              }
+            ],
+            unit: p.unit
+          };
+        })
       );
     }
   }, [grnData]);
 
-  const handleReceivedChange = (index, value) => {
+  const handleReceivedChange = (itemIndex, value) => {
     const val = parseInt(value, 10);
+    const newReceived = isNaN(val) ? 0 : Math.max(0, val);
     setItems(prev => {
       const next = [...prev];
-      next[index] = { ...next[index], received: isNaN(val) ? 0 : Math.max(0, val) };
+      const currentItem = next[itemIndex];
+      // If only 1 batch, keep its quantity in sync with total received
+      let updatedBatches = currentItem.batches;
+      if (currentItem.batches && currentItem.batches.length === 1) {
+        updatedBatches = [{ ...currentItem.batches[0], quantity: newReceived }];
+      }
+      next[itemIndex] = {
+        ...currentItem,
+        received: newReceived,
+        batches: updatedBatches
+      };
       return next;
     });
   };
@@ -71,10 +130,63 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
     });
   };
 
-  const handleBatchChange = (index, value) => {
+  const handleBatchFieldChange = (itemIndex, batchIndex, field, value) => {
     setItems(prev => {
       const next = [...prev];
-      next[index] = { ...next[index], batchNo: value };
+      const currentItem = next[itemIndex];
+      const updatedBatches = [...currentItem.batches];
+
+      if (field === 'quantity') {
+        const val = parseInt(value, 10);
+        const qty = isNaN(val) ? 0 : Math.max(0, val);
+        updatedBatches[batchIndex] = { ...updatedBatches[batchIndex], quantity: qty };
+        // Recalculate total received quantity as the sum of all batches
+        const sumReceived = updatedBatches.reduce((acc, b) => acc + (parseInt(b.quantity, 10) || 0), 0);
+        next[itemIndex] = {
+          ...currentItem,
+          received: sumReceived,
+          batches: updatedBatches
+        };
+      } else {
+        updatedBatches[batchIndex] = { ...updatedBatches[batchIndex], [field]: value };
+        next[itemIndex] = {
+          ...currentItem,
+          batches: updatedBatches
+        };
+      }
+      return next;
+    });
+  };
+
+  const handleAddBatch = (itemIndex) => {
+    setItems(prev => {
+      const next = [...prev];
+      const currentItem = next[itemIndex];
+      const nextBatchNumber = `BTH-2026-${String(itemIndex + 1).padStart(3, '0')}-${currentItem.batches.length + 1}`;
+      const updatedBatches = [
+        ...currentItem.batches,
+        { batchNo: nextBatchNumber, quantity: 0 }
+      ];
+      next[itemIndex] = {
+        ...currentItem,
+        batches: updatedBatches
+      };
+      return next;
+    });
+  };
+
+  const handleRemoveBatch = (itemIndex, batchIndex) => {
+    setItems(prev => {
+      const next = [...prev];
+      const currentItem = next[itemIndex];
+      if (currentItem.batches.length <= 1) return prev;
+      const updatedBatches = currentItem.batches.filter((_, idx) => idx !== batchIndex);
+      const sumReceived = updatedBatches.reduce((acc, b) => acc + (parseInt(b.quantity, 10) || 0), 0);
+      next[itemIndex] = {
+        ...currentItem,
+        received: sumReceived,
+        batches: updatedBatches
+      };
       return next;
     });
   };
@@ -108,7 +220,10 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
           orderedQty: item.ordered,
           receivedQty: item.received,
           damagedQty: item.damaged,
-          batchNo: item.batchNo,
+          batches: item.batches,
+          batchNo: item.batches && item.batches.length > 0
+            ? item.batches.map(b => `${b.batchNo}${b.quantity ? ` (${b.quantity} ${item.unit || 'pcs'})` : ''}`).join(', ')
+            : `BTH-2026-001`,
           unit: item.unit
         }))
       };
@@ -131,6 +246,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
                 sku: item.sku,
                 orderedQty: item.ordered,
                 receivedQty: item.received,
+                batches: item.batches,
                 unit: item.unit,
                 price: 60
               }))
@@ -141,7 +257,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
         localStorage.setItem('generated_purchase_orders', JSON.stringify(updatedPOs));
       } catch (err) {}
 
-      // 3. Update Central Hub inventory stock automatically
+      // 3. Update inventory stock automatically
       try {
         const hubStock = JSON.parse(localStorage.getItem('central_hub_inventory_stock') || '{}');
         items.forEach(item => {
@@ -155,7 +271,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
         onUpdateSuccess(updatedGRN);
       }
 
-      toast.success(`GRN ${grnData.grnNumber} updated successfully! Central Hub inventory updated with ${totalReceived} units.`, { duration: 4000 });
+      toast.success(`GRN ${grnData.grnNumber || 'GRN'} updated successfully! Stock updated with ${totalReceived} units.`, { duration: 4000 });
       onClose();
     } catch (error) {
       console.error('Error updating GRN:', error);
@@ -177,8 +293,8 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
         {/* Top Metadata Header */}
         <div className={`grid grid-cols-1 ${hideSupplier ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 bg-[#F9FAFB] p-3.5 rounded-2xl border border-gray-200`}>
           <div>
-            <p className="text-[11px] font-medium text-[#7E6F67] uppercase">PO Number</p>
-            <p className="text-sm font-semibold text-[#155DFC]">{grnData.poNumber || 'PO001'}</p>
+            <p className="text-[11px] font-medium text-[#7E6F67] uppercase">{currentOrderLabel} NUMBER</p>
+            <p className="text-sm font-semibold text-[#155DFC]">{displayOrderNumber}</p>
           </div>
           {!hideSupplier && (
             <div>
@@ -189,7 +305,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
           <div>
             <p className="text-[11px] font-medium text-[#7E6F67] uppercase">Current Status</p>
             <span className="inline-block px-2.5 py-0.5 mt-0.5 rounded-full text-xs font-semibold bg-[#FEF9C3] text-[#854D0E]">
-              {grnData.status || 'Pending'}
+              {grnData.status || 'Active'}
             </span>
           </div>
         </div>
@@ -197,7 +313,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
         {/* Live Discrepancy & Receiving Metric Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white p-3 rounded-xl border border-bordrColor">
-            <p className="text-xs font-medium text-[#7E6F67]">Total Ordered (PO)</p>
+            <p className="text-xs font-medium text-[#7E6F67]">Total Ordered ({currentOrderLabel})</p>
             <p className="text-xl font-bold text-dark mt-1">{totalOrdered}</p>
           </div>
           <div className="bg-white p-3 rounded-xl border border-bordrColor">
@@ -216,13 +332,13 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
           </div>
         </div>
 
-        {/* Product Items Table with Actual Received Inputs */}
+        {/* Product Items Table with Actual Received Inputs & Multiple Batches */}
         <div className="border border-bordrColor rounded-2xl overflow-hidden">
           <div className="bg-gray-50/70 px-4 py-2.5 border-b border-gray-200 flex justify-between items-center">
             <h4 className="text-xs font-semibold text-dark uppercase tracking-wider">Product Receiving Entry</h4>
-            <span className="text-[11px] text-[#7E6F67]">Enter actual quantities received</span>
+            <span className="text-[11px] text-[#7E6F67]">Enter actual quantities received & batches</span>
           </div>
-          <div className="max-h-60 overflow-y-auto hide-scrollbar">
+          <div className="max-h-72 overflow-y-auto hide-scrollbar">
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50 text-[11px] font-semibold text-[#7E6F67] uppercase">
@@ -231,7 +347,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
                   <th className="py-2.5 px-3 text-right">Ordered</th>
                   <th className="py-2.5 px-3 text-center">Actual Received *</th>
                   <th className="py-2.5 px-3 text-center">Damaged</th>
-                  <th className="py-2.5 px-3">Batch No.</th>
+                  <th className="py-2.5 px-3">Batch Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs">
@@ -239,12 +355,12 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
                   const itemDiff = item.ordered - item.received;
                   return (
                     <tr key={index} className="hover:bg-gray-50/50">
-                      <td className="py-2.5 px-3 font-medium text-dark">{item.name}</td>
-                      <td className="py-2.5 px-3 text-[#7E6F67]">{item.sku}</td>
-                      <td className="py-2.5 px-3 text-right text-dark font-medium">
+                      <td className="py-2.5 px-3 font-medium text-dark align-top">{item.name}</td>
+                      <td className="py-2.5 px-3 text-[#7E6F67] align-top">{item.sku}</td>
+                      <td className="py-2.5 px-3 text-right text-dark font-medium align-top">
                         {item.ordered} {item.unit}
                       </td>
-                      <td className="py-2.5 px-3 text-center">
+                      <td className="py-2.5 px-3 text-center align-top">
                         <div className="inline-flex items-center gap-1.5">
                           <input
                             type="number"
@@ -262,7 +378,7 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-center">
+                      <td className="py-2.5 px-3 text-center align-top">
                         <input
                           type="number"
                           min="0"
@@ -271,14 +387,50 @@ const UpdateGRNModal = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplie
                           className="w-14 px-2 py-1 text-center text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-red-400 focus:outline-none"
                         />
                       </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="text"
-                          value={item.batchNo}
-                          onChange={(e) => handleBatchChange(index, e.target.value)}
-                          className="w-28 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
-                          placeholder="Batch #"
-                        />
+                      <td className="py-2.5 px-3 align-top">
+                        <div className="space-y-1.5 min-w-[210px]">
+                          {item.batches.map((batch, bIdx) => (
+                            <div key={bIdx} className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={batch.batchNo}
+                                onChange={(e) => handleBatchFieldChange(index, bIdx, 'batchNo', e.target.value)}
+                                className="w-28 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none font-mono"
+                                placeholder="Batch #"
+                              />
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={batch.quantity}
+                                  onChange={(e) => handleBatchFieldChange(index, bIdx, 'quantity', e.target.value)}
+                                  className="w-14 px-1.5 py-1 text-xs text-center text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
+                                  placeholder="Qty"
+                                  title="Batch quantity"
+                                />
+                                <span className="text-[10px] text-gray-500">{item.unit}</span>
+                              </div>
+                              {item.batches.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveBatch(index, bIdx)}
+                                  title="Remove batch"
+                                  className="p-1 text-gray-400 hover:text-red-500 rounded transition-colors cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => handleAddBatch(index)}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-green hover:text-green/80 transition-colors cursor-pointer pt-0.5"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Add Batch</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

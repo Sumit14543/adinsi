@@ -575,7 +575,7 @@ const GRN = () => {
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         showSearch={true}
-        searchPlaceholder="Search GRN or PO..."
+        searchPlaceholder="Search GRN or SO..."
       />
 
       {/* Data Table */}
@@ -612,6 +612,8 @@ const GRN = () => {
         }}
         grnData={selectedGRNForUpdate}
         hideSupplier={true}
+        isStoreAdmin={true}
+        orderLabel="SO"
         onUpdateSuccess={() => {
           setRefreshKey(prev => prev + 1);
         }}

@@ -27,6 +27,7 @@ const BatchExpiry = ({ embedded = false }) => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [supplierFilter, setSupplierFilter] = useState('All Suppliers');
 
   // Remove dialog state
@@ -98,6 +99,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 1,
       store: 'Mumbai Central Store',
       product: 'Whole Milk (1L)',
+      sku: 'SKU-MILK-001',
       category: 'Dairy',
       batchNumber: 'MILK-2026-0210',
       quantity: 15,
@@ -112,6 +114,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 2,
       store: 'Delhi South Store',
       product: 'White Bread Loaf',
+      sku: 'SKU-BREAD-001',
       category: 'Bakery',
       batchNumber: 'BREAD-2026-0213',
       quantity: 8,
@@ -126,6 +129,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 3,
       store: 'Bangalore East Store',
       product: 'Fresh Apples',
+      sku: 'SKU-APPLE-001',
       category: 'Fruits',
       batchNumber: 'APPLE-2026-0201',
       quantity: 20,
@@ -140,6 +144,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 4,
       store: 'Pune City Store',
       product: 'Organic Tomatoes',
+      sku: 'SKU-TOMATO-001',
       category: 'Vegetables',
       batchNumber: 'TOMATO-2026-0214',
       quantity: 30,
@@ -154,6 +159,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 5,
       store: 'Mumbai Central Store',
       product: 'Greek Yogurt (500g)',
+      sku: 'SKU-YOGURT-001',
       category: 'Dairy',
       batchNumber: 'YOGURT-2026-0209',
       quantity: 12,
@@ -168,6 +174,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 6,
       store: 'Bangalore East Store',
       product: 'Cheddar Cheese',
+      sku: 'SKU-CHEESE-001',
       category: 'Dairy',
       batchNumber: 'CHEESE-2026-0205',
       quantity: 5,
@@ -182,6 +189,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 7,
       store: 'Chennai North Store',
       product: 'Ripe Bananas',
+      sku: 'SKU-BANANA-001',
       category: 'Fruits',
       batchNumber: 'BANANA-2026-0212',
       quantity: 18,
@@ -196,6 +204,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 8,
       store: 'Delhi South Store',
       product: 'Basmati Rice (5kg)',
+      sku: 'SKU-RICE-001',
       category: 'Grains',
       batchNumber: 'RICE-2025-1120',
       quantity: 45,
@@ -210,6 +219,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 9,
       store: 'Kolkata West Store',
       product: 'Chicken Breast',
+      sku: 'SKU-CHICKEN-001',
       category: 'Meat',
       batchNumber: 'CHKN-2026-0210',
       quantity: 10,
@@ -224,6 +234,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 10,
       store: 'Nagpur Central Store',
       product: 'Orange Juice (1L)',
+      sku: 'SKU-JUICE-001',
       category: 'Beverages',
       batchNumber: 'OJ-2026-0208',
       quantity: 24,
@@ -238,6 +249,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 11,
       store: 'Mumbai Central Store',
       product: 'Pasteurized Butter 500g',
+      sku: 'SKU-BUTTER-001',
       category: 'Dairy',
       batchNumber: 'BTR-2026-0301',
       quantity: 20,
@@ -252,6 +264,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 12,
       store: 'Jayanagar 4th Block',
       product: 'Organic Eggs (Pack of 6)',
+      sku: 'SKU-EGGS-001',
       category: 'Dairy & Eggs',
       batchNumber: 'EGG-2026-0304',
       quantity: 35,
@@ -266,6 +279,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 13,
       store: 'Whitefield Store',
       product: 'Soy Milk Vanilla 1L',
+      sku: 'SKU-SOYMILK-001',
       category: 'Beverages',
       batchNumber: 'SOY-2026-0115',
       quantity: 16,
@@ -280,6 +294,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 14,
       store: 'Pune City Store',
       product: 'Brown Bread',
+      sku: 'SKU-BBREAD-001',
       category: 'Bakery',
       batchNumber: 'BRN-2026-0312',
       quantity: 14,
@@ -294,6 +309,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 15,
       store: 'Delhi South Store',
       product: 'Paneer Fresh 200g',
+      sku: 'SKU-PANEER-001',
       category: 'Dairy',
       batchNumber: 'PNR-2026-0310',
       quantity: 22,
@@ -308,6 +324,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 16,
       store: 'Kolkata West Store',
       product: 'Green Grapes 500g',
+      sku: 'SKU-GRAPES-001',
       category: 'Fruits',
       batchNumber: 'GRP-2026-0228',
       quantity: 18,
@@ -322,6 +339,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 17,
       store: 'Chennai North Store',
       product: 'Coconut Water 200ml',
+      sku: 'SKU-COCONUT-001',
       category: 'Beverages',
       batchNumber: 'COC-2026-0215',
       quantity: 40,
@@ -336,6 +354,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 18,
       store: 'Hyderabad Hub',
       product: 'Alphonso Mango Pulp 850g',
+      sku: 'SKU-MANGO-001',
       category: 'Canned Goods',
       batchNumber: 'MNG-2025-1010',
       quantity: 50,
@@ -350,6 +369,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 19,
       store: 'Nagpur Central Store',
       product: 'Fresh Spinach 250g',
+      sku: 'SKU-SPINACH-001',
       category: 'Vegetables',
       batchNumber: 'SPN-2026-0314',
       quantity: 15,
@@ -364,6 +384,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: 20,
       store: 'Mumbai Central Store',
       product: 'Rolled Oats 1kg',
+      sku: 'SKU-OATS-001',
       category: 'Grains',
       batchNumber: 'OAT-2026-0105',
       quantity: 28,
@@ -437,6 +458,7 @@ const BatchExpiry = ({ embedded = false }) => {
       id: row.id,
       store: row.store,
       product: row.product,
+      sku: row.sku || '',
       category: row.category,
       batchNumber: row.batchNumber,
       quantity: row.quantity,
@@ -463,6 +485,7 @@ const BatchExpiry = ({ embedded = false }) => {
     const term = searchTerm.toLowerCase();
     const matchesSearch = searchTerm === '' ||
       item.product?.toLowerCase().includes(term) ||
+      item.sku?.toLowerCase().includes(term) ||
       item.batchNumber?.toLowerCase().includes(term) ||
       item.supplier?.toLowerCase().includes(term) ||
       item.store?.toLowerCase().includes(term) ||
@@ -471,13 +494,17 @@ const BatchExpiry = ({ embedded = false }) => {
     const matchesStatus = statusFilter === 'All Status' ||
       item.statusLabel === statusFilter;
 
+    const matchesCategory = categoryFilter === 'All Categories' ||
+      item.category === categoryFilter;
+
     const matchesSupplier = supplierFilter === 'All Suppliers' ||
       item.supplier === supplierFilter;
 
-    return matchesSearch && matchesStatus && matchesSupplier;
+    return matchesSearch && matchesStatus && matchesCategory && matchesSupplier;
   });
 
-  // Get unique suppliers for filter
+  // Get unique options for filters
+  const uniqueCategories = ['All Categories', ...new Set(batchData.map(item => item.category).filter(Boolean))];
   const uniqueSuppliers = ['All Suppliers', ...new Set(batchData.map(item => item.supplier))];
   const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
 
@@ -503,7 +530,9 @@ const BatchExpiry = ({ embedded = false }) => {
       render: (row) => (
         <div className="flex flex-col py-1">
           <span className="font-inter font-medium text-sm text-dark leading-5">{row.product}</span>
-          <span className="font-inter font-normal text-xs text-[#7E6F67] leading-4 mt-0.5">{row.category}</span>
+          <span className="font-inter font-normal text-xs text-[#7E6F67] leading-4 mt-0.5">
+            {row.sku || (row.product ? 'SKU-' + row.product.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() + '-001' : 'SKU-N/A')}
+          </span>
         </div>
       )
     },
@@ -686,8 +715,8 @@ const BatchExpiry = ({ embedded = false }) => {
       )}
 
       {/* Search and Filters */}
-      <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex items-center gap-3'>
-        <div className='flex-1 px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white'>
+      <div className='bg-white border border-gray-200 rounded-2xl mt-4 p-4 flex flex-wrap lg:flex-nowrap items-center gap-3'>
+        <div className='flex-1 min-w-[240px] px-4 py-2 flex gap-3 items-center border rounded-xl border-gray-200 bg-white'>
           <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
           <input
             type='text'
@@ -698,18 +727,25 @@ const BatchExpiry = ({ embedded = false }) => {
           />
         </div>
 
-                <CustomDropdown
+        <CustomDropdown
+          value={categoryFilter}
+          onChange={(val) => setCategoryFilter(val)}
+          options={uniqueCategories}
+          className="min-w-44"
+        />
+
+        <CustomDropdown
           value={statusFilter}
           onChange={(val) => setStatusFilter(val)}
           options={statusFilters}
-          className="min-w-40"
+          className="min-w-36"
         />
 
         <CustomDropdown
           value={supplierFilter}
           onChange={(val) => setSupplierFilter(val)}
           options={uniqueSuppliers}
-          className="min-w-56"
+          className="min-w-48"
           align="right"
         />
       </div>

@@ -1,477 +1,1469 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
-import { SearchIcon, BoxIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { CheckCircle2, Check, ChevronDown, AlertCircle } from 'lucide-react';
+import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { Eye, Clock, CheckCircle2, AlertCircle, Package, Plus, Layers, Building2, Check, ArrowRight, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuth';
 import {
-  getStoredLooseProducts,
-  saveStoredLooseProducts
+  getStoredRawMaterialProducts,
+  saveStoredRawMaterialProducts,
+  addPacketSizeToProduct,
+  getStoredPackingAllocations,
+  saveStoredPackingAllocations,
+  updatePackingProgress
 } from './looseProductData';
 
 const LooseProducts = () => {
-  const navigate = useNavigate();
-  const [products, setProducts] = useState(() => getStoredLooseProducts());
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedHub, setSelectedHub] = useState('All');
-  const [isHubDropdownOpen, setIsHubDropdownOpen] = useState(false);
+  const { user } = useAuth();
+  const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
+  const isCentralHubRole = [
+    'OPERATIONS_MANAGER',
+    'CENTRAL_HUB_ADMIN',
+    'CHA',
+    'CENTRAL_HUB_MANAGER',
+    'INVENTORY_MANAGER',
+    'IM',
+    'HUB_INVENTORY_MANAGER',
+    'CENTRAL_HUB_INVENTORY_MANAGER'
+  ].includes(normalizedRole);
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  // Allow Super Admin to view both Super Admin and Central Hub perspective
+  const [portalMode, setPortalMode] = useState(isCentralHubRole ? 'central_hub' : 'super_admin');
 
-  // Modals state
-  const [isPackModalOpen, setIsPackModalOpen] = useState(false);
-  const [activeProduct, setActiveProduct] = useState(null);
+  // Super Admin active tab: 'packet_config' | 'allocation' | 'status'
+  const [superAdminTab, setSuperAdminTab] = useState('packet_config');
 
-  // Manual Pack Inputs
-  const [packetSize, setPacketSize] = useState('');
-  const [packetCount, setPacketCount] = useState('');
+  // Master State
+  const [products, setProducts] = useState(() => getStoredRawMaterialProducts());
+  const [allocations, setAllocations] = useState(() => getStoredPackingAllocations());
 
-  // Close dropdown on click outside
+  // Listen to cross-tab storage changes
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (!event.target.closest('.hub-filter-container')) {
-        setIsHubDropdownOpen(false);
-      }
+    const handleSync = () => {
+      setProducts(getStoredRawMaterialProducts());
+      setAllocations(getStoredPackingAllocations());
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('focus', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
   }, []);
 
-  // Save to storage on update
-  useEffect(() => {
-    saveStoredLooseProducts(products);
-  }, [products]);
+  // =========================================================================
+  // SECTION 2: PACKET CONFIG (SUPER ADMIN)
+  // =========================================================================
+  const [selectedProductForConfig, setSelectedProductForConfig] = useState(null);
+  const [isPacketConfigModalOpen, setIsPacketConfigModalOpen] = useState(false);
+  const [newSizeValue, setNewSizeValue] = useState('');
+  const [newSizeUnit, setNewSizeUnit] = useState('kg');
 
-  const centralHubs = useMemo(() => {
-    return ['All', ...new Set(products.map(p => p.central_hub))];
-  }, [products]);
+  const handleOpenPacketConfigModal = (prod) => {
+    setSelectedProductForConfig(prod);
+    setNewSizeValue('');
+    setNewSizeUnit(prod.base_unit || 'kg');
+    setIsPacketConfigModalOpen(true);
+  };
 
-  // Filtered products
-  const filteredProducts = useMemo(() => {
-    return products.filter(p => {
-      const matchSearch =
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.supplier_name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchHub = selectedHub === 'All' || p.central_hub === selectedHub;
-      return matchSearch && matchHub;
+  const handleAddPacketSize = () => {
+    if (!newSizeValue || Number(newSizeValue) <= 0) {
+      toast.error('Please enter a valid packet size greater than 0');
+      return;
+    }
+    const val = Number(newSizeValue);
+    const existing = selectedProductForConfig.packet_sizes || [];
+    const isDuplicate = existing.some(s => s.size === val && s.unit.toLowerCase() === newSizeUnit.toLowerCase());
+    if (isDuplicate) {
+      toast.error(`Packet size ${val} ${newSizeUnit} already exists for this product`);
+      return;
+    }
+
+    const updatedList = addPacketSizeToProduct(selectedProductForConfig.id, {
+      size: val,
+      unit: newSizeUnit,
+      label: `${val} ${newSizeUnit}`
     });
-  }, [products, searchTerm, selectedHub]);
 
-  // Reset to page 1 when search or hub changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedHub]);
-
-  // Paginated Data
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
-    return filteredProducts.slice(start, start + rowsPerPage);
-  }, [filteredProducts, currentPage, rowsPerPage]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / rowsPerPage));
-
-  // Stats calculation matching existing pages (Products, Inventory, Suppliers)
-  const stats = useMemo(() => {
-    const totalLooseStockKg = products.reduce((sum, p) => sum + (Number(p.loose_stock) || 0), 0);
-    const totalPacked = products.reduce((sum, p) => sum + (Number(p.total_packed_units) || 0), 0);
-    const uniqueHubs = new Set(products.map(p => p.central_hub)).size;
-
-    return [
-      { title: 'Total Raw Materials', value: products.length, color: 'text-gray-900' },
-      { title: 'Total Loose Stock', value: `${totalLooseStockKg.toLocaleString()} Units`, color: 'text-emerald-600' },
-      { title: 'Total Packed Packets', value: `${totalPacked.toLocaleString()} Packets`, color: 'text-blue-600' },
-      { title: 'Central Hubs', value: uniqueHubs, color: 'text-purple-600' },
-    ];
-  }, [products]);
-
-  // Handle open Pack Modal
-  const handleOpenPackModal = (product) => {
-    setActiveProduct(product);
-    setPacketSize('');
-    setPacketCount('');
-    setIsPackModalOpen(true);
+    setProducts(updatedList);
+    const updatedCurrent = updatedList.find(p => p.id === selectedProductForConfig.id);
+    setSelectedProductForConfig(updatedCurrent);
+    setNewSizeValue('');
+    toast.success(`Packet size ${val} ${newSizeUnit} added successfully`);
   };
 
-  // Calculations for manual packing
-  const sizeVal = parseFloat(packetSize) || 0;
-  const countVal = parseInt(packetCount, 10) || 0;
-  const totalStockToDeduct = Number((sizeVal * countVal).toFixed(2));
-  const remainingStock = activeProduct
-    ? Number((activeProduct.loose_stock - totalStockToDeduct).toFixed(2))
-    : 0;
-  const isExceeding = activeProduct && totalStockToDeduct > activeProduct.loose_stock;
-  const isValidToPack = sizeVal > 0 && countVal > 0 && !isExceeding;
-
-  // Execute manual packing
-  const handleConfirmPackStock = () => {
-    if (!activeProduct) return;
-    if (sizeVal <= 0) {
-      toast.error('Please enter a valid pack weight / size.');
-      return;
-    }
-    if (countVal <= 0) {
-      toast.error('Please enter a valid number of packets.');
-      return;
-    }
-    if (isExceeding) {
-      toast.error(`Total consumed stock (${totalStockToDeduct} ${activeProduct.base_unit}) exceeds available loose stock (${activeProduct.loose_stock} ${activeProduct.base_unit}).`);
-      return;
-    }
-
-    setProducts(prev =>
-      prev.map(p => {
-        if (p.id === activeProduct.id) {
-          const newLoose = p.loose_stock - totalStockToDeduct;
-          return {
-            ...p,
-            loose_stock: Math.max(0, Number(newLoose.toFixed(2))),
-            total_packed_units: (p.total_packed_units || 0) + countVal,
-            last_packed_date: new Date().toISOString().split('T')[0]
-          };
-        }
-        return p;
-      })
-    );
-
-    toast.success(
-      `Successfully packed ${countVal} packets (${sizeVal} ${activeProduct.base_unit} each) for ${activeProduct.central_hub}!`
-    );
-    setIsPackModalOpen(false);
-    setActiveProduct(null);
-  };
-
-  // Table columns matching existing enterprise tables (Products, Inventory, Suppliers)
-  const columns = useMemo(() => [
+  const packetConfigColumns = useMemo(() => [
     {
-      header: 'RAW MATERIAL / PRODUCT',
+      id: 'product_name',
+      header: 'PRODUCT NAME',
       accessor: 'name',
       minWidth: '240px',
       render: (row) => (
-        <div className="flex flex-col">
-          <span className="font-inter font-medium text-sm text-gray-900 leading-6 truncate">{row.name}</span>
-          <span className="font-inter font-normal text-xs text-[#6A7282] leading-4">SKU: {row.sku}</span>
+        <div className="flex items-center gap-3 py-1">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 font-semibold flex items-center justify-center shrink-0 border border-amber-200">
+            <Package className="w-5 h-5 text-amber-600" />
+          </div>
+          <div className="flex flex-col">
+            <span className="font-medium text-sm text-dark">{row.name}</span>
+            <span className="text-xs text-gray-500">Configured: {(row.packet_sizes || []).length} sizes</span>
+          </div>
         </div>
       )
     },
     {
+      id: 'supplier',
       header: 'SUPPLIER',
-      accessor: 'supplier_name',
-      minWidth: '180px',
+      accessor: 'supplier',
+      minWidth: '200px',
       render: (row) => (
-        <div className="flex flex-col">
-          <span className="font-inter font-normal text-sm text-gray-900">{row.supplier_name}</span>
-          <span className="font-inter font-normal text-xs text-[#6A7282]">{row.supplier_city}</span>
-        </div>
+        <span className="text-sm font-medium text-gray-700">{row.supplier}</span>
       )
     },
     {
+      id: 'base_unit',
       header: 'BASE UNIT',
       accessor: 'base_unit',
-      minWidth: '110px',
+      minWidth: '120px',
       render: (row) => (
-        <span className="font-inter font-normal text-sm text-gray-900">
+        <span className="inline-block px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold uppercase">
           {row.base_unit}
         </span>
       )
     },
     {
-      header: 'CENTRAL HUB LOOSE STOCK',
-      accessor: 'loose_stock',
-      minWidth: '200px',
+      id: 'configured_sizes',
+      header: 'CONFIGURED SIZES',
+      accessor: 'packet_sizes',
+      minWidth: '260px',
       render: (row) => (
-        <div className="flex flex-col">
-          <span className="font-inter font-medium text-sm text-gray-900">
-            {row.loose_stock?.toLocaleString()} {row.base_unit}
-          </span>
-          <span className="font-inter font-normal text-xs text-[#6A7282]">{row.central_hub}</span>
+        <div className="flex flex-wrap gap-1.5 py-1">
+          {(row.packet_sizes || []).map((s, idx) => (
+            <span key={idx} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
+              {s.label || `${s.size} ${s.unit}`}
+            </span>
+          ))}
         </div>
       )
     },
     {
-      header: 'TOTAL PACKED',
-      accessor: 'total_packed_units',
+      id: 'action',
+      header: 'ACTION',
+      accessor: 'action',
       minWidth: '140px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
       render: (row) => (
-        <span className="font-inter font-medium text-sm text-gray-800">
-          {row.total_packed_units ? `${row.total_packed_units.toLocaleString()} packets` : '0 packets'}
-        </span>
-      )
-    },
-    {
-      header: 'ACTIONS',
-      accessor: 'actions',
-      minWidth: '140px',
-      headerClassName: 'text-right pr-4',
-      cellClassName: 'text-right pr-4',
-      render: (row) => (
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            onClick={() => handleOpenPackModal(row)}
-            className="text-gray-700 px-3.5 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-green-50 hover:text-green-700 hover:border-green-300 transition-colors cursor-pointer bg-white text-xs font-medium"
-            title="Pack loose stock into custom packets"
-          >
-            <BoxIcon width={14} height={14} stroke="currentColor" />
-            <span>Pack Stock</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleOpenPacketConfigModal(row)}
+          className="px-3.5 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-dark text-xs font-medium cursor-pointer transition inline-flex items-center gap-1.5"
+        >
+          <Plus className="w-3.5 h-3.5 text-green-600" />
+          Manage Sizes
+        </button>
       )
     }
   ], []);
 
-  return (
-    <div className="px-6 py-4 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100 flex flex-col font-inter">
-      {/* Header matching Products / Units / Categories */}
-      <div className="flex items-center justify-between">
-        <Title
-          title="Raw Material Packing"
-          des="Manual pack conversion and stock tracking for Central Hub bulk inventory"
-        />
-        <HeaderButton
-          icon={<PlusIcon width={16} height={16} stroke={'#fff'} />}
-          title="Onboard Raw Material"
-          onClick={() => navigate('/dashboard/add-product', { state: { isRawMaterial: true } })}
-          className="bg-[#00A63E] rounded-lg text-white hover:bg-green-700 cursor-pointer shadow-xs"
-        />
-      </div>
+  // =========================================================================
+  // SECTION 3: CENTRAL HUB PACKING ALLOCATION (SUPER ADMIN)
+  // =========================================================================
+  const [selectedAllocation, setSelectedAllocation] = useState(null);
+  const [isAllocationModalOpen, setIsAllocationModalOpen] = useState(false);
+  const [allocationInputs, setAllocationInputs] = useState({});
 
-      {/* Stats Cards matching Products / Inventory UI */}
-      <div className="flex flex-wrap gap-3 mt-4">
-        {stats.map((item, index) => (
-          <div
-            key={index}
-            className="min-w-37.5 flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
-          >
-            <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
-            <p className={`font-bold text-2xl leading-8 ${item.color}`}>
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
+  // New allocation creation modal
+  const [isCreateAllocationModalOpen, setIsCreateAllocationModalOpen] = useState(false);
+  const [newAllocHub, setNewAllocHub] = useState('Bengaluru Central Hub');
+  const [newAllocProductId, setNewAllocProductId] = useState(products[0]?.id || 1);
+  const [newAllocReceivedQty, setNewAllocReceivedQty] = useState('');
 
-      {/* Search & Filters Bar matching standard existing UI */}
-      <div className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
-        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
-          <SearchIcon width={16} height={16} stroke="#99A1AF" />
-          <input
-            type="text"
-            placeholder="Search raw material by name, SKU, or supplier..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full outline-none bg-transparent text-sm"
-          />
+  const centralHubOptions = ['Bengaluru Central Hub', 'Delhi NCR Central Hub', 'Mumbai Metro Central Hub'];
+
+  const handleOpenAllocationModal = (alloc) => {
+    setSelectedAllocation(alloc);
+    const inputs = {};
+    (alloc.allocations || []).forEach(a => {
+      inputs[a.size_id] = a.required_count || 0;
+    });
+    setAllocationInputs(inputs);
+    setIsAllocationModalOpen(true);
+  };
+
+  const currentProductForSelectedAlloc = useMemo(() => {
+    if (!selectedAllocation) return null;
+    return products.find(p => p.id === selectedAllocation.product_id) || null;
+  }, [selectedAllocation, products]);
+
+  // Live calculation of allocated quantity for modal
+  const allocationCalc = useMemo(() => {
+    if (!selectedAllocation) return { totalQty: 0, totalPackets: 0, isValid: true, diff: 0 };
+    const sizes = selectedAllocation.allocations || [];
+    let totalQty = 0;
+    let totalPackets = 0;
+
+    sizes.forEach(s => {
+      const count = Number(allocationInputs[s.size_id]) || 0;
+      totalPackets += count;
+      totalQty += count * (s.size_value || 1);
+    });
+
+    const received = Number(selectedAllocation.received_qty) || 0;
+    const diff = received - totalQty;
+    const isValid = totalQty <= received && totalQty > 0;
+
+    return { totalQty, totalPackets, isValid, diff, isOverAllocated: totalQty > received };
+  }, [selectedAllocation, allocationInputs]);
+
+  const handleSaveAllocationCounts = () => {
+    if (allocationCalc.isOverAllocated) {
+      toast.error(`Allocated quantity (${allocationCalc.totalQty} ${selectedAllocation.base_unit}) cannot exceed received quantity (${selectedAllocation.received_qty} ${selectedAllocation.base_unit})`);
+      return;
+    }
+    if (allocationCalc.totalPackets === 0) {
+      toast.error('Please specify at least one required packet count');
+      return;
+    }
+
+    const updatedAllocList = (selectedAllocation.allocations || []).map(a => {
+      const newRequired = Number(allocationInputs[a.size_id]) || 0;
+      return {
+        ...a,
+        required_count: newRequired,
+        packed_count: Math.min(a.packed_count || 0, newRequired)
+      };
+    });
+
+    const totalReq = updatedAllocList.reduce((sum, a) => sum + a.required_count, 0);
+    const totalPacked = updatedAllocList.reduce((sum, a) => sum + (a.packed_count || 0), 0);
+
+    let newStatus = selectedAllocation.packing_status || 'Pending';
+    if (totalPacked >= totalReq && totalReq > 0) {
+      newStatus = 'Completed';
+    } else if (totalPacked > 0) {
+      newStatus = 'In Progress';
+    } else {
+      newStatus = 'Pending';
+    }
+
+    const updated = allocations.map(item => {
+      if (item.id === selectedAllocation.id) {
+        return {
+          ...item,
+          allocations: updatedAllocList,
+          packing_status: newStatus,
+          updated_at: new Date().toISOString().split('T')[0]
+        };
+      }
+      return item;
+    });
+
+    saveStoredPackingAllocations(updated);
+    setAllocations(updated);
+    setIsAllocationModalOpen(false);
+    toast.success('Packing allocation saved successfully');
+  };
+
+  const handleCreateNewAllocation = () => {
+    if (!newAllocReceivedQty || Number(newAllocReceivedQty) <= 0) {
+      toast.error('Please enter a valid received quantity greater than 0');
+      return;
+    }
+    const targetProduct = products.find(p => p.id === Number(newAllocProductId));
+    if (!targetProduct) {
+      toast.error('Please select a valid product');
+      return;
+    }
+
+    const initialSizes = (targetProduct.packet_sizes || []).map(s => ({
+      size_id: s.id,
+      size_label: s.label || `${s.size} ${s.unit}`,
+      size_value: s.size,
+      required_count: 0,
+      packed_count: 0
+    }));
+
+    const newAlloc = {
+      id: `ALLOC-2026-${String(allocations.length + 1).padStart(3, '0')}`,
+      central_hub: newAllocHub,
+      hub_id: newAllocHub.includes('Bengaluru') ? 'CH-BLR-01' : newAllocHub.includes('Delhi') ? 'CH-DEL-01' : 'CH-BOM-01',
+      product_id: targetProduct.id,
+      product_name: targetProduct.name,
+      supplier: targetProduct.supplier,
+      received_qty: Number(newAllocReceivedQty),
+      base_unit: targetProduct.base_unit,
+      allocations: initialSizes,
+      packing_status: 'Pending',
+      created_at: new Date().toISOString().split('T')[0],
+      updated_at: new Date().toISOString().split('T')[0]
+    };
+
+    const updated = [newAlloc, ...allocations];
+    saveStoredPackingAllocations(updated);
+    setAllocations(updated);
+    setIsCreateAllocationModalOpen(false);
+    setNewAllocReceivedQty('');
+    toast.success('New packing allocation created. You can now define packet counts.');
+  };
+
+  const allocationColumns = useMemo(() => [
+    {
+      id: 'central_hub',
+      header: 'CENTRAL HUB',
+      accessor: 'central_hub',
+      minWidth: '200px',
+      render: (row) => (
+        <div className="flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-gray-500 shrink-0" />
+          <span className="font-medium text-sm text-dark">{row.central_hub}</span>
         </div>
-
-        {/* Central Hub Dropdown matching standard UI */}
-        <div className="relative hub-filter-container">
-          <div
-            onClick={() => setIsHubDropdownOpen(prev => !prev)}
-            className="flex items-center border min-w-48 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white select-none transition-colors hover:bg-gray-50"
-          >
-            <span className="text-sm text-gray-700 font-medium truncate max-w-48">
-              {selectedHub === 'All' ? 'All Central Hubs' : selectedHub}
-            </span>
-            <ChevronDown
-              width={16}
-              height={16}
-              stroke="#6B7280"
-              className={`transition-transform duration-200 ${isHubDropdownOpen ? 'rotate-180' : ''}`}
-            />
+      )
+    },
+    {
+      id: 'product_name',
+      header: 'PRODUCT NAME',
+      accessor: 'product_name',
+      minWidth: '220px',
+      render: (row) => (
+        <span className="font-medium text-sm text-dark">{row.product_name}</span>
+      )
+    },
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      accessor: 'supplier',
+      minWidth: '180px',
+      render: (row) => (
+        <span className="text-sm text-gray-600">{row.supplier}</span>
+      )
+    },
+    {
+      id: 'received_qty',
+      header: 'RECEIVED QUANTITY',
+      accessor: 'received_qty',
+      minWidth: '160px',
+      render: (row) => (
+        <span className="font-semibold text-sm text-dark">
+          {row.received_qty} {row.base_unit}
+        </span>
+      )
+    },
+    {
+      id: 'packet_size_count',
+      header: 'PACKET SIZE COUNT',
+      accessor: 'allocations',
+      minWidth: '220px',
+      render: (row) => {
+        const activeSizes = (row.allocations || []).filter(a => a.required_count > 0);
+        if (activeSizes.length === 0) {
+          return <span className="text-xs text-amber-600 font-medium">Not defined yet</span>;
+        }
+        return (
+          <div className="flex flex-wrap gap-1">
+            {activeSizes.map((a, idx) => (
+              <span key={idx} className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">
+                {a.size_label}: <strong className="text-dark">{a.required_count}</strong>
+              </span>
+            ))}
           </div>
-          {isHubDropdownOpen && (
-            <div className="absolute right-0 min-w-56 w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-50 py-1 max-h-60 overflow-y-auto">
-              {centralHubs.map((h, idx) => (
-                <div
-                  key={idx}
-                  className={`px-4 py-2.5 hover:bg-gray-50 cursor-pointer text-sm flex items-center justify-between transition-colors ${
-                    selectedHub === h ? 'text-[#00A63E] font-semibold bg-emerald-50/60' : 'text-gray-700'
-                  }`}
-                  onClick={() => {
-                    setSelectedHub(h);
-                    setIsHubDropdownOpen(false);
-                  }}
-                >
-                  <span className="truncate">{h === 'All' ? 'All Central Hubs' : h}</span>
-                  {selectedHub === h && <Check className="w-4 h-4 text-[#00A63E] shrink-0" />}
+        );
+      }
+    },
+    {
+      id: 'packing_status',
+      header: 'PACKING STATUS',
+      accessor: 'packing_status',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const status = row.packing_status || 'Pending';
+        if (status === 'Completed') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              Completed
+            </span>
+          );
+        }
+        if (status === 'In Progress') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
+              <Clock className="w-3 h-3 text-blue-600" />
+              In Progress
+            </span>
+          );
+        }
+        return (
+          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1">
+            <Clock className="w-3 h-3 text-amber-600" />
+            Pending
+          </span>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      accessor: 'action',
+      minWidth: '150px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => handleOpenAllocationModal(row)}
+          className="px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-dark text-xs font-medium cursor-pointer transition inline-flex items-center gap-1.5"
+        >
+          <Layers className="w-3.5 h-3.5 text-blue-600" />
+          Define Count
+        </button>
+      )
+    }
+  ], []);
+
+  // =========================================================================
+  // SECTION 4: CENTRAL HUB PACKING STATUS (SUPER ADMIN - CONSOLIDATED READ-ONLY)
+  // =========================================================================
+  const [selectedStatusRecord, setSelectedStatusRecord] = useState(null);
+  const [isStatusDetailModalOpen, setIsStatusDetailModalOpen] = useState(false);
+
+  const handleOpenStatusDetailModal = (row) => {
+    setSelectedStatusRecord(row);
+    setIsStatusDetailModalOpen(true);
+  };
+
+  const statusColumns = useMemo(() => [
+    {
+      id: 'central_hub',
+      header: 'CENTRAL HUB NAME',
+      accessor: 'central_hub',
+      minWidth: '200px',
+      render: (row) => (
+        <div className="flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-gray-500 shrink-0" />
+          <span className="font-medium text-sm text-dark">{row.central_hub}</span>
+        </div>
+      )
+    },
+    {
+      id: 'product_name',
+      header: 'PRODUCT NAME',
+      accessor: 'product_name',
+      minWidth: '220px',
+      render: (row) => (
+        <span className="font-medium text-sm text-dark">{row.product_name}</span>
+      )
+    },
+    {
+      id: 'total_qty',
+      header: 'TOTAL QUANTITY TO BE PACKED',
+      accessor: 'allocations',
+      minWidth: '200px',
+      render: (row) => {
+        const totalQty = (row.allocations || []).reduce((sum, a) => sum + ((a.required_count || 0) * (a.size_value || 1)), 0);
+        return (
+          <span className="font-semibold text-sm text-dark">
+            {totalQty} {row.base_unit}
+          </span>
+        );
+      }
+    },
+    {
+      id: 'number_of_packets',
+      header: 'NUMBER OF PACKETS',
+      accessor: 'allocations',
+      minWidth: '170px',
+      render: (row) => {
+        const totalReq = (row.allocations || []).reduce((sum, a) => sum + (a.required_count || 0), 0);
+        const totalPacked = (row.allocations || []).reduce((sum, a) => sum + (a.packed_count || 0), 0);
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-dark">{totalReq} Packets</span>
+            <span className="text-xs text-gray-500">Packed: {totalPacked} / {totalReq}</span>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'packing_status',
+      header: 'PACKING STATUS',
+      accessor: 'packing_status',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const status = row.packing_status || 'Pending';
+        if (status === 'Completed') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              Completed
+            </span>
+          );
+        }
+        if (status === 'In Progress') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
+              <Clock className="w-3 h-3 text-blue-600" />
+              In Progress
+            </span>
+          );
+        }
+        return (
+          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1">
+            <Clock className="w-3 h-3 text-amber-600" />
+            Pending
+          </span>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      accessor: 'action',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => handleOpenStatusDetailModal(row)}
+          className="px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-dark text-xs font-medium cursor-pointer transition inline-flex items-center gap-1.5"
+        >
+          <Eye className="w-3.5 h-3.5 text-gray-600" />
+          View Details
+        </button>
+      )
+    }
+  ], []);
+
+  // =========================================================================
+  // PART B: CENTRAL HUB PORTAL (SECTION: RAW MATERIAL PACKING)
+  // =========================================================================
+  const [selectedHubAllocForPacking, setSelectedHubAllocForPacking] = useState(null);
+  const [isUpdatePackingModalOpen, setIsUpdatePackingModalOpen] = useState(false);
+  const [hubPackedCounts, setHubPackedCounts] = useState({});
+
+  // Filter allocations for current Central Hub
+  const [selectedHubFilter, setSelectedHubFilter] = useState(() => {
+    return user?.hub_name || user?.central_hub || 'All';
+  });
+
+  const hubAllocations = useMemo(() => {
+    if (selectedHubFilter === 'All') return allocations;
+    return allocations.filter(a => a.central_hub.toLowerCase().includes(selectedHubFilter.toLowerCase()) || selectedHubFilter.toLowerCase().includes(a.central_hub.toLowerCase()));
+  }, [allocations, selectedHubFilter]);
+
+  const handleOpenUpdatePackingModal = (row) => {
+    setSelectedHubAllocForPacking(row);
+    const initialCounts = {};
+    (row.allocations || []).forEach(a => {
+      initialCounts[a.size_id] = a.packed_count || 0;
+    });
+    setHubPackedCounts(initialCounts);
+    setIsUpdatePackingModalOpen(true);
+  };
+
+  // Live calculation for Central Hub packing progress
+  const packingProgressCalc = useMemo(() => {
+    if (!selectedHubAllocForPacking) return { totalRequired: 0, totalPacked: 0, remaining: 0, isAllCompleted: false };
+    const sizes = selectedHubAllocForPacking.allocations || [];
+    let totalRequired = 0;
+    let totalPacked = 0;
+
+    sizes.forEach(s => {
+      totalRequired += Number(s.required_count) || 0;
+      totalPacked += Number(hubPackedCounts[s.size_id]) || 0;
+    });
+
+    const remaining = Math.max(0, totalRequired - totalPacked);
+    const isAllCompleted = totalPacked >= totalRequired && totalRequired > 0;
+
+    return { totalRequired, totalPacked, remaining, isAllCompleted };
+  }, [selectedHubAllocForPacking, hubPackedCounts]);
+
+  const handleSavePackingProgress = () => {
+    const updatedSizes = (selectedHubAllocForPacking.allocations || []).map(a => {
+      const entered = Number(hubPackedCounts[a.size_id]) || 0;
+      return {
+        ...a,
+        packed_count: Math.min(a.required_count, entered)
+      };
+    });
+
+    const updated = updatePackingProgress(selectedHubAllocForPacking.id, updatedSizes);
+    setAllocations(updated);
+    setIsUpdatePackingModalOpen(false);
+
+    if (packingProgressCalc.isAllCompleted) {
+      toast.success('Packing completed successfully! Inventory count and status updated.');
+    } else {
+      toast.success('Packing progress saved. Record remains In Progress.');
+    }
+  };
+
+  const centralHubPackingColumns = useMemo(() => [
+    {
+      id: 'product_name',
+      header: 'PRODUCT NAME',
+      accessor: 'product_name',
+      minWidth: '220px',
+      render: (row) => (
+        <div className="flex items-center gap-2.5 py-1">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
+            <Package className="w-4 h-4 text-emerald-600" />
+          </div>
+          <span className="font-medium text-sm text-dark">{row.product_name}</span>
+        </div>
+      )
+    },
+    {
+      id: 'supplier',
+      header: 'SUPPLIER',
+      accessor: 'supplier',
+      minWidth: '180px',
+      render: (row) => (
+        <span className="text-sm text-gray-600">{row.supplier}</span>
+      )
+    },
+    {
+      id: 'packet_size_count',
+      header: 'PACKET SIZE COUNT',
+      accessor: 'allocations',
+      minWidth: '260px',
+      render: (row) => {
+        const sizes = row.allocations || [];
+        return (
+          <div className="flex flex-wrap gap-1.5">
+            {sizes.map((s, idx) => (
+              <span key={idx} className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">
+                {s.size_label} ({s.required_count})
+              </span>
+            ))}
+          </div>
+        );
+      }
+    },
+    {
+      id: 'packing_status',
+      header: 'PACKING STATUS',
+      accessor: 'packing_status',
+      minWidth: '130px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const status = row.packing_status || 'Pending';
+        if (status === 'Completed') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              Completed
+            </span>
+          );
+        }
+        if (status === 'In Progress') {
+          return (
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
+              <Clock className="w-3 h-3 text-blue-600" />
+              In Progress
+            </span>
+          );
+        }
+        return (
+          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1">
+            <Clock className="w-3 h-3 text-amber-600" />
+            Pending
+          </span>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      accessor: 'action',
+      minWidth: '160px',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      render: (row) => {
+        const isCompleted = row.packing_status === 'Completed';
+        return (
+          <button
+            type="button"
+            onClick={() => handleOpenUpdatePackingModal(row)}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition inline-flex items-center gap-1.5 ${
+              isCompleted
+                ? 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                : 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-semibold'
+            }`}
+          >
+            {isCompleted ? (
+              <>
+                <Eye className="w-3.5 h-3.5 text-gray-500" />
+                View Details
+              </>
+            ) : (
+              <>
+                <Package className="w-3.5 h-3.5 text-emerald-600" />
+                Update Packing
+              </>
+            )}
+          </button>
+        );
+      }
+    }
+  ], []);
+
+  return (
+    <div className="w-full h-full px-5 py-4 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-100">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
+        <Title
+          title="Raw Material Packing Management"
+          des="End-to-end packing workflow: configure packet sizes, allocate central hub packing, and track actual packing progress."
+        />
+
+        {/* Perspective Switcher for easy testing & role alignment */}
+        <div className="flex items-center gap-2 self-start sm:self-center">
+          <div className="flex items-center p-1 bg-gray-200 rounded-xl text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setPortalMode('super_admin')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                portalMode === 'super_admin' ? 'bg-white text-dark shadow-sm font-semibold' : 'text-gray-600 hover:text-dark'
+              }`}
+            >
+              Super Admin Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => setPortalMode('central_hub')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                portalMode === 'central_hub' ? 'bg-white text-emerald-700 shadow-sm font-semibold' : 'text-gray-600 hover:text-dark'
+              }`}
+            >
+              Central Hub Portal
+            </button>
+          </div>
+
+          {portalMode === 'super_admin' && superAdminTab === 'allocation' && (
+            <HeaderButton
+              title="New Allocation"
+              icon={<PlusIcon width={16} height={16} />}
+              className="bg-[#00C900] rounded-xl px-4 py-2"
+              titleClass="text-white font-medium text-xs leading-5"
+              hoverClass="hover:bg-green-600"
+              onClick={() => setIsCreateAllocationModalOpen(true)}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* SUPER ADMIN PORTAL VIEW (Part A: Sections 2, 3, 4)                       */}
+      {/* ========================================================================= */}
+      {portalMode === 'super_admin' && (
+        <div className="flex flex-col gap-4">
+          {/* Section Tabs Switcher */}
+          <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
+            <button
+              type="button"
+              onClick={() => setSuperAdminTab('packet_config')}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                superAdminTab === 'packet_config'
+                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
+                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+              }`}
+            >
+              Section 2: Packet Config
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuperAdminTab('allocation')}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                superAdminTab === 'allocation'
+                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
+                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+              }`}
+            >
+              Section 3: Central Hub Packing Allocation
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuperAdminTab('status')}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                superAdminTab === 'status'
+                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
+                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+              }`}
+            >
+              Section 4: Central Hub Packing Status (Consolidated)
+            </button>
+          </div>
+
+          {/* Section 2: Packet Config Table */}
+          {superAdminTab === 'packet_config' && (
+            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-dark">Predefined Packet Configurations</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    View configured packet sizes and add new packet sizes against existing products without creating duplicates.
+                  </p>
                 </div>
-              ))}
+              </div>
+              <DataTable
+                title=""
+                data={products}
+                columns={packetConfigColumns}
+                showPagination={false}
+                emptyMessage="No raw material products found"
+                maxHeight="520px"
+              />
+            </div>
+          )}
+
+          {/* Section 3: Central Hub Packing Allocation Table */}
+          {superAdminTab === 'allocation' && (
+            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Allocations</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Define required packet counts for each predefined packet size based on received raw material quantity at each Central Hub.
+                  </p>
+                </div>
+              </div>
+              <DataTable
+                title=""
+                data={allocations}
+                columns={allocationColumns}
+                showPagination={false}
+                emptyMessage="No packing allocations found"
+                maxHeight="520px"
+              />
+            </div>
+          )}
+
+          {/* Section 4: Central Hub Packing Status Table (Read-Only Consolidated) */}
+          {superAdminTab === 'status' && (
+            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Status (Consolidated View)</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Read-only view monitoring live packing progress across all Central Hubs. Updates are owned by Central Hub records.
+                  </p>
+                </div>
+              </div>
+              <DataTable
+                title=""
+                data={allocations}
+                columns={statusColumns}
+                showPagination={false}
+                emptyMessage="No packing status records found"
+                maxHeight="520px"
+              />
             </div>
           )}
         </div>
+      )}
 
-        {/* Reset Filter Button */}
-        {(selectedHub !== 'All' || searchTerm !== '') && (
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedHub('All');
-              setSearchTerm('');
-            }}
-            className="border px-4 py-2 flex items-center gap-2 rounded-xl border-red-300 text-red-600 cursor-pointer hover:bg-red-50 text-sm font-medium transition-colors"
-          >
-            <span>Reset</span>
-          </button>
-        )}
-      </div>
-
-      {/* Data Table with Standard Pagination matching other pages */}
-      <div className="mt-4">
-        <DataTable
-          title="Raw Material Inventory"
-          data={paginatedProducts}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={filteredProducts.length}
-          onPageChange={(page) => setCurrentPage(page)}
-          emptyMessage="No raw material products found matching the criteria."
-          rowsPerPage={rowsPerPage}
-        />
-      </div>
-
-      {/* MODAL: Pack Loose Stock Manually */}
-      {isPackModalOpen && activeProduct && (
-        <Dialog
-          isOpen={isPackModalOpen}
-          onClose={() => setIsPackModalOpen(false)}
-          title={`Pack Loose Stock • ${activeProduct.name}`}
-          size="lg"
-        >
-          <div className="space-y-4 font-inter text-sm">
-            {/* Header info */}
-            <div className="grid grid-cols-3 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+      {/* ========================================================================= */}
+      {/* CENTRAL HUB PORTAL VIEW (Part B: Section 6)                               */}
+      {/* ========================================================================= */}
+      {portalMode === 'central_hub' && (
+        <div className="flex flex-col gap-4">
+          <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs text-gray-500 block">Central Hub</span>
-                <span className="text-sm font-semibold text-gray-900 truncate block">{activeProduct.central_hub}</span>
+                <h3 className="text-base font-semibold text-dark">Raw Material Packing (Central Hub Allocation List)</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Record actual packed packet counts for assigned raw material allocations. System marks complete when required count is met.
+                </p>
               </div>
-              <div>
-                <span className="text-xs text-gray-500 block">Available Loose Stock</span>
-                <span className="text-sm font-bold text-[#00A63E]">
-                  {activeProduct.loose_stock?.toLocaleString()} {activeProduct.base_unit}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs text-gray-500 block">Base Unit</span>
-                <span className="text-sm font-semibold text-gray-900">{activeProduct.base_unit}</span>
+
+              {/* Hub Selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-gray-500 font-medium">Filter Hub:</span>
+                <select
+                  value={selectedHubFilter}
+                  onChange={(e) => setSelectedHubFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-medium text-dark bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                >
+                  <option value="All">All Central Hubs</option>
+                  <option value="Bengaluru Central Hub">Bengaluru Central Hub</option>
+                  <option value="Delhi NCR Central Hub">Delhi NCR Central Hub</option>
+                  <option value="Mumbai Metro Central Hub">Mumbai Metro Central Hub</option>
+                </select>
               </div>
             </div>
 
-            {/* Manual Pack Input Section */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase">
-                  Packet Size / Net Weight ({activeProduct.base_unit}) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0.01"
-                  value={packetSize}
-                  onChange={(e) => setPacketSize(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-                  placeholder={`e.g. 1, 2, 5, 0.5 (${activeProduct.base_unit})`}
-                />
-                <span className="text-xs text-gray-400 mt-1 block">Weight or volume per single packet</span>
-              </div>
+            <DataTable
+              title=""
+              data={hubAllocations}
+              columns={centralHubPackingColumns}
+              showPagination={false}
+              emptyMessage="No packing allocations found for this Central Hub"
+              maxHeight="520px"
+            />
+          </div>
+        </div>
+      )}
 
+      {/* ========================================================================= */}
+      {/* MODAL 1: Section 2 - Manage Packet Sizes (Add New Packet Size)            */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isPacketConfigModalOpen}
+        onClose={() => setIsPacketConfigModalOpen(false)}
+        title={selectedProductForConfig ? `Manage Packet Sizes — ${selectedProductForConfig.name}` : 'Packet Sizes'}
+        className="max-w-xl"
+      >
+        {selectedProductForConfig && (
+          <div className="p-6 flex flex-col gap-5">
+            {/* Product Summary */}
+            <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 flex flex-wrap gap-4 text-xs">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5 uppercase">
-                  Number of Packets to Pack <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  step="1"
-                  min="1"
-                  value={packetCount}
-                  onChange={(e) => setPacketCount(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-                  placeholder="e.g. 10, 50, 100"
-                />
-                <span className="text-xs text-gray-400 mt-1 block">Quantity of packets to produce</span>
+                <span className="text-gray-500">Supplier:</span>{' '}
+                <strong className="text-dark font-medium">{selectedProductForConfig.supplier}</strong>
+              </div>
+              <div>
+                <span className="text-gray-500">Base Unit:</span>{' '}
+                <strong className="text-dark font-medium uppercase">{selectedProductForConfig.base_unit}</strong>
               </div>
             </div>
 
-            {/* Live Calculation Preview Card */}
-            {sizeVal > 0 && countVal > 0 && (
-              <div
-                className={`p-3.5 rounded-xl border transition-all ${
-                  isExceeding
-                    ? 'bg-red-50 border-red-200 text-red-900'
-                    : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                }`}
-              >
-                <div className="flex items-start gap-2.5">
-                  {isExceeding ? (
-                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-[#00A63E] shrink-0 mt-0.5" />
-                  )}
-                  <div className="flex-1 space-y-1">
-                    <p className="font-semibold text-sm">
-                      {isExceeding
-                        ? 'Insufficient Loose Stock'
-                        : `Pack Preview: ${countVal} packets of ${sizeVal} ${activeProduct.base_unit}`}
-                    </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs pt-1">
-                      <div>
-                        <span className="text-gray-500 block">Total Stock Consumed:</span>
-                        <span className={`font-bold ${isExceeding ? 'text-red-600' : 'text-gray-900'}`}>
-                          {totalStockToDeduct} {activeProduct.base_unit}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 block">Remaining Loose Stock:</span>
-                        <span className={`font-bold ${remainingStock < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-                          {remainingStock} {activeProduct.base_unit}
-                        </span>
-                      </div>
-                      <div className="col-span-2 sm:col-span-1">
-                        <span className="text-gray-500 block">Output Packets:</span>
-                        <span className="font-bold text-gray-900">
-                          {countVal} units
-                        </span>
-                      </div>
-                    </div>
-                    {isExceeding && (
-                      <p className="text-xs text-red-700 pt-1 font-medium">
-                        Total consumed stock ({totalStockToDeduct} {activeProduct.base_unit}) exceeds available stock ({activeProduct.loose_stock} {activeProduct.base_unit}). Please reduce packet size or quantity.
-                      </p>
-                    )}
-                  </div>
-                </div>
+            {/* Configured Sizes List */}
+            <div>
+              <label className="text-xs font-semibold text-gray-700 block mb-2">Current Configured Packet Sizes</label>
+              <div className="flex flex-wrap gap-2">
+                {(selectedProductForConfig.packet_sizes || []).map((s, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-semibold flex items-center gap-1.5"
+                  >
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    {s.label || `${s.size} ${s.unit}`}
+                  </span>
+                ))}
               </div>
-            )}
+            </div>
 
-            {/* Modal Actions */}
-            <div className="pt-4 border-t border-gray-200 flex justify-end gap-3">
+            {/* Add New Packet Size Option */}
+            <div className="pt-4 border-t border-gray-200 flex flex-col gap-3">
+              <label className="text-xs font-semibold text-gray-700 block">Add New Packet Size to this Product</label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  min="0.1"
+                  step="0.1"
+                  value={newSizeValue}
+                  onChange={(e) => setNewSizeValue(e.target.value)}
+                  placeholder="e.g. 10"
+                  className="w-32 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+                <select
+                  value={newSizeUnit}
+                  onChange={(e) => setNewSizeUnit(e.target.value)}
+                  className="w-28 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+                >
+                  <option value={selectedProductForConfig.base_unit}>{selectedProductForConfig.base_unit}</option>
+                  {selectedProductForConfig.base_unit === 'kg' && <option value="g">g</option>}
+                  {selectedProductForConfig.base_unit === 'Litre' && <option value="ml">ml</option>}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddPacketSize}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Size
+                </button>
+              </div>
+              <p className="text-[11px] text-gray-500">
+                Adding a new size saves against this product without creating duplicate product entries.
+              </p>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-gray-100">
               <button
                 type="button"
-                onClick={() => setIsPackModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium text-sm cursor-pointer"
+                onClick={() => setIsPacketConfigModalOpen(false)}
+                className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 2: Section 3 - Define Packet Count / Allocation (Super Admin)      */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isAllocationModalOpen}
+        onClose={() => setIsAllocationModalOpen(false)}
+        title={selectedAllocation ? `Define Packing Allocation — ${selectedAllocation.product_name}` : 'Define Allocation'}
+        className="max-w-2xl"
+      >
+        {selectedAllocation && (
+          <div className="p-6 flex flex-col gap-5">
+            {/* Header info */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
+              <div>
+                <span className="text-gray-500 block">Central Hub</span>
+                <strong className="text-dark font-medium">{selectedAllocation.central_hub}</strong>
+              </div>
+              <div>
+                <span className="text-gray-500 block">Product & Supplier</span>
+                <strong className="text-dark font-medium">{selectedAllocation.product_name}</strong>
+                <span className="text-[11px] text-gray-400 block">{selectedAllocation.supplier}</span>
+              </div>
+              <div>
+                <span className="text-gray-500 block">Received Quantity</span>
+                <strong className="text-emerald-700 font-bold text-sm">
+                  {selectedAllocation.received_qty} {selectedAllocation.base_unit}
+                </strong>
+              </div>
+              <div>
+                <span className="text-gray-500 block">Current Status</span>
+                <span className="text-xs font-semibold text-blue-700">{selectedAllocation.packing_status}</span>
+              </div>
+            </div>
+
+            {/* Packet sizes input list */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-gray-700">Predefined Packet Sizes & Required Count</label>
+                <span className="text-xs text-gray-500">Specify packets to be packed for each size</span>
+              </div>
+
+              <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                <div className="grid grid-cols-12 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600">
+                  <div className="col-span-4">Packet Size</div>
+                  <div className="col-span-4 text-center">Required Packets (Count)</div>
+                  <div className="col-span-4 text-right">Allocated Quantity</div>
+                </div>
+
+                {(selectedAllocation.allocations || []).map((sizeItem) => {
+                  const count = Number(allocationInputs[sizeItem.size_id]) || 0;
+                  const lineTotal = count * (sizeItem.size_value || 1);
+                  return (
+                    <div key={sizeItem.size_id} className="grid grid-cols-12 px-4 py-2.5 items-center text-sm">
+                      <div className="col-span-4 font-medium text-dark flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        {sizeItem.size_label}
+                      </div>
+                      <div className="col-span-4 flex justify-center">
+                        <input
+                          type="number"
+                          min="0"
+                          value={allocationInputs[sizeItem.size_id] ?? 0}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            setAllocationInputs(prev => ({ ...prev, [sizeItem.size_id]: val }));
+                          }}
+                          className="w-24 px-3 py-1.5 border border-gray-200 rounded-lg text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                      </div>
+                      <div className="col-span-4 text-right font-medium text-gray-700">
+                        {lineTotal} {selectedAllocation.base_unit}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Allocation Calculation Summary & Validation Alerts */}
+            <div className="p-4 rounded-xl border flex flex-col gap-2 bg-gray-50 border-gray-200">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-600">Total Packets to Pack:</span>
+                <strong className="text-dark font-bold">{allocationCalc.totalPackets} Packets</strong>
+              </div>
+              <div className="flex items-center justify-between text-sm border-t border-gray-200 pt-2">
+                <span className="text-gray-600">Calculated Total Allocated Quantity:</span>
+                <strong className="text-dark font-bold text-base">
+                  {allocationCalc.totalQty} / {selectedAllocation.received_qty} {selectedAllocation.base_unit}
+                </strong>
+              </div>
+
+              {/* Validation alert if over-allocated */}
+              {allocationCalc.isOverAllocated && (
+                <div className="mt-1 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>
+                    Validation Error: Allocated quantity ({allocationCalc.totalQty} {selectedAllocation.base_unit}) exceeds received quantity ({selectedAllocation.received_qty} {selectedAllocation.base_unit}).
+                  </span>
+                </div>
+              )}
+
+              {/* Leftover quantity notice */}
+              {!allocationCalc.isOverAllocated && allocationCalc.diff > 0 && (
+                <div className="mt-1 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                  <Clock className="w-4 h-4 shrink-0 text-amber-600" />
+                  <span>
+                    Leftover unallocated quantity: <strong>{allocationCalc.diff} {selectedAllocation.base_unit}</strong> remaining in loose stock.
+                  </span>
+                </div>
+              )}
+
+              {!allocationCalc.isOverAllocated && allocationCalc.diff === 0 && allocationCalc.totalQty > 0 && (
+                <div className="mt-1 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>Exact 100% allocation matches received quantity.</span>
+                </div>
+              )}
+            </div>
+
+            {/* Modal actions */}
+            <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setIsAllocationModalOpen(false)}
+                className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                disabled={!isValidToPack}
-                onClick={handleConfirmPackStock}
-                className="px-5 py-2 rounded-xl bg-[#00A63E] hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs cursor-pointer flex items-center gap-2"
+                onClick={handleSaveAllocationCounts}
+                disabled={allocationCalc.isOverAllocated || allocationCalc.totalPackets === 0}
+                className={`px-5 py-2 rounded-xl text-xs font-medium text-white transition flex items-center gap-1.5 cursor-pointer ${
+                  allocationCalc.isOverAllocated || allocationCalc.totalPackets === 0
+                    ? 'bg-gray-300 cursor-not-allowed'
+                    : 'bg-emerald-600 hover:bg-emerald-700'
+                }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                Confirm & Pack Stock
+                <Save className="w-3.5 h-3.5" />
+                Save Allocation
               </button>
             </div>
           </div>
-        </Dialog>
-      )}
+        )}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 3: Section 4 - View Details (Super Admin Consolidated Read-Only)   */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isStatusDetailModalOpen}
+        onClose={() => setIsStatusDetailModalOpen(false)}
+        title={selectedStatusRecord ? `Packing Status Details — ${selectedStatusRecord.product_name}` : 'Packing Details'}
+        className="max-w-2xl"
+      >
+        {selectedStatusRecord && (() => {
+          const sizes = selectedStatusRecord.allocations || [];
+          const totalReq = sizes.reduce((sum, a) => sum + (a.required_count || 0), 0);
+          const totalPacked = sizes.reduce((sum, a) => sum + (a.packed_count || 0), 0);
+          const remaining = Math.max(0, totalReq - totalPacked);
+
+          return (
+            <div className="p-6 flex flex-col gap-5">
+              {/* Read-Only Notice */}
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-blue-600" />
+                <span>
+                  Super Admin View: This is a read-only monitoring screen. Actual packed counts are recorded by Central Hub.
+                </span>
+              </div>
+
+              {/* Record Summary */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
+                <div>
+                  <span className="text-gray-500 block">Central Hub Name</span>
+                  <strong className="text-dark font-medium">{selectedStatusRecord.central_hub}</strong>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Product Name</span>
+                  <strong className="text-dark font-medium">{selectedStatusRecord.product_name}</strong>
+                  <span className="text-[11px] text-gray-400 block">{selectedStatusRecord.supplier}</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Total Received Qty</span>
+                  <strong className="text-dark font-medium">{selectedStatusRecord.received_qty} {selectedStatusRecord.base_unit}</strong>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Overall Status</span>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                    selectedStatusRecord.packing_status === 'Completed'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : selectedStatusRecord.packing_status === 'In Progress'
+                      ? 'bg-blue-100 text-blue-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {selectedStatusRecord.packing_status}
+                  </span>
+                </div>
+              </div>
+
+              {/* Progress Table */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 block mb-2">Configured Packet Sizes & Progress</label>
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                  <div className="grid grid-cols-12 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600">
+                    <div className="col-span-3">Packet Size</div>
+                    <div className="col-span-3 text-center">Required Packets</div>
+                    <div className="col-span-3 text-center">Actual Packed Count</div>
+                    <div className="col-span-3 text-right">Remaining Packets</div>
+                  </div>
+
+                  {sizes.map((s) => {
+                    const req = s.required_count || 0;
+                    const packed = s.packed_count || 0;
+                    const rem = Math.max(0, req - packed);
+                    return (
+                      <div key={s.size_id} className="grid grid-cols-12 px-4 py-2.5 items-center text-sm">
+                        <div className="col-span-3 font-medium text-dark">{s.size_label}</div>
+                        <div className="col-span-3 text-center font-semibold text-gray-700">{req}</div>
+                        <div className="col-span-3 text-center font-bold text-emerald-600">{packed}</div>
+                        <div className="col-span-3 text-right font-medium text-amber-600">{rem}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Progress Summary Box */}
+              <div className="grid grid-cols-3 gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200 text-center">
+                <div>
+                  <span className="text-xs text-gray-500 block">Total Required Packets</span>
+                  <strong className="text-lg text-dark">{totalReq}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-gray-500 block">Total Packets Packed</span>
+                  <strong className="text-lg text-emerald-600">{totalPacked}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-gray-500 block">Remaining to Pack</span>
+                  <strong className="text-lg text-amber-600">{remaining}</strong>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsStatusDetailModalOpen(false)}
+                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 4: Part B - Update Packing (Central Hub Portal)                     */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isUpdatePackingModalOpen}
+        onClose={() => setIsUpdatePackingModalOpen(false)}
+        title={selectedHubAllocForPacking ? `Update Packing — ${selectedHubAllocForPacking.product_name}` : 'Update Packing'}
+        className="max-w-2xl"
+      >
+        {selectedHubAllocForPacking && (() => {
+          const isCompleted = selectedHubAllocForPacking.packing_status === 'Completed';
+
+          return (
+            <div className="p-6 flex flex-col gap-5">
+              {/* Summary */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
+                <div>
+                  <span className="text-gray-500 block">Product Name</span>
+                  <strong className="text-dark font-medium">{selectedHubAllocForPacking.product_name}</strong>
+                  <span className="text-[11px] text-gray-400 block">{selectedHubAllocForPacking.supplier}</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Central Hub</span>
+                  <strong className="text-dark font-medium">{selectedHubAllocForPacking.central_hub}</strong>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Received Quantity</span>
+                  <strong className="text-dark font-medium">{selectedHubAllocForPacking.received_qty} {selectedHubAllocForPacking.base_unit}</strong>
+                </div>
+                <div>
+                  <span className="text-gray-500 block">Status</span>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                    isCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                  }`}>
+                    {selectedHubAllocForPacking.packing_status}
+                  </span>
+                </div>
+              </div>
+
+              {isCompleted && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>This packing order is Completed. Completed records are locked and cannot be edited.</span>
+                </div>
+              )}
+
+              {/* Editable Table */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 block mb-2">Available Packet Sizes & Actual Packed Count</label>
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                  <div className="grid grid-cols-12 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600">
+                    <div className="col-span-3">Packet Size</div>
+                    <div className="col-span-3 text-center">Required</div>
+                    <div className="col-span-3 text-center">Actual Packed Count</div>
+                    <div className="col-span-3 text-right">Remaining</div>
+                  </div>
+
+                  {(selectedHubAllocForPacking.allocations || []).map((s) => {
+                    const req = s.required_count || 0;
+                    const currentPacked = hubPackedCounts[s.size_id] ?? (s.packed_count || 0);
+                    const rem = Math.max(0, req - currentPacked);
+
+                    return (
+                      <div key={s.size_id} className="grid grid-cols-12 px-4 py-2.5 items-center text-sm">
+                        <div className="col-span-3 font-medium text-dark">{s.size_label}</div>
+                        <div className="col-span-3 text-center font-semibold text-gray-700">{req}</div>
+                        <div className="col-span-3 flex justify-center">
+                          {isCompleted ? (
+                            <span className="font-bold text-emerald-700">{s.packed_count}</span>
+                          ) : (
+                            <input
+                              type="number"
+                              min="0"
+                              max={req}
+                              value={hubPackedCounts[s.size_id] ?? 0}
+                              onChange={(e) => {
+                                const val = Math.max(0, parseInt(e.target.value) || 0);
+                                setHubPackedCounts(prev => ({
+                                  ...prev,
+                                  [s.size_id]: Math.min(req, val)
+                                }));
+                              }}
+                              className="w-24 px-3 py-1.5 border border-gray-200 rounded-lg text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                          )}
+                        </div>
+                        <div className="col-span-3 text-right font-medium text-amber-600">{rem}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Progress Summary Footer */}
+              <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 font-medium">Total Packets Packed:</span>
+                  <strong className="text-dark font-bold text-base">
+                    {packingProgressCalc.totalPacked} / {packingProgressCalc.totalRequired}
+                  </strong>
+                </div>
+
+                {packingProgressCalc.remaining > 0 ? (
+                  <p className="text-xs text-amber-700 font-medium">
+                    {packingProgressCalc.remaining} packets remain to be packed. The record stays In Progress until every required packet is completed.
+                  </p>
+                ) : (
+                  <p className="text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    All required packets packed! Saving will mark this allocation as Completed and update inventory.
+                  </p>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsUpdatePackingModalOpen(false)}
+                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                >
+                  {isCompleted ? 'Close' : 'Cancel'}
+                </button>
+                {!isCompleted && (
+                  <button
+                    type="button"
+                    onClick={handleSavePackingProgress}
+                    className="px-5 py-2 rounded-xl text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Save Packing Progress
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 5: Create New Allocation (Helper for Super Admin)                   */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isCreateAllocationModalOpen}
+        onClose={() => setIsCreateAllocationModalOpen(false)}
+        title="Create New Central Hub Allocation"
+        className="max-w-md"
+      >
+        <div className="p-6 flex flex-col gap-4">
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">Central Hub</label>
+            <select
+              value={newAllocHub}
+              onChange={(e) => setNewAllocHub(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+            >
+              {centralHubOptions.map((h, idx) => (
+                <option key={idx} value={h}>{h}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">Raw Material Product</label>
+            <select
+              value={newAllocProductId}
+              onChange={(e) => setNewAllocProductId(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>{p.name} ({p.supplier})</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">Received Quantity (Total)</label>
+            <input
+              type="number"
+              min="1"
+              value={newAllocReceivedQty}
+              onChange={(e) => setNewAllocReceivedQty(e.target.value)}
+              placeholder="e.g. 100"
+              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setIsCreateAllocationModalOpen(false)}
+              className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateNewAllocation}
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-medium transition cursor-pointer"
+            >
+              Create Allocation
+            </button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 };

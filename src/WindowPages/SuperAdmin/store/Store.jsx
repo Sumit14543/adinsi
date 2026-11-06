@@ -389,40 +389,81 @@ const Store = () => {
             cellClassName: "px-0",
             headerClassName: "flex justify-center",
             minWidth: '130px',
-            render: (row) => (
-                <div className='flex items-start gap-2'>
-                    <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
-                    <div className="flex flex-col">
-                        <span className='font-inter font-normal text-sm text-[#7E6F67]'>{row.cs__cs_city || row.cs_city || 'N/A'},</span>
-                        <span className="font-inter font-normal text-sm text-[#7E6F67]">{row.cs__cs_pin || row.cs_pin || 'N/A'}</span>
-                    </div>
-                </div>
-            )
+            render: (row) => {
+                const city = row.cs__cs_city || row.cs_city;
+                const pin = row.cs__cs_pin || row.cs_pin;
+                const address = row.cs__cs_address || row.cs_address || row.address;
+                const storeName = row.cs__cs_name || row.cs_name;
+                const storeCode = row.cs__cs_code || row.cs_code;
+                const email = row.email || row.cs_email;
+                const storeId = row.cs__id || row.id;
+
+                // Priority: 1. Direct row map link, 2. Stored map link in localStorage, 3. Dynamic Google Maps search query
+                let mapsUrl = row.map_link || row.cs_map_link || row.google_map_link || null;
+                if (!mapsUrl) {
+                    try {
+                        const storeMapLinks = JSON.parse(localStorage.getItem('store_map_links') || '{}');
+                        mapsUrl = storeMapLinks[storeName] || storeMapLinks[storeCode] || storeMapLinks[email] || storeMapLinks[storeId] || null;
+                    } catch {}
+                }
+
+                if (!mapsUrl) {
+                    const queryParts = [storeName, address, city, pin].filter(Boolean).join(', ');
+                    const mapQuery = queryParts || `${city || 'India'} ${pin || ''}`;
+                    mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+                } else if (!/^https?:\/\//i.test(mapsUrl)) {
+                    mapsUrl = 'https://' + mapsUrl;
+                }
+
+                return (
+                    <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className='group flex items-start gap-2 hover:opacity-85 transition-opacity cursor-pointer'
+                        title="View location on Google Maps"
+                    >
+                        <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0 group-hover:stroke-[#155DFC] transition-colors" />
+                        <div className="flex flex-col text-left">
+                            <span className='font-inter font-normal text-sm text-[#7E6F67] group-hover:text-[#155DFC] group-hover:underline transition-colors'>
+                                {city || 'N/A'},
+                            </span>
+                            <span className="font-inter font-normal text-sm text-[#7E6F67] group-hover:text-[#155DFC] group-hover:underline transition-colors">
+                                {pin || 'N/A'}
+                            </span>
+                        </div>
+                    </a>
+                );
+            }
         },
         {
             id: 'contact',
             header: 'Contact',
             accessor: 'phone',
-            minWidth: '180px',
+            minWidth: '220px',
             cellClassName: "",
             headerClassName: "flex justify-center",
-            render: (row) => (
-                <div className="flex gap-2">
-                    <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
-                    <div className="flex flex-col">
-                        <span className='flex items-center gap-2'>
-                            <div className={`w-1.75 h-1.75 ${row?.is_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
-                            <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>+91 {row.mobile || 'N/A'}</p>
-                        </span>
-                        <span className='flex items-center gap-2'>
-                            <div className={`w-1.75 h-1.75 ${row?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full `}></div>
-                            <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                                {row.email || row.cs_email ? ((row.email || row.cs_email).length > 14 ? `${(row.email || row.cs_email).substring(0, 14)}...` : (row.email || row.cs_email)) : 'N/A'}
-                            </p>
-                        </span>
+            render: (row) => {
+                const email = row.email || row.cs_email || '';
+                return (
+                    <div className="flex gap-2">
+                        <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-1 flex-shrink-0" />
+                        <div className="flex flex-col">
+                            <span className='flex items-center gap-2'>
+                                <div className={`w-1.75 h-1.75 ${row?.is_mobile_verified ? 'bg-green ' : 'bg-red-500'} rounded-full flex-shrink-0`}></div>
+                                <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5 whitespace-nowrap'>+91 {row.mobile || 'N/A'}</p>
+                            </span>
+                            <span className='flex items-center gap-2' title={email || undefined}>
+                                <div className={`w-1.75 h-1.75 ${row?.is_email_verified ? 'bg-green ' : 'bg-red-500'} rounded-full flex-shrink-0`}></div>
+                                <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5 whitespace-nowrap select-all'>
+                                    {email || 'N/A'}
+                                </p>
+                            </span>
+                        </div>
                     </div>
-                </div>
-            )
+                );
+            }
         },
         {
             id: 'order',

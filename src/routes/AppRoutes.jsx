@@ -251,8 +251,12 @@ const AppRoutes = () => {
                             <Route path="grn-details" element={<Super_GRN_Details />} />
                             <Route path="grn-store" element={<Super_GRN_Store />} />
                             <Route path="stock-control" element={<Super_Stock_Control />} />
+                            <Route path="stock_control" element={<Super_Stock_Control />} />
+                            <Route path="stock-audit" element={<Super_Stock_Control />} />
+                            <Route path="stock_audit" element={<Super_Stock_Control />} />
                             <Route path="stock-control/schedule" element={<Super_Schedule_Count />} />
                             <Route path="stock-control-schedule" element={<Super_Schedule_Count />} />
+                            <Route path="stock-audit/schedule" element={<Super_Schedule_Count />} />
                             <Route path="stock-Write-Off" element={<Super_Stock_Control />} />
                             <Route path="stock-writeoff-details" element={<Super_Stcock_Write_Off_Details />} />
                             <Route path="stock-writeoff-stores" element={<Super_Stock_writeOff_Stores />} />
@@ -265,6 +269,10 @@ const AppRoutes = () => {
                             <Route path="cycle-schedule-count" element={<Super_Schedule_Count />} />
                             <Route path="cycle-count-details" element={<Super_Cycle_Count_Details />} />
                             <Route path="cycle-count-detail" element={<Super_Cycle_Count_Details />} />
+                            <Route path="stock-audit-details" element={<Super_Cycle_Count_Details />} />
+                            <Route path="stock-audit-detail" element={<Super_Cycle_Count_Details />} />
+                            <Route path="stock-control-details" element={<Super_Cycle_Count_Details />} />
+                            <Route path="stock-control-detail" element={<Super_Cycle_Count_Details />} />
                             <Route path="Stock-Ledger" element={<Super_Stock_Ledger />} />
                             <Route path="Batch-Expiry" element={<Super_Batch_Expiry />} />
                             <Route path="batch-expiry-details" element={<Super_Batch_Expirt_Details />} />

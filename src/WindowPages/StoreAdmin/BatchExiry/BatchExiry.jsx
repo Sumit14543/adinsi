@@ -19,6 +19,7 @@ const BatchExpiry = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [categoryFilter, setCategoryFilter] = useState('All Categories');
 
   // Remove dialog state
   // const [isBatchDialogOpen, setIsBatchDialogOpen] = useState(false);
@@ -298,14 +299,20 @@ const BatchExpiry = () => {
   const filteredBatchData = batchData.filter(item => {
     const matchesSearch = searchTerm === '' ||
       item.product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'All Status' ||
       item.statusLabel === statusFilter;
 
-    return matchesSearch && matchesStatus;
+    const matchesCategory = categoryFilter === 'All Categories' ||
+      item.category === categoryFilter;
+
+    return matchesSearch && matchesStatus && matchesCategory;
   });
 
+  const uniqueCategories = ['All Categories', ...new Set(batchData.map(item => item.category).filter(Boolean))];
   const statusFilters = ['All Status', 'Expired', 'Critical', 'Warning', 'Expires Today'];
 
   const columns = [
@@ -319,7 +326,7 @@ const BatchExpiry = () => {
       render: (row) => (
         <div>
           <div className="font-normal text-dark text-[16px]">{row.product}</div>
-          <div className="text-xs text-gray-500 mt-1">{row.category}</div>
+          <div className="text-xs text-[#7E6F67] mt-1">{row.sku || (row.product ? 'SKU-' + row.product.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() + '-001' : 'SKU-N/A')}</div>
         </div>
       )
     },
@@ -471,6 +478,13 @@ const BatchExpiry = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+
+        <CustomDropdown
+          value={categoryFilter}
+          onChange={(val) => setCategoryFilter(val)}
+          options={uniqueCategories}
+          className="min-w-44"
+        />
 
         <CustomDropdown
           value={statusFilter}

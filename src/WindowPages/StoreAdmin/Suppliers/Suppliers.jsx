@@ -557,9 +557,9 @@ const Suppliers = () => {
       {activeSection === 'regional' && (
         <>
           {/* KPI Cards */}
-          <div className="flex gap-4 overflow-x-auto py-1 hide-scrollbar">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 py-1 w-full">
             {regionalBadges.map((item, index) => (
-              <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 min-w-[180px] border-2 rounded-2xl border-gray-200">
+              <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200">
                 <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
                 <p className={`font-bold text-2xl leading-8 ${getvalueColor(item.title)}`}>
                   {item.title === 'Total Purchases' ? `₹${item.value.toLocaleString()}` : item.value}
@@ -615,7 +615,7 @@ const Suppliers = () => {
       {activeSection === 'requests' && (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-4 gap-4 mt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-1 w-full">
             {requestBadges.map((item, index) => (
               <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200">
                 <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>

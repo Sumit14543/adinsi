@@ -43,11 +43,18 @@ const StoreEdit = () => {
         state: '',
         pin_code: '',
         radius: 5,
+        mapLink: '',
     });
 
     // Update formData when storeData is fetched
     useEffect(() => {
         if (storeData) {
+            let savedMap = storeData?.map_link || storeData?.cs_map_link || '';
+            try {
+                const storeMapLinks = JSON.parse(localStorage.getItem('store_map_links') || '{}');
+                savedMap = storeMapLinks[storeData?.cs_name] || storeMapLinks[storeData?.cs_code] || storeMapLinks[storeData?.cs_email] || storeMapLinks[storeData?.id] || savedMap;
+            } catch {}
+
             setFormData({
                 shop_no: storeData?.cs_name || '',
                 managerFirstName: storeData?.first_name || '',
@@ -57,6 +64,7 @@ const StoreEdit = () => {
                 state: storeData?.cs_state || '',
                 pin_code: storeData?.cs_pin || '',
                 radius: storeData?.cs_radius || 5,
+                mapLink: savedMap || '',
             });
         }
     }, [storeData]);
@@ -132,6 +140,11 @@ const StoreEdit = () => {
             return;
         }
 
+        if (!formData.mapLink?.trim()) {
+            toast.error('Google Map Link is required');
+            return;
+        }
+
         const payload = {
             cs_name: formData.shop_no,
             cs_addr: formData.address,
@@ -149,6 +162,17 @@ const StoreEdit = () => {
         };
 
         setLoading(true);
+        if (formData.mapLink !== undefined) {
+            try {
+                const storeMapLinks = JSON.parse(localStorage.getItem('store_map_links') || '{}');
+                if (formData.shop_no) storeMapLinks[formData.shop_no] = formData.mapLink;
+                if (storeData?.cs_name) storeMapLinks[storeData.cs_name] = formData.mapLink;
+                if (storeData?.cs_code) storeMapLinks[storeData.cs_code] = formData.mapLink;
+                if (storeData?.cs_email) storeMapLinks[storeData.cs_email] = formData.mapLink;
+                if (storeId) storeMapLinks[storeId] = formData.mapLink;
+                localStorage.setItem('store_map_links', JSON.stringify(storeMapLinks));
+            } catch {}
+        }
         try {
             const response = await UpdateCloudStore(storeId, payload);
             console.log('Store updated:', response.data);
@@ -405,6 +429,18 @@ const StoreEdit = () => {
                         value={storeData?.cs_email || ''}
                         disabled
                         readOnly
+                    />
+
+                    <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">
+                        Google Map Link <span className="text-red-500">*</span>
+                    </h1>
+                    <input
+                        type="url"
+                        name="mapLink"
+                        className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                        placeholder='e.g. https://maps.app.goo.gl/... or https://maps.google.com/?q=...'
+                        value={formData.mapLink || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, mapLink: e.target.value }))}
                     />
 
                     <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4 mt-4">Delivery Radius</h1>

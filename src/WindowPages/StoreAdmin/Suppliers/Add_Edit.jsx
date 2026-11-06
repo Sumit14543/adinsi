@@ -171,14 +171,17 @@ const Add_Edit = () => {
   const fallbackCategoriesList = useMemo(() => [
     { id: 1, category_name: 'Fresh Produce & Vegetables' },
     { id: 2, category_name: 'Dairy & Milk' },
-    { id: 3, category_name: 'Organic Vegetables' },
-    { id: 4, category_name: 'Bakery & Confectionery' },
-    { id: 5, category_name: 'Spices & Condiments' },
-    { id: 6, category_name: 'Packaging Materials' },
-    { id: 7, category_name: 'Beverages' },
-    { id: 8, category_name: 'Snacks' },
-    { id: 9, category_name: 'Grains & Staples' },
-    { id: 10, category_name: 'FMCG' },
+    { id: 3, category_name: 'Fruits & Vegetables' },
+    { id: 4, category_name: 'Organic Produce' },
+    { id: 5, category_name: 'Organic Vegetables' },
+    { id: 6, category_name: 'Bakery & Confectionery' },
+    { id: 7, category_name: 'Grains, Pulses & Staples' },
+    { id: 8, category_name: 'Spices & Condiments' },
+    { id: 9, category_name: 'Beverages & Drinks' },
+    { id: 10, category_name: 'Snacks & Packaged Food' },
+    { id: 11, category_name: 'Meat & Poultry' },
+    { id: 12, category_name: 'Packaging Materials' },
+    { id: 13, category_name: 'FMCG & Household' },
     ...(Array.isArray(dummyCategories) ? dummyCategories : [])
   ], []);
 

@@ -7,9 +7,10 @@ import Card from '../DeliveryPartners/components/Card'
 import { Clock, Eye, Printer, ChevronDown } from 'lucide-react'
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown'
 import DataTable from '../../../components/DeshBoardComponents/DataTable'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import PODetails from './PODetails'
 import CreatePOModal from './CreatePO'
+import { getStoredRestockRequests } from '../../SuperAdmin/StockAlerts/restockRequestsHelper'
 
 const dummyPOData = [
   {
@@ -600,6 +601,26 @@ const PurchaseOrders = () => {
 
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const [restockPrefillData, setRestockPrefillData] = useState(null);
+
+  // Auto-load prefill from approved Restock Request if navigated from Stock Alerts
+  useEffect(() => {
+    try {
+      const statePayload = location.state?.prefillStockOrder;
+      const savedPayload = sessionStorage.getItem('prefill_stock_order_from_restock');
+      const payload = statePayload || (savedPayload ? JSON.parse(savedPayload) : null);
+      if (payload && payload.fromRestockRequest) {
+        sessionStorage.removeItem('prefill_stock_order_from_restock');
+        setRestockPrefillData(payload);
+        setIsCreatePOModalOpen(true);
+        toast.success(`Approved Restock Request ${payload.requestId || ''} loaded into Stock Order!`);
+        if (location.state?.prefillStockOrder) {
+          window.history.replaceState({ ...window.history.state, usr: null }, '', window.location.pathname + window.location.search);
+        }
+      }
+    } catch (e) {}
+  }, [location.state]);
 
   const handleCreatePO = () => {
     setIsCreatePOModalOpen(true);
@@ -659,6 +680,10 @@ const PurchaseOrders = () => {
     setLoading(true);
     try {
       setTimeout(() => {
+        try {
+          getStoredRestockRequests();
+        } catch (e) {}
+
         let generated = [];
         try {
           generated = JSON.parse(localStorage.getItem('generated_purchase_orders') || '[]');
@@ -1161,8 +1186,15 @@ const PurchaseOrders = () => {
       />
       <CreatePOModal
         isOpen={isCreatePOModalOpen}
-        onClose={() => setIsCreatePOModalOpen(false)}
-        onCreatePO={handleCreatePOModal}
+        onClose={() => {
+          setIsCreatePOModalOpen(false);
+          setRestockPrefillData(null);
+        }}
+        onCreatePO={(newPO) => {
+          handleCreatePOModal(newPO);
+          setRestockPrefillData(null);
+        }}
+        initialData={restockPrefillData}
       />
     </div>
   );

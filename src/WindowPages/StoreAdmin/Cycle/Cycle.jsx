@@ -12,14 +12,17 @@ import { useAuth } from '../../../hooks/useAuth';
 
 const MultiReasonModalSelect = ({
   reasons = [],
+  reasonCounts = {},
   onChange,
   options = [],
   disabled = false,
-  direction = 'up'
+  direction = 'up',
+  variance = 0
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [showOtherInput, setShowOtherInput] = useState(false);
   const [customOtherText, setCustomOtherText] = useState('');
+  const [inputDrafts, setInputDrafts] = useState({});
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -35,9 +38,58 @@ const MultiReasonModalSelect = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [isOpen]);
 
-  const currentList = Array.isArray(reasons)
-    ? reasons
-    : (reasons ? String(reasons).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
+  // Parse raw reasons (strings or objects) into a clean list of reason names and counts
+  const { currentList, countsMap } = useMemo(() => {
+    const rawList = Array.isArray(reasons)
+      ? reasons
+      : (reasons ? String(reasons).split(',').map(s => s.trim()).filter(Boolean) : ['Matched']);
+
+    const list = [];
+    const counts = { ...(reasonCounts || {}) };
+
+    rawList.forEach(item => {
+      if (!item) return;
+      if (typeof item === 'object' && item.reason) {
+        list.push(item.reason);
+        if (item.count !== undefined) counts[item.reason] = Number(item.count) || 1;
+      } else {
+        const str = String(item).trim();
+        const match = str.match(/^(.+?)\s*\((?:(\d+)\s*(?:pcs)?|(\d+))\)$/i);
+        if (match) {
+          const name = match[1].trim();
+          const parsedCount = parseInt(match[2] || match[3], 10) || 1;
+          list.push(name);
+          if (!counts[name]) counts[name] = parsedCount;
+        } else {
+          list.push(str);
+          if (!counts[str] && str !== 'Matched') {
+            const absVar = Math.abs(Number(variance) || 0);
+            counts[str] = (rawList.length === 1 && absVar > 0) ? absVar : 1;
+          }
+        }
+      }
+    });
+
+    return {
+      currentList: list.length > 0 ? list : ['Matched'],
+      countsMap: counts
+    };
+  }, [reasons, reasonCounts, variance]);
+
+  const emitChange = (newList, newCounts) => {
+    if (!onChange) return;
+    const cleanedCounts = {};
+    newList.forEach(r => {
+      if (r !== 'Matched') {
+        cleanedCounts[r] = Number(newCounts[r]) > 0 ? Number(newCounts[r]) : 1;
+      }
+    });
+    const formattedString = newList.includes('Matched') && newList.length === 1
+      ? 'Matched'
+      : newList.map(r => r === 'Matched' ? 'Matched' : `${r} (${cleanedCounts[r] || 1} pcs)`).join(', ');
+
+    onChange(newList, cleanedCounts, formattedString);
+  };
 
   const handleToggleOption = (opt) => {
     if (disabled) return;
@@ -46,22 +98,88 @@ const MultiReasonModalSelect = ({
       return;
     }
     if (opt === 'Matched') {
-      onChange(['Matched']);
+      emitChange(['Matched'], {});
       return;
     }
+
     const filtered = currentList.filter(r => r !== 'Matched');
+    const newCounts = { ...countsMap };
+
     if (filtered.includes(opt)) {
       const next = filtered.filter(r => r !== opt);
-      onChange(next.length > 0 ? next : ['Matched']);
+      delete newCounts[opt];
+      setInputDrafts(prev => {
+        const copy = { ...prev };
+        delete copy[opt];
+        return copy;
+      });
+      if (next.length === 0) {
+        emitChange(['Matched'], {});
+      } else {
+        emitChange(next, newCounts);
+      }
     } else {
-      onChange([...filtered, opt]);
+      const absVar = Math.abs(Number(variance) || 0);
+      const defaultQty = (filtered.length === 0 && absVar > 0) ? absVar : 1;
+      newCounts[opt] = defaultQty;
+      setInputDrafts(prev => ({ ...prev, [opt]: String(defaultQty) }));
+      emitChange([...filtered, opt], newCounts);
     }
+  };
+
+  const handleStepCount = (opt, delta) => {
+    if (disabled) return;
+    const current = Number(countsMap[opt]) || 1;
+    const nextVal = Math.max(1, current + delta);
+    setInputDrafts(prev => ({ ...prev, [opt]: String(nextVal) }));
+    const newCounts = {
+      ...countsMap,
+      [opt]: nextVal
+    };
+    emitChange(currentList, newCounts);
+  };
+
+  const handleCountInputChange = (opt, val) => {
+    if (disabled) return;
+    setInputDrafts(prev => ({ ...prev, [opt]: val }));
+    if (val === '') return;
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      const newCounts = {
+        ...countsMap,
+        [opt]: parsed
+      };
+      emitChange(currentList, newCounts);
+    }
+  };
+
+  const handleCountInputBlur = (opt) => {
+    const raw = inputDrafts[opt];
+    const parsed = parseInt(raw, 10);
+    const valid = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+    setInputDrafts(prev => ({ ...prev, [opt]: String(valid) }));
+    const newCounts = {
+      ...countsMap,
+      [opt]: valid
+    };
+    emitChange(currentList, newCounts);
   };
 
   const handleRemove = (opt) => {
     if (disabled) return;
     const next = currentList.filter(r => r !== opt);
-    onChange(next.length > 0 ? next : ['Matched']);
+    const newCounts = { ...countsMap };
+    delete newCounts[opt];
+    setInputDrafts(prev => {
+      const copy = { ...prev };
+      delete copy[opt];
+      return copy;
+    });
+    if (next.length === 0) {
+      emitChange(['Matched'], {});
+    } else {
+      emitChange(next, newCounts);
+    }
   };
 
   const handleAddCustomOther = () => {
@@ -69,7 +187,9 @@ const MultiReasonModalSelect = ({
     if (trimmed) {
       const filtered = currentList.filter(r => r !== 'Matched');
       if (!filtered.includes(trimmed)) {
-        onChange([...filtered, trimmed]);
+        const newCounts = { ...countsMap, [trimmed]: 1 };
+        setInputDrafts(prev => ({ ...prev, [trimmed]: '1' }));
+        emitChange([...filtered, trimmed], newCounts);
       }
     }
     setCustomOtherText('');
@@ -79,8 +199,8 @@ const MultiReasonModalSelect = ({
   const isMatchedOnly = currentList.length === 0 || (currentList.length === 1 && currentList[0] === 'Matched');
 
   return (
-    <div className="relative w-full min-w-[180px] max-w-[260px] mx-auto text-left" ref={dropdownRef}>
-      {/* Trigger Button - displays selected reasons with multi-line wrap (no ellipsis) */}
+    <div className="relative w-full min-w-[200px] max-w-[290px] mx-auto text-left" ref={dropdownRef}>
+      {/* Trigger Button - displays selected reasons with product counts and multi-line wrap */}
       <button
         type="button"
         disabled={disabled}
@@ -89,7 +209,7 @@ const MultiReasonModalSelect = ({
           if (!disabled) setIsOpen(prev => !prev);
         }}
         className={`w-full max-w-full flex items-center justify-between gap-1.5 bg-white border border-gray-300 rounded-xl px-2.5 py-1.5 min-h-[38px] text-xs font-medium text-gray-700 hover:border-gray-400 focus:outline-none transition-colors cursor-pointer select-none shadow-2xs ${
-          disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
+          disabled ? 'opacity-90 bg-gray-50/60 cursor-default' : ''
         } ${isOpen ? 'border-[#00A63E] ring-1 ring-[#00A63E]/20' : ''}`}
       >
         <div className="flex flex-wrap gap-1.5 items-center flex-1 py-0.5 text-left min-w-0 max-w-full overflow-hidden">
@@ -98,64 +218,113 @@ const MultiReasonModalSelect = ({
               Matched
             </span>
           ) : (
-            currentList.map((r, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
-              >
-                <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">{r}</span>
-                {!disabled && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(r);
-                    }}
-                    className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
-                    title="Remove"
-                  >
-                    <X className="w-3 h-3" />
+            currentList.map((r, i) => {
+              const count = countsMap[r] || 1;
+              return (
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
+                >
+                  <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">
+                    {r} <span className="font-bold text-amber-950 font-mono">({count} pcs)</span>
                   </span>
-                )}
-              </span>
-            ))
+                  {!disabled && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(r);
+                      }}
+                      className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
+                      title="Remove"
+                    >
+                      <X className="w-3 h-3" />
+                    </span>
+                  )}
+                </span>
+              );
+            })
           )}
         </div>
-        <ChevronDown
-          className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#00A63E]' : ''
-          }`}
-        />
+        {!disabled && (
+          <ChevronDown
+            className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#00A63E]' : ''
+            }`}
+          />
+        )}
       </button>
 
-      {/* Dropdown Menu - matches existing CustomDropdown UI */}
+      {/* Dropdown Menu - opens dynamically with quantity stepper input for each selected reason */}
       {isOpen && !disabled && (
         <div
           className={`absolute z-[9999] right-0 ${
             direction === 'down' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
-          } w-full min-w-[220px] max-w-[270px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto animate-in fade-in duration-150`}
+          } w-full min-w-[310px] max-w-[370px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-64 overflow-y-auto animate-in fade-in duration-150`}
         >
           {options.filter(o => o !== 'Other').map((opt, idx) => {
             const isSelected = currentList.includes(opt);
+            const currentCountVal = inputDrafts[opt] !== undefined ? inputDrafts[opt] : (countsMap[opt] || 1);
             return (
               <div
                 key={`${opt}-${idx}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggleOption(opt);
-                }}
-                className={`px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2.5 transition-colors select-none ${
+                className={`px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors select-none ${
                   isSelected
-                    ? 'bg-green-50 text-[#008236] font-semibold'
+                    ? 'bg-green-50/70 text-gray-900 font-semibold'
                     : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  readOnly
-                  className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
-                />
-                <span className="truncate">{opt}</span>
+                <div
+                  className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleOption(opt);
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    readOnly
+                    className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                  />
+                  <span className="truncate">{opt}</span>
+                </div>
+
+                {isSelected && opt !== 'Matched' && (
+                  <div
+                    className="flex items-center gap-1.5 shrink-0 ml-1 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-2xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="text-[10px] text-gray-400 font-medium">Qty:</span>
+                    <div className="flex items-center border border-gray-300 rounded-md bg-white overflow-hidden shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => handleStepCount(opt, -1)}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Decrease"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={currentCountVal}
+                        onChange={(e) => handleCountInputChange(opt, e.target.value)}
+                        onBlur={() => handleCountInputBlur(opt)}
+                        className="w-10 h-6 px-1 text-center text-xs font-bold text-gray-900 focus:outline-none bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        title="Specify quantity for this reason"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleStepCount(opt, 1)}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Increase"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-gray-500 font-medium">pcs</span>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -232,7 +401,9 @@ const defaultAuditItems = [
     systemQty: 45,
     physicalQty: 42,
     variance: -3,
-    reason: 'Leakage / Seal Broken',
+    reason: 'Leakage / Seal Broken (3 pcs)',
+    reasons: ['Leakage / Seal Broken'],
+    reasonCounts: { 'Leakage / Seal Broken': 3 },
     reasonType: 'amber',
     isOther: false
   },
@@ -242,7 +413,9 @@ const defaultAuditItems = [
     systemQty: 60,
     physicalQty: 58,
     variance: -2,
-    reason: 'Packaging Torn',
+    reason: 'Packaging Torn (2 pcs)',
+    reasons: ['Packaging Torn'],
+    reasonCounts: { 'Packaging Torn': 2 },
     reasonType: 'amber',
     isOther: false
   },
@@ -252,7 +425,9 @@ const defaultAuditItems = [
     systemQty: 35,
     physicalQty: 33,
     variance: -2,
-    reason: 'Near Expiry Spoilage',
+    reason: 'Near Expiry Spoilage (2 pcs)',
+    reasons: ['Near Expiry Spoilage'],
+    reasonCounts: { 'Near Expiry Spoilage': 2 },
     reasonType: 'amber',
     isOther: false
   },
@@ -263,6 +438,8 @@ const defaultAuditItems = [
     physicalQty: 50,
     variance: 0,
     reason: 'Matched',
+    reasons: ['Matched'],
+    reasonCounts: {},
     reasonType: 'green',
     isOther: false
   }
@@ -347,6 +524,23 @@ const CycleCount = ({ defaultTab }) => {
       'Priya Sharma';
   }, [user]);
 
+  // Helper to format audit type to always show numbers instead of long lists
+  const formatAuditType = (type) => {
+    if (!type) return '-';
+    const str = String(type).trim();
+    const match = str.match(/^Category Count \((.+)\)$/);
+    if (match) {
+      const content = match[1].trim();
+      if (/^\d+\s+Categor/i.test(content)) {
+        return str;
+      }
+      const items = content.split(',').map(s => s.trim()).filter(Boolean);
+      const count = items.length;
+      return `Category Count (${count} ${count === 1 ? 'Category' : 'Categories'})`;
+    }
+    return str;
+  };
+
   // Helper to render person (name on top, role on bottom)
   const renderPersonCell = (person) => {
     if (!person) return <span className="text-gray-400 text-xs font-inter">-</span>;
@@ -388,7 +582,9 @@ const CycleCount = ({ defaultTab }) => {
           systemQty: 45,
           physicalQty: 42,
           variance: -3,
-          reason: 'Leakage / Seal Broken',
+          reason: 'Leakage / Seal Broken (3 pcs)',
+          reasons: ['Leakage / Seal Broken'],
+          reasonCounts: { 'Leakage / Seal Broken': 3 },
           reasonType: 'amber',
           isOther: false
         },
@@ -398,7 +594,9 @@ const CycleCount = ({ defaultTab }) => {
           systemQty: 60,
           physicalQty: 58,
           variance: -2,
-          reason: 'Packaging Torn',
+          reason: 'Packaging Torn (2 pcs)',
+          reasons: ['Packaging Torn'],
+          reasonCounts: { 'Packaging Torn': 2 },
           reasonType: 'amber',
           isOther: false
         },
@@ -408,7 +606,9 @@ const CycleCount = ({ defaultTab }) => {
           systemQty: 35,
           physicalQty: 33,
           variance: -2,
-          reason: 'Near Expiry Spoilage',
+          reason: 'Near Expiry Spoilage (2 pcs)',
+          reasons: ['Near Expiry Spoilage'],
+          reasonCounts: { 'Near Expiry Spoilage': 2 },
           reasonType: 'amber',
           isOther: false
         },
@@ -419,6 +619,8 @@ const CycleCount = ({ defaultTab }) => {
           physicalQty: 50,
           variance: 0,
           reason: 'Matched',
+          reasons: ['Matched'],
+          reasonCounts: {},
           reasonType: 'green',
           isOther: false
         }
@@ -442,7 +644,9 @@ const CycleCount = ({ defaultTab }) => {
           systemQty: 25,
           physicalQty: 24,
           variance: -1,
-          reason: 'Leakage / Seal Broken',
+          reason: 'Near Expiry Spoilage (1 pcs)',
+          reasons: ['Near Expiry Spoilage'],
+          reasonCounts: { 'Near Expiry Spoilage': 1 },
           reasonType: 'amber',
           isOther: false
         },
@@ -453,6 +657,8 @@ const CycleCount = ({ defaultTab }) => {
           physicalQty: 30,
           variance: 0,
           reason: 'Matched',
+          reasons: ['Matched'],
+          reasonCounts: {},
           reasonType: 'green',
           isOther: false
         }
@@ -476,7 +682,9 @@ const CycleCount = ({ defaultTab }) => {
           systemQty: 50,
           physicalQty: 47,
           variance: -3,
-          reason: 'Leakage / Seal Broken',
+          reason: 'Leakage / Seal Broken (3 pcs)',
+          reasons: ['Leakage / Seal Broken'],
+          reasonCounts: { 'Leakage / Seal Broken': 3 },
           reasonType: 'amber',
           isOther: false
         }
@@ -696,7 +904,21 @@ const CycleCount = ({ defaultTab }) => {
 
   const handleViewAuditDetails = (row) => {
     setSelectedAudit(row);
-    const items = row.items ? JSON.parse(JSON.stringify(row.items)) : defaultAuditItems;
+    let items = defaultAuditItems;
+    if (row.items && Array.isArray(row.items) && row.items.length > 0) {
+      items = JSON.parse(JSON.stringify(row.items));
+    } else if (row.itemsList && Array.isArray(row.itemsList) && row.itemsList.length > 0) {
+      items = row.itemsList.map(it => ({
+        product: it.product || it.name,
+        sku: it.sku,
+        systemQty: it.systemCount || 40,
+        physicalQty: it.physicalCount || 40,
+        variance: it.variance || 0,
+        reason: it.reason || 'Matched',
+        reasonType: (it.variance || 0) === 0 ? 'green' : 'amber',
+        isOther: false
+      }));
+    }
     setModalAuditItems(items);
   };
 
@@ -710,10 +932,15 @@ const CycleCount = ({ defaultTab }) => {
       item.variance = val - item.systemQty;
       if (item.variance === 0) {
         item.reason = 'Matched';
+        item.reasons = ['Matched'];
+        item.reasonCounts = {};
         item.reasonType = 'green';
         item.isOther = false;
-      } else if (item.reason === 'Matched') {
-        item.reason = 'Leakage / Seal Broken';
+      } else if (!item.reason || item.reason === 'Matched') {
+        const absVar = Math.abs(item.variance);
+        item.reason = `Leakage / Seal Broken (${absVar} pcs)`;
+        item.reasons = ['Leakage / Seal Broken'];
+        item.reasonCounts = { 'Leakage / Seal Broken': absVar };
         item.reasonType = 'amber';
       }
       updated[idx] = item;
@@ -899,10 +1126,13 @@ const CycleCount = ({ defaultTab }) => {
       accessor: 'auditType',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '190px',
+      minWidth: '240px',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200">
-          {row.auditType}
+        <span
+          title={row.auditType}
+          className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-800 border border-gray-200"
+        >
+          {formatAuditType(row.auditType)}
         </span>
       )
     },
@@ -1237,6 +1467,7 @@ const CycleCount = ({ defaultTab }) => {
             maxHeight="600px"
             hideScrollBar={false}
             emptyMessage="No stock write-offs or variances found"
+            onRowClick={(row) => handleViewWriteOffDetails(row)}
           />
         ) : (
           <DataTable
@@ -1251,6 +1482,7 @@ const CycleCount = ({ defaultTab }) => {
             maxHeight="600px"
             hideScrollBar={false}
             emptyMessage="No stock audits found"
+            onRowClick={(row) => handleViewAuditDetails(row)}
           />
         )}
       </div>
@@ -1302,7 +1534,9 @@ const CycleCount = ({ defaultTab }) => {
                 </div>
                 <div>
                   <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">AUDIT TYPE</span>
-                  <p className="font-bold text-xs text-gray-900 mt-1">{selectedAudit.auditType}</p>
+                  <p className="font-bold text-xs text-gray-900 mt-1" title={selectedAudit.auditType}>
+                    {formatAuditType(selectedAudit.auditType)}
+                  </p>
                 </div>
                 <div>
                   <span className="text-[11px] font-semibold text-[#7E6F67] uppercase tracking-wider block">SCHEDULE PATTERN</span>
@@ -1373,16 +1607,22 @@ const CycleCount = ({ defaultTab }) => {
                               {item.variance > 0 ? `+${item.variance}` : item.variance}
                             </span>
                           </td>
-                          {/* Reasons (Supports multiple selected reasons) */}
-                          <td className="py-3 px-4 text-center relative">
+                          {/* Reasons (Supports multiple selected reasons with quantity input) */}
+                          <td className="py-3 px-4 text-center relative min-w-[220px] max-w-[280px]">
                             <MultiReasonModalSelect
                               reasons={item.reasons || (item.reason ? item.reason.split(',').map(s => s.trim()).filter(Boolean) : ['Matched'])}
-                              onChange={(newReasons) => {
+                              reasonCounts={item.reasonCounts}
+                              onChange={(newReasons, newCounts, formattedReason) => {
                                 setModalAuditItems(prev => {
                                   const updated = [...prev];
                                   const itm = { ...updated[idx] };
                                   itm.reasons = newReasons;
-                                  itm.reason = newReasons.join(', ');
+                                  itm.reasonCounts = newCounts || {};
+                                  itm.reason = formattedReason || (
+                                    newReasons.includes('Matched') && newReasons.length === 1
+                                      ? 'Matched'
+                                      : newReasons.map(r => newCounts?.[r] ? `${r} (${newCounts[r]} pcs)` : r).join(', ')
+                                  );
                                   itm.reasonType = newReasons.includes('Matched') && newReasons.length === 1 ? 'green' : 'amber';
                                   updated[idx] = itm;
                                   return updated;
@@ -1390,7 +1630,8 @@ const CycleCount = ({ defaultTab }) => {
                               }}
                               options={modalReasonOptions}
                               disabled={isSuperAdmin || isAuditCompleted}
-                              direction="up"
+                              direction={idx < 2 ? 'down' : 'up'}
+                              variance={item.variance}
                             />
                           </td>
                         </tr>

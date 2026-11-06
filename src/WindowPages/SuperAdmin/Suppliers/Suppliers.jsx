@@ -153,14 +153,18 @@ const Suppliers = ({
   const [requestActiveTab, setRequestActiveTab] = useState(() => {
     try {
       const saved = sessionStorage.getItem('supplier_requests_subtab');
-      if (saved && ['all', 'pending', 'approved', 'rejected'].includes(saved)) return saved;
+      if (saved && ['all', 'pending', 'rejected'].includes(saved)) return saved;
     } catch {}
-    return 'pending';
+    return 'all';
   });
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('supplier_requests_subtab', requestActiveTab);
+      if (requestActiveTab === 'approved') {
+        setRequestActiveTab('all');
+      } else {
+        sessionStorage.setItem('supplier_requests_subtab', requestActiveTab);
+      }
     } catch (e) {}
   }, [requestActiveTab]);
   const [requestSearchTerm, setRequestSearchTerm] = useState('');
@@ -312,6 +316,10 @@ const Suppliers = ({
   };
 
   const handleStatusToggle = async (row) => {
+    if (!isSuperAdmin) {
+      toast.error('Only Super Admin can change central supplier status');
+      return;
+    }
     const newStatus = !row.is_active;
     setTogglingId(row.id);
     try {
@@ -462,12 +470,12 @@ const Suppliers = ({
       render: (row) => (
         <button
           type="button"
-          onClick={() => handleStatusToggle(row)}
-          disabled={togglingId === row.id}
+          onClick={() => isSuperAdmin && handleStatusToggle(row)}
+          disabled={!isSuperAdmin || togglingId === row.id}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
             row.is_active ? 'bg-green' : 'bg-gray-300'
-          } ${togglingId === row.id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-          title={row.is_active ? 'Active' : 'Inactive'}
+          } ${!isSuperAdmin || togglingId === row.id ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+          title={!isSuperAdmin ? 'Only Super Admin can change central supplier status' : row.is_active ? 'Active' : 'Inactive'}
         >
           <span
             className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
@@ -579,40 +587,38 @@ const Suppliers = ({
   // ==========================================
   // SUPPLIER REQUESTS (ONBOARDING & APPROVALS)
   // Shows requests submitted by Central Hub Admin & Store Admin
+  // Only shows unapproved requests (Pending Approval & Rejected)
+  // Approved requests automatically appear in Regional Suppliers tab
   // ==========================================
-  const pendingRequestsCount = useMemo(() => {
-    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Pending Approval').length;
+  const unapprovedRequests = useMemo(() => {
+    return scopedRegionalSuppliers.filter(s => s.approval_status !== 'Approved');
   }, [scopedRegionalSuppliers]);
 
-  const approvedRequestsCount = useMemo(() => {
-    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Approved').length;
-  }, [scopedRegionalSuppliers]);
+  const pendingRequestsCount = useMemo(() => {
+    return unapprovedRequests.filter(s => s.approval_status === 'Pending Approval').length;
+  }, [unapprovedRequests]);
 
   const rejectedRequestsCount = useMemo(() => {
-    return scopedRegionalSuppliers.filter(s => s.approval_status === 'Rejected').length;
-  }, [scopedRegionalSuppliers]);
+    return unapprovedRequests.filter(s => s.approval_status === 'Rejected').length;
+  }, [unapprovedRequests]);
 
   const requestBadges = useMemo(() => [
-    { title: "Total Requests", value: scopedRegionalSuppliers.length },
+    { title: "Total Requests", value: unapprovedRequests.length },
     { title: "Pending Approval", value: pendingRequestsCount },
-    { title: "Approved Requests", value: approvedRequestsCount },
     { title: "Rejected Requests", value: rejectedRequestsCount },
-  ], [scopedRegionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [unapprovedRequests.length, pendingRequestsCount, rejectedRequestsCount]);
 
   const requestFilterTabs = useMemo(() => [
-    { id: 'all', label: 'All Requests', count: scopedRegionalSuppliers.length },
+    { id: 'all', label: 'All Requests', count: unapprovedRequests.length },
     { id: 'pending', label: 'Pending Approval', count: pendingRequestsCount },
-    { id: 'approved', label: 'Approved', count: approvedRequestsCount },
     { id: 'rejected', label: 'Rejected', count: rejectedRequestsCount },
-  ], [scopedRegionalSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [unapprovedRequests.length, pendingRequestsCount, rejectedRequestsCount]);
 
   const filteredRequestSuppliers = useMemo(() => {
-    let list = [...scopedRegionalSuppliers];
+    let list = [...unapprovedRequests];
 
     if (requestActiveTab === 'pending') {
       list = list.filter(s => s.approval_status === 'Pending Approval');
-    } else if (requestActiveTab === 'approved') {
-      list = list.filter(s => s.approval_status === 'Approved');
     } else if (requestActiveTab === 'rejected') {
       list = list.filter(s => s.approval_status === 'Rejected');
     }
@@ -631,7 +637,7 @@ const Suppliers = ({
     }
 
     return list;
-  }, [regionalSuppliers, requestActiveTab, requestSearchTerm]);
+  }, [unapprovedRequests, requestActiveTab, requestSearchTerm]);
 
   // Handle Comment Modal
   const handleOpenCommentsModal = (supplier) => {
@@ -827,23 +833,26 @@ const Suppliers = ({
         minWidth: '80px',
         headerClassName: "flex justify-center",
         cellClassName: "flex justify-center items-center",
-        render: (row) => (
-          <button
-            type="button"
-            onClick={() => isSuperAdmin && handleToggleRegionalActive(row.id)}
-            disabled={!isSuperAdmin || togglingRegionalId === row.id}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              row.is_active ? 'bg-green' : 'bg-gray-300'
-            } ${!isSuperAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-            title={!isSuperAdmin ? 'Only Super Admin can change status' : row.is_active ? 'Active' : 'Inactive'}
-          >
-            <span
-              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
-                row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
-              }`}
-            />
-          </button>
-        )
+        render: (row) => {
+          const canToggle = isSuperAdmin || isCentralHubAdmin;
+          return (
+            <button
+              type="button"
+              onClick={() => canToggle && handleToggleRegionalActive(row.id)}
+              disabled={!canToggle || togglingRegionalId === row.id}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                row.is_active ? 'bg-green' : 'bg-gray-300'
+              } ${!canToggle ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+              title={!canToggle ? 'Permission denied' : row.is_active ? 'Active' : 'Inactive'}
+            >
+              <span
+                className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                  row.is_active ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                }`}
+              />
+            </button>
+          );
+        }
       }] : []),
       {
         id: 'actions',
@@ -865,7 +874,7 @@ const Suppliers = ({
         )
       }
     ];
-  }, [isSuperAdmin, togglingRegionalId, embedded]);
+  }, [isSuperAdmin, isCentralHubAdmin, togglingRegionalId, embedded]);
 
   // ==========================================
   // REQUEST TABLE COLUMNS (Onboarding requests list)
@@ -1272,7 +1281,7 @@ const Suppliers = ({
           </div>
 
           {/* Top KPI Cards for Supplier Requests */}
-          <div className='grid grid-cols-4 gap-4 mt-1'>
+          <div className='grid grid-cols-3 gap-4 mt-1'>
             {requestBadges.map((item, index) => (
               <div key={index} className='bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200'>
                 <h1 className='font-normal text-[#4A5565] text-sm leading-5'>{item?.title}</h1>
@@ -1287,9 +1296,10 @@ const Suppliers = ({
           <div className="mt-2">
             <Filter
               tabs={requestFilterTabs}
-              defaultTab="pending"
+              defaultTab="all"
               onFilterChange={(filters) => {
-                setRequestActiveTab(filters.tab);
+                const targetTab = filters.tab === 'approved' ? 'all' : filters.tab;
+                setRequestActiveTab(targetTab);
                 setRequestSearchTerm(filters.search || '');
                 setRequestCurrentPage(1);
               }}

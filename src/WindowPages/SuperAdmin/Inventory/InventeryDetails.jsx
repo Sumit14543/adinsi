@@ -367,7 +367,7 @@ const sampleInventoryData = [
     lastUpdated: '2024-01-19'
   }
 ];
-const InventeryDetails = () => {
+const InventeryDetails = ({ embedded = false, context = '' }) => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
   const isInventoryManager = ['INVENTORY_MANAGER', 'IM', 'HUB_INVENTORY_MANAGER', 'CENTRAL_HUB_INVENTORY_MANAGER'].includes(normalizedRole) || (normalizedRole.includes('INVENTORY') && !normalizedRole.includes('SUPER') && !normalizedRole.includes('STORE'));
@@ -812,11 +812,11 @@ const InventeryDetails = () => {
   ];
 
   return (
-    <div className='px-6 py-3 w-full h-full overflow-y-auto hide-scrollbar bg-gray-100'>
+    <div className={`w-full ${embedded ? 'px-0 py-0 bg-transparent' : 'px-6 py-3 h-full overflow-y-auto hide-scrollbar bg-gray-100'}`}>
       {/* Header  */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3'>
-          {!isCentralHubAdmin && !isInventoryManager && <BackButton fallbackPath='/dashboard/inventory'/>}
+          {!embedded && !isCentralHubAdmin && !isInventoryManager && <BackButton fallbackPath='/dashboard/inventory'/>}
           <Title title={'Inventory Management'} des={'Track and manage product stock levels'} />
         </div>
       </div>

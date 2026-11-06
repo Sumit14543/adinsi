@@ -81,9 +81,9 @@ const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/dashboard/stock-Write-Off') || pathname.startsWith('/dashboard/stock-writeoff')) return 'stock-write-off';
 
   // Stock Audit / Control / Cycle Count
-  if (pathname.startsWith('/dashboard/cycle-count-details') || pathname.startsWith('/dashboard/cycle-count-detail')) return 'cycle-count-details';
-  if (pathname.startsWith('/dashboard/cycle-count/schedule') || pathname.startsWith('/dashboard/cycle-schedule-count') || pathname.startsWith('/dashboard/stock-control/schedule') || pathname.startsWith('/dashboard/stock-control-schedule')) return 'stock-control-schedule';
-  if (pathname.startsWith('/dashboard/stock-control')) return 'stock-control';
+  if (pathname.startsWith('/dashboard/cycle-count-details') || pathname.startsWith('/dashboard/cycle-count-detail') || pathname.startsWith('/dashboard/stock-audit-details') || pathname.startsWith('/dashboard/stock-audit-detail') || pathname.startsWith('/dashboard/stock-control-details') || pathname.startsWith('/dashboard/stock-control-detail')) return 'cycle-count-details';
+  if (pathname.startsWith('/dashboard/cycle-count/schedule') || pathname.startsWith('/dashboard/cycle-schedule-count') || pathname.startsWith('/dashboard/stock-control/schedule') || pathname.startsWith('/dashboard/stock-control-schedule') || pathname.startsWith('/dashboard/stock-audit/schedule')) return 'stock-control-schedule';
+  if (pathname.startsWith('/dashboard/stock-control') || pathname.startsWith('/dashboard/stock_control') || pathname.startsWith('/dashboard/stock-audit') || pathname.startsWith('/dashboard/stock_audit')) return 'stock-control';
   if (pathname.startsWith('/dashboard/cycle-count') || pathname.startsWith('/dashboard/Cycle-Count')) return 'cycle-count';
 
   // Picklist
@@ -395,7 +395,7 @@ export const DashboardProvider = ({ children }) => {
       if (pathTab === 'purchase-orders' || location.pathname.startsWith('/dashboard/purchase-orders') || location.pathname.startsWith('/dashboard/restock-orders')) {
         return {
           ...tabData,
-          title: 'Restock Orders',
+          title: 'Restock',
           description: 'Inward replenishment orders placed to Suppliers and Super Admin'
         };
       }

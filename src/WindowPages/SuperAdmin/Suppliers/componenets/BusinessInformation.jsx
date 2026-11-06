@@ -78,13 +78,6 @@ const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHub
                 </div>
 
                 <div className='flex flex-col'>
-                    <span className='font-normal text-sm leading-5 text-[#4A5565]'>Supplier Scope</span>
-                    <span className='font-normal text-dark text-[16px] leading-6'>
-                        {supplierData?.supplier_scope ? supplierData.supplier_scope.replaceAll('_', ' ') : 'N/A'}
-                    </span>
-                </div>
-
-                <div className='flex flex-col'>
                     <span className='font-normal text-sm leading-5 text-[#4A5565]'>Category</span>
                     <div>
                         {categories.length > 0 ? (

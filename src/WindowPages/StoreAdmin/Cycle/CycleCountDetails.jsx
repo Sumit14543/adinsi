@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
@@ -10,10 +10,19 @@ import { AlertTriangle, Check, FileText, ArrowRight, DollarSign, Edit3, X, Chevr
 import { useAuth } from '../../../hooks/useAuth';
 
 
-const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], disabled = false, direction = 'up' }) => {
+const MultiReasonDropdown = ({
+  selectedReasons = [],
+  reasonCounts = {},
+  onChange,
+  options = [],
+  disabled = false,
+  direction = 'up',
+  variance = 0
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [showOtherInput, setShowOtherInput] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [inputDrafts, setInputDrafts] = useState({});
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -29,7 +38,59 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  const activeNonNone = selectedReasons.filter(r => r && r !== 'None');
+  // Parse raw selectedReasons (strings or objects) into a clean list of reason names and counts
+  const { activeNonNone, countsMap } = useMemo(() => {
+    const rawList = Array.isArray(selectedReasons)
+      ? selectedReasons
+      : (selectedReasons ? String(selectedReasons).split(',').map(s => s.trim()).filter(Boolean) : ['None']);
+
+    const list = [];
+    const counts = { ...(reasonCounts || {}) };
+
+    rawList.forEach(item => {
+      if (!item) return;
+      if (typeof item === 'object' && item.reason) {
+        list.push(item.reason);
+        if (item.count !== undefined) counts[item.reason] = Number(item.count) || 1;
+      } else {
+        const str = String(item).trim();
+        const match = str.match(/^(.+?)\s*\((?:(\d+)\s*(?:pcs)?|(\d+))\)$/i);
+        if (match) {
+          const name = match[1].trim();
+          const parsedCount = parseInt(match[2] || match[3], 10) || 1;
+          list.push(name);
+          if (!counts[name]) counts[name] = parsedCount;
+        } else {
+          list.push(str);
+          if (!counts[str] && str !== 'None') {
+            const absVar = Math.abs(Number(variance) || 0);
+            counts[str] = (rawList.length === 1 && absVar > 0) ? absVar : 1;
+          }
+        }
+      }
+    });
+
+    const filtered = list.filter(r => r && r !== 'None');
+    return {
+      activeNonNone: filtered,
+      countsMap: counts
+    };
+  }, [selectedReasons, reasonCounts, variance]);
+
+  const emitChange = (newList, newCounts) => {
+    if (!onChange) return;
+    const cleanedCounts = {};
+    newList.forEach(r => {
+      if (r !== 'None') {
+        cleanedCounts[r] = Number(newCounts[r]) > 0 ? Number(newCounts[r]) : 1;
+      }
+    });
+    const formattedString = newList.includes('None') && newList.length === 1
+      ? 'None'
+      : newList.map(r => r === 'None' ? 'None' : `${r} (${cleanedCounts[r] || 1} pcs)`).join(', ');
+
+    onChange(newList, cleanedCounts, formattedString);
+  };
 
   const handleToggleReason = (reason) => {
     if (disabled) return;
@@ -38,30 +99,98 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
       return;
     }
     if (reason === 'None') {
-      onChange(['None']);
+      emitChange(['None'], {});
       return;
     }
-    const filtered = selectedReasons.filter(r => r !== 'None');
+
+    const filtered = activeNonNone;
+    const newCounts = { ...countsMap };
+
     if (filtered.includes(reason)) {
       const next = filtered.filter(r => r !== reason);
-      onChange(next.length > 0 ? next : ['None']);
+      delete newCounts[reason];
+      setInputDrafts(prev => {
+        const copy = { ...prev };
+        delete copy[reason];
+        return copy;
+      });
+      if (next.length === 0) {
+        emitChange(['None'], {});
+      } else {
+        emitChange(next, newCounts);
+      }
     } else {
-      onChange([...filtered, reason]);
+      const absVar = Math.abs(Number(variance) || 0);
+      const defaultQty = (filtered.length === 0 && absVar > 0) ? absVar : 1;
+      newCounts[reason] = defaultQty;
+      setInputDrafts(prev => ({ ...prev, [reason]: String(defaultQty) }));
+      emitChange([...filtered, reason], newCounts);
     }
+  };
+
+  const handleStepCount = (reason, delta) => {
+    if (disabled) return;
+    const current = Number(countsMap[reason]) || 1;
+    const nextVal = Math.max(1, current + delta);
+    setInputDrafts(prev => ({ ...prev, [reason]: String(nextVal) }));
+    const newCounts = {
+      ...countsMap,
+      [reason]: nextVal
+    };
+    emitChange(activeNonNone, newCounts);
+  };
+
+  const handleCountInputChange = (reason, val) => {
+    if (disabled) return;
+    setInputDrafts(prev => ({ ...prev, [reason]: val }));
+    if (val === '') return;
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      const newCounts = {
+        ...countsMap,
+        [reason]: parsed
+      };
+      emitChange(activeNonNone, newCounts);
+    }
+  };
+
+  const handleCountInputBlur = (reason) => {
+    const raw = inputDrafts[reason];
+    const parsed = parseInt(raw, 10);
+    const valid = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+    setInputDrafts(prev => ({ ...prev, [reason]: String(valid) }));
+    const newCounts = {
+      ...countsMap,
+      [reason]: valid
+    };
+    emitChange(activeNonNone, newCounts);
   };
 
   const handleRemove = (reason) => {
     if (disabled) return;
-    const next = selectedReasons.filter(r => r !== reason);
-    onChange(next.length > 0 ? next : ['None']);
+    const next = activeNonNone.filter(r => r !== reason);
+    const newCounts = { ...countsMap };
+    delete newCounts[reason];
+    setInputDrafts(prev => {
+      const copy = { ...prev };
+      delete copy[reason];
+      return copy;
+    });
+    if (next.length === 0) {
+      emitChange(['None'], {});
+    } else {
+      emitChange(next, newCounts);
+    }
   };
 
   const handleAddCustom = () => {
     const trimmed = customText.trim();
     if (trimmed) {
-      const filtered = selectedReasons.filter(r => r !== 'None');
+      const filtered = activeNonNone;
       if (!filtered.includes(trimmed)) {
-        onChange([...filtered, trimmed]);
+        const newCounts = { ...countsMap, [trimmed]: 1 };
+        setInputDrafts(prev => ({ ...prev, [trimmed]: '1' }));
+        emitChange([...filtered, trimmed], newCounts);
       }
     }
     setCustomText('');
@@ -71,8 +200,8 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
   const isNoneOnly = activeNonNone.length === 0;
 
   return (
-    <div className="relative w-full min-w-[180px] max-w-[260px] text-left" ref={containerRef}>
-      {/* Trigger Button - displays selected reasons with multi-line wrap (no ellipsis) */}
+    <div className="relative w-full min-w-[200px] max-w-[290px] text-left" ref={containerRef}>
+      {/* Trigger Button - displays selected reasons with product counts and multi-line wrap */}
       <button
         type="button"
         disabled={disabled}
@@ -81,7 +210,7 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
           if (!disabled) setIsOpen(prev => !prev);
         }}
         className={`w-full max-w-full flex items-center justify-between gap-1.5 bg-white border border-gray-300 rounded-xl px-2.5 py-1.5 min-h-[38px] text-xs font-medium text-gray-700 hover:border-gray-400 focus:outline-none transition-colors cursor-pointer select-none shadow-2xs ${
-          disabled ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''
+          disabled ? 'opacity-90 bg-gray-50/60 cursor-default' : ''
         } ${isOpen ? 'border-[#00A63E] ring-1 ring-[#00A63E]/20' : ''}`}
       >
         <div className="flex flex-wrap gap-1.5 items-center flex-1 py-0.5 text-left min-w-0 max-w-full overflow-hidden">
@@ -90,44 +219,58 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
               None
             </span>
           ) : (
-            activeNonNone.map((r, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
-              >
-                <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">{r}</span>
-                {!disabled && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(r);
-                    }}
-                    className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
-                    title="Remove"
-                  >
-                    <X className="w-3 h-3" />
+            activeNonNone.map((r, i) => {
+              const count = countsMap[r] || 1;
+              return (
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-900 border border-amber-200/90 px-2 py-1 rounded-md text-[11px] font-medium shadow-2xs max-w-full text-left"
+                >
+                  <span className="break-all [word-break:break-word] [overflow-wrap:anywhere] whitespace-normal leading-tight flex-1 min-w-0">
+                    {r} <span className="font-bold text-amber-950 font-mono">({count} pcs)</span>
                   </span>
-                )}
-              </span>
-            ))
+                  {!disabled && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(r);
+                      }}
+                      className="text-amber-700 hover:text-red-700 cursor-pointer p-0.5 rounded hover:bg-amber-100 shrink-0 self-center"
+                      title="Remove"
+                    >
+                      <X className="w-3 h-3" />
+                    </span>
+                  )}
+                </span>
+              );
+            })
           )}
         </div>
-        <ChevronDown
-          className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#00A63E]' : ''
-          }`}
-        />
+        {!disabled && (
+          <ChevronDown
+            className={`w-4 h-4 text-gray-400 shrink-0 self-center transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#00A63E]' : ''
+            }`}
+          />
+        )}
       </button>
 
-      {/* Dropdown Menu - matches existing CustomDropdown UI */}
+      {/* Dropdown Menu - with checkboxes and stepper/inputs for counts */}
       {isOpen && !disabled && (
         <div
           className={`absolute z-[9999] right-0 ${
             direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          } w-full min-w-[220px] max-w-[270px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-56 overflow-y-auto animate-in fade-in duration-150`}
+          } w-full min-w-[270px] max-w-[320px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-64 overflow-y-auto animate-in fade-in duration-150`}
         >
           {options.filter(o => o !== 'Other').map((opt, idx) => {
-            const isSelected = selectedReasons.includes(opt);
+            const isSelected = opt === 'None'
+              ? isNoneOnly
+              : activeNonNone.includes(opt);
+            const currentCount = countsMap[opt] !== undefined
+              ? countsMap[opt]
+              : (opt === 'None' ? 0 : 1);
+            const draftVal = inputDrafts[opt] !== undefined ? inputDrafts[opt] : String(currentCount);
+
             return (
               <div
                 key={`${opt}-${idx}`}
@@ -135,19 +278,61 @@ const MultiReasonDropdown = ({ selectedReasons = [], onChange, options = [], dis
                   e.stopPropagation();
                   handleToggleReason(opt);
                 }}
-                className={`px-3.5 py-2 text-xs cursor-pointer flex items-center gap-2.5 transition-colors select-none ${
+                className={`px-3 py-2 text-xs cursor-pointer flex items-center justify-between gap-2 transition-colors select-none ${
                   isSelected
-                    ? 'bg-green-50 text-[#008236] font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium'
+                    ? 'bg-green-50/70 text-gray-900 font-medium'
+                    : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  readOnly
-                  className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
-                />
-                <span className="truncate">{opt}</span>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    readOnly
+                    className="w-4 h-4 rounded text-[#00A63E] border-gray-300 focus:ring-0 cursor-pointer accent-[#00A63E] shrink-0"
+                  />
+                  <span className="truncate text-xs font-medium">{opt}</span>
+                </div>
+
+                {/* Stepper + Input for selected non-None option */}
+                {isSelected && opt !== 'None' && (
+                  <div
+                    className="flex items-center gap-1 shrink-0 bg-white border border-gray-300 rounded-md px-1 py-0.5 shadow-2xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleStepCount(opt, -1)}
+                      className="w-4 h-4 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded font-bold text-xs leading-none"
+                      title="Decrease"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      value={draftVal}
+                      onChange={(e) => handleCountInputChange(opt, e.target.value)}
+                      onBlur={() => handleCountInputBlur(opt)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleCountInputBlur(opt);
+                        }
+                      }}
+                      className="w-9 text-center font-bold text-[11px] text-gray-900 border-0 p-0 focus:outline-none focus:ring-0"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleStepCount(opt, 1)}
+                      className="w-4 h-4 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded font-bold text-xs leading-none"
+                      title="Increase"
+                    >
+                      +
+                    </button>
+                    <span className="text-[10px] text-gray-500 font-semibold pr-0.5 select-none">pcs</span>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -256,7 +441,9 @@ const CycleCountDetails = () => {
             systemQty: 52,
             actualQty: 50,
             damagedQty: 2,
-            damageReason: 'Damaged (Handling)',
+            damageReason: 'Damaged (Handling) (2 pcs)',
+            damageReasons: ['Damaged (Handling)'],
+            damageReasonCounts: { 'Damaged (Handling)': 2 },
             status: 'Counted',
             unit: 'kg',
             unitPrice: 40
@@ -267,7 +454,9 @@ const CycleCountDetails = () => {
             systemQty: 42,
             actualQty: 40,
             damagedQty: 1,
-            damageReason: 'Expired / Spoilage',
+            damageReason: 'Expired / Spoilage (1 pcs)',
+            damageReasons: ['Expired / Spoilage'],
+            damageReasonCounts: { 'Expired / Spoilage': 1 },
             status: 'Counted',
             unit: 'kg',
             unitPrice: 35
@@ -279,6 +468,8 @@ const CycleCountDetails = () => {
             actualQty: 90,
             damagedQty: 0,
             damageReason: 'None',
+            damageReasons: ['None'],
+            damageReasonCounts: {},
             status: 'Counted',
             unit: 'kg',
             unitPrice: 30
@@ -289,7 +480,9 @@ const CycleCountDetails = () => {
             systemQty: 23,
             actualQty: 20,
             damagedQty: 3,
-            damageReason: 'Leakage / Seal Broken',
+            damageReason: 'Leakage / Seal Broken (3 pcs)',
+            damageReasons: ['Leakage / Seal Broken'],
+            damageReasonCounts: { 'Leakage / Seal Broken': 3 },
             status: 'Counted',
             unit: '1l',
             unitPrice: 60
@@ -301,6 +494,8 @@ const CycleCountDetails = () => {
             actualQty: 28,
             damagedQty: 0,
             damageReason: 'None',
+            damageReasons: ['None'],
+            damageReasonCounts: {},
             status: 'Counted',
             unit: 'dozen',
             unitPrice: 50
@@ -312,6 +507,8 @@ const CycleCountDetails = () => {
             actualQty: 34,
             damagedQty: 0,
             damageReason: 'None',
+            damageReasons: ['None'],
+            damageReasonCounts: {},
             status: 'Counted',
             unit: 'kg',
             unitPrice: 120
@@ -322,7 +519,9 @@ const CycleCountDetails = () => {
             systemQty: 22,
             actualQty: 20,
             damagedQty: 2,
-            damageReason: 'Expired / Spoilage',
+            damageReason: 'Expired / Spoilage (2 pcs)',
+            damageReasons: ['Expired / Spoilage'],
+            damageReasonCounts: { 'Expired / Spoilage': 2 },
             status: 'Counted',
             unit: '1 Pcs',
             unitPrice: 40
@@ -334,6 +533,8 @@ const CycleCountDetails = () => {
             actualQty: 5,
             damagedQty: 0,
             damageReason: 'None',
+            damageReasons: ['None'],
+            damageReasonCounts: {},
             status: 'Counted',
             unit: '(5kg) bags',
             unitPrice: 350
@@ -347,17 +548,36 @@ const CycleCountDetails = () => {
 
     const handleDamagedQtyChange = useCallback((id, newQty) => {
         const val = parseInt(newQty) || 0;
-        setCountItems(prev => prev.map(item => item.id === id ? { ...item, damagedQty: val } : item));
+        setCountItems(prev => prev.map(item => {
+            if (item.id !== id) return item;
+            const updated = { ...item, damagedQty: val };
+            if (val > 0 && (!item.damageReason || item.damageReason === 'None')) {
+                updated.damageReason = `Damaged (Handling) (${val} pcs)`;
+                updated.damageReasons = ['Damaged (Handling)'];
+                updated.damageReasonCounts = { 'Damaged (Handling)': val };
+            } else if (val === 0 && (item.actualQty - item.systemQty) === 0) {
+                updated.damageReason = 'None';
+                updated.damageReasons = ['None'];
+                updated.damageReasonCounts = {};
+            }
+            return updated;
+        }));
     }, []);
 
-    const handleReasonChange = useCallback((id, newReasons) => {
+    const handleReasonChange = useCallback((id, newReasons, newCounts, formattedReason) => {
         setCountItems(prev => prev.map(item => {
             if (item.id !== id) return item;
             const reasonsArr = Array.isArray(newReasons) ? newReasons : [newReasons];
+            const finalFormatted = formattedReason || (
+                reasonsArr.includes('None') && reasonsArr.length === 1
+                    ? 'None'
+                    : reasonsArr.map(r => newCounts?.[r] ? `${r} (${newCounts[r]} pcs)` : r).join(', ')
+            );
             return {
                 ...item,
-                damageReason: reasonsArr.join(', '),
-                damageReasons: reasonsArr
+                damageReason: finalFormatted,
+                damageReasons: reasonsArr,
+                damageReasonCounts: newCounts || {}
             };
         }));
     }, []);
@@ -558,9 +778,11 @@ const CycleCountDetails = () => {
                 return (
                     <MultiReasonDropdown
                         selectedReasons={currentReasons}
-                        onChange={(reasons) => handleReasonChange(row.id, reasons)}
+                        reasonCounts={row.damageReasonCounts}
+                        onChange={(reasons, counts, formattedReason) => handleReasonChange(row.id, reasons, counts, formattedReason)}
                         options={reasonOptions}
                         disabled={!isEditable}
+                        variance={row.damagedQty || Math.abs((row.actualQty || 0) - (row.systemQty || 0))}
                     />
                 );
             }

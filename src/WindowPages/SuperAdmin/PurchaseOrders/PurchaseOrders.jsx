@@ -2290,7 +2290,7 @@ const StandardPurchaseOrders = () => {
     <div className="w-full h-full px-5 py-3 overflow-y-auto hide-scrollbar gap-4 flex flex-col bg-gray-50">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <Title
-          title={isCentralHubAdmin ? "Restock Orders" : "Purchase Orders"}
+          title={isCentralHubAdmin ? "Restock" : "Purchase Orders"}
           des={isCentralHubAdmin ? "Manage and track central hub restocking orders placed to suppliers" : "Track supplier orders for restocking"}
         />
 
@@ -2299,7 +2299,7 @@ const StandardPurchaseOrders = () => {
             <HeaderButton
               icon={<PlusIcon width={16} height={16} stroke={'#fff'} />}
               className={'bg-[#00A63E] hover:bg-green-700 rounded-xl text-white font-semibold cursor-pointer shadow-xs'}
-              title={'Request PO Order'}
+              title={'Restock Request'}
               onClick={() => navigate('/dashboard/manual-purchase-order')}
             />
           </div>

@@ -13,7 +13,7 @@ const Filter = ({
     try {
       const params = new URLSearchParams(window.location.search);
       const urlTab = params.get('tab');
-      if (urlTab) return urlTab.toLowerCase();
+      if (urlTab && tabs.some(t => t.id === urlTab.toLowerCase())) return urlTab.toLowerCase();
     } catch (e) {}
     return defaultTab;
   });
@@ -33,8 +33,19 @@ const Filter = ({
       const urlTab = params.get('tab');
       const urlSearch = params.get('search');
       if (urlTab || urlSearch) {
+        const isUrlTabValid = urlTab && tabs.some(t => t.id === urlTab.toLowerCase());
+        const effectiveTab = isUrlTabValid ? urlTab.toLowerCase() : defaultTab;
+        if (!isUrlTabValid && urlTab) {
+          const url = new URL(window.location.href);
+          if (effectiveTab && effectiveTab !== 'all') {
+            url.searchParams.set('tab', effectiveTab);
+          } else {
+            url.searchParams.delete('tab');
+          }
+          window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
+        }
         if (onFilterChange) {
-          onFilterChange({ tab: urlTab ? urlTab.toLowerCase() : activeTab, search: urlSearch || searchTerm });
+          onFilterChange({ tab: effectiveTab, search: urlSearch || searchTerm });
         }
         if (urlSearch && onSearch) {
           onSearch(urlSearch);
@@ -43,17 +54,20 @@ const Filter = ({
     } catch (e) {}
   }, []);
 
-  // Update active tab when defaultTab changes from parent
+  // Update active tab when defaultTab or tabs change from parent
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (!params.get('tab')) {
+      const urlTab = params.get('tab');
+      if (urlTab && tabs.some(t => t.id === urlTab.toLowerCase())) {
+        setActiveTab(urlTab.toLowerCase());
+      } else if (!tabs.some(t => t.id === activeTab)) {
         setActiveTab(defaultTab);
       }
     } catch (e) {
       setActiveTab(defaultTab);
     }
-  }, [defaultTab]);
+  }, [defaultTab, tabs, activeTab]);
 
   const handleTabClick = (tabId) => {
     setActiveTab(tabId);

@@ -72,8 +72,6 @@ const StockAlerts = () => {
   const [requestsPage, setRequestsPage] = useState(1);
   const requestsPerPage = 10;
 
-
-
   const refreshRequests = () => {
     setRestockRequestsList(getStoredRestockRequests());
   };
@@ -242,9 +240,12 @@ const StockAlerts = () => {
       headerClassName: 'pl-2',
       cellClassName: 'pl-2',
       render: (row) => {
-        const storeName = row.storeName || row.store || (row.hubStore && !row.hubStore.toLowerCase().includes('central hub') ? row.hubStore : currentStoreName);
+        // Just the Store Inventory Manager's name, nothing else
+        const managerName = (row.requestedBy && !row.requestedBy.toLowerCase().includes('store') && !row.requestedBy.toLowerCase().includes('cloud') && !row.requestedBy.toLowerCase().includes('central'))
+          ? row.requestedBy
+          : (row.inventoryManager || 'Priya Sharma');
         return (
-          <span className="text-sm font-semibold text-gray-900">{storeName}</span>
+          <span className="text-sm font-semibold text-gray-900">{managerName}</span>
         );
       }
     },
@@ -685,7 +686,7 @@ const StockAlerts = () => {
                   Request ID: <strong className="text-gray-800 font-mono">{selectedRequestDetails.id || selectedRequestDetails.requestId}</strong>
                   <span className="ml-2 text-gray-500">
                     • Requested by: <strong className="text-gray-700">
-                      {selectedRequestDetails.storeName || selectedRequestDetails.store || (selectedRequestDetails.hubStore && !selectedRequestDetails.hubStore.toLowerCase().includes('central hub') ? selectedRequestDetails.hubStore : currentStoreName)}
+                      {(selectedRequestDetails.requestedBy && !selectedRequestDetails.requestedBy.toLowerCase().includes('store') && !selectedRequestDetails.requestedBy.toLowerCase().includes('cloud') && !selectedRequestDetails.requestedBy.toLowerCase().includes('central')) ? selectedRequestDetails.requestedBy : 'Priya Sharma'}
                     </strong>
                   </span>
                   {selectedRequestDetails.status && (
@@ -708,14 +709,16 @@ const StockAlerts = () => {
                   >
                     Close
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSubmitRestockRequestToCentralHub}
-                    className="px-5 py-2 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>Submit Restock Request</span>
-                  </button>
+                  {formatStatus(selectedRequestDetails.status) !== 'Approved' && formatStatus(selectedRequestDetails.status) !== 'Rejected' && (
+                    <button
+                      type="button"
+                      onClick={handleSubmitRestockRequestToCentralHub}
+                      className="px-5 py-2 text-xs font-semibold text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>Submit Restock Request</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

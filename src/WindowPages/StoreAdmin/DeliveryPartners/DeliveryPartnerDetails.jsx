@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { BlockIcon, CheckIcon, EditIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
 import DeliveryPartnerBadge from './components/DeliveryPartnerBadge';
@@ -23,6 +24,9 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
   const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [suspendReasonError, setSuspendReasonError] = useState('');
 
   // Get the passed data from navigation state or prop
   const passedData = propPassedData || location.state?.data;
@@ -34,6 +38,15 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
     const first_name = data.first_name || nameParts[0] || 'Delivery';
     const last_name = data.last_name || nameParts.slice(1).join(' ') || 'Partner';
     
+    // Check if this partner was previously suspended in localStorage
+    let storedReason = null;
+    try {
+      const suspendedPartners = JSON.parse(localStorage.getItem('suspended_delivery_partners') || '{}');
+      if (suspendedPartners[data.id]?.reason) {
+        storedReason = suspendedPartners[data.id].reason;
+      }
+    } catch {}
+
     setPartnerData({
       id: data.id || 'DP-001',
       first_name,
@@ -51,6 +64,7 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
       address: data.address || 'Noida Cloud Store Area, UP',
       is_mobile_verified: true,
       is_email_verified: true,
+      suspension_reason: storedReason || data.suspension_reason || null,
       ...data
     });
   };
@@ -96,12 +110,75 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
     }
   };
 
-  const handleSuspend = async () => {
+  const handleSuspendClick = () => {
+    if (!partnerData) return;
+
+    if (partnerData.is_active) {
+      setSuspendReason('');
+      setSuspendReasonError('');
+      setIsSuspendModalOpen(true);
+    } else {
+      handleActivatePartner();
+    }
+  };
+
+  const handleConfirmSuspend = async () => {
+    if (!partnerData) return;
+
+    const fullReason = suspendReason.trim();
+    if (!fullReason) {
+      setSuspendReasonError('Reason is required');
+      return;
+    }
+
+    try {
+      setIsUpdating(true);
+      const newStatus = "INACTIVE";
+
+      const response = await CSupdateUser({
+        id: partnerData.id,
+        first_name: partnerData.first_name,
+        last_name: partnerData.last_name,
+        user_type: partnerData.user_type,
+        is_active: newStatus,
+        suspension_reason: fullReason
+      });
+
+      // Persist in localStorage
+      try {
+        const suspendedPartners = JSON.parse(localStorage.getItem('suspended_delivery_partners') || '{}');
+        suspendedPartners[partnerData.id] = {
+          reason: fullReason,
+          suspended_at: new Date().toISOString()
+        };
+        localStorage.setItem('suspended_delivery_partners', JSON.stringify(suspendedPartners));
+      } catch (err) {}
+
+      setPartnerData(prev => ({
+        ...prev,
+        is_active: false,
+        status: 'Suspended',
+        suspension_reason: fullReason
+      }));
+
+      toast.success(`Partner ${getFullName()} has been suspended successfully.`);
+      setIsSuspendModalOpen(false);
+      setSuspendReason('');
+      setSuspendReasonError('');
+    } catch (error) {
+      console.error('Error suspending partner:', error);
+      toast.error(error?.response?.data?.message || 'Failed to suspend partner. Please try again.');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleActivatePartner = async () => {
     if (!partnerData) return;
 
     try {
       setIsUpdating(true);
-      const newStatus = partnerData.is_active ? "INACTIVE" : "ACTIVE";
+      const newStatus = "ACTIVE";
 
       const response = await CSupdateUser({
         id: partnerData.id,
@@ -111,15 +188,24 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
         is_active: newStatus
       });
 
-      if (response?.status === 200) {
-        setPartnerData({ ...partnerData, is_active: !partnerData.is_active });
-        toast.success(`Partner ${partnerData.is_active ? 'suspended' : 'activated'} successfully!`);
-      } else {
-        throw new Error(response?.data?.message || 'Failed to update partner status');
-      }
+      // Remove from suspended partners localStorage
+      try {
+        const suspendedPartners = JSON.parse(localStorage.getItem('suspended_delivery_partners') || '{}');
+        delete suspendedPartners[partnerData.id];
+        localStorage.setItem('suspended_delivery_partners', JSON.stringify(suspendedPartners));
+      } catch (err) {}
+
+      setPartnerData(prev => ({
+        ...prev,
+        is_active: true,
+        status: 'Active',
+        suspension_reason: null
+      }));
+
+      toast.success(`Partner ${getFullName()} activated successfully!`);
     } catch (error) {
-      console.error('Error updating partner status:', error);
-      toast.error(error?.response?.data?.message || 'Something went wrong. Please try again.');
+      console.error('Error activating partner:', error);
+      toast.error(error?.response?.data?.message || 'Failed to activate partner.');
     } finally {
       setIsUpdating(false);
     }
@@ -194,7 +280,7 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
               disabled={isUpdating}
             />
             <HeaderButton
-              onClick={handleSuspend}
+              onClick={handleSuspendClick}
               icon={partnerData.is_active ? <BlockIcon /> : <CheckIcon stroke={partnerData.is_active ? '#E7000B' : '#00A63E'} />}
               title={partnerData.is_active ? 'Suspend Partner' : 'Activate Partner'}
               titleClass={partnerData.is_active ? 'text-[#E7000B]' : 'text-[#00A63E]'}
@@ -235,6 +321,72 @@ const DeliveryPartnerDetails = ({ hideActions: propHideActions, passedData: prop
           onSuccess={handleEditSuccess}
         />
       )}
+
+      {/* Suspend Partner Modal with Simple Mandatory Reason Input */}
+      <Dialog
+        isOpen={isSuspendModalOpen}
+        onClose={() => {
+          if (!isUpdating) {
+            setIsSuspendModalOpen(false);
+            setSuspendReason('');
+            setSuspendReasonError('');
+          }
+        }}
+        title="Suspend Partner"
+        size="sm"
+        showCloseButton={!isUpdating}
+      >
+        <form onSubmit={(e) => { e.preventDefault(); handleConfirmSuspend(); }} className="p-0 pt-0.5 -mb-2 space-y-3 font-inter text-left">
+          <div>
+            <label className="block text-xs font-medium text-[#292929] mb-1.5">
+              Reason <span className="text-[#E7000B]">*</span>
+            </label>
+            <textarea
+              rows={3}
+              value={suspendReason}
+              onChange={(e) => {
+                setSuspendReason(e.target.value);
+                if (e.target.value.trim()) setSuspendReasonError('');
+              }}
+              placeholder="Enter reason for suspension"
+              className={`w-full px-3.5 py-2.5 text-xs text-[#292929] bg-white border rounded-xl focus:outline-none transition-colors resize-none placeholder:text-gray-400 ${
+                suspendReasonError
+                  ? 'border-[#E7000B] focus:border-[#E7000B]'
+                  : 'border-gray-300 focus:border-green'
+              }`}
+              autoFocus
+            />
+            {suspendReasonError && (
+              <p className="text-[11px] text-[#E7000B] mt-1 font-normal">
+                {suspendReasonError}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={() => {
+                setIsSuspendModalOpen(false);
+                setSuspendReason('');
+                setSuspendReasonError('');
+              }}
+              className="px-5 py-2 text-xs font-medium text-[#292929] bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isUpdating}
+              className="px-4 py-2 text-xs font-medium text-[#E7000B] bg-white border border-[#FFA2A2] hover:bg-red-50/60 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <BlockIcon width={14} height={14} />
+              <span>{isUpdating ? 'Suspending...' : 'Suspend Partner'}</span>
+            </button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 };

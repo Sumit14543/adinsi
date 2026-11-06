@@ -29,7 +29,7 @@ const ScheduleCount = () => {
   const [scheduledTime, setScheduledTime] = useState('10:00');
   const [repeatPattern, setRepeatPattern] = useState('weekly'); // daily | weekly | biweekly | monthly
   const [untilDate, setUntilDate] = useState('');
-  const [assignTo, setAssignTo] = useState(['Priya Sharma (CH-Inventory Manager)']);
+  const [assignTo, setAssignTo] = useState('Priya Sharma (CH-Inventory Manager)');
   const [notes, setNotes] = useState('');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState('');
@@ -162,28 +162,78 @@ const ScheduleCount = () => {
     }
 
     const generatedAuditId = `AUD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    let generatedItems = [];
+    if (countType === 'category') {
+      const matched = mockItems.filter(item => selectedCategories.includes(item.category));
+      generatedItems = (matched.length > 0 ? matched : mockItems.slice(0, 4)).map(item => ({
+        product: item.name,
+        sku: item.sku,
+        systemCount: item.systemCount || 45,
+        physicalCount: item.systemCount || 45,
+        variance: 0,
+        reason: 'Matched',
+        reasons: ['Matched']
+      }));
+    } else if (countType === 'partial') {
+      generatedItems = mockItems.filter(item => selectedItemIds.includes(item.id)).map(item => ({
+        product: item.name,
+        sku: item.sku,
+        systemCount: item.systemCount || 40,
+        physicalCount: item.systemCount || 40,
+        variance: 0,
+        reason: 'Matched',
+        reasons: ['Matched']
+      }));
+    } else if (countType === 'location') {
+      const zoneLetter = selectedLocation ? selectedLocation.split('-')[0].trim() : 'Zone A';
+      const matched = mockItems.filter(item => item.location.includes(zoneLetter));
+      generatedItems = (matched.length > 0 ? matched : mockItems.slice(0, 4)).map(item => ({
+        product: item.name,
+        sku: item.sku,
+        systemCount: item.systemCount || 35,
+        physicalCount: item.systemCount || 35,
+        variance: 0,
+        reason: 'Matched',
+        reasons: ['Matched']
+      }));
+    } else {
+      generatedItems = mockItems.map(item => ({
+        product: item.name,
+        sku: item.sku,
+        systemCount: item.systemCount || 50,
+        physicalCount: item.systemCount || 50,
+        variance: 0,
+        reason: 'Matched',
+        reasons: ['Matched']
+      }));
+    }
+
     const newAudit = {
       countId: generatedAuditId,
       requestedBy: { name: 'Store Admin', role: 'Store Admin' },
-      countedBy: { name: assignTo[0]?.split('(')[0]?.trim() || 'Priya Sharma', role: 'Store Inventory Manager' },
+      countedBy: {
+        name: (typeof assignTo === 'string' ? assignTo : (assignTo?.[0] || 'Priya Sharma')).split('(')[0]?.trim(),
+        role: 'Store Inventory Manager'
+      },
       auditType: countType === 'full' 
         ? 'Full Count' 
         : countType === 'partial' 
         ? `Partial Count (${selectedItemIds.length} Items)` 
         : countType === 'category' 
-        ? `Category Count (${selectedCategories.join(', ') || 'General'})` 
+        ? `Category Count (${selectedCategories.length} ${selectedCategories.length === 1 ? 'Category' : 'Categories'})` 
         : `Location Count (${selectedLocation || 'Zone A'})`,
+      selectedCategories: countType === 'category' ? selectedCategories : [],
       schedulePattern: scheduleType === 'once' ? 'Once' : repeatPattern === 'daily' ? 'Daily' : repeatPattern === 'weekly' ? 'Weekly' : repeatPattern === 'biweekly' ? 'Bi-Weekly' : 'Monthly',
       scheduledDate: scheduledDate,
       completedDate: '-',
       store: 'Adinsi Retail Store',
-      systemItems: getItemsToCount(),
+      systemItems: generatedItems.reduce((sum, it) => sum + (it.systemCount || 0), 0) || getItemsToCount(),
       physicalItems: 0,
       varianceQty: 0,
       damageQty: 0,
       writeOffGenerated: false,
       status: 'Pending',
-      itemsList: countType === 'partial' ? mockItems.filter(item => selectedItemIds.includes(item.id)) : []
+      itemsList: generatedItems
     };
     try {
       const existing = JSON.parse(localStorage.getItem('adinsi_stock_audits') || 'null');
@@ -516,27 +566,20 @@ const ScheduleCount = () => {
           {/* 3. Assign To Card */}
           <Card>
             <h1 className='font-bold text-[18px] text-dark mb-1'>3. Assign To</h1>
-            <p className="text-xs text-gray-500 mb-4">Select relevant Inventory Manager(s) for the audit</p>
+            <p className="text-xs text-gray-500 mb-4">Select relevant Inventory Manager for the audit</p>
 
-            <div className="space-y-2">
-              {inventoryManagers.map((manager, idx) => {
-                const isSelected = assignTo.includes(manager);
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => handleToggleAssignee(manager)}
-                    className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition ${isSelected ? 'bg-green-50/60 border-green-300' : 'bg-white border-gray-200 hover:border-gray-300'}`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-[#00C950] border-[#00C950]' : 'border-gray-300 bg-white'}`}>
-                        {isSelected && <CheckCircle2 className="w-3 h-3 text-white" />}
-                      </div>
-                      <span className="text-sm font-medium text-gray-800">{manager}</span>
-                    </div>
-                    {isSelected && <span className="text-xs text-green-700 font-semibold bg-green-100 px-2 py-0.5 rounded-md">Assigned</span>}
-                  </div>
-                );
-              })}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Assign Inventory Manager <span className="text-red-500">*</span>
+              </label>
+              <CustomDropdown
+                value={typeof assignTo === 'string' ? assignTo : (assignTo[0] || inventoryManagers[0])}
+                onChange={(val) => setAssignTo(val)}
+                options={inventoryManagers}
+                placeholder="Choose an inventory manager..."
+                className="w-full"
+                triggerClassName="py-2.5 px-3.5 rounded-xl border-gray-200 text-sm"
+              />
             </div>
           </Card>
 
@@ -600,7 +643,9 @@ const ScheduleCount = () => {
 
                 <div className="flex justify-between items-center border-b pb-2">
                   <span className="text-xs text-gray-500">Assigned To:</span>
-                  <span className="font-semibold text-gray-900 text-xs text-right max-w-44 truncate">{assignTo.join(', ')}</span>
+                  <span className="font-semibold text-gray-900 text-xs text-right max-w-44 truncate">
+                    {typeof assignTo === 'string' ? assignTo : (assignTo?.[0] || 'Priya Sharma')}
+                  </span>
                 </div>
 
                 <div className="pt-2">

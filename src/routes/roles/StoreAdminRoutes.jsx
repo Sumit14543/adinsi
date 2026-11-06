@@ -86,13 +86,22 @@ const StoreAdminRoutes = () => {
 
       <Route path="picklist" element={<Picklist />} />
 
-      {/* cycle Count */}
+      {/* cycle Count / Stock Audit */}
       <Route path="cycle-count" element={<Cycle />} />
+      <Route path="stock-control" element={<Cycle />} />
+      <Route path="stock_control" element={<Cycle />} />
+      <Route path="stock-audit" element={<Cycle />} />
+      <Route path="stock_audit" element={<Cycle />} />
       <Route path="cycle-count/schedule" element={<ScheduleCount />} />
+      <Route path="stock-control/schedule" element={<ScheduleCount />} />
+      <Route path="stock-audit/schedule" element={<ScheduleCount />} />
+      <Route path="cycle-schedule-count" element={<ScheduleCount />} />
       <Route path="cycle-count-details" element={<CycleCountDetails />} />
       <Route path="cycle-count-detail" element={<CycleCountDetails />} />
-      <Route path="cycle-schedule-count" element={<ScheduleCount />} />
-      <Route path="stock-control/schedule" element={<ScheduleCount />} />
+      <Route path="stock-audit-details" element={<CycleCountDetails />} />
+      <Route path="stock-audit-detail" element={<CycleCountDetails />} />
+      <Route path="stock-control-details" element={<CycleCountDetails />} />
+      <Route path="stock-control-detail" element={<CycleCountDetails />} />
 
       {/* Stock Ledger */}
       <Route path="stock-ledger" element={<StockLedger />} />

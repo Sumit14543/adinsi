@@ -34,11 +34,12 @@ import { stockAlertInitialData } from '../../SuperAdmin/StockAlerts/stockAlertDa
 import { getStoredRestockRequests, saveRestockRequest, updateRestockRequestStatus, updateRestockRequest } from '../../SuperAdmin/StockAlerts/restockRequestsHelper'
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog'
 import { useAuth } from '../../../hooks/useAuth'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const CHStockAlerts = ({ embedded = false }) => {
   const { user } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   let storedUserType = ''
   try {
     const u = JSON.parse(localStorage.getItem('user') || '{}')
@@ -1073,6 +1074,17 @@ const CHStockAlerts = ({ embedded = false }) => {
                 {cartCount}
               </span>
             )}
+          </button>
+        )}
+
+        {selectedTab === 'Restock Requests' && (
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard/manual-purchase-order')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-[#00A63E] hover:bg-[#008236] text-white shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Restock Request</span>
           </button>
         )}
       </div>

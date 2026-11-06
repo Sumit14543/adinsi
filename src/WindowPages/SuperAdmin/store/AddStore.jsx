@@ -30,6 +30,7 @@ const AddStore = () => {
         password: '',
         latitude: '',
         longitude: '',
+        mapLink: '',
         radius: 5,
         gstNumber: '',
         panNumber: '',
@@ -107,7 +108,8 @@ const AddStore = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // Basic validation for new docs (optional but show toast if missing on create)
+        if (!formData.storeName?.trim()) { toast.error('Store Name is required'); return; }
+        if (!formData.mapLink?.trim()) { toast.error('Google Map Link is required'); return; }
         if (!formData.gstNumber.trim()) { toast.error('GST Number is required'); return; }
         if (!formData.panNumber.trim()) { toast.error('PAN Number is required'); return; }
         if (!formData.aadhaarNumber.trim() || !/^\d{12}$/.test(formData.aadhaarNumber)) { toast.error('Valid 12-digit Aadhaar is required'); return; }
@@ -129,6 +131,7 @@ const AddStore = () => {
             data.append('cs_radius', String(formData.radius));
             data.append('cs_lat', formData.latitude);
             data.append('cs_lon', formData.longitude);
+            if (formData.mapLink) data.append('cs_map_link', formData.mapLink);
             data.append('first_name', formData.managerFirstName);
             data.append('last_name', formData.managerLastName);
             data.append('mobile', formData.phone);
@@ -170,6 +173,8 @@ const AddStore = () => {
                 cs_radius: formData.radius,
                 cs_lat: formData.latitude,
                 cs_lon: formData.longitude,
+                cs_map_link: formData.mapLink,
+                map_link: formData.mapLink,
                 first_name: formData.managerFirstName,
                 last_name: formData.managerLastName,
                 mobile: formData.phone,
@@ -210,6 +215,13 @@ const AddStore = () => {
                 agreementFileName: agreementFile?.name || null,
             };
             localStorage.setItem('store_compliance_docs', JSON.stringify(storeDocsCache));
+
+            if (formData.mapLink) {
+                const storeMapLinks = JSON.parse(localStorage.getItem('store_map_links') || '{}');
+                if (formData.storeName) storeMapLinks[formData.storeName] = formData.mapLink;
+                if (formData.email) storeMapLinks[formData.email] = formData.mapLink;
+                localStorage.setItem('store_map_links', JSON.stringify(storeMapLinks));
+            }
         } catch (e) {}
 
         try {
@@ -382,6 +394,20 @@ const AddStore = () => {
                                 placeholder='e.g. 77.2090'
                             />
                         </div>
+                    </div>
+
+                    <div className='mt-4'>
+                        <h1 className="font-inter font-medium text-[12px] text-[#7E6F67] leading-4">
+                            Google Map Link <span className="text-red-500">*</span>
+                        </h1>
+                        <input
+                            type="url"
+                            name="mapLink"
+                            value={formData.mapLink || ''}
+                            onChange={handleInputChange}
+                            className='border w-full rounded-2xl mt-2 border-bordrColor px-4 py-3 font-inter font-normal text-[16px] text-dark leading-6 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                            placeholder='e.g. https://maps.app.goo.gl/... or https://maps.google.com/?q=...'
+                        />
                     </div>
 
                     <div className='mt-4 space-y-2'>

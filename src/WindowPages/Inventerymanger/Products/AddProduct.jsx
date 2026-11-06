@@ -209,11 +209,14 @@ const AddProduct = () => {
   const { user } = useAuth();
   const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
   const isSuperAdmin = ['SA', 'SUPER_ADMIN'].includes(rawRole);
+  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER', 'CENTRAL_HUB'].includes(rawRole) ||
+    Boolean(user?.hub_id || user?.hub_name);
 
   // Supplier pre-assigned from specific supplier's page
   const defaultSupplierId = location.state?.supplier_id || location.state?.supplierId || location.state?.supplier?.id || location.state?.supplier?.supp_slug || '';
   const defaultSupplierName = location.state?.supplier_name || location.state?.supplier?.supp_name || location.state?.supplier?.name || '';
   const isFromSpecificSupplier = Boolean(defaultSupplierId);
+  const canSelectSupplier = isSuperAdmin || isCentralHubAdmin || isFromSpecificSupplier;
 
   const editingProductSlug = location.state?.productSlug || location.state?.product?.slug;
   const editingProductId = location.state?.productId || location.state?.product?.id;
@@ -385,9 +388,9 @@ const AddProduct = () => {
     }
   }, [selectedSuppliers]);
 
-  // Fetch suppliers list for Super Admin only
+  // Fetch suppliers list
   useEffect(() => {
-    if (!isSuperAdmin) return;
+    if (!canSelectSupplier) return;
     const fetchSuppliers = async () => {
       try {
         const response = await GetSuppliers({ page: 1, length: 50, is_active: true });
@@ -698,7 +701,7 @@ const AddProduct = () => {
       discount_amount: isSuperAdmin ? 0 : (discountAmount ? parseFloat(discountAmount) : 0),
       discount_type: isSuperAdmin ? '' : discountType,
       images: imageKeys,
-      ...(isSuperAdmin && selectedSuppliers.length > 0 ? {
+      ...((canSelectSupplier && selectedSuppliers.length > 0) ? {
         supplier_ids: selectedSuppliers,
         suppliers: selectedSuppliers,
         supplier_id: selectedSuppliers[0],
@@ -893,8 +896,8 @@ const AddProduct = () => {
                 />
               </div>
 
-              {/* Supplier (Super Admin Only) - Supports Multiple Suppliers */}
-              {isSuperAdmin && (
+              {/* Supplier Selection - Supports Multiple Suppliers */}
+              {canSelectSupplier && (
                 <div className="md:col-span-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Supplier

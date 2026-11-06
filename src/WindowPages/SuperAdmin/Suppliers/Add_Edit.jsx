@@ -93,6 +93,22 @@ const emptyForm = {
   companyRegistrationNumber: '',
 };
 
+// Category options for supplier onboarding
+const DEFAULT_SUPPLIER_CATEGORIES = [
+  { id: 1, category_name: 'Fresh Produce & Vegetables' },
+  { id: 2, category_name: 'Dairy & Milk' },
+  { id: 3, category_name: 'Fruits & Vegetables' },
+  { id: 4, category_name: 'Organic Produce' },
+  { id: 5, category_name: 'Bakery & Confectionery' },
+  { id: 6, category_name: 'Grains, Pulses & Staples' },
+  { id: 7, category_name: 'Spices & Condiments' },
+  { id: 8, category_name: 'Beverages & Drinks' },
+  { id: 9, category_name: 'Snacks & Packaged Food' },
+  { id: 10, category_name: 'Meat & Poultry' },
+  { id: 11, category_name: 'Packaging Materials' },
+  { id: 12, category_name: 'FMCG & Household' }
+];
+
 const Add_Edit = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -121,9 +137,9 @@ const Add_Edit = () => {
   }));
   const [errors, setErrors] = useState({});
 
-  // Categories dropdown
-  const [categoriesList, setCategoriesList] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
+  // Categories dropdown initialized with default options
+  const [categoriesList, setCategoriesList] = useState(DEFAULT_SUPPLIER_CATEGORIES);
+  const [loadingCategories, setLoadingCategories] = useState(false);
 
   // File uploads
   const [gstFile, setGstFile] = useState(null);
@@ -134,12 +150,23 @@ const Add_Edit = () => {
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
-      const res = await getSuggestion({});
+      const res = await getSuggestion({}).catch(() => null);
       const cats = res?.data?.categories || res?.categories || [];
-      setCategoriesList(cats);
+      if (cats && cats.length > 0) {
+        const existingNames = new Set(cats.map(c => (c.category_name || c.name || '').toLowerCase()));
+        const merged = [...cats];
+        DEFAULT_SUPPLIER_CATEGORIES.forEach(d => {
+          if (!existingNames.has(d.category_name.toLowerCase())) {
+            merged.push(d);
+          }
+        });
+        setCategoriesList(merged);
+      } else {
+        setCategoriesList(DEFAULT_SUPPLIER_CATEGORIES);
+      }
     } catch (e) {
-      console.error('Failed to load categories', e);
-      setCategoriesList([]);
+      console.warn('Failed to load categories from API, using default supplier categories', e);
+      setCategoriesList(DEFAULT_SUPPLIER_CATEGORIES);
     } finally {
       setLoadingCategories(false);
     }
@@ -610,8 +637,8 @@ const Add_Edit = () => {
                   className='w-full'
                   triggerClassName={`w-full !rounded-lg !py-2 !px-3 font-normal ${errors.categoryIds ? '!border-red-500' : 'border-gray-300'}`}
                   options={categoriesList.map((cat) => ({
-                    value: String(cat.id),
-                    label: `${cat.category_name || cat.name}${cat.id ? ` (#${cat.id})` : ''}`
+                    value: String(cat.id || cat.category_name),
+                    label: cat.category_name || cat.name || String(cat.id)
                   }))}
                 />
                 {errors.categoryIds && <p className='mt-1 text-xs text-red-500'>{errors.categoryIds}</p>}

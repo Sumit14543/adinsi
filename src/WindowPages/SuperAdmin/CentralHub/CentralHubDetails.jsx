@@ -15,7 +15,7 @@ import GRN from '../GRN/GRN';
 import StockControl from '../StockControl/StockControl';
 import StockLedger from '../StockLedger/StockLedger';
 import StockAlerts from '../StockAlerts/StockAlerts';
-import Inventory from '../Inventory/Inventory';
+import InventeryDetails from '../Inventory/InventeryDetails';
 import UsersRoles from '../UsersRoles/UsersRoles';
 import CHUserManagement from './CHUserManagement';
 import PicklistPacking from '../PicklistPacking/PicklistPacking';
@@ -384,7 +384,7 @@ const CentralHubDetails = () => {
             </div>
 
             {/* Dynamic KPI Cards */}
-            {selectedTab !== 'Regional Suppliers' && kpiCards.length > 0 && (
+            {selectedTab !== 'Regional Suppliers' && selectedTab !== 'Inventory' && kpiCards.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
                 {kpiCards.map((item, index) => (
                     <div
@@ -583,7 +583,7 @@ const CentralHubDetails = () => {
                 {/* 6. Inventory Tab */}
                 {selectedTab === 'Inventory' && (
                     <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4">
-                        <Inventory embedded={true} />
+                        <InventeryDetails embedded={true} context="hub" />
                     </div>
                 )}
 

@@ -110,6 +110,12 @@ const Status = ({
             {formatStatusText(status)}
           </p>
         </div>
+        {partnerData?.suspension_reason && !partnerData?.is_active && (
+          <div className="p-2.5 bg-red-50 rounded-xl border border-red-100 text-left mt-2">
+            <span className="text-[11px] font-semibold text-red-700 block">Suspension Reason:</span>
+            <span className="text-xs text-red-600 mt-0.5 block">{partnerData.suspension_reason}</span>
+          </div>
+        )}
       </div>
 
       {/* Availability Status */}

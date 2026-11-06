@@ -15,7 +15,7 @@ const getCurrentISTDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
+const CreatePOModal = ({ isOpen, onClose, onCreatePO, initialData = null }) => {
   const [formData, setFormData] = useState({
     supplier: 'Central Hub',
     expectedDelivery: '',
@@ -23,6 +23,34 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
     items: [{ name: '', quantity: '', unit: 'kg', price: '' }]
   });
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && initialData && initialData.items && initialData.items.length > 0) {
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 3);
+      const defDelivery = futureDate.toISOString().split('T')[0];
+
+      setFormData({
+        supplier: initialData.supplier || 'Central Hub',
+        expectedDelivery: initialData.expectedDelivery || defDelivery,
+        notes: initialData.notes || (initialData.requestId ? `Restock order created for approved request ${initialData.requestId}` : ''),
+        items: initialData.items.map(it => ({
+          name: it.name || it.product || '',
+          sku: it.sku || '',
+          quantity: it.quantity !== undefined ? it.quantity : (it.orderQty || it.qty || ''),
+          unit: it.unit || it.stockUnit || 'kg',
+          price: it.price !== undefined ? it.price : (it.unitPrice || '')
+        }))
+      });
+    } else if (!isOpen) {
+      setFormData({
+        supplier: 'Central Hub',
+        expectedDelivery: '',
+        notes: '',
+        items: [{ name: '', quantity: '', unit: 'kg', price: '' }]
+      });
+    }
+  }, [isOpen, initialData]);
 
   const handleSupplierChange = (e) => {
     setFormData({ ...formData, supplier: e.target.value });
@@ -207,7 +235,7 @@ const CreatePOModal = ({ isOpen, onClose, onCreatePO }) => {
             <span>Creating...</span>
           </>
         ) : (
-          'Create Purchase Order'
+          'Create Stock Order'
         )}
       </button>
     </div>
