@@ -8,14 +8,44 @@ import { useAuth } from '../../../../hooks/useAuth'
 import { Search, X, Check, ExternalLink, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
-const ProductsSupplied = ({ supplierData }) => {
+const ProductsSupplied = ({
+  supplierData,
+  isCentralHubAdmin: propIsCentralHubAdmin,
+  isRegionalSupplier: propIsRegionalSupplier
+}) => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const rawRole = String(user?.user_type || user?.role || '').trim().toUpperCase();
+
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').trim().toUpperCase();
   const isSuperAdmin = ['SA', 'SUPER_ADMIN', 'ADMIN'].includes(rawRole);
-  const isCentralHubAdmin = ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER', 'CENTRAL_HUB'].includes(rawRole) ||
-    Boolean(user?.hub_id || user?.hub_name);
-  const canAddProduct = true; // Enabled for Central Hub Admin, Super Admin, and Store Admin
+  const isCentralHubAdmin = propIsCentralHubAdmin !== undefined
+    ? propIsCentralHubAdmin
+    : (!isSuperAdmin && (
+        ['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'HUB_INVENTORY_MANAGER', 'HUB_MANAGER', 'CENTRAL_HUB', 'OM'].some(r => rawRole.includes(r)) ||
+        Boolean(user?.hub_id || user?.hub_name)
+      ));
+
+  const isRegionalSupplier = propIsRegionalSupplier !== undefined
+    ? propIsRegionalSupplier
+    : Boolean(
+        supplierData?.is_regional ||
+        (supplierData?.supplier_scope && String(supplierData.supplier_scope).toUpperCase().includes('REGIONAL')) ||
+        (supplierData?.id && String(supplierData.id).startsWith('REG-')) ||
+        supplierData?.requested_by_admin ||
+        supplierData?.requested_by_source
+      );
+
+  const isCentralSupplier = !isRegionalSupplier;
+
+  // The Add Product button must ONLY be hidden for Central Hub Admin viewing a Central Supplier.
+  // Everywhere else (Super Admin, Regional Suppliers, Store Admin), it remains visible and functional.
+  const canAddProduct = !(isCentralHubAdmin && isCentralSupplier);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -191,7 +221,11 @@ const ProductsSupplied = ({ supplierData }) => {
           showPagination={false}
           maxHeight="300px"
           hideScrollBar={false}
-          emptyMessage="No products supplied yet. Click 'Add Product' to associate a product."
+          emptyMessage={
+            canAddProduct
+              ? "No products supplied yet. Click 'Add Product' to associate a product."
+              : "No products supplied yet."
+          }
         />
       </Card>
 

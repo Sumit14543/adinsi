@@ -1366,7 +1366,7 @@ const CHStockAlerts = ({ embedded = false }) => {
                             <div className="inline-flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2 py-1">
                               <button
                                 type="button"
-                                onClick={() => handleAdjustQty(item.id, -5)}
+                                onClick={() => handleAdjustQty(item.id, -1)}
                                 className="w-5 h-5 flex items-center justify-center rounded bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-xs font-bold transition cursor-pointer"
                               >
                                 -
@@ -1376,12 +1376,12 @@ const CHStockAlerts = ({ embedded = false }) => {
                                 min="1"
                                 value={item.orderQty}
                                 onChange={(e) => handleSetQty(item.id, e.target.value)}
-                                className="w-12 text-center font-bold text-xs text-gray-900 bg-white border border-gray-200 rounded py-0.5 px-1 focus:outline-none focus:ring-1 focus:ring-[#00A63E]"
+                                className="w-12 text-center font-bold text-xs text-gray-900 bg-white border border-gray-200 rounded py-0.5 px-1 focus:outline-none focus:ring-1 focus:ring-[#00A63E] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                               <span className="text-[11px] text-gray-500 font-medium">{item.stockUnit}</span>
                               <button
                                 type="button"
-                                onClick={() => handleAdjustQty(item.id, 5)}
+                                onClick={() => handleAdjustQty(item.id, 1)}
                                 className="w-5 h-5 flex items-center justify-center rounded bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-xs font-bold transition cursor-pointer"
                               >
                                 +

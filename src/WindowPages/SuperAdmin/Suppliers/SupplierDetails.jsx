@@ -54,6 +54,11 @@ const CustomerDetails = () => {
   );
 
   const initialSupplier = location?.state?.supplier || null;
+  const [supplierData, setSupplierData] = useState(initialSupplier);
+  const [loading, setLoading] = useState(!initialSupplier);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const isRegionalSupplier = Boolean(
     location?.state?.isRegional ||
     location?.state?.supplier?.is_regional ||
@@ -61,14 +66,13 @@ const CustomerDetails = () => {
     (initialSupplier?.supplier_scope && String(initialSupplier.supplier_scope).toUpperCase().includes('REGIONAL')) ||
     (initialSupplier?.id && String(initialSupplier.id).startsWith('REG-')) ||
     initialSupplier?.requested_by_admin ||
-    initialSupplier?.requested_by_source
+    initialSupplier?.requested_by_source ||
+    supplierData?.is_regional ||
+    (supplierData?.supplier_scope && String(supplierData.supplier_scope).toUpperCase().includes('REGIONAL')) ||
+    (supplierData?.id && String(supplierData.id).startsWith('REG-')) ||
+    supplierData?.requested_by_admin ||
+    supplierData?.requested_by_source
   );
-
-  // Delete modal state
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [loading, setLoading] = useState(!initialSupplier);
-  const [supplierData, setSupplierData] = useState(initialSupplier);
 
   useEffect(() => {
     if (!slug) {
@@ -275,7 +279,11 @@ const CustomerDetails = () => {
 
         {/* right  */}
         <div className='flex gap-2 gap-4 py-4 flex-col '>
-          <ProductsSupplied supplierData={supplierData} />
+          <ProductsSupplied
+            supplierData={supplierData}
+            isCentralHubAdmin={isCentralHubAdmin}
+            isRegionalSupplier={isRegionalSupplier}
+          />
           <RecentPurchaseOrders />
         </div>
       </div>

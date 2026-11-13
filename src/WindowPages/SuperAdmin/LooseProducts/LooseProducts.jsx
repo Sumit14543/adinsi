@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye, Clock, CheckCircle2, AlertCircle, Package, Plus, Layers, Building2, Check, ArrowRight, Save } from 'lucide-react';
+import { Eye, Clock, CheckCircle2, AlertCircle, Package, Plus, Layers, Building2, Check, ArrowRight, Save, X, Trash2, Edit3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
 import {
@@ -13,8 +14,13 @@ import {
   addPacketSizeToProduct,
   getStoredPackingAllocations,
   saveStoredPackingAllocations,
-  updatePackingProgress
+  updatePackingProgress,
+  addRawMaterialProduct,
+  updateRawMaterialProduct,
+  deleteRawMaterialProduct,
+  createPackingAllocation
 } from './looseProductData';
+import { getStoredRegionalSuppliers } from '../Suppliers/regionalSupplierData';
 
 const LooseProducts = () => {
   const { user } = useAuth();
@@ -29,9 +35,6 @@ const LooseProducts = () => {
     'HUB_INVENTORY_MANAGER',
     'CENTRAL_HUB_INVENTORY_MANAGER'
   ].includes(normalizedRole);
-
-  // Allow Super Admin to view both Super Admin and Central Hub perspective
-  const [portalMode, setPortalMode] = useState(isCentralHubRole ? 'central_hub' : 'super_admin');
 
   // Super Admin active tab: 'packet_config' | 'allocation' | 'status'
   const [superAdminTab, setSuperAdminTab] = useState('packet_config');
@@ -53,6 +56,212 @@ const LooseProducts = () => {
       window.removeEventListener('focus', handleSync);
     };
   }, []);
+
+  // Central Hub options
+  const centralHubOptions = ['Bengaluru Central Hub', 'Delhi NCR Central Hub', 'Mumbai Metro Central Hub'];
+
+  // Suggestion list of suppliers
+  const availableSuppliers = useMemo(() => {
+    const list = new Set();
+    products.forEach(p => { if (p.supplier) list.add(p.supplier); });
+    try {
+      const regSuppliers = getStoredRegionalSuppliers();
+      regSuppliers.forEach(s => { if (s.supp_name) list.add(s.supp_name); });
+    } catch (e) {}
+    list.add('Malwa Agri Commodities Pvt Ltd');
+    list.add('Latur Kisan Agro Producers');
+    list.add('Bharat Agro Oil Mills');
+    list.add('Himalayan Harvest Syndicate');
+    list.add('Narmada Organic Farmer Producer Co.');
+    return Array.from(list);
+  }, [products]);
+
+  // =========================================================================
+  // ADD & EDIT RAW MATERIAL MODAL (SUPER ADMIN)
+  // =========================================================================
+  const [isAddRawMaterialModalOpen, setIsAddRawMaterialModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [rawMaterialName, setRawMaterialName] = useState('');
+  const [rawMaterialSupplier, setRawMaterialSupplier] = useState('');
+  const [isCustomSupplier, setIsCustomSupplier] = useState(false);
+  const [rawMaterialBaseUnit, setRawMaterialBaseUnit] = useState('kg');
+  const [rawMaterialPacketSizes, setRawMaterialPacketSizes] = useState([]);
+  const [newDraftSizeValue, setNewDraftSizeValue] = useState('');
+  const [newDraftSizeUnit, setNewDraftSizeUnit] = useState('kg');
+
+  // Delete Raw Material Modal State
+  const [productToDelete, setProductToDelete] = useState(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const handleOpenAddRawMaterialModal = () => {
+    setEditingProduct(null);
+    setRawMaterialName('');
+    setRawMaterialSupplier(availableSuppliers[0] || 'Malwa Agri Commodities Pvt Ltd');
+    setIsCustomSupplier(false);
+    setRawMaterialBaseUnit('kg');
+    setRawMaterialPacketSizes([
+      { id: `draft-${Date.now()}-1`, size: 1, unit: 'kg', label: '1 kg' },
+      { id: `draft-${Date.now()}-2`, size: 5, unit: 'kg', label: '5 kg' }
+    ]);
+    setNewDraftSizeValue('');
+    setNewDraftSizeUnit('kg');
+    setIsAddRawMaterialModalOpen(true);
+  };
+
+  const handleOpenEditRawMaterial = (row) => {
+    setEditingProduct(row);
+    setRawMaterialName(row.name || '');
+    setRawMaterialSupplier(row.supplier || '');
+    setIsCustomSupplier(!availableSuppliers.includes(row.supplier));
+    setRawMaterialBaseUnit(row.base_unit || 'kg');
+    setRawMaterialPacketSizes((row.packet_sizes || []).map((s, idx) => ({
+      id: s.id || `edit-size-${idx}`,
+      size: s.size,
+      unit: s.unit || row.base_unit || 'kg',
+      label: s.label || `${s.size} ${s.unit || row.base_unit || 'kg'}`
+    })));
+    setNewDraftSizeValue('');
+    setNewDraftSizeUnit(row.base_unit || 'kg');
+    setIsAddRawMaterialModalOpen(true);
+  };
+
+  const handleOpenDeleteRawMaterial = (row) => {
+    setProductToDelete(row);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!productToDelete) return;
+    const updated = deleteRawMaterialProduct(productToDelete.id);
+    setProducts(updated);
+    setIsDeleteModalOpen(false);
+    toast.success(`Raw Material "${productToDelete.name}" deleted successfully!`);
+    setProductToDelete(null);
+  };
+
+  const handleBaseUnitChange = (newUnit) => {
+    setRawMaterialBaseUnit(newUnit);
+    setNewDraftSizeUnit(newUnit);
+    setRawMaterialPacketSizes(prev => prev.map(s => ({
+      ...s,
+      unit: newUnit,
+      label: `${s.size} ${newUnit}`
+    })));
+  };
+
+  const handleAddDraftSize = () => {
+    if (!newDraftSizeValue || Number(newDraftSizeValue) <= 0) {
+      toast.error('Please enter a valid packet size greater than 0');
+      return;
+    }
+    const val = Number(newDraftSizeValue);
+    const isDup = rawMaterialPacketSizes.some(
+      s => s.size === val && s.unit.toLowerCase() === newDraftSizeUnit.toLowerCase()
+    );
+    if (isDup) {
+      toast.error(`Packet size ${val} ${newDraftSizeUnit} already added`);
+      return;
+    }
+    setRawMaterialPacketSizes(prev => [
+      ...prev,
+      {
+        id: `draft-${Date.now()}`,
+        size: val,
+        unit: newDraftSizeUnit,
+        label: `${val} ${newDraftSizeUnit}`
+      }
+    ]);
+    setNewDraftSizeValue('');
+  };
+
+  const handleRemoveDraftSize = (sizeId) => {
+    if (rawMaterialPacketSizes.length <= 1) {
+      toast.error('At least one packet size is required');
+      return;
+    }
+    setRawMaterialPacketSizes(prev => prev.filter(s => s.id !== sizeId));
+  };
+
+  const handleSaveRawMaterial = () => {
+    if (!rawMaterialName.trim()) {
+      toast.error('Please enter Raw Material Name');
+      return;
+    }
+    if (!rawMaterialSupplier.trim()) {
+      toast.error('Please select or specify a Supplier');
+      return;
+    }
+    if (rawMaterialPacketSizes.length === 0) {
+      toast.error('Please add at least one packet size');
+      return;
+    }
+
+    if (editingProduct) {
+      const updatedList = updateRawMaterialProduct(editingProduct.id, {
+        name: rawMaterialName,
+        supplier: rawMaterialSupplier,
+        base_unit: rawMaterialBaseUnit,
+        packet_sizes: rawMaterialPacketSizes
+      });
+      setProducts(updatedList);
+      setIsAddRawMaterialModalOpen(false);
+      setEditingProduct(null);
+      toast.success(`Raw Material "${rawMaterialName.trim()}" updated successfully!`);
+    } else {
+      const { updatedList } = addRawMaterialProduct({
+        name: rawMaterialName,
+        supplier: rawMaterialSupplier,
+        base_unit: rawMaterialBaseUnit,
+        packet_sizes: rawMaterialPacketSizes
+      });
+      setProducts(updatedList);
+      setIsAddRawMaterialModalOpen(false);
+      toast.success(`Raw Material "${rawMaterialName.trim()}" added successfully!`);
+    }
+  };
+
+  // =========================================================================
+  // CREATE NEW ALLOCATION MODAL (SUPER ADMIN)
+  // =========================================================================
+  const [isCreateAllocationModalOpen, setIsCreateAllocationModalOpen] = useState(false);
+  const [newAllocHub, setNewAllocHub] = useState('Bengaluru Central Hub');
+  const [newAllocProductId, setNewAllocProductId] = useState(products[0]?.id || 1);
+  const [newAllocReceivedQty, setNewAllocReceivedQty] = useState('');
+
+  const handleCreateNewAllocation = () => {
+    if (!newAllocReceivedQty || Number(newAllocReceivedQty) <= 0) {
+      toast.error('Please enter a valid received quantity greater than 0');
+      return;
+    }
+    const targetProduct = products.find(p => p.id === Number(newAllocProductId));
+    if (!targetProduct) {
+      toast.error('Please select a valid product');
+      return;
+    }
+
+    const initialSizes = (targetProduct.packet_sizes || []).map(s => ({
+      size_id: s.id,
+      size_label: s.label || `${s.size} ${s.unit}`,
+      size_value: s.size,
+      required_count: 0,
+      packed_count: 0
+    }));
+
+    const { updatedList: updatedAllocations } = createPackingAllocation({
+      central_hub: newAllocHub,
+      product_id: targetProduct.id,
+      product_name: targetProduct.name,
+      supplier: targetProduct.supplier,
+      received_qty: Number(newAllocReceivedQty),
+      base_unit: targetProduct.base_unit,
+      allocations: initialSizes
+    });
+
+    setAllocations(updatedAllocations);
+    setIsCreateAllocationModalOpen(false);
+    setNewAllocReceivedQty('');
+    toast.success('New packing allocation created successfully!');
+  };
 
   // =========================================================================
   // SECTION 2: PACKET CONFIG (SUPER ADMIN)
@@ -134,36 +343,31 @@ const LooseProducts = () => {
       )
     },
     {
-      id: 'configured_sizes',
-      header: 'CONFIGURED SIZES',
-      accessor: 'packet_sizes',
-      minWidth: '260px',
-      render: (row) => (
-        <div className="flex flex-wrap gap-1.5 py-1">
-          {(row.packet_sizes || []).map((s, idx) => (
-            <span key={idx} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
-              {s.label || `${s.size} ${s.unit}`}
-            </span>
-          ))}
-        </div>
-      )
-    },
-    {
       id: 'action',
       header: 'ACTION',
       accessor: 'action',
-      minWidth: '140px',
+      minWidth: '120px',
       headerClassName: 'text-center',
       cellClassName: 'text-center',
       render: (row) => (
-        <button
-          type="button"
-          onClick={() => handleOpenPacketConfigModal(row)}
-          className="px-3.5 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-dark text-xs font-medium cursor-pointer transition inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5 text-green-600" />
-          Manage Sizes
-        </button>
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            className="p-2 text-dark rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+            onClick={() => handleOpenEditRawMaterial(row)}
+            title="Edit"
+          >
+            <Edit3 size={15} />
+          </button>
+          <button
+            type="button"
+            className="p-2 text-red-500 rounded-xl border border-gray-200 hover:bg-red-50 transition-colors cursor-pointer"
+            onClick={() => handleOpenDeleteRawMaterial(row)}
+            title="Delete"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       )
     }
   ], []);
@@ -174,14 +378,6 @@ const LooseProducts = () => {
   const [selectedAllocation, setSelectedAllocation] = useState(null);
   const [isAllocationModalOpen, setIsAllocationModalOpen] = useState(false);
   const [allocationInputs, setAllocationInputs] = useState({});
-
-  // New allocation creation modal
-  const [isCreateAllocationModalOpen, setIsCreateAllocationModalOpen] = useState(false);
-  const [newAllocHub, setNewAllocHub] = useState('Bengaluru Central Hub');
-  const [newAllocProductId, setNewAllocProductId] = useState(products[0]?.id || 1);
-  const [newAllocReceivedQty, setNewAllocReceivedQty] = useState('');
-
-  const centralHubOptions = ['Bengaluru Central Hub', 'Delhi NCR Central Hub', 'Mumbai Metro Central Hub'];
 
   const handleOpenAllocationModal = (alloc) => {
     setSelectedAllocation(alloc);
@@ -267,48 +463,6 @@ const LooseProducts = () => {
     toast.success('Packing allocation saved successfully');
   };
 
-  const handleCreateNewAllocation = () => {
-    if (!newAllocReceivedQty || Number(newAllocReceivedQty) <= 0) {
-      toast.error('Please enter a valid received quantity greater than 0');
-      return;
-    }
-    const targetProduct = products.find(p => p.id === Number(newAllocProductId));
-    if (!targetProduct) {
-      toast.error('Please select a valid product');
-      return;
-    }
-
-    const initialSizes = (targetProduct.packet_sizes || []).map(s => ({
-      size_id: s.id,
-      size_label: s.label || `${s.size} ${s.unit}`,
-      size_value: s.size,
-      required_count: 0,
-      packed_count: 0
-    }));
-
-    const newAlloc = {
-      id: `ALLOC-2026-${String(allocations.length + 1).padStart(3, '0')}`,
-      central_hub: newAllocHub,
-      hub_id: newAllocHub.includes('Bengaluru') ? 'CH-BLR-01' : newAllocHub.includes('Delhi') ? 'CH-DEL-01' : 'CH-BOM-01',
-      product_id: targetProduct.id,
-      product_name: targetProduct.name,
-      supplier: targetProduct.supplier,
-      received_qty: Number(newAllocReceivedQty),
-      base_unit: targetProduct.base_unit,
-      allocations: initialSizes,
-      packing_status: 'Pending',
-      created_at: new Date().toISOString().split('T')[0],
-      updated_at: new Date().toISOString().split('T')[0]
-    };
-
-    const updated = [newAlloc, ...allocations];
-    saveStoredPackingAllocations(updated);
-    setAllocations(updated);
-    setIsCreateAllocationModalOpen(false);
-    setNewAllocReceivedQty('');
-    toast.success('New packing allocation created. You can now define packet counts.');
-  };
-
   const allocationColumns = useMemo(() => [
     {
       id: 'central_hub',
@@ -338,17 +492,6 @@ const LooseProducts = () => {
       minWidth: '180px',
       render: (row) => (
         <span className="text-sm text-gray-600">{row.supplier}</span>
-      )
-    },
-    {
-      id: 'received_qty',
-      header: 'RECEIVED QUANTITY',
-      accessor: 'received_qty',
-      minWidth: '160px',
-      render: (row) => (
-        <span className="font-semibold text-sm text-dark">
-          {row.received_qty} {row.base_unit}
-        </span>
       )
     },
     {
@@ -548,15 +691,14 @@ const LooseProducts = () => {
   const [isUpdatePackingModalOpen, setIsUpdatePackingModalOpen] = useState(false);
   const [hubPackedCounts, setHubPackedCounts] = useState({});
 
-  // Filter allocations for current Central Hub
-  const [selectedHubFilter, setSelectedHubFilter] = useState(() => {
-    return user?.hub_name || user?.central_hub || 'All';
-  });
-
+  // Automatic allocations scoping for Central Hub
   const hubAllocations = useMemo(() => {
-    if (selectedHubFilter === 'All') return allocations;
-    return allocations.filter(a => a.central_hub.toLowerCase().includes(selectedHubFilter.toLowerCase()) || selectedHubFilter.toLowerCase().includes(a.central_hub.toLowerCase()));
-  }, [allocations, selectedHubFilter]);
+    const userHub = user?.hub_name || user?.central_hub;
+    if (!userHub) return allocations;
+    const cleanHub = String(userHub).toLowerCase().trim();
+    const matched = allocations.filter(a => a.central_hub.toLowerCase().includes(cleanHub) || cleanHub.includes(a.central_hub.toLowerCase()));
+    return matched.length > 0 ? matched : allocations;
+  }, [allocations, user]);
 
   const handleOpenUpdatePackingModal = (row) => {
     setSelectedHubAllocForPacking(row);
@@ -725,82 +867,58 @@ const LooseProducts = () => {
           title="Raw Material Packing Management"
           des="End-to-end packing workflow: configure packet sizes, allocate central hub packing, and track actual packing progress."
         />
-
-        {/* Perspective Switcher for easy testing & role alignment */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="flex items-center p-1 bg-gray-200 rounded-xl text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setPortalMode('super_admin')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                portalMode === 'super_admin' ? 'bg-white text-dark shadow-sm font-semibold' : 'text-gray-600 hover:text-dark'
-              }`}
-            >
-              Super Admin Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => setPortalMode('central_hub')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                portalMode === 'central_hub' ? 'bg-white text-emerald-700 shadow-sm font-semibold' : 'text-gray-600 hover:text-dark'
-              }`}
-            >
-              Central Hub Portal
-            </button>
-          </div>
-
-          {portalMode === 'super_admin' && superAdminTab === 'allocation' && (
+        {!isCentralHubRole && (
+          <div className="flex items-center gap-2.5">
             <HeaderButton
-              title="New Allocation"
+              title="Add Raw Material"
               icon={<PlusIcon width={16} height={16} />}
-              className="bg-[#00C900] rounded-xl px-4 py-2"
+              className="bg-[#00A63E] border border-green-600 rounded-xl text-white hover:bg-green-700 shadow-xs cursor-pointer px-4 py-2"
               titleClass="text-white font-medium text-xs leading-5"
-              hoverClass="hover:bg-green-600"
-              onClick={() => setIsCreateAllocationModalOpen(true)}
+              onClick={handleOpenAddRawMaterialModal}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
-      {/* SUPER ADMIN PORTAL VIEW (Part A: Sections 2, 3, 4)                       */}
+      {/* SUPER ADMIN PORTAL VIEW (Sections 2, 3, 4)                               */}
       {/* ========================================================================= */}
-      {portalMode === 'super_admin' && (
+      {!isCentralHubRole && (
         <div className="flex flex-col gap-4">
-          {/* Section Tabs Switcher */}
-          <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
+          {/* CRM Standard Pill Tabs Switcher */}
+          <div className="inline-flex gap-2 bg-[#E1E2E080] p-1.5 rounded-2xl self-start">
             <button
               type="button"
               onClick={() => setSuperAdminTab('packet_config')}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-sm font-inter transition-all duration-150 cursor-pointer ${
                 superAdminTab === 'packet_config'
-                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
-                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+                  ? 'bg-white text-dark shadow-sm font-semibold'
+                  : 'text-[#7E6F67] hover:text-dark font-medium'
               }`}
             >
-              Section 2: Packet Config
+              Packet Config
             </button>
             <button
               type="button"
               onClick={() => setSuperAdminTab('allocation')}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-sm font-inter transition-all duration-150 cursor-pointer ${
                 superAdminTab === 'allocation'
-                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
-                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+                  ? 'bg-white text-dark shadow-sm font-semibold'
+                  : 'text-[#7E6F67] hover:text-dark font-medium'
               }`}
             >
-              Section 3: Central Hub Packing Allocation
+              Packing Allocation
             </button>
             <button
               type="button"
               onClick={() => setSuperAdminTab('status')}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-sm font-inter transition-all duration-150 cursor-pointer ${
                 superAdminTab === 'status'
-                  ? 'bg-white text-dark shadow-sm border border-gray-200 font-semibold'
-                  : 'text-gray-600 hover:text-dark hover:bg-white/50'
+                  ? 'bg-white text-dark shadow-sm font-semibold'
+                  : 'text-[#7E6F67] hover:text-dark font-medium'
               }`}
             >
-              Section 4: Central Hub Packing Status (Consolidated)
+              Packing Status
             </button>
           </div>
 
@@ -848,12 +966,12 @@ const LooseProducts = () => {
             </div>
           )}
 
-          {/* Section 4: Central Hub Packing Status Table (Read-Only Consolidated) */}
+          {/* Section 4: Central Hub Packing Status Table (Read-Only) */}
           {superAdminTab === 'status' && (
             <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Status (Consolidated View)</h3>
+                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Status</h3>
                   <p className="text-xs text-gray-500 mt-0.5">
                     Read-only view monitoring live packing progress across all Central Hubs. Updates are owned by Central Hub records.
                   </p>
@@ -873,9 +991,9 @@ const LooseProducts = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* CENTRAL HUB PORTAL VIEW (Part B: Section 6)                               */}
+      {/* CENTRAL HUB VIEW (Only shown when logged in as Central Hub)              */}
       {/* ========================================================================= */}
-      {portalMode === 'central_hub' && (
+      {isCentralHubRole && (
         <div className="flex flex-col gap-4">
           <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -884,21 +1002,6 @@ const LooseProducts = () => {
                 <p className="text-xs text-gray-500 mt-0.5">
                   Record actual packed packet counts for assigned raw material allocations. System marks complete when required count is met.
                 </p>
-              </div>
-
-              {/* Hub Selector */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 font-medium">Filter Hub:</span>
-                <select
-                  value={selectedHubFilter}
-                  onChange={(e) => setSelectedHubFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-medium text-dark bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                >
-                  <option value="All">All Central Hubs</option>
-                  <option value="Bengaluru Central Hub">Bengaluru Central Hub</option>
-                  <option value="Delhi NCR Central Hub">Delhi NCR Central Hub</option>
-                  <option value="Mumbai Metro Central Hub">Mumbai Metro Central Hub</option>
-                </select>
               </div>
             </div>
 
@@ -966,34 +1069,36 @@ const LooseProducts = () => {
                   placeholder="e.g. 10"
                   className="w-32 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
-                <select
+                <CustomDropdown
                   value={newSizeUnit}
-                  onChange={(e) => setNewSizeUnit(e.target.value)}
-                  className="w-28 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
-                >
-                  <option value={selectedProductForConfig.base_unit}>{selectedProductForConfig.base_unit}</option>
-                  {selectedProductForConfig.base_unit === 'kg' && <option value="g">g</option>}
-                  {selectedProductForConfig.base_unit === 'Litre' && <option value="ml">ml</option>}
-                </select>
+                  onChange={(val) => setNewSizeUnit(val)}
+                  options={[
+                    { value: selectedProductForConfig.base_unit, label: selectedProductForConfig.base_unit },
+                    ...(selectedProductForConfig.base_unit === 'kg' ? [{ value: 'g', label: 'g' }] : []),
+                    ...(selectedProductForConfig.base_unit === 'Litre' ? [{ value: 'ml', label: 'ml' }] : [])
+                  ]}
+                  className="w-28 shrink-0"
+                  triggerClassName="py-2 px-3 text-sm rounded-xl border border-gray-200 bg-white text-left shadow-2xs"
+                />
                 <button
                   type="button"
                   onClick={handleAddPacketSize}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   Add Size
                 </button>
               </div>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-xs text-gray-500">
                 Adding a new size saves against this product without creating duplicate product entries.
               </p>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-gray-100">
+            <div className="flex justify-end pt-3 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => setIsPacketConfigModalOpen(false)}
-                className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                className="px-6 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
               >
                 Close
               </button>
@@ -1009,7 +1114,8 @@ const LooseProducts = () => {
         isOpen={isAllocationModalOpen}
         onClose={() => setIsAllocationModalOpen(false)}
         title={selectedAllocation ? `Define Packing Allocation — ${selectedAllocation.product_name}` : 'Define Allocation'}
-        className="max-w-2xl"
+        size="xl"
+        className="max-w-4xl"
       >
         {selectedAllocation && (
           <div className="p-6 flex flex-col gap-5">
@@ -1122,11 +1228,11 @@ const LooseProducts = () => {
             </div>
 
             {/* Modal actions */}
-            <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+            <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => setIsAllocationModalOpen(false)}
-                className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                className="px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -1134,13 +1240,13 @@ const LooseProducts = () => {
                 type="button"
                 onClick={handleSaveAllocationCounts}
                 disabled={allocationCalc.isOverAllocated || allocationCalc.totalPackets === 0}
-                className={`px-5 py-2 rounded-xl text-xs font-medium text-white transition flex items-center gap-1.5 cursor-pointer ${
+                className={`px-6 py-2.5 rounded-xl text-sm font-semibold text-white transition flex items-center gap-2 cursor-pointer shadow-sm ${
                   allocationCalc.isOverAllocated || allocationCalc.totalPackets === 0
                     ? 'bg-gray-300 cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-[#00A63E] hover:bg-green-700'
                 }`}
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4" />
                 Save Allocation
               </button>
             </div>
@@ -1155,7 +1261,8 @@ const LooseProducts = () => {
         isOpen={isStatusDetailModalOpen}
         onClose={() => setIsStatusDetailModalOpen(false)}
         title={selectedStatusRecord ? `Packing Status Details — ${selectedStatusRecord.product_name}` : 'Packing Details'}
-        className="max-w-2xl"
+        size="xl"
+        className="max-w-4xl"
       >
         {selectedStatusRecord && (() => {
           const sizes = selectedStatusRecord.allocations || [];
@@ -1165,14 +1272,6 @@ const LooseProducts = () => {
 
           return (
             <div className="p-6 flex flex-col gap-5">
-              {/* Read-Only Notice */}
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-blue-600" />
-                <span>
-                  Super Admin View: This is a read-only monitoring screen. Actual packed counts are recorded by Central Hub.
-                </span>
-              </div>
-
               {/* Record Summary */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
                 <div>
@@ -1245,11 +1344,11 @@ const LooseProducts = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-gray-100">
+              <div className="flex justify-end pt-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setIsStatusDetailModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                  className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition cursor-pointer shadow-sm"
                 >
                   Close
                 </button>
@@ -1266,7 +1365,8 @@ const LooseProducts = () => {
         isOpen={isUpdatePackingModalOpen}
         onClose={() => setIsUpdatePackingModalOpen(false)}
         title={selectedHubAllocForPacking ? `Update Packing — ${selectedHubAllocForPacking.product_name}` : 'Update Packing'}
-        className="max-w-2xl"
+        size="xl"
+        className="max-w-4xl"
       >
         {selectedHubAllocForPacking && (() => {
           const isCompleted = selectedHubAllocForPacking.packing_status === 'Completed';
@@ -1374,11 +1474,11 @@ const LooseProducts = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+              <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setIsUpdatePackingModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                  className="px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
                 >
                   {isCompleted ? 'Close' : 'Cancel'}
                 </button>
@@ -1386,9 +1486,9 @@ const LooseProducts = () => {
                   <button
                     type="button"
                     onClick={handleSavePackingProgress}
-                    className="px-5 py-2 rounded-xl text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#00A63E] hover:bg-green-700 transition flex items-center gap-2 cursor-pointer shadow-sm"
                   >
-                    <Save className="w-3.5 h-3.5" />
+                    <Save className="w-4 h-4" />
                     Save Packing Progress
                   </button>
                 )}
@@ -1399,7 +1499,180 @@ const LooseProducts = () => {
       </Dialog>
 
       {/* ========================================================================= */}
-      {/* MODAL 5: Create New Allocation (Helper for Super Admin)                   */}
+      {/* MODAL 5: Add Raw Material (Super Admin)                                   */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isAddRawMaterialModalOpen}
+        onClose={() => setIsAddRawMaterialModalOpen(false)}
+        title={editingProduct ? 'Edit Raw Material Product' : 'Add New Raw Material Product'}
+        className="max-w-xl"
+      >
+        <div className="p-6 flex flex-col gap-5">
+          {/* Raw Material Name */}
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">
+              Raw Material Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={rawMaterialName}
+              onChange={(e) => setRawMaterialName(e.target.value)}
+              placeholder="e.g. Organic Wheat Grain (Loose) or Cold Pressed Oil"
+              className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+            />
+          </div>
+
+          {/* Supplier */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-gray-700">
+                Supplier <span className="text-red-500">*</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomSupplier(!isCustomSupplier);
+                  setRawMaterialSupplier(isCustomSupplier ? (availableSuppliers[0] || '') : '');
+                }}
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium cursor-pointer"
+              >
+                {isCustomSupplier ? 'Choose existing supplier' : '+ Enter custom supplier'}
+              </button>
+            </div>
+            {isCustomSupplier ? (
+              <input
+                type="text"
+                value={rawMaterialSupplier}
+                onChange={(e) => setRawMaterialSupplier(e.target.value)}
+                placeholder="Enter supplier / farm source name"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+              />
+            ) : (
+              <CustomDropdown
+                value={rawMaterialSupplier}
+                onChange={(val) => setRawMaterialSupplier(val)}
+                options={availableSuppliers.map(s => ({ value: s, label: s }))}
+                placeholder="Select Supplier"
+                className="w-full"
+                triggerClassName="w-full py-2.5 px-3.5 text-sm rounded-xl border border-gray-300 bg-white shadow-2xs text-left"
+              />
+            )}
+          </div>
+
+          {/* Base Unit */}
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">
+              Base Measurement Unit <span className="text-red-500">*</span>
+            </label>
+            <CustomDropdown
+              value={rawMaterialBaseUnit}
+              onChange={(val) => handleBaseUnitChange(val)}
+              options={[
+                { value: 'kg', label: 'Kilogram (kg)' },
+                { value: 'Litre', label: 'Litre' },
+                { value: 'g', label: 'Gram (g)' },
+                { value: 'ml', label: 'Millilitre (ml)' },
+                { value: 'Quintal', label: 'Quintal' },
+                { value: 'Tonne', label: 'Tonne' },
+                { value: 'pieces', label: 'Pieces (pcs)' }
+              ]}
+              placeholder="Select Base Unit"
+              className="w-full"
+              triggerClassName="w-full py-2.5 px-3.5 text-sm rounded-xl border border-gray-300 bg-white shadow-2xs text-left"
+            />
+          </div>
+
+          {/* Predefined Packet Sizes */}
+          <div className="pt-2 border-t border-gray-100 flex flex-col gap-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-700 block">
+                Configured Packet Sizes <span className="text-red-500">*</span>
+              </label>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Predefine the packet sizes into which this bulk raw material can be packed.
+              </p>
+            </div>
+
+            {/* List of currently configured packet sizes */}
+            <div className="flex flex-wrap gap-2 min-h-[38px] p-2 bg-gray-50 rounded-xl border border-gray-200">
+              {rawMaterialPacketSizes.map((s) => (
+                <span
+                  key={s.id}
+                  className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
+                >
+                  <Package className="w-3.5 h-3.5 text-emerald-600" />
+                  {s.label}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveDraftSize(s.id)}
+                    className="p-0.5 hover:bg-emerald-200 text-emerald-700 rounded-full cursor-pointer transition ml-1"
+                    title="Remove size"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+              {rawMaterialPacketSizes.length === 0 && (
+                <span className="text-xs text-gray-400 italic py-1">No packet sizes added yet</span>
+              )}
+            </div>
+
+            {/* Add Size Input Row */}
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={newDraftSizeValue}
+                onChange={(e) => setNewDraftSizeValue(e.target.value)}
+                placeholder="e.g. 10"
+                className="w-28 px-3 py-2 border border-gray-300 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+              />
+              <CustomDropdown
+                value={newDraftSizeUnit}
+                onChange={(val) => setNewDraftSizeUnit(val)}
+                options={[
+                  { value: rawMaterialBaseUnit, label: rawMaterialBaseUnit },
+                  ...(rawMaterialBaseUnit === 'kg' ? [{ value: 'g', label: 'g' }] : []),
+                  ...(rawMaterialBaseUnit === 'Litre' ? [{ value: 'ml', label: 'ml' }] : [])
+                ]}
+                className="w-28 shrink-0"
+                triggerClassName="py-2 px-3 text-xs rounded-xl border border-gray-300 bg-white shadow-2xs text-left"
+              />
+              <button
+                type="button"
+                onClick={handleAddDraftSize}
+                className="px-3.5 py-2 bg-gray-800 hover:bg-black text-white rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Size
+              </button>
+            </div>
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setIsAddRawMaterialModalOpen(false)}
+              className="px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveRawMaterial}
+              className="px-6 py-2.5 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition cursor-pointer shadow-sm flex items-center gap-1.5"
+            >
+              <Save className="w-4 h-4" />
+              {editingProduct ? 'Update Raw Material' : 'Save Raw Material'}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 6: Create New Allocation (Helper for Super Admin)                   */}
       {/* ========================================================================= */}
       <Dialog
         isOpen={isCreateAllocationModalOpen}
@@ -1410,28 +1683,26 @@ const LooseProducts = () => {
         <div className="p-6 flex flex-col gap-4">
           <div>
             <label className="text-xs font-semibold text-gray-700 block mb-1">Central Hub</label>
-            <select
+            <CustomDropdown
               value={newAllocHub}
-              onChange={(e) => setNewAllocHub(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
-            >
-              {centralHubOptions.map((h, idx) => (
-                <option key={idx} value={h}>{h}</option>
-              ))}
-            </select>
+              onChange={(val) => setNewAllocHub(val)}
+              options={centralHubOptions.map(h => ({ value: h, label: h }))}
+              placeholder="Select Central Hub"
+              className="w-full"
+              triggerClassName="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 bg-white text-left shadow-2xs"
+            />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-gray-700 block mb-1">Raw Material Product</label>
-            <select
+            <CustomDropdown
               value={newAllocProductId}
-              onChange={(e) => setNewAllocProductId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} ({p.supplier})</option>
-              ))}
-            </select>
+              onChange={(val) => setNewAllocProductId(val)}
+              options={products.map(p => ({ value: p.id, label: `${p.name} (${p.supplier})` }))}
+              placeholder="Select Raw Material"
+              className="w-full"
+              triggerClassName="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 bg-white text-left shadow-2xs"
+            />
           </div>
 
           <div>
@@ -1457,9 +1728,56 @@ const LooseProducts = () => {
             <button
               type="button"
               onClick={handleCreateNewAllocation}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-medium transition cursor-pointer"
+              className="px-5 py-2 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-sm"
             >
               Create Allocation
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL 7: Delete Raw Material Confirmation (Super Admin)                   */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setProductToDelete(null);
+        }}
+        title="Delete Raw Material Product"
+        className="max-w-md"
+      >
+        <div className="p-6 flex flex-col gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-100">
+              <Trash2 className="w-5 h-5 text-red-600" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-900">Are you sure you want to delete this raw material?</p>
+              <p className="text-xs text-gray-500 mt-1">
+                <span className="font-medium text-gray-800">{productToDelete?.name}</span> ({productToDelete?.supplier}) will be permanently deleted from raw material configurations.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                setProductToDelete(null);
+              }}
+              className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-sm"
+            >
+              Delete
             </button>
           </div>
         </div>

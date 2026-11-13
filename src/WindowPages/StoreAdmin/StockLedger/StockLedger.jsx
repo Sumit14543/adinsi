@@ -1,6 +1,6 @@
 // StockLedger/index.jsx
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo} from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { ClipBoardIcon, SearchIcon, DownloadIcon, PlusIcon, GrowIcon, DownIcon } from '../../../assets/SvgIcons/SvgIcons';

@@ -22,6 +22,7 @@ const MultiReasonDropdown = ({
   const [isOpen, setIsOpen] = useState(false);
   const [showOtherInput, setShowOtherInput] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [customQty, setCustomQty] = useState('1');
   const [inputDrafts, setInputDrafts] = useState({});
   const containerRef = useRef(null);
 
@@ -186,14 +187,16 @@ const MultiReasonDropdown = ({
   const handleAddCustom = () => {
     const trimmed = customText.trim();
     if (trimmed) {
+      const parsedQty = parseInt(customQty, 10);
+      const qty = !isNaN(parsedQty) && parsedQty > 0 ? parsedQty : 1;
       const filtered = activeNonNone;
-      if (!filtered.includes(trimmed)) {
-        const newCounts = { ...countsMap, [trimmed]: 1 };
-        setInputDrafts(prev => ({ ...prev, [trimmed]: '1' }));
-        emitChange([...filtered, trimmed], newCounts);
-      }
+      const nextList = filtered.includes(trimmed) ? filtered : [...filtered, trimmed];
+      const newCounts = { ...countsMap, [trimmed]: qty };
+      setInputDrafts(prev => ({ ...prev, [trimmed]: String(qty) }));
+      emitChange(nextList, newCounts);
     }
     setCustomText('');
+    setCustomQty('1');
     setShowOtherInput(false);
   };
 
@@ -262,7 +265,10 @@ const MultiReasonDropdown = ({
             direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } w-full min-w-[270px] max-w-[320px] bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden py-1 max-h-64 overflow-y-auto animate-in fade-in duration-150`}
         >
-          {options.filter(o => o !== 'Other').map((opt, idx) => {
+          {[
+            ...options.filter(o => o !== 'Other'),
+            ...activeNonNone.filter(r => !options.includes(r))
+          ].map((opt, idx) => {
             const isSelected = opt === 'None'
               ? isNoneOnly
               : activeNonNone.includes(opt);
@@ -351,37 +357,75 @@ const MultiReasonDropdown = ({
                 <span>Add Custom Reason</span>
               </div>
             ) : (
-              <div className="p-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="text"
-                  autoFocus
-                  maxLength={40}
-                  placeholder="Enter reason..."
-                  value={customText}
-                  onChange={(e) => setCustomText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddCustom();
-                    }
-                  }}
-                  className="flex-1 text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-[#00A63E] bg-white font-medium text-gray-900"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddCustom}
-                  className="px-2.5 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs shrink-0"
-                >
-                  Add
-                </button>
-                <button
-                  type="button"
-                  title="Cancel"
-                  onClick={() => setShowOtherInput(false)}
-                  className="p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+              <div className="p-2.5 flex flex-col gap-2 bg-gray-50/70" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={40}
+                    placeholder="Enter reason..."
+                    value={customText}
+                    onChange={(e) => setCustomText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddCustom();
+                      }
+                    }}
+                    className="flex-1 min-w-0 text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#00A63E] focus:ring-1 focus:ring-[#00A63E] bg-white font-medium text-gray-900"
+                  />
+                  <button
+                    type="button"
+                    title="Cancel"
+                    onClick={() => setShowOtherInput(false)}
+                    className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-2xs">
+                    <span className="text-[10px] text-gray-400 font-medium">Qty:</span>
+                    <div className="flex items-center border border-gray-300 rounded-md bg-white overflow-hidden shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => setCustomQty(prev => String(Math.max(1, (parseInt(prev, 10) || 1) - 1)))}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Decrease"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={customQty}
+                        onChange={(e) => setCustomQty(e.target.value)}
+                        onBlur={() => {
+                          const parsed = parseInt(customQty, 10);
+                          setCustomQty(isNaN(parsed) || parsed < 1 ? '1' : String(parsed));
+                        }}
+                        className="w-10 h-6 px-1 text-center text-xs font-bold text-gray-900 focus:outline-none bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        title="Specify quantity for custom reason"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setCustomQty(prev => String((parseInt(prev, 10) || 1) + 1))}
+                        className="w-5 h-6 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer select-none transition"
+                        title="Increase"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-gray-500 font-medium">pcs</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCustom}
+                    className="px-3 py-1.5 bg-[#00A63E] hover:bg-green-700 text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
               </div>
             )}
           </div>

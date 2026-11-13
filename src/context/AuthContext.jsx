@@ -347,10 +347,24 @@ export const AuthProvider = ({ children }) => {
       'DM': 'DELIVERY_MAN',
       'OPERATIONS_MANAGER': 'SUPER_ADMIN',
       'CENTRAL_HUB_ADMIN': 'SUPER_ADMIN',
+      'CHA': 'SUPER_ADMIN',
+      'OM': 'SUPER_ADMIN',
+      'CENTRAL_HUB_MANAGER': 'SUPER_ADMIN',
+      'CENTRAL_HUB': 'SUPER_ADMIN',
+      'CENTRAL_HUB_INVENTORY_MANAGER': 'SUPER_ADMIN',
     };
 
-    const normalized = String(user.user_type || '').toUpperCase();
-    return roleMap[normalized] || normalized || null;
+    let fallbackRole = '';
+    try {
+      fallbackRole = localStorage.getItem('role') || localStorage.getItem('userRole') || '';
+    } catch {}
+
+    const normalized = String(user.user_type || user.role || user.role_name || user.userType || fallbackRole || '').toUpperCase().trim();
+    if (roleMap[normalized]) return roleMap[normalized];
+    if (normalized.includes('STORE')) return 'STORE_ADMIN';
+    if (normalized.includes('SUPER') || normalized.includes('HUB') || normalized.includes('ADMIN')) return 'SUPER_ADMIN';
+    if (normalized.includes('EXEC') || normalized.includes('CUST')) return 'EXECUTIVE';
+    return roleMap[normalized] || normalized || 'SUPER_ADMIN';
   };
 
   return (

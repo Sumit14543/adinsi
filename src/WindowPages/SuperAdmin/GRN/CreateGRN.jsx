@@ -18,16 +18,16 @@ const CreateGRN = () => {
   const [isLoading, setIsLoading] = useState(false)
 
   // Table data matching the image
-  const itemsData = [
-    { id: 1, product: 'Tomatoes', unit: 'kg', ordered: 50, received: 50, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 2, product: 'Onions', unit: 'kg', ordered: 30, received: 30, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 3, product: 'Potatoes', unit: 'kg', ordered: 45, received: 45, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 4, product: 'Cauliflower', unit: 'kg', ordered: 15, received: 15, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 5, product: 'Cabbage', unit: 'kg', ordered: 10, received: 10, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 6, product: 'Carrots', unit: 'kg', ordered: 20, received: 20, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 7, product: 'Capsicum', unit: 'kg', ordered: 12, received: 12, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-    { id: 8, product: 'Broccoli', unit: 'kg', ordered: 8, received: 8, damaged: 0, batchNo: 'BTH-XXX', expiry: '' },
-  ];
+  const [itemsData, setItemsData] = useState([
+    { id: 1, product: 'Tomatoes', unit: 'kg', ordered: 50, received: 50, damaged: 0, batchNo: 'BTH-TOM-001', mfgDate: '2026-02-10', expiry: '2026-02-28' },
+    { id: 2, product: 'Onions', unit: 'kg', ordered: 30, received: 30, damaged: 0, batchNo: 'BTH-ONI-002', mfgDate: '2026-02-09', expiry: '2026-03-05' },
+    { id: 3, product: 'Potatoes', unit: 'kg', ordered: 45, received: 45, damaged: 0, batchNo: 'BTH-POT-003', mfgDate: '2026-02-08', expiry: '2026-03-15' },
+    { id: 4, product: 'Cauliflower', unit: 'kg', ordered: 15, received: 15, damaged: 0, batchNo: 'BTH-CAU-004', mfgDate: '2026-02-11', expiry: '2026-02-24' },
+    { id: 5, product: 'Cabbage', unit: 'kg', ordered: 10, received: 10, damaged: 0, batchNo: 'BTH-CAB-005', mfgDate: '2026-02-10', expiry: '2026-02-25' },
+    { id: 6, product: 'Carrots', unit: 'kg', ordered: 20, received: 20, damaged: 0, batchNo: 'BTH-CAR-006', mfgDate: '2026-02-12', expiry: '2026-03-02' },
+    { id: 7, product: 'Capsicum', unit: 'kg', ordered: 12, received: 12, damaged: 0, batchNo: 'BTH-CAP-007', mfgDate: '2026-02-11', expiry: '2026-02-26' },
+    { id: 8, product: 'Broccoli', unit: 'kg', ordered: 8, received: 8, damaged: 0, batchNo: 'BTH-BRO-008', mfgDate: '2026-02-12', expiry: '2026-02-27' },
+  ]);
 
   const itemsColumns = [
     {
@@ -107,18 +107,42 @@ const CreateGRN = () => {
       ),
     },
     {
+      header: 'MFG DATE',
+      accessor: 'mfgDate',
+      minWidth: '120px',
+      headerClassName: 'text-center flex justify-center',
+      cellClassName: 'text-center',
+      render: (row, idx) => (
+        <input
+          type="date"
+          defaultValue={row.mfgDate}
+          disabled={isLoading}
+          className={`w-32 p-1 border border-white focus:bg-white focus:border-gray-300 bg-[#f3f3f5] rounded-md focus:outline-none text-left ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+          onChange={(e) => {
+            const val = e.target.value;
+            setItemsData(prev => prev.map((item, i) => i === idx ? { ...item, mfgDate: val } : item));
+          }}
+        />
+      ),
+    },
+    {
       header: 'EXPIRY DATE',
       accessor: 'expiry',
       minWidth: '120px',
       headerClassName: 'text-center flex justify-center',
       cellClassName: 'text-center',
-      render: (row) => (
+      render: (row, idx) => (
         <input
           type="date"
           defaultValue={row.expiry}
           disabled={isLoading}
-          className={`w-30 p-1 border border-white focus:bg-white focus:border-gray-300 bg-[#f3f3f5] rounded-md focus:outline-none text-left ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+          className={`w-32 p-1 border border-white focus:bg-white focus:border-gray-300 bg-[#f3f3f5] rounded-md focus:outline-none text-left ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
             }`}
+          onChange={(e) => {
+            const val = e.target.value;
+            setItemsData(prev => prev.map((item, i) => i === idx ? { ...item, expiry: val } : item));
+          }}
         />
       ),
     },

@@ -377,8 +377,8 @@ const Suppliers = ({
       id: 'supplier',
       header: 'Supplier',
       accessor: 'supp_name',
-      minWidth: '200px',
-      cellClassName: "text-sm pl-3 font-medium text-gray-900",
+      minWidth: '240px',
+      cellClassName: "text-sm pl-3 font-medium text-gray-900 min-w-0",
       headerClassName: "flex justify-center",
       render: (row) => {
         let rawType = row.material_type || row.supp_material_type || row.materialType;
@@ -400,7 +400,7 @@ const Suppliers = ({
 
         return (
           <div className="flex flex-col min-w-0">
-            <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
+            <span className="font-inter font-medium text-sm text-dark leading-snug break-words" title={row.supp_name}>{row.supp_name || 'N/A'}</span>
           </div>
         );
       }
@@ -735,16 +735,16 @@ const Suppliers = ({
         id: 'supplier',
         header: 'SUPPLIER',
         accessor: 'supp_name',
-        minWidth: '200px',
-        cellClassName: "pl-3",
+        minWidth: '280px',
+        cellClassName: "pl-3 min-w-0",
         headerClassName: "text-left pl-3",
         render: (row) => (
-          <div className="flex items-center gap-3 py-1">
+          <div className="flex items-center gap-3 py-1 min-w-0 w-full">
             <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
               {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="font-inter font-medium text-sm text-dark leading-snug break-words" title={row.supp_name}>
                 {row.supp_name}
               </span>
               <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
@@ -756,14 +756,15 @@ const Suppliers = ({
         id: 'location',
         header: 'LOCATION',
         accessor: 'supp_city',
-        minWidth: '140px',
+        minWidth: '150px',
+        cellClassName: "min-w-0",
         headerClassName: "text-left",
         render: (row) => (
-          <div className="flex items-start gap-1.5">
+          <div className="flex items-start gap-1.5 min-w-0 overflow-hidden">
             <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
-            <div className="flex flex-col">
-              <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
-              <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
+            <div className="flex flex-col min-w-0 overflow-hidden">
+              <span className="font-inter font-normal text-sm text-[#434241] truncate block">{row.supp_city || 'N/A'},</span>
+              <span className="font-inter font-normal text-xs text-[#7E6F67] truncate block">{row.supp_pin || 'N/A'}</span>
             </div>
           </div>
         )
@@ -772,17 +773,18 @@ const Suppliers = ({
         id: 'contact',
         header: 'CONTACT',
         accessor: 'supp_mobile',
-        minWidth: '230px',
+        minWidth: '220px',
+        cellClassName: "min-w-0",
         headerClassName: "text-left",
         render: (row) => (
-          <div className="flex gap-2 items-start py-1">
+          <div className="flex gap-2 items-start py-1 min-w-0 overflow-hidden">
             <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
-                <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
+            <div className="flex flex-col min-w-0 overflow-hidden">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+                <span className="text-sm text-[#434241] font-normal truncate block">{row.supp_mobile || 'N/A'}</span>
               </div>
-              <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
+              <span className="text-xs text-[#7E6F67] truncate block mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
             </div>
           </div>
         )
@@ -885,16 +887,16 @@ const Suppliers = ({
         id: 'supplier',
         header: 'SUPPLIER',
         accessor: 'supp_name',
-        minWidth: '200px',
-        cellClassName: "pl-3",
+        minWidth: '280px',
+        cellClassName: "pl-3 min-w-0",
         headerClassName: "text-left pl-3",
         render: (row) => (
-          <div className="flex items-center gap-3 py-1">
+          <div className="flex items-center gap-3 py-1 min-w-0 w-full">
             <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#008236] font-semibold text-xs flex items-center justify-center shrink-0 border border-emerald-200">
               {row.supp_name?.substring(0, 2).toUpperCase() || 'RS'}
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-inter font-medium text-sm text-dark leading-5 truncate" title={row.supp_name}>
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="font-inter font-medium text-sm text-dark leading-snug break-words" title={row.supp_name}>
                 {row.supp_name}
               </span>
               <span className="font-inter text-xs text-[#7E6F67]">{row.category_name || 'Regional Supplier'}</span>
@@ -906,12 +908,13 @@ const Suppliers = ({
         id: 'location',
         header: 'LOCATION',
         accessor: 'supp_city',
-        minWidth: '140px',
+        minWidth: '150px',
+        cellClassName: "min-w-0",
         headerClassName: "text-left",
         render: (row) => (
-          <div className="flex items-start gap-1.5">
+          <div className="flex items-start gap-1.5 min-w-0">
             <LocationIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span className="font-inter font-normal text-sm text-[#434241]">{row.supp_city || 'N/A'},</span>
               <span className="font-inter font-normal text-xs text-[#7E6F67]">{row.supp_pin || 'N/A'}</span>
             </div>
@@ -922,14 +925,15 @@ const Suppliers = ({
         id: 'contact',
         header: 'CONTACT',
         accessor: 'supp_mobile',
-        minWidth: '230px',
+        minWidth: '220px',
+        cellClassName: "min-w-0",
         headerClassName: "text-left",
         render: (row) => (
-          <div className="flex gap-2 items-start py-1">
+          <div className="flex gap-2 items-start py-1 min-w-0">
             <PhoneIcon width={14} height={14} stroke={'#7E6F67'} className="mt-0.5 flex-shrink-0" />
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${row.supp_mobile_verified ? 'bg-[#008236]' : 'bg-red-500'}`} />
                 <span className="text-sm text-[#434241] font-normal">{row.supp_mobile || 'N/A'}</span>
               </div>
               <span className="text-xs text-[#7E6F67] break-all mt-0.5 leading-tight">{row.supp_email || 'N/A'}</span>
@@ -943,14 +947,14 @@ const Suppliers = ({
         accessor: 'requested_by_admin',
         minWidth: '185px',
         headerClassName: "text-left pl-3",
-        cellClassName: "pl-3",
+        cellClassName: "pl-3 min-w-0",
         render: (row) => {
           const isStoreAdmin = String(row.requested_by_admin || '').toLowerCase().includes('store');
           const sourceName = row.requested_by_source || row.requested_by_store || (
             isStoreAdmin ? 'Koramangala Store #105' : 'Central Hub Pune'
           );
           return (
-            <div className="flex flex-col items-start gap-1 py-1">
+            <div className="flex flex-col items-start gap-1 py-1 min-w-0 overflow-hidden">
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit border ${
                 isStoreAdmin
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -963,7 +967,7 @@ const Suppliers = ({
                 )}
                 {isStoreAdmin ? 'Store Admin' : 'Central Hub Admin'}
               </span>
-              <span className="font-inter text-xs text-[#52525B] font-medium pl-0.5 truncate max-w-[185px]" title={sourceName}>
+              <span className="font-inter text-xs text-[#52525B] font-medium pl-0.5 truncate max-w-[185px] block" title={sourceName}>
                 {sourceName}
               </span>
             </div>
@@ -974,9 +978,9 @@ const Suppliers = ({
         id: 'approval_status',
         header: 'APPROVAL STATUS',
         accessor: 'approval_status',
-        minWidth: '150px',
+        minWidth: '160px',
         headerClassName: "text-center flex justify-center",
-        cellClassName: "flex justify-center items-center",
+        cellClassName: "flex justify-center items-center min-w-0",
         render: (row) => {
           if (row.approval_status === 'Approved') {
             return (

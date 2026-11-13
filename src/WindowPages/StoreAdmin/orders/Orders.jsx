@@ -11,6 +11,9 @@ import {
 import DropDownFiltersContainer from '../../../components/DeshBoardComponents/DropDownFiltesContainer'; // Fix typo in import
 import { useDashboard } from '../../../hooks/useDashboard';
 import { useLocation, useNavigate } from 'react-router-dom';
+import AssignDeliveryModal from '../../../components/DeshBoardComponents/common/AssignDeliveryModal';
+import ConfirmationDialog from '../../../components/DeshBoardComponents/common/ConfirmationDialog';
+import { toast } from 'sonner';
 
 const Orders = () => {
   const [ordersData, setOrdersData] = useState([]);
@@ -31,6 +34,96 @@ const Orders = () => {
     dateRange: { startDate: '', endDate: '' },
     searchTerm: ''
   });
+
+  // Assign Partner Modal & Confirmation State
+  const activeDeliveryPartners = [
+    // Online partners
+    {
+      status: 'online',
+      name: 'Faizan Khan',
+      numOfOrders: 3,
+      partnerImage: 'https://randomuser.me/api/portraits/men/32.jpg',
+      phone: '+91 9876543210'
+    },
+    {
+      status: 'online',
+      name: 'Rajesh Kumar',
+      numOfOrders: 5,
+      partnerImage: 'https://randomuser.me/api/portraits/men/45.jpg',
+      phone: '+91 9876543211'
+    },
+    {
+      status: 'online',
+      name: 'Priya Sharma',
+      numOfOrders: 2,
+      partnerImage: 'https://randomuser.me/api/portraits/women/68.jpg',
+      phone: '+91 9876543212'
+    },
+    // Offline partners
+    {
+      status: 'offline',
+      name: 'Amit Patel',
+      numOfOrders: 0,
+      partnerImage: 'https://randomuser.me/api/portraits/men/22.jpg',
+      phone: '+91 9876543213'
+    },
+    {
+      status: 'offline',
+      name: 'Sunita Reddy',
+      numOfOrders: 1,
+      partnerImage: 'https://randomuser.me/api/portraits/women/44.jpg',
+      phone: '+91 9876543214'
+    },
+    {
+      status: 'offline',
+      name: 'Vikram Singh',
+      numOfOrders: 4,
+      partnerImage: 'https://randomuser.me/api/portraits/men/56.jpg',
+      phone: '+91 9876543215'
+    }
+  ];
+
+  const [selectedOrderForAssign, setSelectedOrderForAssign] = useState(null);
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const [assignedPartnerInfo, setAssignedPartnerInfo] = useState(null);
+
+  const handleOpenAssignModal = (order) => {
+    setSelectedOrderForAssign(order);
+    setIsAssignModalOpen(true);
+  };
+
+  const handleAssignPartner = (partner) => {
+    if (!selectedOrderForAssign) return;
+
+    // Update order in state
+    setOrdersData(prev => prev.map(o => {
+      if (o.id === selectedOrderForAssign.id) {
+        return {
+          ...o,
+          assignTo: partner.name,
+          assignToPhoneNumber: partner.phone,
+          assignToImage: partner.partnerImage
+        };
+      }
+      return o;
+    }));
+
+    setAssignedPartnerInfo({
+      partnerName: partner.name,
+      orderId: selectedOrderForAssign.id
+    });
+
+    setIsAssignModalOpen(false);
+    setIsConfirmationModalOpen(true);
+    toast.success(`Partner ${partner.name} assigned to order ${selectedOrderForAssign.id}`);
+  };
+
+  const handleConfirmationClose = () => {
+    setIsConfirmationModalOpen(false);
+    setAssignedPartnerInfo(null);
+    setSelectedOrderForAssign(null);
+  };
 
   // Generate filter config dynamically based on data
   const filterConfig = generateFilterConfig(statusFilters, dummyOrdersData, "All");
@@ -227,16 +320,25 @@ const Orders = () => {
       id: 'assignTo',
       header: 'Assign To',
       accessor: 'assignTo',
-      headerClassName:" flex justify-center",
+      headerClassName: "flex justify-center",
 
       render: (row) => {
         const isEmpty = !row.assignTo || row.assignTo === '';
+        if (isEmpty) {
+          return (
+            <button
+              type="button"
+              onClick={() => handleOpenAssignModal(row)}
+              className="border py-2 px-3 justify-center items-center flex rounded-[10px] text-xs font-medium cursor-pointer transition-all bg-[#B84F0A33]/40 border-[#B84F0A33]/90 text-[#B84F0A] hover:bg-[#B84F0A33]/60"
+              title="Click to assign delivery partner"
+            >
+              Assign Partner
+            </button>
+          );
+        }
         return (
-          <div className={`border py-2 px-2 justify-center items-center flex rounded-[10px] ${isEmpty
-            ? 'bg-[#B84F0A33]/40 border-[#B84F0A33]/90 text-[#B84F0A]'
-            : 'bg-light border-[#E9E9E9]'
-            }`}>
-            {isEmpty ? 'Assign Partner' : row.assignTo}
+          <div className="border py-2 px-3 justify-center items-center flex rounded-[10px] text-xs font-medium bg-light border-[#E9E9E9] text-dark select-none">
+            {row.assignTo}
           </div>
         );
       }
@@ -329,6 +431,34 @@ const Orders = () => {
         isLoading={loading}
         emptyMessage="No orders found"
         rowsPerPage={10}
+      />
+
+      {/* Assign Delivery Modal */}
+      <AssignDeliveryModal
+        isOpen={isAssignModalOpen}
+        onClose={() => {
+          setIsAssignModalOpen(false);
+          setSelectedOrderForAssign(null);
+        }}
+        onAssign={handleAssignPartner}
+        activeDeliveryPartners={activeDeliveryPartners}
+        orderId={selectedOrderForAssign?.id || '#ORD-001'}
+        initiallyAssignedPartner={
+          selectedOrderForAssign?.assignTo
+            ? {
+                name: selectedOrderForAssign.assignTo,
+                status: 'online'
+              }
+            : null
+        }
+      />
+
+      {/* Confirmation Dialog */}
+      <ConfirmationDialog
+        isOpen={isConfirmationModalOpen}
+        onClose={handleConfirmationClose}
+        orderId={assignedPartnerInfo?.orderId || selectedOrderForAssign?.id || '#ORD-001'}
+        partnerName={assignedPartnerInfo?.partnerName || 'Faizan Khan'}
       />
 
     </div>

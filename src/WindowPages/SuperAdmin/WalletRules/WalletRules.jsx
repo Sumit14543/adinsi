@@ -1,5 +1,5 @@
 // StockAlerts.jsx
-import React, { useState } from 'react'
+import React, {useState, useEffect} from 'react'
 import Title from '../../../components/DeshBoardComponents/common/Title'
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton'
 import { AlertIcon, BellIcon2, CardIcon, ClockIcon, FlashIcon, GrowIcon, LowStockIcon, PlusIcon, RupeeIcon, SettingIcon } from '../../../assets/SvgIcons/SvgIcons'

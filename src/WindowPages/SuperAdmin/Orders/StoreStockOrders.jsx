@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
-import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import Card from '../DeliveryPartners/components/Card';
 import { StoreIcon, CubeIcon, ClockIcon, CheckCircleIcon, PhoneIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Eye, CheckCircle2, Clock, Truck, AlertCircle, ShoppingBag, X } from 'lucide-react';
@@ -432,22 +431,6 @@ const StoreStockOrders = () => {
                   <span className="font-inter text-xs text-[#7E6F67] font-medium">Current Status:</span>
                   <div>{getStatusBadge(selectedOrder.status)}</div>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-inter text-xs text-[#7E6F67] font-medium">Update Status:</span>
-                  <CustomDropdown
-                    value={selectedOrder.status}
-                    onChange={(val) => handleStatusChange(selectedOrder.id, val)}
-                    options={[
-                      { value: 'Pending', label: 'Pending' },
-                      { value: 'Processing', label: 'Processing' },
-                      { value: 'Ready for Dispatch', label: 'Ready for Dispatch' },
-                      { value: 'Dispatched', label: 'Dispatched' },
-                      { value: 'Delivered', label: 'Delivered' }
-                    ]}
-                    className="min-w-[170px]"
-                    triggerClassName="py-1.5 px-3 text-xs font-semibold rounded-xl border border-bordrColor bg-white shadow-2xs"
-                  />
-                </div>
               </div>
 
               {/* Product items list */}
@@ -519,45 +502,6 @@ const StoreStockOrders = () => {
                 >
                   Close
                 </button>
-                {selectedOrder.status === 'Pending' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleStatusChange(selectedOrder.id, 'Processing');
-                      setSelectedOrder(null);
-                    }}
-                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Accept & Process Order</span>
-                  </button>
-                )}
-                {selectedOrder.status === 'Processing' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleStatusChange(selectedOrder.id, 'Ready for Dispatch');
-                      setSelectedOrder(null);
-                    }}
-                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Truck className="w-4 h-4" />
-                    <span>Mark Ready for Dispatch</span>
-                  </button>
-                )}
-                {selectedOrder.status === 'Ready for Dispatch' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleStatusChange(selectedOrder.id, 'Dispatched');
-                      setSelectedOrder(null);
-                    }}
-                    className="px-5 py-2 font-inter font-semibold text-xs text-white bg-[#00A63E] hover:bg-[#008236] rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Truck className="w-4 h-4" />
-                    <span>Dispatch Order</span>
-                  </button>
-                )}
               </div>
             </div>
           </div>

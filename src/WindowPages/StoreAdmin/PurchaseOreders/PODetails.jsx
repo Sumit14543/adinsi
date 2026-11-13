@@ -23,9 +23,16 @@ const PODetails = ({ isOpen, onClose, poData }) => {
   };
 
   // Create a delivered date (for demo purposes, using expectedDelivery + 2 days)
-  const deliveredDate = poData.status === 'delivered'
-    ? new Date(new Date(poData.expectedDelivery).setDate(new Date(poData.expectedDelivery).getDate() + 2)).toISOString().split('T')[0]
-    : null;
+  let deliveredDate = null;
+  if (poData?.status === 'delivered' && poData?.expectedDelivery) {
+    try {
+      const d = new Date(poData.expectedDelivery);
+      if (!isNaN(d.getTime())) {
+        d.setDate(d.getDate() + 2);
+        deliveredDate = d.toISOString().split('T')[0];
+      }
+    } catch {}
+  }
 
   return (
     <Dialog
@@ -51,7 +58,7 @@ const PODetails = ({ isOpen, onClose, poData }) => {
                       'bg-[#F3F4F6] text-[#364153]'}`}
             >
               {poData.status === 'in_transit' ? 'In Transit' :
-                poData.status.charAt(0).toUpperCase() + poData.status.slice(1)}
+                String(poData?.status || 'pending').charAt(0).toUpperCase() + String(poData?.status || 'pending').slice(1)}
             </span>
 
           </div>
@@ -88,7 +95,7 @@ const PODetails = ({ isOpen, onClose, poData }) => {
               </tr>
             </thead>
             <tbody>
-              {poData.itemsList.map((item, index) => (
+              {(poData?.itemsList || (Array.isArray(poData?.items) ? poData.items : [])).map((item, index) => (
                 <tr key={index} className="border-b border-gray-100">
                   <td className="py-3 px-4 text-dark">{item.name}</td>
                   <td className="py-3 px-4 text-[#7E6F67]">

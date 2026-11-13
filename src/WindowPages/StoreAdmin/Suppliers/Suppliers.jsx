@@ -55,9 +55,11 @@ const Suppliers = () => {
       setAllRegionalSuppliers(getStoredRegionalSuppliers());
     };
     window.addEventListener('storage', handleSync);
+    window.addEventListener('regional_suppliers_updated', handleSync);
     window.addEventListener('focus', handleSync);
     return () => {
       window.removeEventListener('storage', handleSync);
+      window.removeEventListener('regional_suppliers_updated', handleSync);
       window.removeEventListener('focus', handleSync);
     };
   }, []);
@@ -185,19 +187,6 @@ const Suppliers = () => {
       )
     },
     {
-      id: 'store',
-      header: 'STORE',
-      accessor: 'requested_by_source',
-      minWidth: '160px',
-      headerClassName: 'text-left',
-      render: (row) => (
-        <div className="flex items-center gap-1.5 text-xs text-[#374151]">
-          <StoreIcon width={14} height={14} stroke={'#00A63E'} />
-          <span className="font-medium truncate">{row.requested_by_source || currentStoreName}</span>
-        </div>
-      )
-    },
-    {
       id: 'total_orders',
       header: 'ORDERS',
       accessor: 'supp_orders',
@@ -267,28 +256,30 @@ const Suppliers = () => {
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [newCommentText, setNewCommentText] = useState('');
 
-  const pendingRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Pending Approval').length, [storeScopedSuppliers]);
-  const approvedRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Approved').length, [storeScopedSuppliers]);
-  const rejectedRequestsCount = useMemo(() => storeScopedSuppliers.filter(s => s.approval_status === 'Rejected').length, [storeScopedSuppliers]);
+  // Only non-approved requests (Pending Approval & Rejected) belong to Requested Suppliers
+  // Once a Regional Supplier is approved by the Super Admin, they are automatically moved to Regional Supplier Listing
+  const requestedSuppliers = useMemo(() => {
+    return storeScopedSuppliers.filter(s => s.approval_status !== 'Approved');
+  }, [storeScopedSuppliers]);
+
+  const pendingRequestsCount = useMemo(() => requestedSuppliers.filter(s => s.approval_status === 'Pending Approval').length, [requestedSuppliers]);
+  const rejectedRequestsCount = useMemo(() => requestedSuppliers.filter(s => s.approval_status === 'Rejected').length, [requestedSuppliers]);
 
   const requestBadges = useMemo(() => [
-    { title: 'Total Requests', value: storeScopedSuppliers.length },
+    { title: 'Total Requests', value: requestedSuppliers.length },
     { title: 'Pending Approval', value: pendingRequestsCount },
-    { title: 'Approved Requests', value: approvedRequestsCount },
     { title: 'Rejected Requests', value: rejectedRequestsCount },
-  ], [storeScopedSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [requestedSuppliers.length, pendingRequestsCount, rejectedRequestsCount]);
 
   const requestFilterTabs = useMemo(() => [
-    { id: 'all', label: 'All Requests', count: storeScopedSuppliers.length },
+    { id: 'all', label: 'All Requests', count: requestedSuppliers.length },
     { id: 'pending', label: 'Pending Approval', count: pendingRequestsCount },
-    { id: 'approved', label: 'Approved', count: approvedRequestsCount },
     { id: 'rejected', label: 'Rejected', count: rejectedRequestsCount },
-  ], [storeScopedSuppliers.length, pendingRequestsCount, approvedRequestsCount, rejectedRequestsCount]);
+  ], [requestedSuppliers.length, pendingRequestsCount, rejectedRequestsCount]);
 
   const filteredRequests = useMemo(() => {
-    let list = [...storeScopedSuppliers];
+    let list = [...requestedSuppliers];
     if (requestSubTab === 'pending') list = list.filter(s => s.approval_status === 'Pending Approval');
-    if (requestSubTab === 'approved') list = list.filter(s => s.approval_status === 'Approved');
     if (requestSubTab === 'rejected') list = list.filter(s => s.approval_status === 'Rejected');
 
     if (requestSearch.trim()) {
@@ -302,7 +293,7 @@ const Suppliers = () => {
       );
     }
     return list;
-  }, [storeScopedSuppliers, requestSubTab, requestSearch]);
+  }, [requestedSuppliers, requestSubTab, requestSearch]);
 
   const handleOpenCommentsModal = (supplier) => {
     setSelectedCommentSupplier(supplier);
@@ -615,7 +606,7 @@ const Suppliers = () => {
       {activeSection === 'requests' && (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-1 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-1 w-full">
             {requestBadges.map((item, index) => (
               <div key={index} className="bg-white flex flex-col justify-between px-6 py-3 gap-2 w-full border-2 rounded-2xl border-gray-200">
                 <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>

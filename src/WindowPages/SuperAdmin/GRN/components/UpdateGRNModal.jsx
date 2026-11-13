@@ -27,6 +27,16 @@ const UpdateGRNModal = ({
     ? (isSO ? grnData.poNumber.replace(/^PO/i, 'SO') : grnData.poNumber)
     : `${currentOrderLabel}001`;
 
+  const toDateInputString = (dateVal, defaultDateStr) => {
+    if (!dateVal) return defaultDateStr;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) return dateVal;
+    const d = new Date(dateVal);
+    if (!isNaN(d.getTime())) {
+      return d.toISOString().split('T')[0];
+    }
+    return defaultDateStr;
+  };
+
   // Initialize receiving items from grnData.itemsList or defaults
   const [items, setItems] = useState([]);
   const [receivedBy, setReceivedBy] = useState('Rajesh Kumar');
@@ -64,6 +74,8 @@ const UpdateGRNModal = ({
             received,
             damaged: item.damaged ?? 0,
             batches,
+            mfgDate: toDateInputString(item.mfgDate, '2026-02-10'),
+            expiryDate: toDateInputString(item.expiryDate, '2026-05-10'),
             unit: item.unit || 'pcs'
           };
         })
@@ -71,10 +83,10 @@ const UpdateGRNModal = ({
     } else {
       // Default items when itemsList is not explicitly populated
       const defaultProducts = [
-        { name: 'Organic Tomatoes', sku: 'TOM01', ordered: 50, unit: 'kg' },
-        { name: 'Fresh Potatoes', sku: 'POT02', ordered: 45, unit: 'kg' },
-        { name: 'Pure Milk 1L', sku: 'MLK01', ordered: 40, unit: 'L' },
-        { name: 'Sharbati Atta 5kg', sku: 'ATT01', ordered: 55, unit: 'bags' }
+        { name: 'Organic Tomatoes', sku: 'TOM01', ordered: 50, unit: 'kg', mfgDate: '2026-02-10', expiryDate: '2026-02-25' },
+        { name: 'Fresh Potatoes', sku: 'POT02', ordered: 45, unit: 'kg', mfgDate: '2026-02-08', expiryDate: '2026-03-15' },
+        { name: 'Pure Milk 1L', sku: 'MLK01', ordered: 40, unit: 'L', mfgDate: '2026-02-12', expiryDate: '2026-02-18' },
+        { name: 'Sharbati Atta 5kg', sku: 'ATT01', ordered: 55, unit: 'bags', mfgDate: '2026-01-20', expiryDate: '2026-07-20' }
       ];
 
       setItems(
@@ -88,6 +100,8 @@ const UpdateGRNModal = ({
             ordered: p.ordered,
             received: rec,
             damaged: 0,
+            mfgDate: p.mfgDate,
+            expiryDate: p.expiryDate,
             batches: [
               {
                 batchNo: `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
@@ -126,6 +140,14 @@ const UpdateGRNModal = ({
     setItems(prev => {
       const next = [...prev];
       next[index] = { ...next[index], damaged: isNaN(val) ? 0 : Math.max(0, val) };
+      return next;
+    });
+  };
+
+  const handleItemFieldChange = (index, field, value) => {
+    setItems(prev => {
+      const next = [...prev];
+      next[index] = { ...next[index], [field]: value };
       return next;
     });
   };
@@ -224,6 +246,8 @@ const UpdateGRNModal = ({
           batchNo: item.batches && item.batches.length > 0
             ? item.batches.map(b => `${b.batchNo}${b.quantity ? ` (${b.quantity} ${item.unit || 'pcs'})` : ''}`).join(', ')
             : `BTH-2026-001`,
+          mfgDate: item.mfgDate,
+          expiryDate: item.expiryDate,
           unit: item.unit
         }))
       };
@@ -247,6 +271,8 @@ const UpdateGRNModal = ({
                 orderedQty: item.ordered,
                 receivedQty: item.received,
                 batches: item.batches,
+                mfgDate: item.mfgDate,
+                expiryDate: item.expiryDate,
                 unit: item.unit,
                 price: 60
               }))
@@ -286,7 +312,8 @@ const UpdateGRNModal = ({
       isOpen={isOpen}
       onClose={onClose}
       title={`Update Goods Receipt Note (${grnData.grnNumber || 'GRN'})`}
-      size="xl"
+      size="full"
+      className="max-w-6xl"
       showCloseButton={true}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-5 font-inter">
@@ -347,6 +374,8 @@ const UpdateGRNModal = ({
                   <th className="py-2.5 px-3 text-right">Ordered</th>
                   <th className="py-2.5 px-3 text-center">Actual Received *</th>
                   <th className="py-2.5 px-3 text-center">Damaged</th>
+                  <th className="py-2.5 px-3">Mfg Date</th>
+                  <th className="py-2.5 px-3">Expiry Date</th>
                   <th className="py-2.5 px-3">Batch Details</th>
                 </tr>
               </thead>
@@ -385,6 +414,24 @@ const UpdateGRNModal = ({
                           value={item.damaged}
                           onChange={(e) => handleDamagedChange(index, e.target.value)}
                           className="w-14 px-2 py-1 text-center text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-red-400 focus:outline-none"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 align-top">
+                        <input
+                          type="date"
+                          value={item.mfgDate || ''}
+                          onChange={(e) => handleItemFieldChange(index, 'mfgDate', e.target.value)}
+                          className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
+                          title="Manufacturing Date"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 align-top">
+                        <input
+                          type="date"
+                          value={item.expiryDate || ''}
+                          onChange={(e) => handleItemFieldChange(index, 'expiryDate', e.target.value)}
+                          className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
+                          title="Expiry Date"
                         />
                       </td>
                       <td className="py-2.5 px-3 align-top">

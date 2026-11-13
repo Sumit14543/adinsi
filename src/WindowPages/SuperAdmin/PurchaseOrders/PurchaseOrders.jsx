@@ -730,7 +730,7 @@ const getDefaultContactForSupplier = (supplierName = '') => {
 };
 
 const getSuppliersForHub = (hub) => {
-  if (!hub || !hub.products) return [];
+  if (!hub || !Array.isArray(hub.products)) return [];
   const map = new Map();
   const supplierStatuses = hub.supplierStatuses || {};
 
@@ -902,8 +902,8 @@ const SuperAdminCentralHubPO = () => {
     const notOrdered = hubOrders.filter((h) => h.status === 'Not Ordered').length;
 
     let totalProducts = 0;
-    hubOrders.forEach((h) => {
-      totalProducts += h.products.length;
+    (hubOrders || []).forEach((h) => {
+      totalProducts += (h?.products || []).length;
     });
 
     return {
@@ -2036,9 +2036,9 @@ const StandardPurchaseOrders = () => {
         if (searchQuery) {
           filteredData = filteredData.filter(
             (po) =>
-              po.poNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              po.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              po.store.toLowerCase().includes(searchQuery.toLowerCase())
+              String(po?.poNumber || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+              String(po?.supplier || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+              String(po?.store || '').toLowerCase().includes(searchQuery.toLowerCase())
           );
         }
 

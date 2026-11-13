@@ -10,7 +10,6 @@ import { printCustomerShippingLabel } from './printShippingLabel';
 
 const stepSlugMap = {
     'verify-items': 'Verify Items',
-    'select-box': 'Select Box',
     'weight-notes': 'Weight & Notes',
     'print-label': 'Print Label',
     'seal-done': 'Seal & Done'
@@ -18,7 +17,6 @@ const stepSlugMap = {
 
 const reverseStepSlugMap = {
     'Verify Items': 'verify-items',
-    'Select Box': 'select-box',
     'Weight & Notes': 'weight-notes',
     'Print Label': 'print-label',
     'Seal & Done': 'seal-done'
@@ -33,7 +31,7 @@ const StatusScreen = ({ onClick, order }) => {
                 return stepSlugMap[stepFromUrl];
             }
             const savedStep = sessionStorage.getItem('packing_station_step');
-            if (savedStep && ['Verify Items', 'Select Box', 'Weight & Notes', 'Print Label', 'Seal & Done'].includes(savedStep)) {
+            if (savedStep && ['Verify Items', 'Weight & Notes', 'Print Label', 'Seal & Done'].includes(savedStep)) {
                 return savedStep;
             }
         } catch (e) {}
@@ -90,7 +88,7 @@ const StatusScreen = ({ onClick, order }) => {
     };
 
     const handleNextStep = () => {
-        const steps = ['Verify Items', 'Select Box', 'Weight & Notes', 'Print Label', 'Seal & Done'];
+        const steps = ['Verify Items', 'Weight & Notes', 'Print Label', 'Seal & Done'];
         const currentIndex = steps.indexOf(status);
         if (currentIndex < steps.length - 1) {
             setStatus(steps[currentIndex + 1]);
@@ -98,7 +96,7 @@ const StatusScreen = ({ onClick, order }) => {
     };
 
     const handlePreviousStep = () => {
-        const steps = ['Verify Items', 'Select Box', 'Weight & Notes', 'Print Label', 'Seal & Done'];
+        const steps = ['Verify Items', 'Weight & Notes', 'Print Label', 'Seal & Done'];
         const currentIndex = steps.indexOf(status);
         if (currentIndex > 0) {
             setStatus(steps[currentIndex - 1]);
@@ -143,9 +141,6 @@ const StatusScreen = ({ onClick, order }) => {
     const finalCheclist = [
         {
             label: "All 4 items verified and packed"
-        },
-        {
-            label: "Box: Small Box ×1"
         },
         {
             label: "Shipping label printed and affixed"
@@ -269,7 +264,7 @@ const StatusScreen = ({ onClick, order }) => {
                                 </div>
                             </Card>
 
-                            <NextButton title={'Next: Select Box'}
+                            <NextButton title={'Next: Weight & Notes'}
                                 className={`bg-[#00A63E] py-3 rounded-2xl ${verifiedItems.length !== orderItems.length && 'opacity-50'} `}
                                 hoverClass={verifiedItems.length === orderItems.length ? 'hover:bg-green-700' : ''}
                                 disabled={verifiedItems.length !== orderItems.length}
@@ -278,148 +273,6 @@ const StatusScreen = ({ onClick, order }) => {
                             />
                             <p className='font-inter font-nnormal text-xs text-[#7E6F67] text-center'>Verify all items to continue</p>
 
-                        </div>
-                    </div>
-                );
-
-            case 'Select Box':
-                return (
-                    <div>
-                        <div className='flex items-center gap-3 mb-4'>
-                            <SelectBoxIcon width={20} height={20} stroke={'#00A63E'} />
-                            <h2 className="font-inter font-medium text-[16px] text-dark leading-6">Select Packaging Type</h2>
-                        </div>
-                        <div className='grid grid-cols-[2fr_1fr] gap-4'>
-                            <div>
-
-
-                                {/* choose box  */}
-                                <div className='grid grid-cols-1 sm:grid-cols-2 mb-4 gap-2'>
-                                    {
-                                        BoxVarients.map((item, index) => (
-
-                                            <button
-                                                onClick={() => handleSelectBox(item.boxsize)}
-                                                className={` border-2 rounded-2xl flex flex-col justify-center items-start px-5 py-4 ${selectedBox === item.boxsize ?
-                                                    'bg-green-50 border-green-400'
-                                                    : 'bg-white border-bordrColor'
-                                                    } `}>
-                                                <h1 className='font-normal text-[30px] leading-9'>{item.label}</h1>
-                                                <p className='text-dark text-[16px] font-medium'>{item.boxsize}</p>
-                                                <p className='font-inter font-normal text-xs text-[#7E6F67]'>{item.weightcarry}</p>
-
-
-                                            </button>
-                                        ))
-                                    }
-
-                                </div>
-
-                                <Card className={'flex items-center justify-between'}>
-                                    <div className="mb-4 flex items-center gap-3">
-                                        <p className="text-sm font-medium text-dark">Number of boxes:</p>
-                                        <div className="flex items-center gap-3">
-                                            <button
-                                                onClick={() => setNumberOfBoxes(Math.max(0, numberOfBoxes - 1))}
-                                                className="w-8 h-8 border-2 border-bordrColor rounded-md hover:bg-gray-100"
-                                            >
-                                                -
-                                            </button>
-                                            <span className="text-lg font-medium">{numberOfBoxes}</span>
-                                            <button
-                                                onClick={() => setNumberOfBoxes(numberOfBoxes + 1)}
-                                                className="w-8 h-8 border-2 border-bordrColor rounded-md hover:bg-gray-100"
-                                            >
-                                                +
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="">
-                                        <label className="flex items-center gap-3 cursor-pointer group">
-                                            <div className="relative">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isFragile}
-                                                    onChange={(e) => setIsFragile(e.target.checked)}
-                                                    className="sr-only" // Hide the default checkbox
-                                                />
-                                                {/* Custom round checkbox */}
-                                                <div className={`
-                w-6 h-6 rounded-full border-2 flex items-center justify-center
-                transition-all duration-200
-                ${isFragile
-                                                        ? 'border-orange-500 bg-orange-500'
-                                                        : 'border-gray-300 bg-white group-hover:border-gray-400'
-                                                    }
-            `}>
-                                                    {isFragile && (
-                                                        <svg
-                                                            width="14"
-                                                            height="14"
-                                                            viewBox="0 0 14 14"
-                                                            fill="none"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            className="text-white"
-                                                        >
-                                                            <path
-                                                                d="M11.6666 3.5L5.24992 9.91667L2.33325 7"
-                                                                stroke="currentColor"
-                                                                strokeWidth="2"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                            />
-                                                        </svg>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <span className="font-medium text-sm text-dark group-hover:text-gray-700 transition-colors">
-                                                Fragile / Handle with care
-                                            </span>
-                                        </label>
-                                    </div>
-                                </Card>
-
-                            </div>
-
-                            {/* right  */}
-                            <div className='flex flex-col gap-4'>
-                                <Card className="p-6">
-                                    <div className='border-b border-bordrColor'>
-                                        <h3 className="font-medium text-sm text-dark mb-2">Order Summary</h3>
-                                    </div>
-                                    <div className="space-y-2 mb-4">
-                                        <div className='flex items-center justify-between'>
-                                            <span className="text-gray-600">Order:</span>
-                                            <p className="text-sm"> ORD-2024-1241</p>
-                                        </div>
-                                        <div className='flex items-center justify-between'>
-                                            <span className="text-gray-600">Items:</span>
-                                            <p className="text-sm"> {orderItems.length}</p>
-                                        </div>
-                                        <div className='flex items-center justify-between'>
-                                            <span className="text-gray-600">Customer:</span>
-                                            <p className="text-sm"> Karthik Reddy</p>
-                                        </div>
-                                    </div>
-                                    <div className="mb-4">
-                                        <p className="text-sm font-medium mb-2">Items:</p>
-                                        <ul className="list-disc pl-5 text-sm text-gray-600">
-                                            {orderItems.map((item, idx) => (
-                                                <li key={idx}>{item.product} x{item.qty}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-
-
-                                </Card>
-                                <NextButton title={'Next: Weight & Notes'}
-                                    className={`bg-[#00A63E] py-3 w-full rounded-2xl ${!selectedBox && 'opacity-50 cursor-not-allowed'} `}
-                                    hoverClass={selectedBox ? 'hover:bg-green-700' : ''}
-                                    disabled={!selectedBox}
-                                    onClick={handleNextStep}
-
-                                />
-                            </div>
                         </div>
                     </div>
                 );
@@ -455,10 +308,7 @@ const StatusScreen = ({ onClick, order }) => {
                                         rows="1"
                                     />
                                 </div>
-                                <div className='flex items-center gap-4 bg-[#F6F5F466] border rounded-xl px-4 py-4 border-[#E9E6E2]'>
-                                    <SelectBoxIcon width={20} height={20} stroke={'#B84F0A'} />
-                                    <p className="text-sm font-normal text-dark"><span className="text-[#7E6F67]">Box: </span> {selectedBox} × {numberOfBoxes}</p>
-                                </div>
+                                
                             </div>
                         </Card>
                         <div className='flex flex-col gap-4'>
@@ -530,7 +380,7 @@ const StatusScreen = ({ onClick, order }) => {
                                     <p className='font-space-mono text-xs text-[#4b5563] font-normal'>4 items</p>
                                     <p className='font-space-mono text-xs text-[#4b5563] font-normal'>Wt: 1.5 kg</p>
 
-                                    <p className='font-space-mono text-xs text-[#4b5563] font-normal'>Small Box ×1</p>
+                                    <p className='font-space-mono text-xs text-[#4b5563] font-normal'>Standard Packaging</p>
 
                                 </div>
                             </div>
@@ -634,10 +484,7 @@ const StatusScreen = ({ onClick, order }) => {
                                         <p className='font-inter font-normal text-sm text-dark'>{orderItems.length}</p>
                                     </div>
 
-                                    <div className='flex items-center justify-between'>
-                                        <p className='font-inter font-normal text-sm text-[#7E6F67]'>Box</p>
-                                        <p className='font-inter font-normal text-sm text-dark'>{selectedBox}×{numberOfBoxes}</p>
-                                    </div>
+                                    
 
                                     <div className='flex items-center justify-between'>
                                         <p className='font-inter font-normal text-sm text-[#7E6F67]'>Weight</p>
@@ -670,14 +517,13 @@ const StatusScreen = ({ onClick, order }) => {
 
     const statusLevel = [
         { label: "Verify Items", icon: DoubleCheckIcon },
-        { label: "Select Box", icon: SelectBoxIcon },
         { label: "Weight & Notes", icon: WeightIcon },
         { label: "Print Label", icon: TagIcon },
         { label: "Seal & Done", icon: CubeWithCheckIcon },
     ];
 
     const getCurrentStep = () => {
-        const steps = ['Verify Items', 'Select Box', 'Weight & Notes', 'Print Label', 'Seal & Done'];
+        const steps = ['Verify Items', 'Weight & Notes', 'Print Label', 'Seal & Done'];
         return steps.indexOf(status) + 1;
     };
 
@@ -699,7 +545,7 @@ const StatusScreen = ({ onClick, order }) => {
                 </div>
                 <div>
                     <p className='font-inter font-normal text-sm text-[#7E6F67] leading-5'>
-                        Step {getCurrentStep()} of 5
+                        Step {getCurrentStep()} of {statusLevel.length}
                     </p>
                 </div>
             </div>

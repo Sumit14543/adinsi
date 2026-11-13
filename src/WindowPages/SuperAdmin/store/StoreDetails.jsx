@@ -1,5 +1,5 @@
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
-import React, { useEffect, useRef, useState } from 'react'
+import React, {useEffect, useRef, useState, useMemo} from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
 import Title from '../../../components/DeshBoardComponents/common/Title';
@@ -1494,18 +1494,18 @@ const StoreDetails = () => {
     };
 
     const grnMockData = React.useMemo(() => [
-        { id: 1, grnNumber: 'GRN008', poNumber: 'PO-2024-001', date: '12 Feb 2026', items: 8, expectedQty: 190, receivedQty: 187, amount: '₹4,500', status: 'Completed' },
-        { id: 2, grnNumber: 'GRN009', poNumber: 'PO-2024-002', date: '11 Feb 2026', items: 5, expectedQty: 100, receivedQty: 0, amount: '₹5,200', status: 'Pending' },
-        { id: 3, grnNumber: 'GRN010', poNumber: 'PO-2024-003', date: '10 Feb 2026', items: 12, expectedQty: 200, receivedQty: 98, amount: '₹8,900', status: 'Partial' },
-        { id: 4, grnNumber: 'GRN011', poNumber: 'PO-2024-004', date: '09 Feb 2026', items: 10, expectedQty: 180, receivedQty: 175, amount: '₹7,200', status: 'Completed' },
-        { id: 5, grnNumber: 'GRN012', poNumber: 'PO-2024-005', date: '08 Feb 2026', items: 6, expectedQty: 120, receivedQty: 0, amount: '₹3,800', status: 'Returned' },
-        { id: 6, grnNumber: 'GRN013', poNumber: 'PO-2024-006', date: '07 Feb 2026', items: 15, expectedQty: 250, receivedQty: 0, amount: '₹12,500', status: 'Pending' },
-        { id: 7, grnNumber: 'GRN014', poNumber: 'PO-2024-007', date: '06 Feb 2026', items: 8, expectedQty: 80, receivedQty: 72, amount: '₹9,800', status: 'Partial' },
-        { id: 8, grnNumber: 'GRN015', poNumber: 'PO-2024-008', date: '05 Feb 2026', items: 7, expectedQty: 150, receivedQty: 150, amount: '₹6,700', status: 'Completed' },
-        { id: 9, grnNumber: 'GRN016', poNumber: 'PO-2024-009', date: '04 Feb 2026', items: 20, expectedQty: 300, receivedQty: 0, amount: '₹15,200', status: 'Pending' },
-        { id: 10, grnNumber: 'GRN017', poNumber: 'PO-2024-010', date: '03 Feb 2026', items: 9, expectedQty: 180, receivedQty: 165, amount: '₹5,900', status: 'Partial' },
-        { id: 11, grnNumber: 'GRN018', poNumber: 'PO-2024-011', date: '02 Feb 2026', items: 11, expectedQty: 140, receivedQty: 140, amount: '₹14,300', status: 'Completed' },
-        { id: 12, grnNumber: 'GRN019', poNumber: 'PO-2024-012', date: '01 Feb 2026', items: 16, expectedQty: 220, receivedQty: 0, amount: '₹8,400', status: 'Pending' },
+        { id: 1, grnNumber: 'GRN008', poNumber: 'SO-2024-001', date: '12 Feb 2026', items: 8, expectedQty: 190, receivedQty: 187, amount: '₹4,500', status: 'Completed' },
+        { id: 2, grnNumber: 'GRN009', poNumber: 'SO-2024-002', date: '11 Feb 2026', items: 5, expectedQty: 100, receivedQty: 0, amount: '₹5,200', status: 'Pending' },
+        { id: 3, grnNumber: 'GRN010', poNumber: 'SO-2024-003', date: '10 Feb 2026', items: 12, expectedQty: 200, receivedQty: 98, amount: '₹8,900', status: 'Partial' },
+        { id: 4, grnNumber: 'GRN011', poNumber: 'SO-2024-004', date: '09 Feb 2026', items: 10, expectedQty: 180, receivedQty: 175, amount: '₹7,200', status: 'Completed' },
+        { id: 5, grnNumber: 'GRN012', poNumber: 'SO-2024-005', date: '08 Feb 2026', items: 6, expectedQty: 120, receivedQty: 0, amount: '₹3,800', status: 'Returned' },
+        { id: 6, grnNumber: 'GRN013', poNumber: 'SO-2024-006', date: '07 Feb 2026', items: 15, expectedQty: 250, receivedQty: 0, amount: '₹12,500', status: 'Pending' },
+        { id: 7, grnNumber: 'GRN014', poNumber: 'SO-2024-007', date: '06 Feb 2026', items: 8, expectedQty: 80, receivedQty: 72, amount: '₹9,800', status: 'Partial' },
+        { id: 8, grnNumber: 'GRN015', poNumber: 'SO-2024-008', date: '05 Feb 2026', items: 7, expectedQty: 150, receivedQty: 150, amount: '₹6,700', status: 'Completed' },
+        { id: 9, grnNumber: 'GRN016', poNumber: 'SO-2024-009', date: '04 Feb 2026', items: 20, expectedQty: 300, receivedQty: 0, amount: '₹15,200', status: 'Pending' },
+        { id: 10, grnNumber: 'GRN017', poNumber: 'SO-2024-010', date: '03 Feb 2026', items: 9, expectedQty: 180, receivedQty: 165, amount: '₹5,900', status: 'Partial' },
+        { id: 11, grnNumber: 'GRN018', poNumber: 'SO-2024-011', date: '02 Feb 2026', items: 11, expectedQty: 140, receivedQty: 140, amount: '₹14,300', status: 'Completed' },
+        { id: 12, grnNumber: 'GRN019', poNumber: 'SO-2024-012', date: '01 Feb 2026', items: 16, expectedQty: 220, receivedQty: 0, amount: '₹8,400', status: 'Pending' },
     ], []);
 
     const grnStatusFilters = ['All Status', 'Pending', 'Partial', 'Completed', 'Returned'];
@@ -1537,10 +1537,10 @@ const StoreDetails = () => {
         },
         {
             id: 'poNumber',
-            header: 'STOCK ORDER NO.',
+            header: 'SO NUMBER',
             accessor: 'poNumber',
             minWidth: '130px',
-            render: (row) => <span className="text-sm font-medium text-[#155DFC]">{row.poNumber}</span>
+            render: (row) => <span className="text-sm font-medium text-[#155DFC]">{row.poNumber?.replace(/^PO/i, 'SO') || row.poNumber}</span>
         },
         { id: 'date', header: 'DATE', accessor: 'date', minWidth: '110px', render: (row) => <span className="text-sm text-[#434241]">{row.date}</span> },
         { id: 'items', header: 'ITEMS', accessor: 'items', minWidth: '80px', render: (row) => <span className="text-sm text-[#434241]">{row.items}</span> },
@@ -1640,7 +1640,7 @@ const StoreDetails = () => {
     const poColumns = [
         {
             id: 'poNumber',
-            header: 'PO NUMBER',
+            header: 'SO NUMBER',
             accessor: 'poNumber',
             minWidth: '160px',
             render: (row) => (
@@ -3581,7 +3581,7 @@ const StoreDetails = () => {
                                 <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
                                 <input
                                     type='text'
-                                    placeholder='Search by GRN or PO number...'
+                                    placeholder='Search by GRN or SO number...'
                                     className='w-full outline-none bg-transparent text-sm'
                                     value={grnSearchTerm}
                                     onChange={(e) => setGrnSearchTerm(e.target.value)}
@@ -3829,9 +3829,10 @@ const StoreDetails = () => {
             {selectedPO && (
                 <PODetails
                     isOpen={!!selectedPO}
-                    title="Stock Order Details"
+                    title={isCentralHubAdmin ? "Stock Order Details" : "Purchase Order Details"}
                     embedded={false}
                     poData={selectedPO}
+                    isCentralHubAdmin={isCentralHubAdmin}
                     onClose={() => setSelectedPO(null)}
                 />
             )}

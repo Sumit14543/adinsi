@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, {useState, useMemo, useEffect} from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import BackButton from '../../../components/DeshBoardComponents/BackButton';
@@ -156,7 +156,7 @@ const CentralHubRestockRequests = () => {
       case 'pending':
         return 'Pending';
       default:
-        return status.charAt(0).toUpperCase() + status.slice(1);
+        const s = String(status || 'pending'); return s.charAt(0).toUpperCase() + s.slice(1);
     }
   };
 
@@ -209,7 +209,7 @@ const CentralHubRestockRequests = () => {
       const q = requestsSearch.toLowerCase();
       list = list.filter(r =>
         (r.requestId && r.requestId.toLowerCase().includes(q)) ||
-        (Array.isArray(r.items) && r.items.some(it => it.toLowerCase().includes(q))) ||
+        (Array.isArray(r.items) && r.items.some(it => String(it || '').toLowerCase().includes(q))) ||
         (r.status && r.status.toLowerCase().includes(q))
       );
     }

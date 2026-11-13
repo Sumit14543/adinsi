@@ -53,8 +53,30 @@ const BusinessInformation = ({ supplierData, isCentralHubAdmin: propIsCentralHub
             return {};
         }
     })();
-    const slugOrEmail = supplierData?.supp_slug || supplierData?.supp_email || supplierData?.supp_name || '';
-    const materialType = supplierData?.material_type || supplierData?.supp_material_type || supplierData?.materialType || savedMap[String(slugOrEmail).toLowerCase()] || 'FMCG';
+
+    // Strictly resolve Material Supplied Type to only the 3 valid form options: 'FMGC', 'Raw Material', or 'Both'
+    const resolveMaterialType = () => {
+        const slug = String(supplierData?.supp_slug || '').toLowerCase();
+        const email = String(supplierData?.supp_email || '').toLowerCase();
+        const name = String(supplierData?.supp_name || '').toLowerCase();
+        const id = String(supplierData?.id || '').toLowerCase();
+
+        // Check local storage for value saved during Add/Edit Supplier
+        const localVal = savedMap[slug] || savedMap[email] || savedMap[name] || savedMap[id];
+        const rawLocal = typeof localVal === 'object' && localVal !== null ? (localVal.materialType || localVal.supplierType) : localVal;
+
+        const candidate = rawLocal || supplierData?.material_type || supplierData?.supp_material_type || supplierData?.materialType || '';
+        const candidateStr = String(candidate).trim().toUpperCase();
+
+        if (candidateStr.includes('BOTH')) return 'Both';
+        if (candidateStr.includes('RAW')) return 'Raw Material';
+        if (candidateStr.includes('FMGC') || candidateStr.includes('FMCG') || candidateStr.includes('FGM')) return 'FMGC';
+
+        // Any product category (e.g. Dairy, Fresh Produce, Organic, Bakery, etc.) must not be shown as material type
+        return 'FMGC';
+    };
+
+    const materialType = resolveMaterialType();
 
     return (
         <Card

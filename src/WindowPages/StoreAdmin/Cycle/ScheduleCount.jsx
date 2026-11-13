@@ -611,9 +611,9 @@ const ScheduleCount = () => {
                 </div>
 
                 {countType === 'category' && selectedCategories.length > 0 && (
-                  <div className="flex justify-between items-start border-b pb-2 text-xs">
-                    <span className="text-gray-500">Categories:</span>
-                    <span className="font-semibold text-gray-900 text-right max-w-44 truncate" title={selectedCategories.join(', ')}>
+                  <div className="flex justify-between items-start gap-2 border-b pb-2 text-xs">
+                    <span className="text-gray-500 shrink-0 pt-0.5">Categories:</span>
+                    <span className="font-semibold text-gray-900 text-right break-words max-w-[65%] leading-relaxed" title={selectedCategories.join(', ')}>
                       {selectedCategories.join(', ')}
                     </span>
                   </div>
@@ -641,10 +641,10 @@ const ScheduleCount = () => {
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center border-b pb-2">
-                  <span className="text-xs text-gray-500">Assigned To:</span>
-                  <span className="font-semibold text-gray-900 text-xs text-right max-w-44 truncate">
-                    {typeof assignTo === 'string' ? assignTo : (assignTo?.[0] || 'Priya Sharma')}
+                <div className="flex justify-between items-start gap-2 border-b pb-2">
+                  <span className="text-xs text-gray-500 shrink-0 pt-0.5">Assigned To:</span>
+                  <span className="font-semibold text-gray-900 text-xs text-right break-words max-w-[65%] leading-relaxed">
+                    {typeof assignTo === 'string' ? assignTo : (Array.isArray(assignTo) ? assignTo.join(', ') : (assignTo?.[0] || 'Priya Sharma'))}
                   </span>
                 </div>
 

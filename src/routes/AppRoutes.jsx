@@ -239,6 +239,7 @@ const AppRoutes = () => {
                             <Route path="inventory" element={<Super_Inventory />} />
                             <Route path="inventory-details" element={<Super_inventory_Details />} />
                             <Route path="purchase-orders" element={<Super_PurchaseOrders />} />
+                            <Route path="stock-orders" element={<Super_PurchaseOrders />} />
                             <Route path="restock-orders" element={<Super_PurchaseOrders />} />
                             <Route path="purchase-order-details" element={<Super_Purchase_Order_Details />} />
                             <Route path="restock-order-details" element={<Super_Purchase_Order_Details />} />
@@ -416,12 +417,12 @@ const AppRoutes = () => {
 
                     {/* Fallback for unauthenticated or unmatched /dashboard paths */}
                     <Route
-                        path="/dashboard"
-                        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+                        path="/dashboard/*"
+                        element={<NotFound />}
                     />
                     <Route
-                        path="/dashboard/*"
-                        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+                        path="/dashboard"
+                        element={<Navigate to={user ? (userRole === 'STORE_ADMIN' ? "/dashboard/orders" : "/dashboard") : "/login"} replace />}
                     />
 
                     {/* Catch all route */}

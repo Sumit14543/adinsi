@@ -204,13 +204,13 @@ const GRNStore = () => {
     },
     {
       id: 'poNumber',
-      header: 'PO NUMBER',
+      header: 'SO NUMBER',
       accessor: 'poNumber',
       minWidth: '100px',
       headerClassName: "text-left ",
       cellClassName: "flex justify-start items-center",
       render: (row) => (
-        <span className="text-sm text-[#155DFC]">{row.poNumber}</span>
+        <span className="text-sm text-[#155DFC]">{row.poNumber?.replace(/^PO/i, 'SO') || row.poNumber}</span>
       )
     },
     {

@@ -565,7 +565,7 @@ const PurchaseOrders = () => {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('modal') === 'po_details') return true;
-      return Boolean(sessionStorage.getItem('storeadmin_po_selected_details'));
+      return false;
     } catch {}
     return false;
   });
@@ -698,9 +698,9 @@ const PurchaseOrders = () => {
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
           filteredData = filteredData.filter(po =>
-            (po.poNumber || '').toLowerCase().includes(q) ||
-            (po.supplier || '').toLowerCase().includes(q) ||
-            (po.items || '').toLowerCase().includes(q)
+            String(po?.poNumber || '').toLowerCase().includes(q) ||
+            String(po?.supplier || '').toLowerCase().includes(q) ||
+            (Array.isArray(po?.items) ? po.items.map(it => (typeof it === 'string' ? it : it?.name || '')).join(' ').toLowerCase().includes(q) : String(po?.items || '').toLowerCase().includes(q))
           );
         }
 
@@ -819,11 +819,11 @@ const PurchaseOrders = () => {
   // Calculate counts for each status
   const getStatusCount = (status) => {
     switch (status) {
-      case 'all': return allOrdersList.length;
-      case 'pending': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'pending').length;
-      case 'shipped': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'shipped').length;
-      case 'confirmed': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'confirmed').length;
-      case 'delivered': return allOrdersList.filter(o => (o.status || '').toLowerCase() === 'delivered').length;
+      case 'all': return (allOrdersList || []).filter(Boolean).length;
+      case 'pending': return (allOrdersList || []).filter(o => o && String(o.status || '').toLowerCase() === 'pending').length;
+      case 'shipped': return (allOrdersList || []).filter(o => o && String(o.status || '').toLowerCase() === 'shipped').length;
+      case 'confirmed': return (allOrdersList || []).filter(o => o && String(o.status || '').toLowerCase() === 'confirmed').length;
+      case 'delivered': return (allOrdersList || []).filter(o => o && String(o.status || '').toLowerCase() === 'delivered').length;
       default: return 0;
     }
   };
@@ -890,7 +890,7 @@ const PurchaseOrders = () => {
     },
     {
       title: 'Total Value',
-      value: allOrdersList.reduce((sum, po) => sum + (Number(po.totalAmount) || 0), 0),
+      value: (allOrdersList || []).reduce((sum, po) => sum + (Number(po?.totalAmount) || 0), 0),
       icon: <RupeeIcon width={24} height={24} stroke={'#B84F0A'} />
     },
   ];
@@ -982,7 +982,7 @@ const PurchaseOrders = () => {
       render: (row) => (
         <div className='flex  justify-center h-full  items-center '>
           <div className='border-bordrColor rounded-2xl border-2 px-3 py-1 flex justify-center items-center'>
-            <p className='font-inter font-medium text-xs text-dark leading-4 '>{row.items.length} items</p>
+            <p className='font-inter font-medium text-xs text-dark leading-4 '>{Array.isArray(row?.items) ? row.items.length : Array.isArray(row?.itemsList) ? row.itemsList.length : typeof row?.items === 'string' ? row.items.split(',').length : (row?.itemsCount || 1)} items</p>
           </div>
         </div>
       )

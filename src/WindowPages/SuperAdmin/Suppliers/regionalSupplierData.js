@@ -7,7 +7,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Koramangala Fresh Dairy Products',
     supp_slug: 'koramangala-fresh-dairy',
     category_name: 'Dairy & Milk',
-    materialType: 'Dairy',
+    materialType: 'FMGC',
     requested_by_admin: 'Store Admin',
     requested_by_source: 'Koramangala Store #105',
     added_by: 'Store Admin',
@@ -52,7 +52,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Pune Fresh Produce & Agro',
     supp_slug: 'pune-fresh-produce',
     category_name: 'Fresh Fruits & Vegetables',
-    materialType: 'Fresh Produce',
+    materialType: 'Raw Material',
     requested_by_admin: 'Central Hub Admin',
     requested_by_source: 'Central Hub Pune',
     added_by: 'Central Hub Admin',
@@ -98,7 +98,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Green Valley Farms',
     supp_slug: 'green-valley-farms',
     category_name: 'Fresh Produce & Vegetables',
-    materialType: 'Fresh Produce',
+    materialType: 'Raw Material',
     requested_by_admin: 'Central Hub Admin',
     requested_by_source: 'Central Hub Moradabad',
     added_by: 'Central Hub Admin',
@@ -149,7 +149,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'FreshPro Organics',
     supp_slug: 'freshpro-organics',
     category_name: 'Organic Vegetables',
-    materialType: 'Organic',
+    materialType: 'Both',
     requested_by_admin: 'Store Admin',
     requested_by_source: 'Indiranagar Store #102',
     added_by: 'Store Admin',
@@ -200,7 +200,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Metro Artisanal Bakers',
     supp_slug: 'metro-artisanal-bakers',
     category_name: 'Bakery & Confectionery',
-    materialType: 'Bakery',
+    materialType: 'FMGC',
     requested_by_admin: 'Central Hub Admin',
     requested_by_source: 'Central Hub Pune',
     added_by: 'Central Hub Admin',
@@ -244,7 +244,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Kisan Fresh Milk & Dairy',
     supp_slug: 'kisan-fresh-dairy',
     category_name: 'Dairy & Milk',
-    materialType: 'Dairy',
+    materialType: 'FMGC',
     requested_by_admin: 'Store Admin',
     requested_by_source: 'Koramangala Store #105',
     added_by: 'Store Admin',
@@ -320,7 +320,7 @@ export const initialRegionalSuppliers = [
     supp_name: 'Shree Balaji Spices & Grains',
     supp_slug: 'shree-balaji-spices',
     category_name: 'Spices & Condiments',
-    materialType: 'Packaged Product',
+    materialType: 'FMGC',
     requested_by_admin: 'Store Admin',
     requested_by_source: 'Whitefield Store #108',
     added_by: 'Store Admin',
@@ -352,22 +352,299 @@ export const initialRegionalSuppliers = [
         date: '2026-10-08 15:20'
       }
     ]
+  },
+  {
+    id: 'REG-109',
+    supp_name: 'Apex Corrugated & Packaging Solutions',
+    supp_slug: 'apex-corrugated-packaging',
+    category_name: 'Packaging Materials',
+    materialType: 'Raw Material',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Pune',
+    supp_state: 'Maharashtra',
+    supp_pin: '411019',
+    supp_mobile: '+91 9823011223',
+    supp_mobile_verified: true,
+    supp_email: 'sales@apexpack.co.in',
+    supp_email_verified: true,
+    supp_gst: '27AAACA1234F1Z5',
+    supp_pan: 'AAACA1234F',
+    supp_bank_name_branch: 'HDFC Bank, Chinchwad',
+    supp_bank_account_no: '50200034567890',
+    supp_bank_ifsc: 'HDFC0000125',
+    approval_status: 'Pending Approval',
+    approved_by: null,
+    approved_at: null,
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-11-10',
+    comments: [
+      {
+        id: 'c109-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Urgent onboarding for heavy-duty 5-ply cartons and bubble wrap rolls for dark store dispatches.',
+        date: '2026-11-10 11:30'
+      }
+    ]
+  },
+  {
+    id: 'REG-110',
+    supp_name: 'Sahyadri Agro Farmers Collective',
+    supp_slug: 'sahyadri-agro-farmers',
+    category_name: 'Fresh Fruits & Vegetables',
+    materialType: 'Raw Material',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Moradabad',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Nashik',
+    supp_state: 'Maharashtra',
+    supp_pin: '422003',
+    supp_mobile: '+91 9876543210',
+    supp_mobile_verified: true,
+    supp_email: 'procurement@sahyadriagro.in',
+    supp_email_verified: true,
+    supp_gst: '27AABCS9876K1Z9',
+    supp_pan: 'AABCS9876K',
+    supp_bank_name_branch: 'SBI, Nashik Agri Branch',
+    supp_bank_account_no: '334411223344',
+    supp_bank_ifsc: 'SBIN0000456',
+    approval_status: 'Pending Approval',
+    approved_by: null,
+    approved_at: null,
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-11-11',
+    comments: [
+      {
+        id: 'c110-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Direct farm aggregation for seasonal onions, potatoes and tomatoes directly into regional hub.',
+        date: '2026-11-11 09:45'
+      }
+    ]
+  },
+  {
+    id: 'REG-111',
+    supp_name: 'Snowline Cold Chain Logistics',
+    supp_slug: 'snowline-cold-chain',
+    category_name: 'Dairy & Frozen Logistics',
+    materialType: 'FMGC',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Pune',
+    supp_state: 'Maharashtra',
+    supp_pin: '411028',
+    supp_mobile: '+91 9765432109',
+    supp_mobile_verified: true,
+    supp_email: 'dispatch@snowlinecold.com',
+    supp_email_verified: true,
+    supp_gst: '27AAACS4321P1Z2',
+    supp_pan: 'AAACS4321P',
+    supp_bank_name_branch: 'ICICI Bank, Hadapsar',
+    supp_bank_account_no: '003205012345',
+    supp_bank_ifsc: 'ICIC0000032',
+    approval_status: 'Pending Approval',
+    approved_by: null,
+    approved_at: null,
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-11-12',
+    comments: [
+      {
+        id: 'c111-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Reefer vehicle and cold storage vendor for temperature-controlled dairy and frozen foods distribution.',
+        date: '2026-11-12 14:15'
+      }
+    ]
+  },
+  {
+    id: 'REG-112',
+    supp_name: 'Malabar Premium Spices Ltd',
+    supp_slug: 'malabar-premium-spices',
+    category_name: 'Spices & Condiments',
+    materialType: 'FMGC',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Moradabad',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Kochi',
+    supp_state: 'Kerala',
+    supp_pin: '682001',
+    supp_mobile: '+91 9447012345',
+    supp_mobile_verified: true,
+    supp_email: 'sales@malabarspices.com',
+    supp_email_verified: true,
+    supp_gst: '32AAACM5544R1Z7',
+    supp_pan: 'AAACM5544R',
+    supp_bank_name_branch: 'Federal Bank, Marine Drive',
+    supp_bank_account_no: '100102003004',
+    supp_bank_ifsc: 'FDRL0001001',
+    approval_status: 'Rejected',
+    approved_by: null,
+    approved_at: null,
+    rejection_reason: 'FSSAI License document expired and GST turnover certificate missing. Please re-submit with updated certificates.',
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-10-25',
+    comments: [
+      {
+        id: 'c112-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Bulk spice seasoning supplier onboarding request.',
+        date: '2026-10-25 10:00'
+      },
+      {
+        id: 'c112-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'FSSAI validity expired in September. Rejected pending fresh certificate upload.',
+        date: '2026-10-28 16:00'
+      }
+    ]
+  },
+  {
+    id: 'REG-113',
+    supp_name: 'Kaveri Bio-Packaging & Trays',
+    supp_slug: 'kaveri-bio-packaging',
+    category_name: 'Packaging Materials',
+    materialType: 'Raw Material',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Bengaluru',
+    supp_state: 'Karnataka',
+    supp_pin: '560058',
+    supp_mobile: '+91 9845012345',
+    supp_mobile_verified: true,
+    supp_email: 'orders@kaveripack.com',
+    supp_email_verified: false,
+    supp_gst: '29AABCK8877L1Z4',
+    supp_pan: 'AABCK8877L',
+    supp_bank_name_branch: 'Canara Bank, Peenya',
+    supp_bank_account_no: '0420101088776',
+    supp_bank_ifsc: 'CNRB0000420',
+    approval_status: 'Rejected',
+    approved_by: null,
+    approved_at: null,
+    rejection_reason: 'Mandatory CPCB bio-degradable test certificate not attached.',
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-10-18',
+    comments: [
+      {
+        id: 'c113-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Eco-friendly biodegradable meal boxes and salad punnets for distribution.',
+        date: '2026-10-18 12:20'
+      },
+      {
+        id: 'c113-2',
+        author: 'Super Admin',
+        role: 'Super Admin',
+        text: 'Rejected: CPCB certificate required for all bio-packaging vendors.',
+        date: '2026-10-20 15:45'
+      }
+    ]
+  },
+  {
+    id: 'REG-114',
+    supp_name: 'Deccan Organic Pulses & Millets',
+    supp_slug: 'deccan-organic-millets',
+    category_name: 'Staples & Grains',
+    materialType: 'Both',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Central Hub Pune',
+    added_by: 'Central Hub Admin',
+    supp_city: 'Hyderabad',
+    supp_state: 'Telangana',
+    supp_pin: '500034',
+    supp_mobile: '+91 9885054321',
+    supp_mobile_verified: true,
+    supp_email: 'info@deccanmillets.org',
+    supp_email_verified: true,
+    supp_gst: '36AABCD3322K1Z8',
+    supp_pan: 'AABCD3322K',
+    supp_bank_name_branch: 'SBI, Banjara Hills',
+    supp_bank_account_no: '204400556677',
+    supp_bank_ifsc: 'SBIN0001534',
+    approval_status: 'Pending Approval',
+    approved_by: null,
+    approved_at: null,
+    is_active: false,
+    total_purchase: 0,
+    supp_orders: 0,
+    created_at: '2026-11-05',
+    comments: [
+      {
+        id: 'c114-1',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Direct farm sourcing of unpolished millets and organic pulses for regional dark stores.',
+        date: '2026-11-05 15:30'
+      }
+    ]
   }
 ];
 
-const STORAGE_KEY = 'regional_suppliers_list_v2';
+const STORAGE_KEY = 'regional_suppliers_list_v3';
 
 export const getStoredRegionalSuppliers = () => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialRegionalSuppliers));
-      return initialRegionalSuppliers;
+      // Migrate from v2 if present
+      raw = localStorage.getItem('regional_suppliers_list_v2');
     }
-    const parsed = JSON.parse(raw);
+
+    let parsed = null;
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        parsed = null;
+      }
+    }
+
     if (!Array.isArray(parsed) || parsed.length === 0) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initialRegionalSuppliers));
       return initialRegionalSuppliers;
+    }
+
+    // Merge any missing initial items (so new requests are always available)
+    const existingIds = new Set(parsed.map(item => item.id));
+    const missingItems = initialRegionalSuppliers.filter(item => !existingIds.has(item.id));
+    const hasUnapproved = parsed.some(item => item.approval_status !== 'Approved');
+
+    let shouldUpdateStorage = false;
+
+    if (missingItems.length > 0) {
+      parsed = [...parsed, ...missingItems];
+      shouldUpdateStorage = true;
+    }
+
+    // If all items were approved in prior tests, restore default pending and rejected requests so table has data
+    if (!hasUnapproved) {
+      const defaultRequests = initialRegionalSuppliers.filter(item => item.approval_status !== 'Approved');
+      const approvedItems = parsed.filter(item => item.approval_status === 'Approved');
+      parsed = [...approvedItems, ...defaultRequests];
+      shouldUpdateStorage = true;
+    }
+
+    if (shouldUpdateStorage) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
     }
 
     // Ensure all items have requested_by_admin properly formatted and comments initialized
@@ -404,6 +681,17 @@ export const getStoredRegionalSuppliers = () => {
       if (!Array.isArray(clean.comments)) {
         clean.comments = [];
       }
+
+      // Normalize materialType strictly to form options: 'FMGC', 'Raw Material', or 'Both'
+      const rawMat = String(clean.materialType || clean.material_type || '').toUpperCase();
+      if (rawMat.includes('BOTH')) {
+        clean.materialType = 'Both';
+      } else if (rawMat.includes('RAW')) {
+        clean.materialType = 'Raw Material';
+      } else {
+        clean.materialType = 'FMGC';
+      }
+
       return clean;
     });
   } catch (err) {
@@ -469,6 +757,7 @@ export const updateRegionalSupplierApproval = (id, newApprovalStatus, reason = '
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new CustomEvent('regional_suppliers_updated', { detail: { id, status: newApprovalStatus } }));
     }
     return updated;
   } catch (err) {

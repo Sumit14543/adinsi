@@ -12,6 +12,7 @@ const Dialog = ({
   showCloseButton = true,
   closeOnClickOutside = false,
   closeOnEsc = false,
+  className = '',
 }) => {
   
   // Handle ESC key press (disabled by default so popups only close via cross/buttons)
@@ -59,7 +60,7 @@ const Dialog = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 bg-opacity-50 transition-opacity"
     >
       <div
-        className={`bg-white rounded-2xl pb-5 shadow-xl w-full ${sizeClasses[size]} transform transition-all`}
+        className={`bg-white rounded-2xl pb-5 shadow-xl w-full ${className ? className : sizeClasses[size]} transform transition-all`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"

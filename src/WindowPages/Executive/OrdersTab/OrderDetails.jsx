@@ -11,7 +11,8 @@ import {
     Clock,
     CheckCircle2,
     Package,
-    CreditCard,
+    Store,
+    Building2,
 } from 'lucide-react'
 import { CardIcon, LocationIcon } from '../../../assets/SvgIcons/SvgIcons'
 import Card from '../../StoreAdmin/DeliveryPartners/components/Card'
@@ -22,6 +23,15 @@ const OrderDetails = () => {
 
     const orderId = order.id || 'ORD-1289'
     const placedOn = '2026-01-31 14:32'
+
+    const defaultStore = {
+        name: 'Indiranagar Central Store',
+        code: 'Store #102',
+        address: '12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru - 560038',
+        phone: '+91 80 2520 1102',
+        manager: 'Rajesh Kumar'
+    }
+    const store = order.store || defaultStore
 
     const items = [
         { name: 'Fresh Tomatoes', qty: 2, unit: '1 kg', price: 80 },
@@ -215,7 +225,7 @@ const OrderDetails = () => {
                         </div>
                     </div>
 
-                    {/* Delivery Partner - 4 cards */}
+                    {/* Delivery Partner Card */}
                     <div className="bg-white border border-gray-200 rounded-2xl p-5">
                         <div className="flex items-center gap-2 mb-4">
                             <Truck size={18} className="text-[#3DA459]" />
@@ -230,31 +240,47 @@ const OrderDetails = () => {
                             />
                             <div>
                                 <p className="font-inter text-sm font-medium text-gray-900">
-                                    {order.partner && order.partner !== 'Unassigned' ? order.partner : 'Faizan Khan'}
+                                    {order.partner && order.partner !== 'Unassigned' ? order.partner : 'Rahul Verma'}
                                 </p>
-                                <p className="font-inter text-xs text-[#3DA459]">Online</p>
+                                <p className="font-inter text-xs text-[#3DA459]">
+                                    {order.partner && order.partner !== 'Unassigned' ? 'Online • +91 98765 12345' : 'Awaiting Assignment'}
+                                </p>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            {[
-                                { label: 'Total Orders', value: '124', icon: Package },
-                                { label: 'Rating', value: '4.8', icon: CheckCircle2 },
-                                { label: 'On Time', value: '96%', icon: Clock },
-                                { label: 'Earnings', value: '₹12.4k', icon: CreditCard },
-                            ].map((card, idx) => (
-                                <div key={idx} className="border border-gray-100 rounded-xl p-3 bg-gray-50">
-                                    <card.icon size={16} className="text-[#3DA459]" />
-                                    <p className="font-inter text-lg font-semibold text-[#24374C] mt-2">{card.value}</p>
-                                    <p className="font-inter text-xs text-gray-500">{card.label}</p>
-                                </div>
-                            ))}
-                        </div>
-
-                        <button className="mt-4 w-full flex items-center justify-center gap-2 border border-[#3DA459] text-[#3DA459] hover:bg-[#F0FCF2] font-inter font-medium text-sm px-4 py-2 rounded-lg transition-colors">
-                            <Phone size={16} />
+                        <button
+                            type="button"
+                            className="w-full flex items-center justify-center gap-2 border border-[#3DA459] text-[#3DA459] hover:bg-[#F0FCF2] font-inter font-medium text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                        >
+                            <Phone size={15} />
                             Call Partner
                         </button>
+                    </div>
+
+                    {/* Store Information Card */}
+                    <div className="bg-white border border-gray-200 rounded-2xl p-5">
+                        <div className="flex items-center gap-2 mb-4">
+                            <Store size={18} className="text-[#3DA459]" />
+                            <h2 className="font-inter font-semibold text-lg text-[#24374C]">Store Information</h2>
+                        </div>
+
+                        <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 space-y-3">
+                            <div>
+                                <p className="font-inter text-sm font-semibold text-[#24374C]">
+                                    {store.name}
+                                </p>
+                            </div>
+
+                            <div className="flex items-start gap-2 pt-2.5 border-t border-gray-200/60 text-xs text-gray-600">
+                                <MapPin size={14} className="text-[#3DA459] shrink-0 mt-0.5" />
+                                <span className="leading-relaxed">{store.address}</span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-2.5 border-t border-gray-200/60 text-xs text-gray-600">
+                                <Phone size={13} className="text-[#3DA459] shrink-0" />
+                                <span>{store.phone}</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

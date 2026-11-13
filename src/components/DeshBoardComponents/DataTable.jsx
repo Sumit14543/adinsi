@@ -47,7 +47,7 @@ const DataTable = ({
           {columns.map((column, index) => (
             <div
               key={column.id || index}
-              className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
+              className={`px-4 py-4 font-inter text-left text-xs font-semibold text-gray-700 uppercase tracking-wider flex-1 min-w-0 flex items-center bg-[#BFE9F6] ${column.headerClassName || ''}`}
               style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.headerStyle }}
             >
               {column.header}
@@ -66,13 +66,13 @@ const DataTable = ({
               {columns.map((column, colIndex) => (
                 <div
                   key={`${rowIndex}-${colIndex}`}
-                  className={`px-4 py-3.5 flex-1 flex items-center border-b border-gray-100 ${column.cellClassName || ''}`}
+                  className={`px-4 py-3.5 flex-1 min-w-0 flex items-center border-b border-gray-100 ${column.cellClassName || ''}`}
                   style={{ minWidth: column.minWidth || '100px', flex: `1 0 ${column.minWidth || '100px'}`, ...column.cellStyle }}
                 >
                   {column.render ? (
                     column.render(row, rowIndex)
                   ) : (
-                    <span className="text-sm">{row[column.accessor]}</span>
+                    <span className="text-sm truncate">{row[column.accessor]}</span>
                   )}
                 </div>
               ))}

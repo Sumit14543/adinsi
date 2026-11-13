@@ -13,6 +13,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 48,
             damaged: 2,
             batchNo: "BTH-TOM-001",
+            mfgDate: "10 Feb 2026",
             expiryDate: "20 Feb 2026",
             unitPrice: 30,
             total: 1440
@@ -24,6 +25,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 30,
             damaged: 0,
             batchNo: "BTH-ONI-002",
+            mfgDate: "09 Feb 2026",
             expiryDate: "25 Feb 2026",
             unitPrice: 35,
             total: 1050
@@ -35,6 +37,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 45,
             damaged: 0,
             batchNo: "BTH-POT-003",
+            mfgDate: "08 Feb 2026",
             expiryDate: "28 Feb 2026",
             unitPrice: 25,
             total: 1125
@@ -46,6 +49,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 15,
             damaged: 0,
             batchNo: "BTH-CAU-004",
+            mfgDate: "11 Feb 2026",
             expiryDate: "18 Feb 2026",
             unitPrice: 40,
             total: 600
@@ -57,6 +61,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 10,
             damaged: 0,
             batchNo: "BTH-CAB-005",
+            mfgDate: "10 Feb 2026",
             expiryDate: "22 Feb 2026",
             unitPrice: 20,
             total: 200
@@ -68,6 +73,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 20,
             damaged: 0,
             batchNo: "BTH-CAR-006",
+            mfgDate: "12 Feb 2026",
             expiryDate: "24 Feb 2026",
             unitPrice: 28,
             total: 560
@@ -79,6 +85,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 11,
             damaged: 1,
             batchNo: "BTH-CAP-007",
+            mfgDate: "11 Feb 2026",
             expiryDate: "19 Feb 2026",
             unitPrice: 50,
             total: 550
@@ -90,11 +97,23 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             received: 8,
             damaged: 0,
             batchNo: "BTH-BRO-008",
+            mfgDate: "12 Feb 2026",
             expiryDate: "21 Feb 2026",
             unitPrice: 60,
             total: 480
         }
     ];
+
+    const formatDateDisplay = (d, fallback) => {
+        if (!d) return fallback;
+        if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+            const parsed = new Date(d);
+            if (!isNaN(parsed.getTime())) {
+                return parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+        }
+        return d;
+    };
 
     const itemsData = useMemo(() => {
         if (propItems && propItems.length > 0) return propItems;
@@ -106,7 +125,8 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
                 received: item.receivedQty ?? item.received ?? 0,
                 damaged: item.damagedQty ?? item.damaged ?? 0,
                 batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-                expiryDate: item.expiryDate || "28 Feb 2026",
+                mfgDate: formatDateDisplay(item.mfgDate, "10 Feb 2026"),
+                expiryDate: formatDateDisplay(item.expiryDate, "28 Feb 2026"),
                 unitPrice: item.price || item.unitPrice || 40,
                 total: ((item.receivedQty ?? item.received ?? item.orderedQty ?? 0)) * (item.price || item.unitPrice || 40)
             }));
@@ -130,7 +150,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             accessor: 'product',
             minWidth: '100px',
             headerClassName: "text-left pl-4",
-            cellClassName: "pl-4  font-medium truncate",
+            cellClassName: "pl-4 font-medium truncate",
             render: (row) => (
                 <span className="text-sm text-[#101828]">{row.product}</span>
             )
@@ -140,8 +160,8 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             header: 'ORDERED',
             accessor: 'ordered',
             minWidth: '10px',
-            headerClassName: "text-center ",
-            cellClassName: "text-center ",
+            headerClassName: "text-center",
+            cellClassName: "text-center",
             render: (row) => (
                 <span className="text-sm text-[#434241]">{row.ordered}</span>
             )
@@ -182,6 +202,17 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             )
         },
         {
+            id: 'mfgDate',
+            header: 'MFG DATE',
+            accessor: 'mfgDate',
+            minWidth: '10px',
+            headerClassName: "text-left",
+            cellClassName: "text-center",
+            render: (row) => (
+                <span className="text-sm text-[#434241] font-medium">{row.mfgDate}</span>
+            )
+        },
+        {
             id: 'expiryDate',
             header: 'EXPIRY DATE',
             accessor: 'expiryDate',
@@ -189,7 +220,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             headerClassName: "text-left",
             cellClassName: "text-center",
             render: (row) => (
-                <span className="text-sm text-[#434241]">{row.expiryDate}</span>
+                <span className="text-sm text-[#434241] font-medium">{row.expiryDate}</span>
             )
         },
         {
@@ -209,7 +240,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             accessor: 'total',
             minWidth: '10px',
             headerClassName: "text-center pr-4",
-            cellClassName: "text-left pr-4  font-medium",
+            cellClassName: "text-left pr-4 font-medium",
             render: (row) => (
                 <span className="text-sm text-[#101828]">₹{row.total.toLocaleString()}</span>
             )
@@ -219,9 +250,9 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
     return (
         <div className="p-0 bg-white border border-bordrColor rounded-2xl overflow-hidden">
             {/* Header */}
-            <div className="px-6 py-4 flex items-center gap-3 ">
+            <div className="px-6 py-4 flex items-center gap-3">
                 <CubeIcon width={20} height={20} stroke={'#000'} />
-                <h2 className="text-lg font-semibold text-gray-900">Items Received (8)</h2>
+                <h2 className="text-lg font-semibold text-gray-900">Items Received ({itemsData.length})</h2>
             </div>
 
             {/* Summary Cards */}
@@ -254,10 +285,10 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             {/* Footer Total */}
             <div className="border-t border-gray-200 bg-gray-50 px-6 py-3">
                 <div className="flex items-center justify-between gap-8">
-                    <div className='flex items-center gap-20 '>
+                    <div className='flex items-center gap-20'>
                         <div className="flex items-center">
                             <span className="text-sm text-gray-600">Total</span>
-                            <span className="font-semibold text-gray-900 ">{summary.ordered}</span>
+                            <span className="font-semibold text-gray-900 ml-2">{summary.ordered}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-600">Accepted:</span>
@@ -265,7 +296,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-600">Damaged:</span>
-                            <span className="font-semibold text-red-600 ">{summary.damaged}</span>
+                            <span className="font-semibold text-red-600">{summary.damaged}</span>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">

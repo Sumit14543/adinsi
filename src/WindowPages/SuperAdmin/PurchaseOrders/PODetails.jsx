@@ -7,8 +7,13 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentral
   const navigate = useNavigate();
   if (!poData) return null;
 
-  const rawRole = String(localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
-  const isCentralHubAdmin = propIsCentralHubAdmin ?? (['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER'].includes(rawRole) && !rawRole.includes('INVENTORY'));
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || u?.role_name || '';
+  } catch {}
+  const rawRole = String(storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isCentralHubAdmin = propIsCentralHubAdmin ?? (['OPERATIONS_MANAGER', 'CENTRAL_HUB_ADMIN', 'CHA', 'CENTRAL_HUB_MANAGER', 'CENTRAL_HUB'].some(r => rawRole.includes(r)) && !rawRole.includes('INVENTORY'));
 
   const displayId = isCentralHubAdmin && poData.poNumber?.startsWith('PO-')
     ? poData.poNumber.replace(/^PO-/, 'RO-')
@@ -62,39 +67,41 @@ const PODetails = ({ isOpen = true, onClose, poData, embedded = false, isCentral
             <p className="text-sm font-normal leading-5 text-[#6B7280] mt-1">{poData.supplier}</p>
           </div>
 
-          {/* Linked GRN Quick Info & Action */}
-          <div className="flex items-center gap-3 bg-[#F0FDF4] border border-[#BBF7D0] px-3.5 py-2 rounded-xl">
-            <FileIcon width={16} height={16} stroke="#00A63E" />
-            <div>
-              <p className="text-[11px] font-medium text-[#166534] leading-3 uppercase">Linked GRN</p>
-              <p className="text-xs font-semibold text-dark leading-4 mt-0.5">{linkedGrnNumber}</p>
+          {/* Linked GRN Quick Info & Action - Excluded for Central Hub Admin */}
+          {!isCentralHubAdmin && (
+            <div className="flex items-center gap-3 bg-[#F0FDF4] border border-[#BBF7D0] px-3.5 py-2 rounded-xl">
+              <FileIcon width={16} height={16} stroke="#00A63E" />
+              <div>
+                <p className="text-[11px] font-medium text-[#166534] leading-3 uppercase">Linked GRN</p>
+                <p className="text-xs font-semibold text-dark leading-4 mt-0.5">{linkedGrnNumber}</p>
+              </div>
+              <button
+                onClick={() => {
+                  if (onClose) onClose();
+                  navigate('/dashboard/grn-details', {
+                    state: {
+                      grnData: {
+                        id: poData.id,
+                        grnNumber: linkedGrnNumber,
+                        poNumber: poData.poNumber,
+                        store: poData.store,
+                        supplier: poData.supplier,
+                        date: poData.createdDate || '12 Feb 2026',
+                        items: poData.itemsCount || 4,
+                        amount: formatCurrency(poData.totalAmount),
+                        status: poData.status === 'delivered' ? 'Completed' : poData.status === 'shipped' || poData.status === 'confirmed' ? 'Partial' : 'Pending',
+                        itemsList: poData.itemsList
+                      },
+                      storeName: poData.store
+                    }
+                  });
+                }}
+                className="ml-2 px-2.5 py-1 bg-green text-white text-xs font-medium rounded-lg hover:bg-green/90 transition-colors cursor-pointer"
+              >
+                View GRN
+              </button>
             </div>
-            <button
-              onClick={() => {
-                if (onClose) onClose();
-                navigate('/dashboard/grn-details', {
-                  state: {
-                    grnData: {
-                      id: poData.id,
-                      grnNumber: linkedGrnNumber,
-                      poNumber: poData.poNumber,
-                      store: poData.store,
-                      supplier: poData.supplier,
-                      date: poData.createdDate || '12 Feb 2026',
-                      items: poData.itemsCount || 4,
-                      amount: formatCurrency(poData.totalAmount),
-                      status: poData.status === 'delivered' ? 'Completed' : poData.status === 'shipped' || poData.status === 'confirmed' ? 'Partial' : 'Pending',
-                      itemsList: poData.itemsList
-                    },
-                    storeName: poData.store
-                  }
-                });
-              }}
-              className="ml-2 px-2.5 py-1 bg-green text-white text-xs font-medium rounded-lg hover:bg-green/90 transition-colors cursor-pointer"
-            >
-              View GRN
-            </button>
-          </div>
+          )}
         </div>
 
         {/* Date Grid */}
