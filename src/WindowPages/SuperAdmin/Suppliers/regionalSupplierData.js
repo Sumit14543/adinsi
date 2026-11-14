@@ -245,9 +245,9 @@ export const initialRegionalSuppliers = [
     supp_slug: 'kisan-fresh-dairy',
     category_name: 'Dairy & Milk',
     materialType: 'FMGC',
-    requested_by_admin: 'Store Admin',
-    requested_by_source: 'Koramangala Store #105',
-    added_by: 'Store Admin',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Bengaluru Central Hub',
+    added_by: 'Central Hub Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560034',
@@ -270,9 +270,9 @@ export const initialRegionalSuppliers = [
     comments: [
       {
         id: 'c104-1',
-        author: 'Store Admin',
-        role: 'Store Admin',
-        text: 'Daily morning cow milk and curd supply required directly at Koramangala retail store counter. FSSAI & GST attached.',
+        author: 'Central Hub Admin',
+        role: 'Central Hub Admin',
+        text: 'Daily morning cow milk and curd supply required for Bengaluru Central Hub network. FSSAI & GST attached.',
         date: '2026-10-01 09:15'
       }
     ]
@@ -321,9 +321,9 @@ export const initialRegionalSuppliers = [
     supp_slug: 'shree-balaji-spices',
     category_name: 'Spices & Condiments',
     materialType: 'FMGC',
-    requested_by_admin: 'Store Admin',
-    requested_by_source: 'Whitefield Store #108',
-    added_by: 'Store Admin',
+    requested_by_admin: 'Central Hub Admin',
+    requested_by_source: 'Bengaluru Central Hub',
+    added_by: 'Central Hub Admin',
     supp_city: 'Bengaluru',
     supp_state: 'Karnataka',
     supp_pin: '560066',
@@ -648,11 +648,18 @@ export const getStoredRegionalSuppliers = () => {
     }
 
     // Ensure all items have requested_by_admin properly formatted and comments initialized
-    return parsed.map(item => {
+    const cleanedList = parsed.map(item => {
       const clean = { ...item };
       // Maintain proper requested_by_admin
-      if (clean.id === 'REG-104' || clean.supp_name?.includes('Kisan Fresh') || clean.id === 'REG-102' || clean.id === 'REG-106') {
+      if (clean.id === 'REG-104' || clean.supp_name?.includes('Kisan Fresh')) {
+        clean.requested_by_admin = 'Central Hub Admin';
+        clean.requested_by_source = 'Bengaluru Central Hub';
+      } else if (clean.id === 'REG-106' || clean.supp_name?.includes('Balaji')) {
+        clean.requested_by_admin = 'Central Hub Admin';
+        clean.requested_by_source = 'Bengaluru Central Hub';
+      } else if (clean.id === 'REG-102') {
         clean.requested_by_admin = 'Store Admin';
+        clean.requested_by_source = 'Indiranagar Store #102';
       } else if (!clean.requested_by_admin) {
         clean.requested_by_admin = 'Central Hub Admin';
       }
@@ -668,11 +675,11 @@ export const getStoredRegionalSuppliers = () => {
         } else if (clean.id === 'REG-103' || clean.supp_name?.includes('Metro')) {
           clean.requested_by_source = 'Central Hub Pune';
         } else if (clean.id === 'REG-104' || clean.supp_name?.includes('Kisan Fresh')) {
-          clean.requested_by_source = 'Koramangala Store #105';
+          clean.requested_by_source = 'Bengaluru Central Hub';
         } else if (clean.id === 'REG-105') {
           clean.requested_by_source = 'Central Hub Moradabad';
         } else if (clean.id === 'REG-106' || clean.supp_name?.includes('Balaji')) {
-          clean.requested_by_source = 'Whitefield Store #108';
+          clean.requested_by_source = 'Bengaluru Central Hub';
         } else {
           clean.requested_by_source = clean.requested_by_admin === 'Store Admin' ? 'Indiranagar Store #102' : 'Central Hub Pune';
         }
@@ -694,6 +701,9 @@ export const getStoredRegionalSuppliers = () => {
 
       return clean;
     });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanedList));
+    return cleanedList;
   } catch (err) {
     console.error('Error reading regional suppliers from localStorage:', err);
     return initialRegionalSuppliers;

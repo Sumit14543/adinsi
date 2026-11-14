@@ -826,41 +826,56 @@ const CycleCount = ({ defaultTab }) => {
   }, [isStoreInventoryManager, currentManagerName]);
 
   // Mock data for Tab 2: Stock Write-Offs & Variances (matching Image 2)
-  const [mockWriteOffData, setMockWriteOffData] = useState([
-    {
-      writeOffId: 'WO-1001',
-      auditId: 'AUD-2026-001',
-      product: 'Fortune Sunlite Refined Sunflower Oil 1L',
-      sku: 'SKU-OIL-1024',
-      qtyLost: '3 pcs',
-      totalValue: '₹435',
-      reason: 'Leakage / Seal Broken',
-      status: 'Approved',
-      approvedBy: 'Super Admin'
-    },
-    {
-      writeOffId: 'WO-1002',
-      auditId: 'AUD-2026-003',
-      product: 'Aashirvaad Select Sharbati Atta 5kg',
-      sku: 'SKU-ATT-5082',
-      qtyLost: '5 pcs',
-      totalValue: '₹700',
-      reason: 'Packaging Torn',
-      status: 'Pending',
-      approvedBy: 'Pending Approval'
-    },
-    {
-      writeOffId: 'WO-1003',
-      auditId: 'AUD-2026-005',
-      product: 'Brown Eggs (Pack of 12)',
-      sku: 'EGG-108',
-      qtyLost: '8 pcs',
-      totalValue: '₹200',
-      reason: 'Lost in Transit',
-      status: 'Pending',
-      approvedBy: 'Pending Approval'
-    }
-  ]);
+  const [mockWriteOffData, setMockWriteOffData] = useState(() => {
+    try {
+      const saved = localStorage.getItem('store_stock_writeoff_data');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      {
+        writeOffId: 'WO-1001',
+        auditId: 'AUD-2026-001',
+        product: 'Fortune Sunlite Refined Sunflower Oil 1L',
+        sku: 'SKU-OIL-1024',
+        qtyLost: '3 pcs',
+        totalValue: '₹435',
+        reason: 'Leakage / Seal Broken',
+        status: 'Approved',
+        approvedBy: 'Super Admin',
+        disposition: 'Disposed',
+        comment: 'Damaged bottles disposed at store bio-waste area.'
+      },
+      {
+        writeOffId: 'WO-1002',
+        auditId: 'AUD-2026-003',
+        product: 'Aashirvaad Select Sharbati Atta 5kg',
+        sku: 'SKU-ATT-5082',
+        qtyLost: '5 pcs',
+        totalValue: '₹700',
+        reason: 'Packaging Torn',
+        status: 'Pending',
+        approvedBy: 'Pending Approval',
+        disposition: '',
+        comment: ''
+      },
+      {
+        writeOffId: 'WO-1003',
+        auditId: 'AUD-2026-005',
+        product: 'Brown Eggs (Pack of 12)',
+        sku: 'EGG-108',
+        qtyLost: '8 pcs',
+        totalValue: '₹200',
+        reason: 'Lost in Transit',
+        status: 'Pending',
+        approvedBy: 'Pending Approval',
+        disposition: '',
+        comment: ''
+      }
+    ];
+  });
+
+  const [modalDisposition, setModalDisposition] = useState('Disposed');
+  const [modalComment, setModalComment] = useState('');
 
   // Restore open popup modal on initial load or refresh from URL search params & sessionStorage
   useEffect(() => {
@@ -889,6 +904,8 @@ const CycleCount = ({ defaultTab }) => {
         const found = mockWriteOffData.find(w => w.writeOffId === woId);
         if (found) {
           setSelectedWriteOff(found);
+          setModalDisposition(found.disposition || 'Disposed');
+          setModalComment(found.comment || '');
         }
       }
     } catch {}
@@ -1057,6 +1074,29 @@ const CycleCount = ({ defaultTab }) => {
 
   const handleViewWriteOffDetails = (row) => {
     setSelectedWriteOff(row);
+    setModalDisposition(row.disposition || 'Disposed');
+    setModalComment(row.comment || '');
+  };
+
+  const handleSaveWriteOffDisposition = () => {
+    if (!selectedWriteOff) return;
+    const targetId = selectedWriteOff.writeOffId || selectedWriteOff.id;
+    const updated = mockWriteOffData.map(item => {
+      if ((item.writeOffId || item.id) === targetId) {
+        return {
+          ...item,
+          disposition: modalDisposition,
+          comment: modalComment.trim()
+        };
+      }
+      return item;
+    });
+    setMockWriteOffData(updated);
+    try {
+      localStorage.setItem('store_stock_writeoff_data', JSON.stringify(updated));
+    } catch {}
+    toast.success(`Write-off ${targetId} disposition updated successfully!`);
+    setSelectedWriteOff(null);
   };
 
   // Status Pill Styling Helper
@@ -1292,11 +1332,11 @@ const CycleCount = ({ defaultTab }) => {
       header: 'PRODUCT & SKU',
       accessor: 'product',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
-      cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '220px',
+      cellClassName: 'text-xs text-gray-800',
+      minWidth: '320px',
       render: (row) => (
-        <div className="flex flex-col py-0.5 justify-center">
-          <span className="font-inter font-bold text-[13px] text-dark leading-tight">{row.product}</span>
+        <div className="flex flex-col py-1 justify-center max-w-[310px]">
+          <span className="font-inter font-bold text-[13px] text-dark leading-snug break-words">{row.product}</span>
           <span className="font-inter font-normal text-[11px] text-[#7E6F67] leading-tight mt-0.5">SKU: {row.sku}</span>
         </div>
       )
@@ -1307,7 +1347,7 @@ const CycleCount = ({ defaultTab }) => {
       accessor: 'qtyLost',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs text-gray-800 whitespace-nowrap',
-      minWidth: '120px',
+      minWidth: '110px',
       render: (row) => (
         <span className="font-inter font-medium text-xs text-[#D92D20]">{row.qtyLost}</span>
       )
@@ -1318,7 +1358,7 @@ const CycleCount = ({ defaultTab }) => {
       accessor: 'totalValue',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs font-semibold text-gray-900 whitespace-nowrap',
-      minWidth: '130px',
+      minWidth: '120px',
       render: (row) => (
         <span className="font-inter font-semibold text-xs text-dark">{row.totalValue}</span>
       )
@@ -1329,7 +1369,7 @@ const CycleCount = ({ defaultTab }) => {
       accessor: 'reason',
       headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-xs whitespace-nowrap',
-      minWidth: '180px',
+      minWidth: '170px',
       render: (row) => (
         <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-inter font-medium bg-gray-100 text-gray-700 border border-gray-200">
           {row.reason}
@@ -1342,7 +1382,7 @@ const CycleCount = ({ defaultTab }) => {
       accessor: 'status',
       headerClassName: "text-center flex justify-center whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
       cellClassName: 'text-center whitespace-nowrap',
-      minWidth: '130px',
+      minWidth: '120px',
       render: (row) => (
         <span className={`px-3 py-1 rounded-full text-xs font-inter font-medium ${
           row.status === 'Approved'
@@ -1351,6 +1391,59 @@ const CycleCount = ({ defaultTab }) => {
         }`}>
           {row.status}
         </span>
+      )
+    },
+    {
+      id: 'disposition',
+      header: 'DISPOSITION STATUS',
+      accessor: 'disposition',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-left whitespace-nowrap',
+      minWidth: '170px',
+      render: (row) => {
+        if (row.status !== 'Approved') {
+          return <span className="text-xs text-gray-400 font-inter">-</span>;
+        }
+        if (row.disposition === 'Return Pending') {
+          return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-300 w-fit">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Return Pending
+            </span>
+          );
+        }
+        if (row.disposition === 'Disposed') {
+          return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-300 w-fit">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
+              Disposed
+            </span>
+          );
+        }
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium text-gray-500 bg-gray-100 border border-gray-200 w-fit">
+            Pending Action
+          </span>
+        );
+      }
+    },
+    {
+      id: 'comment',
+      header: 'COMMENTS',
+      accessor: 'comment',
+      headerClassName: "text-left whitespace-nowrap text-[11px] font-medium text-[#7E6F67] uppercase tracking-wider",
+      cellClassName: 'text-left',
+      minWidth: '240px',
+      render: (row) => (
+        <div className="py-1">
+          {row.comment ? (
+            <span className="font-inter text-xs text-gray-700 leading-relaxed break-words">
+              {row.comment}
+            </span>
+          ) : (
+            <span className="text-xs text-gray-400 font-inter">-</span>
+          )}
+        </div>
       )
     },
     {
@@ -1754,16 +1847,60 @@ const CycleCount = ({ defaultTab }) => {
                 <span className="text-gray-500">Approved By:</span>
                 <span className="font-semibold text-gray-900">{selectedWriteOff.approvedBy || 'Super Admin'}</span>
               </div>
+
+              {selectedWriteOff.status === 'Approved' && (
+                <div className="pt-2 mt-2 border-t border-gray-100 space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Disposition Action <span className="text-red-500">*</span>
+                    </label>
+                    <CustomDropdown
+                      value={modalDisposition}
+                      onChange={(val) => setModalDisposition(val)}
+                      options={[
+                        { value: 'Disposed', label: 'Disposed' },
+                        { value: 'Return Pending', label: 'Return Pending' }
+                      ]}
+                      placeholder="Select disposition action..."
+                      className="w-full"
+                      triggerClassName="w-full text-xs py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl font-medium text-gray-800 hover:bg-white focus:ring-2 focus:ring-green-500/20"
+                      menuClassName="z-[9999] shadow-xl border border-gray-100 rounded-xl bg-white"
+                      showCheckmark={true}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Comment / Remarks
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={modalComment}
+                      onChange={(e) => setModalComment(e.target.value)}
+                      placeholder="Enter remarks or disposal notes..."
+                      className="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-[#00A63E] transition resize-none text-gray-800 placeholder:text-gray-400"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedWriteOff(null)}
-                className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-800 cursor-pointer"
+                className="px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-xl text-xs font-semibold transition cursor-pointer"
               >
                 Close
               </button>
+              {selectedWriteOff.status === 'Approved' && (
+                <button
+                  type="button"
+                  onClick={handleSaveWriteOffDisposition}
+                  className="px-5 py-2 bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"
+                >
+                  Save
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -194,10 +194,10 @@ const CycleCountDetails = () => {
             accessor: 'product',
             headerClassName: 'text-left pl-4',
             cellClassName: 'text-sm font-medium text-gray-900 pl-4',
-            minWidth: '220px',
+            minWidth: '280px',
             render: (row) => (
                 <div className="flex flex-col py-1">
-                    <span className="font-semibold text-gray-900 text-sm leading-tight">{row.product}</span>
+                    <span className="font-semibold text-gray-900 text-sm leading-snug break-words">{row.product}</span>
                     <span className="text-xs font-mono text-[#7E6F67] mt-0.5">
                         {row.sku ? `SKU: ${row.sku}` : ''} {row.unit ? `• ${row.unit}` : ''}
                     </span>

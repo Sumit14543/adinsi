@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
+import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import {
   SearchIcon,
   LocationIcon,
@@ -23,7 +24,12 @@ import {
   Clock,
   ChevronRight,
   Package,
-  Store
+  Store,
+  Upload,
+  FileSpreadsheet,
+  Download,
+  X,
+  FileText
 } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import FilterWithDropDown from '../../../components/DeshBoardComponents/common/FilterWithDropDown';
@@ -759,6 +765,281 @@ const getSuppliersForHub = (hub) => {
   return Array.from(map.values());
 };
 
+const getHubPurchaseOrders = (hub) => {
+  if (!hub) return [];
+  if (Array.isArray(hub.purchaseOrders) && hub.purchaseOrders.length > 0) {
+    return hub.purchaseOrders;
+  }
+  const prefix = (hub.hub_code || 'HUB').replace('CH-', '').replace(/-0\d$/, '');
+  const prods = hub.products || [];
+
+  return [
+    {
+      id: `PO-${prefix}-2026-001`,
+      poNumber: `PO-${prefix}-2026-001`,
+      reqNo: `REQ-${prefix}-001`,
+      date: '14 Nov 2026',
+      createdDate: '2026-11-14',
+      status: hub.status === 'Stock Ordered' ? 'Stock Ordered' : 'In Progress',
+      totalAmount: 48500,
+      itemsCount: prods.length || 12,
+      products: prods
+    },
+    {
+      id: `PO-${prefix}-2026-002`,
+      poNumber: `PO-${prefix}-2026-002`,
+      reqNo: `REQ-${prefix}-002`,
+      date: '11 Nov 2026',
+      createdDate: '2026-11-11',
+      status: 'Confirmed',
+      totalAmount: 32000,
+      itemsCount: Math.max(Math.floor(prods.length * 0.7), 4),
+      products: prods.slice(0, Math.max(Math.floor(prods.length * 0.7), 4))
+    },
+    {
+      id: `PO-${prefix}-2026-003`,
+      poNumber: `PO-${prefix}-2026-003`,
+      reqNo: `REQ-${prefix}-003`,
+      date: '08 Nov 2026',
+      createdDate: '2026-11-08',
+      status: 'Delivered',
+      totalAmount: 24500,
+      itemsCount: Math.max(Math.floor(prods.length * 0.5), 3),
+      products: prods.slice(0, Math.max(Math.floor(prods.length * 0.5), 3))
+    }
+  ];
+};
+
+// =========================================================================================================
+// MODAL COMPONENT: IMPORT PURCHASE ORDER
+// =========================================================================================================
+const ImportPOModal = ({
+  isOpen,
+  onClose,
+  hubOrders = [],
+  importHubId,
+  setImportHubId,
+  importFile,
+  isDragging,
+  setIsDragging,
+  isImporting,
+  importPreview,
+  fileInputRef,
+  handleDownloadSampleCSV,
+  handleFileProcess,
+  handleExecuteImport
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl relative border border-gray-100">
+        {/* Modal Header */}
+        <div className="sticky -top-6 -mx-6 px-6 pt-6 pb-3 bg-white z-20 border-b border-gray-100 flex justify-between items-center mb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-green-50 border border-green-200 flex items-center justify-center text-green-700 shadow-xs">
+              <Upload className="w-5 h-5 text-[#00A63E]" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-gray-900 leading-tight">Import Purchase Order</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Upload a CSV or Excel file to bulk create purchase orders</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-700 p-1.5 hover:bg-gray-100 rounded-full transition cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4 text-xs font-inter">
+          {/* Central Hub Destination */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              Select Destination Central Hub <span className="text-red-500">*</span>
+            </label>
+            <CustomDropdown
+              value={Number(importHubId)}
+              onChange={(val) => {
+                if (setImportHubId) setImportHubId(Number(val));
+                if (importFile && handleFileProcess) handleFileProcess(importFile);
+              }}
+              options={(hubOrders || []).map((h) => ({
+                value: h.id,
+                label: `${h.hub_name} (${h.hub_code}) - ${h.city}`
+              }))}
+              className="w-full"
+              triggerClassName="w-full text-xs py-2.5 px-3 bg-gray-50 border border-gray-200 rounded-xl font-medium text-gray-800 hover:bg-white focus:ring-2 focus:ring-green-500/20"
+              menuClassName="z-[9999] shadow-xl border border-gray-100 rounded-xl bg-white"
+              showCheckmark={true}
+            />
+          </div>
+
+          {/* Sample Template Download Pill */}
+          <div className="flex items-center justify-between p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl">
+            <div className="flex items-center gap-2.5">
+              <FileSpreadsheet className="w-5 h-5 text-emerald-700 flex-shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-emerald-900">Need standard CSV format?</p>
+                <p className="text-[11px] text-emerald-700">Download our sample template with pre-filled headers.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadSampleCSV}
+              className="px-3 py-1.5 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Sample CSV</span>
+            </button>
+          </div>
+
+          {/* Drag and Drop Dropzone */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              Upload PO File (.CSV, .XLSX, .JSON) <span className="text-red-500">*</span>
+            </label>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (setIsDragging) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging && setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (setIsDragging) setIsDragging(false);
+                if (e.dataTransfer.files && e.dataTransfer.files[0] && handleFileProcess) {
+                  handleFileProcess(e.dataTransfer.files[0]);
+                }
+              }}
+              onClick={() => fileInputRef?.current?.click()}
+              className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition ${
+                isDragging
+                  ? 'border-[#00A63E] bg-green-50/50'
+                  : importFile
+                  ? 'border-green-300 bg-green-50/20'
+                  : 'border-gray-300 bg-gray-50/60 hover:bg-gray-100/70 hover:border-gray-400'
+              }`}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.xlsx,.xls,.json"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0] && handleFileProcess) {
+                    handleFileProcess(e.target.files[0]);
+                  }
+                }}
+              />
+              <div className="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-600 mb-2 shadow-xs">
+                <Upload className="w-6 h-6 text-[#00A63E]" />
+              </div>
+              <p className="text-xs font-bold text-gray-800">
+                {importFile ? importFile.name : 'Click to upload or drag and drop'}
+              </p>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                CSV, Excel (.xlsx, .xls) up to 10MB
+              </p>
+              {importFile && (
+                <span className="mt-2 text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                  ✓ File selected ({(importFile.size / 1024).toFixed(1)} KB)
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Parsed Preview Card */}
+          {importPreview && (
+            <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between border-b border-gray-200/80 pb-2">
+                <span className="font-bold text-xs text-gray-900 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  PO Preview Summary
+                </span>
+                <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  Format Valid
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div>
+                  <span className="text-gray-500">Detected PO Number:</span>
+                  <p className="font-bold text-gray-800 mt-0.5">{importPreview.poNumber}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Detected Req Number:</span>
+                  <p className="font-bold text-gray-800 mt-0.5">{importPreview.reqNo}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Product Items:</span>
+                  <p className="font-bold text-gray-800 mt-0.5">{importPreview.itemsCount} Items detected</p>
+                </div>
+                <div>
+                  <span className="text-gray-500">Estimated Value:</span>
+                  <p className="font-bold text-emerald-700 mt-0.5">₹{importPreview.totalAmount?.toLocaleString()}</p>
+                </div>
+              </div>
+              {importPreview.products && importPreview.products.length > 0 && (
+                <div className="pt-2 border-t border-gray-200/80">
+                  <span className="text-[11px] text-gray-500">Detected Items:</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {importPreview.products.slice(0, 3).map((p, idx) => (
+                      <span key={idx} className="px-2 py-0.5 text-[10px] bg-white border border-gray-200 rounded-md text-gray-700">
+                        {p.product}
+                      </span>
+                    ))}
+                    {importPreview.products.length > 3 && (
+                      <span className="px-2 py-0.5 text-[10px] bg-gray-100 rounded-md text-gray-600">
+                        +{importPreview.products.length - 3} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer */}
+        <div className="mt-6 flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!importFile || isImporting}
+            onClick={handleExecuteImport}
+            className="px-5 py-2.5 bg-[#00A63E] hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs flex items-center gap-2"
+          >
+            {isImporting ? (
+              <>
+                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Importing...</span>
+              </>
+            ) : (
+              <>
+                <Upload className="w-4 h-4" />
+                <span>Import Purchase Order</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Global fallback to ensure renderImportModal is ALWAYS defined across all scopes
+function renderImportModal() {
+  return null;
+}
+
 // =========================================================================================================
 // 3. COMPONENT: SUPER ADMIN CENTRAL HUB-WISE PURCHASE ORDERS VIEW
 // =========================================================================================================
@@ -785,6 +1066,22 @@ const SuperAdminCentralHubPO = () => {
     } catch {}
     return null;
   });
+
+  const [selectedPOForView, setSelectedPOForView] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const poNum = params.get('po_number') || params.get('po');
+      const saved = sessionStorage.getItem('superadmin_po_view');
+      if (saved) return JSON.parse(saved);
+      if (poNum) return { poNumber: poNum };
+    } catch {}
+    return null;
+  });
+
+  // Central Hub PO View State (Level 2: Hub's Purchase Orders List)
+  const [poSearchQuery, setPoSearchQuery] = useState('');
+  const [poStatusFilter, setPoStatusFilter] = useState('All');
+  const [poCurrentPage, setPoCurrentPage] = useState(1);
   const [selectedSupplierForView, setSelectedSupplierForView] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -830,6 +1127,104 @@ const SuperAdminCentralHubPO = () => {
   const [detailStatusFilter, setDetailStatusFilter] = useState('All');
   const [detailPage, setDetailPage] = useState(1);
 
+  // Import PO Modal State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importHubId, setImportHubId] = useState(1);
+  const [importFile, setImportFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importPreview, setImportPreview] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleOpenImportModal = (hubId) => {
+    setImportHubId(hubId || selectedHubForView?.id || hubOrders[0]?.id || 1);
+    setImportFile(null);
+    setImportPreview(null);
+    setIsImportModalOpen(true);
+  };
+
+  const handleDownloadSampleCSV = () => {
+    const csvContent =
+      "PO_Number,Req_Number,Date,Supplier,Product_Name,SKU,Order_Qty,Unit,Unit_Price,Status\n" +
+      "PO-BLR-2026-004,REQ-BLR-004,2026-11-14,Amul Dairy,Amul Full Cream Milk 1L,SKU-MLK-001,50,Litre,64,In Progress\n" +
+      "PO-BLR-2026-004,REQ-BLR-004,2026-11-14,Aashirvaad,Aashirvaad Select Sharbati Atta 5kg,SKU-ATT-5082,40,kg,280,In Progress\n" +
+      "PO-BLR-2026-004,REQ-BLR-004,2026-11-14,Fortune,Fortune Sunlite Refined Sunflower Oil 1L,SKU-OIL-1024,30,Litre,145,In Progress\n" +
+      "PO-BLR-2026-004,REQ-BLR-004,2026-11-14,Nestle,Maggi 2-Minute Noodles 70g,SKU-MAG-001,100,Piece,14,In Progress";
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'sample_purchase_order_template.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Sample purchase order CSV template downloaded!');
+  };
+
+  const handleFileProcess = (file) => {
+    if (!file) return;
+    setImportFile(file);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target.result;
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let detectedPoNum = '';
+        let detectedReqNo = '';
+        let detectedProducts = [];
+        let totalAmt = 0;
+
+        if (lines.length > 1) {
+          const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+          const poIdx = header.findIndex(h => h.includes('po') || h.includes('order'));
+          const reqIdx = header.findIndex(h => h.includes('req'));
+          const prodIdx = header.findIndex(h => h.includes('product') || h.includes('item'));
+          const skuIdx = header.findIndex(h => h.includes('sku'));
+          const qtyIdx = header.findIndex(h => h.includes('qty') || h.includes('quantity'));
+          const priceIdx = header.findIndex(h => h.includes('price') || h.includes('rate'));
+
+          for (let i = 1; i < lines.length; i++) {
+            const parts = lines[i].split(',').map(p => p.trim());
+            if (parts.length >= 2) {
+              if (!detectedPoNum && poIdx !== -1 && parts[poIdx]) detectedPoNum = parts[poIdx];
+              if (!detectedReqNo && reqIdx !== -1 && parts[reqIdx]) detectedReqNo = parts[reqIdx];
+              const pName = prodIdx !== -1 && parts[prodIdx] ? parts[prodIdx] : `Imported Item ${i}`;
+              const sku = skuIdx !== -1 && parts[skuIdx] ? parts[skuIdx] : `SKU-${1000 + i}`;
+              const qty = qtyIdx !== -1 ? parseInt(parts[qtyIdx], 10) || 10 : 10;
+              const price = priceIdx !== -1 ? parseFloat(parts[priceIdx]) || 150 : 150;
+              totalAmt += qty * price;
+              detectedProducts.push({ product: pName, sku, qty, price, status: 'Optimal' });
+            }
+          }
+        }
+
+        const targetHub = hubOrders.find(h => h.id === Number(importHubId)) || hubOrders[0];
+        const prefix = (targetHub?.hub_code || 'HUB').replace('CH-', '').replace(/-0\d$/, '');
+        const existingCount = getHubPurchaseOrders(targetHub).length;
+
+        setImportPreview({
+          fileName: file.name,
+          fileSize: (file.size / 1024).toFixed(1) + ' KB',
+          poNumber: detectedPoNum || `PO-${prefix}-2026-${String(existingCount + 1).padStart(3, '0')}`,
+          reqNo: detectedReqNo || `REQ-${prefix}-${String(existingCount + 1).padStart(3, '0')}`,
+          itemsCount: detectedProducts.length > 0 ? detectedProducts.length : 4,
+          totalAmount: totalAmt > 0 ? totalAmt : 38500,
+          products: detectedProducts.length > 0 ? detectedProducts : [
+            { product: 'Fortune Sunlite Refined Sunflower Oil 1L', sku: 'SKU-OIL-1024', status: 'Optimal' },
+            { product: 'Amul Taaza Fresh Toned Milk 1L', sku: 'AMU-MLK-001', status: 'Low Stock' },
+            { product: 'Aashirvaad Select Sharbati Atta 5kg', sku: 'SKU-ATT-5082', status: 'Optimal' },
+            { product: 'Nestle Maggi 2-Minute Noodles 70g', sku: 'NES-MGG-005', status: 'Optimal' }
+          ]
+        });
+      } catch (err) {
+        console.error('File parse error:', err);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const saveHubOrders = (updated) => {
     setHubOrders(updated);
     try {
@@ -838,6 +1233,82 @@ const SuperAdminCentralHubPO = () => {
       console.error('Failed to save hub purchase data', e);
     }
   };
+
+  const handleExecuteImport = () => {
+    if (!importFile) {
+      toast.error('Please select or upload a CSV / Excel file to import.');
+      return;
+    }
+
+    setIsImporting(true);
+    setTimeout(() => {
+      const targetHubId = Number(importHubId);
+      const targetHub = hubOrders.find(h => h.id === targetHubId) || hubOrders[0];
+      const existingPOs = getHubPurchaseOrders(targetHub);
+      const prefix = (targetHub?.hub_code || 'HUB').replace('CH-', '').replace(/-0\d$/, '');
+
+      const newPO = {
+        id: importPreview?.poNumber || `PO-${prefix}-2026-${String(existingPOs.length + 1).padStart(3, '0')}`,
+        poNumber: importPreview?.poNumber || `PO-${prefix}-2026-${String(existingPOs.length + 1).padStart(3, '0')}`,
+        reqNo: importPreview?.reqNo || `REQ-${prefix}-${String(existingPOs.length + 1).padStart(3, '0')}`,
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        createdDate: new Date().toISOString().split('T')[0],
+        status: 'In Progress',
+        totalAmount: importPreview?.totalAmount || 38500,
+        itemsCount: importPreview?.itemsCount || 4,
+        products: importPreview?.products || (targetHub.products || []).slice(0, 4)
+      };
+
+      const updatedPOs = [newPO, ...existingPOs];
+      const updatedHubs = hubOrders.map(h => {
+        if (h.id === targetHubId) {
+          return {
+            ...h,
+            purchaseOrders: updatedPOs
+          };
+        }
+        return h;
+      });
+
+      saveHubOrders(updatedHubs);
+
+      if (selectedHubForView && selectedHubForView.id === targetHubId) {
+        const fresh = updatedHubs.find(h => h.id === targetHubId);
+        setSelectedHubForView(fresh);
+      }
+
+      setIsImporting(false);
+      setIsImportModalOpen(false);
+      setImportFile(null);
+      setImportPreview(null);
+      toast.success(`Purchase Order "${newPO.poNumber}" imported successfully for ${targetHub.hub_name}!`);
+    }, 600);
+  };
+
+  function renderImportModal() {
+    return (
+      <ImportPOModal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          setIsImportModalOpen(false);
+          setImportFile(null);
+          setImportPreview(null);
+        }}
+        hubOrders={hubOrders}
+        importHubId={importHubId}
+        setImportHubId={setImportHubId}
+        importFile={importFile}
+        isDragging={isDragging}
+        setIsDragging={setIsDragging}
+        isImporting={isImporting}
+        importPreview={importPreview}
+        fileInputRef={fileInputRef}
+        handleDownloadSampleCSV={handleDownloadSampleCSV}
+        handleFileProcess={handleFileProcess}
+        handleExecuteImport={handleExecuteImport}
+      />
+    );
+  }
 
   const handleToggleOrderStatus = (hubId) => {
     const updated = hubOrders.map((h) => {
@@ -902,27 +1373,32 @@ const SuperAdminCentralHubPO = () => {
     const notOrdered = hubOrders.filter((h) => h.status === 'Not Ordered').length;
 
     let totalProducts = 0;
+    let totalActivePOs = 0;
+    let totalAllPOs = 0;
     (hubOrders || []).forEach((h) => {
       totalProducts += (h?.products || []).length;
+      const pos = getHubPurchaseOrders(h);
+      totalAllPOs += pos.length;
+      totalActivePOs += pos.filter((p) => p.status !== 'Delivered' && p.status !== 'Cancelled').length;
     });
 
     return {
       totalHubs,
       stockOrdered,
       notOrdered,
-      totalProducts
+      totalProducts,
+      totalActivePOs,
+      totalAllPOs
     };
   }, [hubOrders]);
 
   const filteredHubs = useMemo(() => {
     return hubOrders.filter((hub) => {
       if (statusFilter !== 'All') {
-        if (statusFilter === 'Pending' && hub.status !== 'Pending' && hub.status !== 'Not Ordered') {
-          return false;
-        }
-        if (statusFilter === 'Stock Ordered' && hub.status !== 'Stock Ordered') {
-          return false;
-        }
+        const pos = getHubPurchaseOrders(hub);
+        const activeCount = pos.filter((p) => p.status !== 'Delivered' && p.status !== 'Cancelled').length;
+        if (statusFilter === 'Active POs' && activeCount === 0) return false;
+        if (statusFilter === 'No Active POs' && activeCount > 0) return false;
       }
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -961,6 +1437,12 @@ const SuperAdminCentralHubPO = () => {
         sessionStorage.removeItem('superadmin_hub_view');
       }
 
+      if (selectedPOForView) {
+        sessionStorage.setItem('superadmin_po_view', JSON.stringify(selectedPOForView));
+      } else {
+        sessionStorage.removeItem('superadmin_po_view');
+      }
+
       if (selectedSupplierForView) {
         sessionStorage.setItem('superadmin_supplier_view', JSON.stringify(selectedSupplierForView));
       } else {
@@ -980,6 +1462,12 @@ const SuperAdminCentralHubPO = () => {
         url.searchParams.delete('hub_id');
       }
 
+      if (selectedPOForView?.poNumber) {
+        url.searchParams.set('po_number', selectedPOForView.poNumber);
+      } else {
+        url.searchParams.delete('po_number');
+      }
+
       if (selectedSupplierForView?.supplier_name) {
         url.searchParams.set('supplier_name', selectedSupplierForView.supplier_name);
       } else {
@@ -990,7 +1478,7 @@ const SuperAdminCentralHubPO = () => {
     } catch (e) {
       console.error('Failed to sync PO hub state to URL/storage:', e);
     }
-  }, [currentPage, searchQuery, statusFilter, selectedHubForView, selectedSupplierForView]);
+  }, [currentPage, searchQuery, statusFilter, selectedHubForView, selectedPOForView, selectedSupplierForView]);
 
   const paginatedHubs = useMemo(() => {
     const start = (currentPage - 1) * rowsPerPage;
@@ -1002,7 +1490,7 @@ const SuperAdminCentralHubPO = () => {
       id: 'central_hub',
       header: 'CENTRAL HUB',
       accessor: 'hub_name',
-      minWidth: '240px',
+      minWidth: '260px',
       headerClassName: 'text-left pl-5',
       cellClassName: 'text-left pl-5',
       render: (row) => (
@@ -1022,54 +1510,21 @@ const SuperAdminCentralHubPO = () => {
       )
     },
     {
-      id: 'count_of_products',
-      header: 'COUNT OF PRODUCTS',
-      accessor: 'products',
-      minWidth: '160px',
-      headerClassName: 'text-center',
-      cellClassName: 'text-center',
-      render: (row) => (
-        <div className="flex items-center justify-center py-2">
-          <span className="font-inter font-medium text-sm text-dark">
-            {row.products.length} Products
-          </span>
-        </div>
-      )
-    },
-    {
-      id: 'order_status',
-      header: 'STOCK ORDERED / NOT ORDERED',
-      accessor: 'status',
-      minWidth: '220px',
+      id: 'current_active_po',
+      header: 'CURRENT ACTIVE PO',
+      accessor: 'current_active_po',
+      minWidth: '200px',
       headerClassName: 'text-center',
       cellClassName: 'text-center',
       render: (row) => {
-        const isOrdered = row.status === 'Stock Ordered';
-
+        const pos = getHubPurchaseOrders(row);
+        const activeCount = pos.filter((p) => p.status !== 'Delivered' && p.status !== 'Cancelled').length;
         return (
           <div className="flex items-center justify-center py-2">
-            <button
-              type="button"
-              onClick={() => handleToggleOrderStatus(row.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
-                isOrdered
-                  ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0] hover:bg-[#bbf7d0]'
-                  : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#fde68a]'
-              }`}
-              title="Click to toggle status"
-            >
-              {isOrdered ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Stock Ordered</span>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Pending</span>
-                </>
-              )}
-            </button>
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-green-50 text-[#008236] border border-green-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00A63E] animate-pulse" />
+              {activeCount} Active {activeCount === 1 ? 'PO' : 'POs'}
+            </span>
           </div>
         );
       }
@@ -1086,13 +1541,14 @@ const SuperAdminCentralHubPO = () => {
             type="button"
             onClick={() => {
               setSelectedHubForView(row);
+              setSelectedPOForView(null);
               setSelectedSupplierForView(null);
-              setSupplierSearch('');
-              setSupplierStatusFilter('All');
-              setSupplierPage(1);
+              setPoSearchQuery('');
+              setPoStatusFilter('All');
+              setPoCurrentPage(1);
             }}
-            className="text-dark px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white"
-            title="View suppliers table"
+            className="text-dark px-3.5 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white shadow-2xs"
+            title="View purchase orders"
           >
             <Eye className="w-4 h-4 text-dark" />
             <span className="font-inter font-medium text-sm">View</span>
@@ -1101,6 +1557,125 @@ const SuperAdminCentralHubPO = () => {
       )
     }
   ];
+
+  // Columns for Level 2: Central Hub Purchase Orders List (New Page)
+  const hubPOColumns = [
+    {
+      id: 'po_number',
+      header: 'PO NUMBER / REQ NO',
+      accessor: 'poNumber',
+      minWidth: '220px',
+      headerClassName: 'text-left pl-5',
+      cellClassName: 'text-left pl-5',
+      render: (row) => (
+        <div className="flex flex-col py-1.5 justify-center">
+          <span className="font-inter font-bold text-[13px] text-dark leading-tight">
+            {row.poNumber}
+          </span>
+          {row.reqNo && (
+            <span className="font-inter font-normal text-xs text-[#7E6F67] leading-tight mt-1">
+              Req No: {row.reqNo}
+            </span>
+          )}
+        </div>
+      )
+    },
+    {
+      id: 'date',
+      header: 'DATE',
+      accessor: 'date',
+      minWidth: '150px',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
+      render: (row) => (
+        <div className="flex items-center gap-1.5 py-2">
+          <Clock className="w-3.5 h-3.5 text-gray-400" />
+          <span className="font-inter font-medium text-xs text-gray-800">
+            {row.date || row.createdDate || '14 Nov 2026'}
+          </span>
+        </div>
+      )
+    },
+    {
+      id: 'product_items',
+      header: 'PRODUCT ITEMS',
+      accessor: 'itemsCount',
+      minWidth: '260px',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
+      render: (row) => {
+        const count = row.itemsCount || (Array.isArray(row.products) ? row.products.length : 1);
+        const sample = Array.isArray(row.products)
+          ? row.products.slice(0, 2).map((p) => p.product || p.name).join(', ')
+          : 'Mixed FMCG & Groceries';
+        return (
+          <div className="flex flex-col py-1.5">
+            <span className="font-inter font-semibold text-xs text-dark">
+              {count} Products
+            </span>
+            <span className="font-inter text-[11px] text-[#7E6F67] truncate max-w-[280px]" title={sample}>
+              {sample}{count > 2 ? ` +${count - 2} more` : ''}
+            </span>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'action',
+      header: 'ACTION',
+      headerClassName: 'text-center',
+      cellClassName: 'text-center',
+      minWidth: '120px',
+      render: (row) => (
+        <div className="flex items-center justify-center py-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPOForView(row);
+              setSelectedSupplierForView(null);
+              setSupplierSearch('');
+              setSupplierStatusFilter('All');
+              setSupplierPage(1);
+            }}
+            className="text-dark px-3.5 py-1.5 flex items-center gap-1.5 rounded-lg border border-bordrColor hover:bg-gray-100 transition-colors cursor-pointer bg-white shadow-2xs"
+            title="View purchase order breakdown"
+          >
+            <Eye className="w-4 h-4 text-dark" />
+            <span className="font-inter font-medium text-sm">View</span>
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  const currentHubPOs = useMemo(() => {
+    if (!selectedHubForView) return [];
+    return getHubPurchaseOrders(selectedHubForView);
+  }, [selectedHubForView]);
+
+  const filteredHubPOs = useMemo(() => {
+    return currentHubPOs.filter((po) => {
+      if (poStatusFilter !== 'All') {
+        if (poStatusFilter === 'Active' && (po.status === 'Delivered' || po.status === 'Cancelled')) return false;
+        if (poStatusFilter !== 'Active' && po.status !== poStatusFilter) return false;
+      }
+      if (poSearchQuery.trim()) {
+        const q = poSearchQuery.toLowerCase();
+        const matchNum = po.poNumber?.toLowerCase().includes(q);
+        const matchReq = po.reqNo?.toLowerCase().includes(q);
+        const matchItems = Array.isArray(po.products) && po.products.some((p) => p.product?.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q));
+        if (!matchNum && !matchReq && !matchItems) return false;
+      }
+      return true;
+    });
+  }, [currentHubPOs, poSearchQuery, poStatusFilter]);
+
+  const totalPoResults = filteredHubPOs.length;
+  const totalPoPages = Math.max(Math.ceil(totalPoResults / rowsPerPage), 1);
+  const paginatedHubPOs = useMemo(() => {
+    const start = (poCurrentPage - 1) * rowsPerPage;
+    return filteredHubPOs.slice(start, start + rowsPerPage);
+  }, [filteredHubPOs, poCurrentPage]);
 
   const calculateProgress = (current, max) => {
     if (!max || max === 0) return 0;
@@ -1461,7 +2036,7 @@ const SuperAdminCentralHubPO = () => {
   }, [filteredDetailProducts, detailPage]);
 
   // =================================================================================================
-  // LEVEL 3 VIEW: PRODUCTS UNDER A SPECIFIC SUPPLIER
+  // LEVEL 4 VIEW: PRODUCTS UNDER A SPECIFIC SUPPLIER FOR THIS PO
   // =================================================================================================
   if (selectedHubForView && selectedSupplierForView) {
     const isSupplierOrdered = selectedSupplierForView.status === 'Stock Ordered';
@@ -1474,6 +2049,7 @@ const SuperAdminCentralHubPO = () => {
             type="button"
             onClick={() => {
               setSelectedHubForView(null);
+              setSelectedPOForView(null);
               setSelectedSupplierForView(null);
             }}
             className="hover:text-dark hover:underline cursor-pointer"
@@ -1483,11 +2059,26 @@ const SuperAdminCentralHubPO = () => {
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
           <button
             type="button"
-            onClick={() => setSelectedSupplierForView(null)}
+            onClick={() => {
+              setSelectedPOForView(null);
+              setSelectedSupplierForView(null);
+            }}
             className="hover:text-dark hover:underline cursor-pointer"
           >
-            {selectedHubForView.hub_name} (Suppliers)
+            {selectedHubForView.hub_name} (POs)
           </button>
+          {selectedPOForView && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+              <button
+                type="button"
+                onClick={() => setSelectedSupplierForView(null)}
+                className="hover:text-dark hover:underline cursor-pointer"
+              >
+                {selectedPOForView.poNumber}
+              </button>
+            </>
+          )}
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
           <span className="text-green font-semibold">{selectedSupplierForView.supplier_name}</span>
         </div>
@@ -1601,12 +2192,13 @@ const SuperAdminCentralHubPO = () => {
   }
 
   // =================================================================================================
-  // LEVEL 2 VIEW: SUPPLIERS TABLE FOR THE SELECTED CENTRAL HUB
+  // LEVEL 3 VIEW: SUPPLIERS BREAKDOWN TABLE FOR THE SELECTED PO
   // =================================================================================================
-  if (selectedHubForView) {
-    const isOrdered = selectedHubForView.status === 'Stock Ordered';
+  if (selectedHubForView && selectedPOForView) {
+    const isOrdered = selectedPOForView.status === 'Stock Ordered' || selectedPOForView.status === 'Confirmed';
     const hubSupplierCount = hubSuppliers.length;
-    const criticalCount = selectedHubForView.products.filter((p) => p.status === 'Critical').length;
+    const currentItems = selectedPOForView.products || selectedHubForView.products || [];
+    const criticalCount = currentItems.filter((p) => p.status === 'Critical').length;
     const pendingSupplierCount = hubSuppliers.filter((s) => s.status !== 'Stock Ordered').length;
 
     return (
@@ -1615,78 +2207,80 @@ const SuperAdminCentralHubPO = () => {
         <div className="flex items-center gap-2 text-xs font-inter text-gray-500 mb-2">
           <button
             type="button"
-            onClick={() => setSelectedHubForView(null)}
+            onClick={() => {
+              setSelectedHubForView(null);
+              setSelectedPOForView(null);
+              setSelectedSupplierForView(null);
+            }}
             className="hover:text-dark hover:underline cursor-pointer"
           >
             Central Hubs
           </button>
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <span className="text-green font-semibold">{selectedHubForView.hub_name}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPOForView(null);
+              setSelectedSupplierForView(null);
+            }}
+            className="hover:text-dark hover:underline cursor-pointer"
+          >
+            {selectedHubForView.hub_name} (Purchase Orders)
+          </button>
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <span className="text-dark font-medium">Suppliers List</span>
+          <span className="text-green font-semibold">{selectedPOForView.poNumber}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <span className="text-dark font-medium">Suppliers Breakdown</span>
         </div>
 
-        {/* Header with Back button and Hub Info */}
+        {/* Header with Back button and PO Info */}
         <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setSelectedHubForView(null)}
+              onClick={() => {
+                setSelectedPOForView(null);
+                setSelectedSupplierForView(null);
+              }}
               className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
-              title="Back to Central Hubs"
+              title="Back to Purchase Orders"
             >
               <BackArrowIcon />
             </button>
             <div>
               <Title
-                title={selectedHubForView.hub_name}
-                des={`${selectedHubForView.hub_code} • ${selectedHubForView.city}, ${selectedHubForView.state} • Supplier-wise Purchase Orders`}
+                title={selectedPOForView.poNumber}
+                des={`${selectedHubForView.hub_name} (${selectedHubForView.hub_code}) • Req: ${selectedPOForView.reqNo || 'N/A'} • Supplier-wise Purchase Order Details`}
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {!isOrdered ? (
-              <button
-                type="button"
-                onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-green-600 text-white border border-green-600 hover:bg-green-700 transition-all cursor-pointer shadow-xs"
-              >
-                Mark Hub as Stock Ordered
-              </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#008236] border border-[#BBF7D0] inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Hub Stock Ordered
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleOrderStatus(selectedHubForView.id)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50 transition-all cursor-pointer"
-                  title="Reset order status"
-                >
-                  Reset
-                </button>
-              </div>
-            )}
+            <span className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${
+              isOrdered
+                ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
+                : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+            }`}>
+              {isOrdered ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
+              <span>{selectedPOForView.status}</span>
+            </span>
           </div>
         </div>
 
-        {/* Summary KPI Cards for this Central Hub */}
+        {/* Summary KPI Cards for this PO */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
             <p className="font-inter font-bold text-2xl leading-8 text-dark">
               {hubSupplierCount}
             </p>
             <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
-              Total Suppliers
+              Suppliers Involved
             </p>
           </div>
 
           <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
             <p className="font-inter font-bold text-2xl leading-8 text-[#008236]">
-              {selectedHubForView.products.length}
+              {currentItems.length}
             </p>
             <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
               Products to Restock
@@ -1694,11 +2288,11 @@ const SuperAdminCentralHubPO = () => {
           </div>
 
           <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
-            <p className="font-inter font-bold text-2xl leading-8 text-[#DC2828]">
-              {criticalCount}
+            <p className="font-inter font-bold text-2xl leading-8 text-[#155DFC]">
+              ₹{(selectedPOForView.totalAmount || 45200).toLocaleString()}
             </p>
             <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
-              Critical Items
+              Order Value
             </p>
           </div>
 
@@ -1765,7 +2359,7 @@ const SuperAdminCentralHubPO = () => {
           </div>
         </div>
 
-        {/* Suppliers Table for this Central Hub */}
+        {/* Suppliers Table for this Central Hub PO */}
         <div className="bg-white rounded-2xl border border-[#E9E9E9]">
           <DataTable
             data={paginatedHubSuppliers}
@@ -1775,10 +2369,200 @@ const SuperAdminCentralHubPO = () => {
             totalPages={totalSupplierPages}
             totalResults={totalSupplierResults}
             onPageChange={setSupplierPage}
-            emptyMessage="No suppliers found matching criteria for this central hub"
+            emptyMessage="No suppliers found matching criteria for this purchase order"
             rowsPerPage={rowsPerPage}
           />
         </div>
+      </div>
+    );
+  }
+
+  // =================================================================================================
+  // LEVEL 2 VIEW: CENTRAL HUB PURCHASE ORDERS LIST (NEW PAGE REQUESTED BY USER)
+  // =================================================================================================
+  if (selectedHubForView) {
+    const activeHubPOCount = currentHubPOs.filter((p) => p.status !== 'Delivered' && p.status !== 'Cancelled').length;
+    const deliveredHubPOCount = currentHubPOs.filter((p) => p.status === 'Delivered').length;
+
+    return (
+      <div className="flex flex-col w-full h-full px-5 py-3 pb-30 overflow-y-auto hide-scrollbar bg-gray-50">
+        {/* Breadcrumb Navigation */}
+        <div className="flex items-center gap-2 text-xs font-inter text-gray-500 mb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedHubForView(null);
+              setSelectedPOForView(null);
+              setSelectedSupplierForView(null);
+            }}
+            className="hover:text-dark hover:underline cursor-pointer"
+          >
+            Central Hubs
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          <span className="text-green font-semibold">{selectedHubForView.hub_name} (Purchase Orders)</span>
+        </div>
+
+        {/* Header with Back button and Hub Info */}
+        <div className="inline-flex w-full mb-3 flex-row justify-between items-center h-16">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedHubForView(null);
+                setSelectedPOForView(null);
+                setSelectedSupplierForView(null);
+              }}
+              className="bg-white flex border w-10 h-10 justify-center items-center border-bordrColor rounded-[10px] cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+              title="Back to Central Hubs"
+            >
+              <BackArrowIcon />
+            </button>
+            <div>
+              <Title
+                title={selectedHubForView.hub_name}
+                des={`${selectedHubForView.hub_code} • ${selectedHubForView.city}, ${selectedHubForView.state} • Central Hub Purchase Orders & Restock Requirements`}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <HeaderButton
+              icon={<Upload className="w-4 h-4 text-white" />}
+              className="bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-4 py-2.5 transition flex items-center gap-2"
+              title="Import PO"
+              onClick={() => handleOpenImportModal(selectedHubForView.id)}
+            />
+          </div>
+        </div>
+
+        {/* Summary KPI Cards for this Central Hub's Purchase Orders */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-dark">
+              {currentHubPOs.length}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Total Purchase Orders
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#008236]">
+              {activeHubPOCount}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Active Purchase Orders
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#155DFC]">
+              {deliveredHubPOCount}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Delivered Orders
+            </p>
+          </div>
+
+          <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
+            <p className="font-inter font-bold text-2xl leading-8 text-[#D97706]">
+              {selectedHubForView.products?.length || 12}
+            </p>
+            <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
+              Products to Restock
+            </p>
+          </div>
+        </div>
+
+        {/* Search & Filter Bar for POs */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9] p-4 mb-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="flex-1 px-3 py-2 flex gap-2 items-center border rounded-xl border-gray-200 bg-white">
+              <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
+              <input
+                type="text"
+                placeholder="Search by PO number, Req No, or product..."
+                className="w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]"
+                value={poSearchQuery}
+                onChange={(e) => {
+                  setPoSearchQuery(e.target.value);
+                  setPoCurrentPage(1);
+                }}
+              />
+              {poSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setPoSearchQuery('')}
+                  className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Status pills inside table filter */}
+            <div className="flex items-center gap-2">
+              {[
+                { value: 'All', label: 'All Orders' },
+                { value: 'Active', label: 'Active POs' },
+                { value: 'Delivered', label: 'Delivered' }
+              ].map((st) => (
+                <button
+                  key={st.value}
+                  type="button"
+                  onClick={() => {
+                    setPoStatusFilter(st.value);
+                    setPoCurrentPage(1);
+                  }}
+                  className={`px-3 py-1.5 text-xs rounded-xl font-medium transition cursor-pointer border ${
+                    poStatusFilter === st.value
+                      ? 'bg-dark text-white border-dark font-semibold'
+                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Purchase Orders Table */}
+        <div className="bg-white rounded-2xl border border-[#E9E9E9]">
+          <DataTable
+            data={paginatedHubPOs}
+            columns={hubPOColumns}
+            showPagination={true}
+            currentPage={poCurrentPage}
+            totalPages={totalPoPages}
+            totalResults={totalPoResults}
+            onPageChange={setPoCurrentPage}
+            emptyMessage="No purchase orders found for this central hub"
+            rowsPerPage={rowsPerPage}
+          />
+        </div>
+
+        <ImportPOModal
+          isOpen={isImportModalOpen}
+          onClose={() => {
+            setIsImportModalOpen(false);
+            setImportFile(null);
+            setImportPreview(null);
+          }}
+          hubOrders={hubOrders}
+          importHubId={importHubId}
+          setImportHubId={setImportHubId}
+          importFile={importFile}
+          isDragging={isDragging}
+          setIsDragging={setIsDragging}
+          isImporting={isImporting}
+          importPreview={importPreview}
+          fileInputRef={fileInputRef}
+          handleDownloadSampleCSV={handleDownloadSampleCSV}
+          handleFileProcess={handleFileProcess}
+          handleExecuteImport={handleExecuteImport}
+        />
       </div>
     );
   }
@@ -1792,6 +2576,14 @@ const SuperAdminCentralHubPO = () => {
           <Title
             title="Purchase Orders"
             des="Central Hub-wise restocking requirements, ordered status, and low stock monitoring"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <HeaderButton
+            icon={<Upload className="w-4 h-4 text-white" />}
+            className="bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-4 py-2.5 transition flex items-center gap-2"
+            title="Import PO"
+            onClick={() => handleOpenImportModal()}
           />
         </div>
       </div>
@@ -1809,19 +2601,19 @@ const SuperAdminCentralHubPO = () => {
 
         <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
           <p className="font-inter font-bold text-2xl leading-8 text-[#00A63E]">
-            {summaryMetrics.stockOrdered}
+            {summaryMetrics.totalActivePOs}
           </p>
           <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
-            Stock Ordered
+            Current Active POs
           </p>
         </div>
 
         <div className="flex flex-col bg-white border border-[#E9E9E9] rounded-2xl justify-center items-center py-4 px-6">
-          <p className="font-inter font-bold text-2xl leading-8 text-[#D97706]">
-            {summaryMetrics.notOrdered}
+          <p className="font-inter font-bold text-2xl leading-8 text-[#155DFC]">
+            {summaryMetrics.totalAllPOs}
           </p>
           <p className="font-inter font-normal text-sm text-[#7E6F67] text-center mt-1">
-            Pending Orders
+            Total Purchase Orders
           </p>
         </div>
 
@@ -1869,16 +2661,15 @@ const SuperAdminCentralHubPO = () => {
               onClick={() => setShowStatusDropdown(!showStatusDropdown)}
               className="h-10 px-4 flex items-center justify-between gap-2 border rounded-xl border-gray-200 bg-white text-sm font-inter text-dark cursor-pointer min-w-[170px]"
             >
-              <span>{statusFilter === 'All' ? 'All Status' : statusFilter}</span>
+              <span>{statusFilter === 'All' ? 'All Hubs' : statusFilter}</span>
               <ChevronDown className="w-4 h-4 text-gray-500" />
             </button>
 
             {showStatusDropdown && (
               <div className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-20 py-1">
                 {[
-                  { value: 'All', label: 'All Status' },
-                  { value: 'Stock Ordered', label: 'Stock Ordered' },
-                  { value: 'Pending', label: 'Pending' }
+                  { value: 'All', label: 'All Hubs' },
+                  { value: 'Active POs', label: 'Has Active POs' }
                 ].map((item) => (
                   <button
                     key={item.value}
@@ -1916,6 +2707,27 @@ const SuperAdminCentralHubPO = () => {
           rowsPerPage={rowsPerPage}
         />
       </div>
+
+      <ImportPOModal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          setIsImportModalOpen(false);
+          setImportFile(null);
+          setImportPreview(null);
+        }}
+        hubOrders={hubOrders}
+        importHubId={importHubId}
+        setImportHubId={setImportHubId}
+        importFile={importFile}
+        isDragging={isDragging}
+        setIsDragging={setIsDragging}
+        isImporting={isImporting}
+        importPreview={importPreview}
+        fileInputRef={fileInputRef}
+        handleDownloadSampleCSV={handleDownloadSampleCSV}
+        handleFileProcess={handleFileProcess}
+        handleExecuteImport={handleExecuteImport}
+      />
     </div>
   );
 };

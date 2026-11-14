@@ -2368,12 +2368,7 @@ const StoreDetails = () => {
     const kpiCards = React.useMemo(() => {
         switch (selectedTab) {
             case 'Details': {
-                return [
-                    { title: 'Orders Today', value: storeData?.order_count ?? '0', icon: <CubeIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Revenue', value: storeData?.revenue ? `₹${Number(storeData.revenue).toLocaleString()}` : '₹0', icon: <GrowIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Avg Rating', value: storeData?.rating ?? 'n/a', icon: <StarIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                    { title: 'Delivery Partners', value: storeData?.delivery_partners ?? deliveryPartnersData.length, icon: <CycleIcon width={16} height={16} stroke={'#7E6F67'} /> },
-                ];
+                return [];
             }
             case 'Stock Order': {
                 if (!isCentralHubAdmin) return [];

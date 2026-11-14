@@ -475,11 +475,6 @@ const CHStockAlerts = ({ embedded = false }) => {
       return
     }
 
-    if (!requestNotes.trim()) {
-      toast.error('Please enter comments')
-      return
-    }
-
     const requestId = `RR-${Date.now().toString().slice(-6)}`
     const requestDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     const requestTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -503,8 +498,8 @@ const CHStockAlerts = ({ embedded = false }) => {
       estimatedAmount: totalEstimated,
       suppliers: uniqueSuppliers,
       priority: requestPriority,
-      comments: requestNotes.trim(),
-      notes: requestNotes.trim(),
+      comments: requestNotes.trim() || 'Central Hub replenishment request submitted to Super Admin.',
+      notes: requestNotes.trim() || 'Central Hub replenishment request submitted to Super Admin.',
       status: 'Pending Super Admin Approval'
     }
 
@@ -1335,7 +1330,6 @@ const CHStockAlerts = ({ embedded = false }) => {
                       <tr>
                         <th className="px-4 py-3 text-xs font-semibold text-[#4A5565] uppercase tracking-wider">#</th>
                         <th className="px-4 py-3 text-xs font-semibold text-[#4A5565] uppercase tracking-wider">Product & SKU</th>
-                        <th className="px-4 py-3 text-xs font-semibold text-[#4A5565] uppercase tracking-wider">Supplier</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] uppercase tracking-wider">Current / Min</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] uppercase tracking-wider min-w-[150px]">Order Qty</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-[#4A5565] uppercase tracking-wider">Action</th>
@@ -1352,11 +1346,6 @@ const CHStockAlerts = ({ embedded = false }) => {
                               <span className="font-semibold text-gray-900 text-xs sm:text-sm">{item.product}</span>
                               <span className="text-[11px] font-mono text-gray-500">SKU: {item.sku}</span>
                             </div>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full inline-block">
-                              {item.supplier || 'Unassigned'}
-                            </span>
                           </td>
                           <td className="px-4 py-3 text-center whitespace-nowrap">
                             <span className="text-xs font-bold text-red-600">{item.stockLevel}</span>
@@ -1407,8 +1396,8 @@ const CHStockAlerts = ({ embedded = false }) => {
 
               {/* Comment / Notes Field */}
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1.5">
-                  Comments <span className="text-red-500">*</span>
+                <label className="text-xs font-medium text-gray-700 block mb-1.5 font-inter">
+                  Comments
                 </label>
                 <textarea
                   rows={3}

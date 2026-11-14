@@ -452,14 +452,15 @@ const Suppliers = () => {
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               setSelectedRequestDetails(row);
               setIsDetailsModalOpen(true);
             }}
             className="text-dark border flex items-center gap-1.5 border-gray-200 px-3.5 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-xs font-medium cursor-pointer"
           >
             <Eye width={14} height={14} />
-            Details
+            View
           </button>
         </div>
       )
@@ -650,6 +651,10 @@ const Suppliers = () => {
               totalPages={Math.ceil(filteredRequests.length / rowsPerPage) || 1}
               totalResults={filteredRequests.length}
               onPageChange={(p) => setRequestPage(p)}
+              onRowClick={(row) => {
+                setSelectedRequestDetails(row);
+                setIsDetailsModalOpen(true);
+              }}
               emptyMessage="No supplier requests found matching criteria"
               rowsPerPage={rowsPerPage}
               maxHeight="520px"

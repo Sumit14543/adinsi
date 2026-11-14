@@ -690,6 +690,7 @@ const LooseProducts = () => {
   const [selectedHubAllocForPacking, setSelectedHubAllocForPacking] = useState(null);
   const [isUpdatePackingModalOpen, setIsUpdatePackingModalOpen] = useState(false);
   const [hubPackedCounts, setHubPackedCounts] = useState({});
+  const [packingComment, setPackingComment] = useState('');
 
   // Automatic allocations scoping for Central Hub
   const hubAllocations = useMemo(() => {
@@ -707,6 +708,7 @@ const LooseProducts = () => {
       initialCounts[a.size_id] = a.packed_count || 0;
     });
     setHubPackedCounts(initialCounts);
+    setPackingComment(row.comment || '');
     setIsUpdatePackingModalOpen(true);
   };
 
@@ -729,6 +731,7 @@ const LooseProducts = () => {
   }, [selectedHubAllocForPacking, hubPackedCounts]);
 
   const handleSavePackingProgress = () => {
+    if (!selectedHubAllocForPacking) return;
     const updatedSizes = (selectedHubAllocForPacking.allocations || []).map(a => {
       const entered = Number(hubPackedCounts[a.size_id]) || 0;
       return {
@@ -737,7 +740,9 @@ const LooseProducts = () => {
       };
     });
 
-    const updated = updatePackingProgress(selectedHubAllocForPacking.id, updatedSizes);
+    const updated = updatePackingProgress(selectedHubAllocForPacking.id, updatedSizes, {
+      comment: packingComment
+    });
     setAllocations(updated);
     setIsUpdatePackingModalOpen(false);
 
@@ -746,6 +751,28 @@ const LooseProducts = () => {
     } else {
       toast.success('Packing progress saved. Record remains In Progress.');
     }
+  };
+
+  const handleMarkAsComplete = () => {
+    if (!selectedHubAllocForPacking) return;
+
+    // Use current entered counts, or if all are 0, use required_count
+    const updatedSizes = (selectedHubAllocForPacking.allocations || []).map(a => {
+      const entered = Number(hubPackedCounts[a.size_id]);
+      const finalCount = !isNaN(entered) && entered > 0 ? entered : (a.required_count || 0);
+      return {
+        ...a,
+        packed_count: finalCount
+      };
+    });
+
+    const updated = updatePackingProgress(selectedHubAllocForPacking.id, updatedSizes, {
+      forcedStatus: 'Completed',
+      comment: packingComment
+    });
+    setAllocations(updated);
+    setIsUpdatePackingModalOpen(false);
+    toast.success('Packing marked as Completed successfully! Inventory updated.');
   };
 
   const centralHubPackingColumns = useMemo(() => [
@@ -1344,6 +1371,14 @@ const LooseProducts = () => {
                 </div>
               </div>
 
+              {/* Remarks / Comment */}
+              {selectedStatusRecord.comment && (
+                <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs">
+                  <span className="text-gray-500 font-semibold block mb-0.5">Central Hub Remarks / Comment:</span>
+                  <p className="text-dark font-medium">{selectedStatusRecord.comment}</p>
+                </div>
+              )}
+
               <div className="flex justify-end pt-3 border-t border-gray-100">
                 <button
                   type="button"
@@ -1407,7 +1442,24 @@ const LooseProducts = () => {
 
               {/* Editable Table */}
               <div>
-                <label className="text-xs font-semibold text-gray-700 block mb-2">Available Packet Sizes & Actual Packed Count</label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-semibold text-gray-700">Available Packet Sizes & Actual Packed Count</label>
+                  {!isCompleted && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fullCounts = {};
+                        (selectedHubAllocForPacking.allocations || []).forEach(a => {
+                          fullCounts[a.size_id] = a.required_count || 0;
+                        });
+                        setHubPackedCounts(fullCounts);
+                      }}
+                      className="text-xs text-[#00A63E] hover:underline font-semibold cursor-pointer"
+                    >
+                      Fill all required
+                    </button>
+                  )}
+                </div>
                 <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
                   <div className="grid grid-cols-12 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600">
                     <div className="col-span-3">Packet Size</div>
@@ -1452,6 +1504,30 @@ const LooseProducts = () => {
                 </div>
               </div>
 
+              {/* Comments / Remarks */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                  Comments / Remarks
+                </label>
+                {!isCompleted ? (
+                  <textarea
+                    rows={2}
+                    value={packingComment}
+                    onChange={(e) => setPackingComment(e.target.value)}
+                    placeholder="Enter any packing notes, wastage details, or remarks (optional)..."
+                    className="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white resize-none"
+                  />
+                ) : (
+                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800">
+                    {packingComment ? (
+                      <p className="font-medium">{packingComment}</p>
+                    ) : (
+                      <span className="text-gray-400 italic">No comments recorded</span>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Progress Summary Footer */}
               <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 flex flex-col gap-2">
                 <div className="flex items-center justify-between text-sm">
@@ -1474,7 +1550,7 @@ const LooseProducts = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+              <div className="flex justify-end items-center gap-3 pt-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setIsUpdatePackingModalOpen(false)}
@@ -1483,14 +1559,24 @@ const LooseProducts = () => {
                   {isCompleted ? 'Close' : 'Cancel'}
                 </button>
                 {!isCompleted && (
-                  <button
-                    type="button"
-                    onClick={handleSavePackingProgress}
-                    className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#00A63E] hover:bg-green-700 transition flex items-center gap-2 cursor-pointer shadow-sm"
-                  >
-                    <Save className="w-4 h-4" />
-                    Save Packing Progress
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSavePackingProgress}
+                      className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50 transition flex items-center gap-2 cursor-pointer shadow-2xs"
+                    >
+                      <Save className="w-4 h-4 text-gray-500" />
+                      Save Packing Progress
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMarkAsComplete}
+                      className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#00A63E] hover:bg-green-700 transition flex items-center gap-2 cursor-pointer shadow-sm"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Mark as Complete
+                    </button>
+                  </>
                 )}
               </div>
             </div>

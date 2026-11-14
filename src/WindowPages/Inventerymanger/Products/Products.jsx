@@ -22,8 +22,13 @@ const Products = () => {
     'CENTRAL_HUB_INVENTORY_MANAGER',
     'HUB_INVENTORY_MANAGER',
     'INVENTORY_MANAGER',
-    'IM'
-  ].includes(normalizedRole) || normalizedRole.includes('OPERATIONS') || normalizedRole.includes('HUB');
+    'IM',
+    'STORE_ADMIN',
+    'STORE_MANAGER',
+    'STORE_INVENTORY_MANAGER',
+    'SIM',
+    'STORE'
+  ].includes(normalizedRole) || normalizedRole.includes('OPERATIONS') || normalizedRole.includes('HUB') || normalizedRole.includes('STORE');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState([]);

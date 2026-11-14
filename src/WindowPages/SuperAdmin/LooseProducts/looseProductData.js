@@ -240,7 +240,7 @@ export const saveStoredPackingAllocations = (data) => {
 };
 
 // Update actual packing counts from Central Hub
-export const updatePackingProgress = (allocationId, updatedAllocationsList) => {
+export const updatePackingProgress = (allocationId, updatedAllocationsList, options = {}) => {
   const currentList = getStoredPackingAllocations();
   const updated = currentList.map(item => {
     if (item.id === allocationId) {
@@ -248,7 +248,9 @@ export const updatePackingProgress = (allocationId, updatedAllocationsList) => {
       const totalPacked = updatedAllocationsList.reduce((sum, a) => sum + (Number(a.packed_count) || 0), 0);
 
       let newStatus = 'Pending';
-      if (totalPacked >= totalRequired && totalRequired > 0) {
+      if (options.forcedStatus) {
+        newStatus = options.forcedStatus;
+      } else if (totalPacked >= totalRequired && totalRequired > 0) {
         newStatus = 'Completed';
       } else if (totalPacked > 0) {
         newStatus = 'In Progress';
@@ -258,6 +260,7 @@ export const updatePackingProgress = (allocationId, updatedAllocationsList) => {
         ...item,
         allocations: updatedAllocationsList,
         packing_status: newStatus,
+        comment: options.comment !== undefined ? options.comment : (item.comment || ''),
         updated_at: new Date().toISOString().split('T')[0]
       };
     }

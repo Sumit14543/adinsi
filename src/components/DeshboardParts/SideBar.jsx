@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import ToggleSideBarButton from '../DeshBoardComponents/ToggleSideBarButton';
 import LogoSection from '../DeshBoardComponents/LogoSection';
 import {
-  BatchExpiryIcon, CustomersIcon, CycleCountIcon,
+  BagIcon, BatchExpiryIcon, CustomersIcon, CycleCountIcon,
   DeliveryPartnersIcon, DeshboardIcon, GRNIcon,
   InventryIcon, OrdersIcon, PicklistIcon,
   PurchesIcon, SettingsIcon, StockAlertsIcon,
@@ -63,7 +63,15 @@ const SideBar = () => {
       notification: 0,
       path: '/dashboard/customers-stock'
     },
-    // 5. Inventory
+    // 5. Product
+    {
+      id: 'products',
+      label: 'Product',
+      icon: <BagIcon stroke={'currentColor'} width={20} height={20} />,
+      notification: 0,
+      path: '/dashboard/products'
+    },
+    // 6. Inventory
     {
       id: 'inventory',
       label: 'Inventory',
@@ -209,6 +217,9 @@ const SideBar = () => {
       return true;
     }
     if (normMenu === '/dashboard/customers-stock' && normCurrent.startsWith('/dashboard/customers-')) {
+      return true;
+    }
+    if (normMenu === '/dashboard/products' && (normCurrent.startsWith('/dashboard/products') || normCurrent.startsWith('/dashboard/add-product') || normCurrent.startsWith('/dashboard/product-'))) {
       return true;
     }
     if (normMenu === '/dashboard/purchase-orders' && (normCurrent.startsWith('/dashboard/purchase-orders') || normCurrent.startsWith('/dashboard/stock-orders'))) {

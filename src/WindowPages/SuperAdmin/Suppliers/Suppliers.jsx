@@ -3,7 +3,7 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { PhoneIcon, LocationIcon, PlusIcon, SearchIcon, CycleCountIcon, CrossIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { Eye, ChevronDown, CheckCircle2, Clock, Check, X, ShieldAlert, MessageSquare, Building2, Store, Send } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import CustomDropdown from '../../../components/DeshBoardComponents/common/CustomDropdown';
 import { toast } from 'sonner';
@@ -29,6 +29,7 @@ const Suppliers = ({
   filterSource = null,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
 
   let storedUserType = '';
@@ -178,6 +179,8 @@ const Suppliers = ({
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [newCommentText, setNewCommentText] = useState('');
   const [reviewCommentText, setReviewCommentText] = useState('');
+  const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
   // Sync Regional Suppliers on focus or storage change
   useEffect(() => {
@@ -682,6 +685,12 @@ const Suppliers = ({
     toast.success('Note added to request!');
   };
 
+  // Handle Request Details Modal (View popup)
+  const handleOpenRequestDetailsModal = (supplier) => {
+    setSelectedRequestDetails(supplier);
+    setIsDetailsModalOpen(true);
+  };
+
   // Handle Regional Approval Actions
   const handleOpenReviewModal = (supplier) => {
     setSelectedReviewSupplier(supplier);
@@ -863,20 +872,31 @@ const Suppliers = ({
         minWidth: '80px',
         headerClassName: "flex justify-center",
         cellClassName: "flex justify-center items-center",
-        render: (row) => (
-          <div className="flex justify-center">
-            <button
-              onClick={() => handleViewDetails(row)}
-              className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
-            >
-              <Eye width={16} height={16} />
-              View
-            </button>
-          </div>
-        )
+        render: (row) => {
+          const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
+          return (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isFromCentralHub) {
+                    handleOpenRequestDetailsModal(row);
+                  } else {
+                    handleViewDetails(row);
+                  }
+                }}
+                className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
+              >
+                <Eye width={16} height={16} />
+                View
+              </button>
+            </div>
+          );
+        }
       }
     ];
-  }, [isSuperAdmin, isCentralHubAdmin, togglingRegionalId, embedded]);
+  }, [isSuperAdmin, isCentralHubAdmin, togglingRegionalId, embedded, filterSource, location.pathname]);
 
   // ==========================================
   // REQUEST TABLE COLUMNS (Onboarding requests list)
@@ -1018,7 +1038,10 @@ const Suppliers = ({
             {isSuperAdmin && row.approval_status === 'Pending Approval' ? (
               <button
                 type="button"
-                onClick={() => handleOpenReviewModal(row)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenReviewModal(row);
+                }}
                 className="bg-[#00A63E] text-white flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-green-700 transition-colors text-xs font-semibold shadow-xs cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1027,7 +1050,10 @@ const Suppliers = ({
             ) : (
               <button
                 type="button"
-                onClick={() => handleViewDetails(row)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenRequestDetailsModal(row);
+                }}
                 className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
               >
                 <Eye width={16} height={16} />
@@ -1259,6 +1285,12 @@ const Suppliers = ({
               totalPages={Math.ceil(filteredRegionalSuppliers.length / rowsPerPage) || 1}
               totalResults={filteredRegionalSuppliers.length}
               onPageChange={(p) => setRegionalCurrentPage(p)}
+              onRowClick={(row) => {
+                const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
+                if (isFromCentralHub) {
+                  handleOpenRequestDetailsModal(row);
+                }
+              }}
               emptyMessage="No approved regional suppliers found matching criteria"
               rowsPerPage={rowsPerPage}
               maxHeight="600px"
@@ -1326,6 +1358,7 @@ const Suppliers = ({
               totalPages={Math.ceil(filteredRequestSuppliers.length / rowsPerPage) || 1}
               totalResults={filteredRequestSuppliers.length}
               onPageChange={(p) => setRequestCurrentPage(p)}
+              onRowClick={(row) => handleOpenRequestDetailsModal(row)}
               emptyMessage="No supplier requests found matching criteria"
               rowsPerPage={rowsPerPage}
               maxHeight="600px"
@@ -1347,33 +1380,38 @@ const Suppliers = ({
         title="Review Regional Supplier Onboarding Request"
         size="lg"
       >
-        {selectedReviewSupplier && (
-          <div className="flex flex-col gap-4 text-dark font-inter">
-            {/* Store / Hub Information Banner */}
-            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-lg ${
-                  String(selectedReviewSupplier.requested_by_admin || '').toLowerCase().includes('store')
-                    ? 'bg-emerald-100 text-[#008236]'
-                    : 'bg-purple-100 text-purple-700'
-                }`}>
-                  {String(selectedReviewSupplier.requested_by_admin || '').toLowerCase().includes('store') ? (
-                    <Store className="w-4 h-4" />
-                  ) : (
-                    <Building2 className="w-4 h-4" />
-                  )}
-                </div>
-                <div>
-                  <h4 className="font-semibold text-sm text-[#101828]">
-                    Initiated by: {selectedReviewSupplier.requested_by_admin || 'Store Admin'}
-                    {selectedReviewSupplier.requested_by_source ? ` (${selectedReviewSupplier.requested_by_source})` : ''}
-                  </h4>
-                  <p className="text-xs text-[#4A5565]">
-                    Submitted on {selectedReviewSupplier.created_at || 'Recently'}
-                  </p>
+        {selectedReviewSupplier && (() => {
+          const isHubReq = String(selectedReviewSupplier.requested_by_admin || '').toLowerCase().includes('hub') ||
+            String(selectedReviewSupplier.requested_by_source || '').toLowerCase().includes('hub');
+          const displayAdmin = isHubReq ? 'Central Hub Admin' : (selectedReviewSupplier.requested_by_admin || 'Store Admin');
+          const displaySource = selectedReviewSupplier.requested_by_source || (isHubReq ? 'Bengaluru Central Hub' : 'Koramangala Store #105');
+
+          return (
+            <div className="flex flex-col gap-4 text-dark font-inter">
+              {/* Store / Hub Information Banner */}
+              <div className={`p-3.5 border rounded-xl flex items-center justify-between ${
+                isHubReq ? 'bg-purple-50/70 border-purple-200' : 'bg-emerald-50/70 border-emerald-200'
+              }`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`p-2 rounded-lg ${
+                    isHubReq ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-[#008236]'
+                  }`}>
+                    {isHubReq ? (
+                      <Building2 className="w-4 h-4 text-purple-700" />
+                    ) : (
+                      <Store className="w-4 h-4 text-[#008236]" />
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-[#101828]">
+                      Initiated by: {displayAdmin} ({displaySource})
+                    </h4>
+                    <p className="text-xs text-[#4A5565]">
+                      Submitted on {selectedReviewSupplier.created_at || 'Recently'}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
 
             {/* Supplier Details Grid */}
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -1538,7 +1576,8 @@ const Suppliers = ({
               )}
             </div>
           </div>
-        )}
+        );
+      })()}
       </Dialog>
 
       {/* ========================================================================= */}
@@ -1553,31 +1592,42 @@ const Suppliers = ({
         title={`Supplier Request Comments: ${selectedCommentSupplier?.supp_name || ''}`}
         size="md"
       >
-        {selectedCommentSupplier && (
-          <div className="flex flex-col gap-4 text-dark font-inter">
-            {/* Request Info Bar */}
-            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  String(selectedCommentSupplier.requested_by_admin || '').toLowerCase().includes('store')
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-purple-50 text-purple-700 border border-purple-200'
-                }`}>
-                  {String(selectedCommentSupplier.requested_by_admin || '').toLowerCase().includes('store') ? (
-                    <Store className="w-3 h-3" />
-                  ) : (
-                    <Building2 className="w-3 h-3" />
-                  )}
-                  {selectedCommentSupplier.requested_by_admin || 'Requester'}
-                </span>
-                <span className="text-xs text-gray-500 font-normal">
-                  {selectedCommentSupplier.requested_by_source || ''}
+        {selectedCommentSupplier && (() => {
+          const isHubReq = isCentralHubAdmin ||
+            String(selectedCommentSupplier.requested_by_admin || '').toLowerCase().includes('hub') ||
+            String(selectedCommentSupplier.requested_by_source || '').toLowerCase().includes('hub');
+          const displayAdmin = isCentralHubAdmin
+            ? 'Central Hub Admin'
+            : (isHubReq ? 'Central Hub Admin' : (selectedCommentSupplier.requested_by_admin || 'Store Admin'));
+          const displaySource = isCentralHubAdmin
+            ? (user?.hub_name || user?.central_hub || (selectedCommentSupplier.requested_by_source?.toLowerCase().includes('hub') ? selectedCommentSupplier.requested_by_source : 'Bengaluru Central Hub'))
+            : (selectedCommentSupplier.requested_by_source || (isHubReq ? 'Bengaluru Central Hub' : 'Koramangala Store #105'));
+
+          return (
+            <div className="flex flex-col gap-4 text-dark font-inter">
+              {/* Request Info Bar */}
+              <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                    isHubReq
+                      ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  }`}>
+                    {isHubReq ? (
+                      <Building2 className="w-3 h-3" />
+                    ) : (
+                      <Store className="w-3 h-3" />
+                    )}
+                    {displayAdmin}
+                  </span>
+                  <span className="text-xs text-gray-500 font-normal">
+                    {displaySource}
+                  </span>
+                </div>
+                <span className="text-xs text-gray-400">
+                  {selectedCommentSupplier.created_at || 'Recent'}
                 </span>
               </div>
-              <span className="text-xs text-gray-400">
-                {selectedCommentSupplier.created_at || 'Recent'}
-              </span>
-            </div>
 
             {/* Comments Stream */}
             <div className="flex flex-col gap-2.5 max-h-[300px] overflow-y-auto pr-1">
@@ -1642,7 +1692,152 @@ const Suppliers = ({
               </div>
             </div>
           </div>
-        )}
+        );
+      })()}
+    </Dialog>
+
+      {/* ========================================================================= */}
+      {/* SUPPLIER REQUEST DETAILS MODAL (VIEW POPUP)                                */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isDetailsModalOpen}
+        onClose={() => {
+          setIsDetailsModalOpen(false);
+          setSelectedRequestDetails(null);
+        }}
+        title="Supplier Request Details"
+        size="lg"
+      >
+        {selectedRequestDetails && (() => {
+          const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
+          const isHubReq = isCentralHubAdmin ||
+            isFromCentralHub ||
+            String(selectedRequestDetails.requested_by_admin || '').toLowerCase().includes('hub') ||
+            String(selectedRequestDetails.requested_by_source || '').toLowerCase().includes('hub');
+
+          const displayAdmin = isCentralHubAdmin
+            ? 'Central Hub Admin'
+            : (selectedRequestDetails.requested_by_admin || (isFromCentralHub ? 'Central Hub Admin' : 'Store Admin'));
+
+          let displaySource = selectedRequestDetails.requested_by_source || '';
+          if (isCentralHubAdmin) {
+            displaySource = user?.hub_name || user?.central_hub || (displaySource.toLowerCase().includes('hub') ? displaySource : (filterSource || 'Bengaluru Central Hub'));
+          } else if (filterSource && String(filterSource).toLowerCase().includes('hub')) {
+            displaySource = displaySource || filterSource;
+          } else if (isHubReq) {
+            displaySource = displaySource.toLowerCase().includes('hub') ? displaySource : (filterSource || 'Bengaluru Central Hub');
+          } else if (!displaySource) {
+            displaySource = filterSource || 'Koramangala Store #105';
+          }
+
+          return (
+            <div className="flex flex-col gap-4 text-dark font-inter">
+              {/* Header Status Banner */}
+              <div className={`p-3.5 border rounded-xl flex items-center justify-between ${
+                isHubReq ? 'bg-purple-50/70 border-purple-200' : 'bg-emerald-50/70 border-emerald-200'
+              }`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`p-2 rounded-lg ${
+                    isHubReq ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-[#008236]'
+                  }`}>
+                    {isHubReq ? (
+                      <Building2 className="w-4 h-4 text-purple-700" />
+                    ) : (
+                      <Store className="w-4 h-4 text-[#008236]" />
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-[#101828]">
+                      Requested by: {displayAdmin} ({displaySource})
+                    </h4>
+                    <p className="text-xs text-[#4A5565]">
+                      Submitted on {selectedRequestDetails.created_at || 'Recently'}
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  {selectedRequestDetails.approval_status === 'Approved' ? (
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#008236]">
+                      Approved
+                    </span>
+                  ) : selectedRequestDetails.approval_status === 'Pending Approval' ? (
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706]">
+                      Pending Approval
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                      Rejected
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Supplier Details Grid */}
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1">
+                  <span className="text-xs text-[#6A7282]">Supplier Name</span>
+                  <span className="font-semibold text-[#101828] text-base">{selectedRequestDetails.supp_name}</span>
+                  <span className="text-xs text-[#008236] font-medium">{selectedRequestDetails.materialType || 'Regional'} • {selectedRequestDetails.category_name}</span>
+                </div>
+
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1">
+                  <span className="text-xs text-[#6A7282]">Contact & Location</span>
+                  <span className="font-medium text-[#101828]">{selectedRequestDetails.supp_mobile}</span>
+                  <span className="text-xs text-[#6A7282]">{selectedRequestDetails.supp_email}</span>
+                  <span className="text-xs text-[#374151] mt-0.5">{selectedRequestDetails.supp_city}, {selectedRequestDetails.supp_state || ''} - {selectedRequestDetails.supp_pin}</span>
+                </div>
+              </div>
+
+              {/* Compliance & Banking */}
+              <div className="border border-gray-200 rounded-xl p-3.5 bg-white">
+                <h5 className="font-semibold text-xs text-[#4A5565] uppercase tracking-wider mb-2.5">
+                  Tax & Banking Information
+                </h5>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[#6A7282]">GSTIN Number:</span>
+                    <p className="font-mono font-medium text-sm text-[#101828] mt-0.5">{selectedRequestDetails.supp_gst || 'Not Provided'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[#6A7282]">PAN Number:</span>
+                    <p className="font-mono font-medium text-sm text-[#101828] mt-0.5">{selectedRequestDetails.supp_pan || 'Not Provided'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[#6A7282]">Bank & Branch:</span>
+                    <p className="font-medium text-[#101828] mt-0.5">{selectedRequestDetails.supp_bank_name_branch || 'Not Provided'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[#6A7282]">Account & IFSC:</span>
+                    <p className="font-medium text-[#101828] mt-0.5">
+                      A/C: {selectedRequestDetails.supp_bank_account_no || 'N/A'} • IFSC: {selectedRequestDetails.supp_bank_ifsc || 'N/A'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Rejection remark if any */}
+              {selectedRequestDetails.approval_status === 'Rejected' && selectedRequestDetails.rejection_reason && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+                  <span className="font-semibold">Rejection Reason: </span>
+                  {selectedRequestDetails.rejection_reason}
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDetailsModalOpen(false);
+                    setSelectedRequestDetails(null);
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </Dialog>
     </div>
   );
