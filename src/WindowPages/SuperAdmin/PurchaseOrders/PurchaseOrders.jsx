@@ -2578,14 +2578,6 @@ const SuperAdminCentralHubPO = () => {
             des="Central Hub-wise restocking requirements, ordered status, and low stock monitoring"
           />
         </div>
-        <div className="flex items-center gap-3">
-          <HeaderButton
-            icon={<Upload className="w-4 h-4 text-white" />}
-            className="bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-4 py-2.5 transition flex items-center gap-2"
-            title="Import PO"
-            onClick={() => handleOpenImportModal()}
-          />
-        </div>
       </div>
 
       {/* Summary KPI Cards Row */}

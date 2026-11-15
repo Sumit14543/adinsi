@@ -1274,17 +1274,19 @@ const getFallbackItemsForAudit = (audit) => {
       minWidth: '170px',
       render: (row) => <span className="text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{row.reason}</span>
     },
-    {
-      id: 'status',
-      header: 'STATUS',
-      accessor: 'status',
-      minWidth: '120px',
-      render: (row) => (
-        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${row.status === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
-          {row.status}
-        </span>
-      )
-    },
+    ...(isSuperAdmin ? [
+      {
+        id: 'status',
+        header: 'STATUS',
+        accessor: 'status',
+        minWidth: '120px',
+        render: (row) => (
+          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${row.status === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
+            {row.status}
+          </span>
+        )
+      }
+    ] : []),
     ...(!isSuperAdmin ? [
       {
         id: 'disposition',

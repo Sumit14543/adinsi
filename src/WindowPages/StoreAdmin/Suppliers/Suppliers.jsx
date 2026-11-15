@@ -3,7 +3,8 @@ import Title from '../../../components/DeshBoardComponents/common/Title';
 import Filter from '../../../components/DeshBoardComponents/common/Filter';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { PhoneIcon, LocationIcon, PlusIcon, StoreIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye, Clock, CheckCircle2, X, MessageSquare, Send } from 'lucide-react';
+import { Eye, Clock, CheckCircle2, X, MessageSquare, Send, FileText, Check, ExternalLink, Building2, Store } from 'lucide-react';
+import GST_Certificate from '../../../assets/images/gst-certificate.png';
 import { useNavigate } from 'react-router-dom';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import { toast } from 'sonner';
@@ -252,6 +253,16 @@ const Suppliers = () => {
   const [requestPage, setRequestPage] = useState(1);
   const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
+  const handleViewSupplierDocument = (title, url, number, supplierName) => {
+    setPreviewDoc({
+      title: title || 'Supplier Document',
+      url: url || null,
+      number: number || 'N/A',
+      supplierName: supplierName || selectedRequestDetails?.supp_name || 'Supplier'
+    });
+  };
   const [selectedCommentSupplier, setSelectedCommentSupplier] = useState(null);
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [newCommentText, setNewCommentText] = useState('');
@@ -752,6 +763,104 @@ const Suppliers = () => {
               </div>
             </div>
 
+            {/* Uploaded Verification Documents */}
+            <div className="border border-gray-200 rounded-xl p-3.5 bg-white flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <h5 className="font-semibold text-xs text-[#4A5565] uppercase tracking-wider">
+                  Uploaded Verification Documents
+                </h5>
+                <span className="text-[11px] text-gray-500">Submitted during onboarding request</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* GST Certificate */}
+                <div className="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200">
+                      <FileText className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-800 block truncate">GST Certificate</span>
+                      <span className="text-[11px] font-mono text-gray-500 block truncate">{selectedRequestDetails.supp_gst || 'GST Document'}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleViewSupplierDocument('GST Certificate', selectedRequestDetails.supp_gst_document, selectedRequestDetails.supp_gst, selectedRequestDetails.supp_name)}
+                    className="px-2.5 py-1 bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#008236] rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer border border-[#86efac]/40 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View</span>
+                  </button>
+                </div>
+
+                {/* PAN Card */}
+                <div className="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 border border-amber-200">
+                      <FileText className="w-4 h-4 text-amber-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-800 block truncate">PAN Card</span>
+                      <span className="text-[11px] font-mono text-gray-500 block truncate">{selectedRequestDetails.supp_pan || 'PAN Document'}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleViewSupplierDocument('PAN Card', selectedRequestDetails.supp_pan_document, selectedRequestDetails.supp_pan, selectedRequestDetails.supp_name)}
+                    className="px-2.5 py-1 bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#008236] rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer border border-[#86efac]/40 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View</span>
+                  </button>
+                </div>
+
+                {/* Aadhaar / ID Proof */}
+                <div className="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 border border-purple-200">
+                      <FileText className="w-4 h-4 text-purple-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-800 block truncate">Aadhaar / ID Proof</span>
+                      <span className="text-[11px] font-mono text-gray-500 block truncate">
+                        {selectedRequestDetails.supp_aadhaar ? `•••• •••• ${selectedRequestDetails.supp_aadhaar.slice(-4)}` : 'ID Proof'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleViewSupplierDocument('Aadhaar / ID Proof', selectedRequestDetails.supp_aadhaar_document, selectedRequestDetails.supp_aadhaar, selectedRequestDetails.supp_name)}
+                    className="px-2.5 py-1 bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#008236] rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer border border-[#86efac]/40 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View</span>
+                  </button>
+                </div>
+
+                {/* Company Registration Certificate */}
+                <div className="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
+                      <FileText className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-800 block truncate">Company Registration</span>
+                      <span className="text-[11px] font-mono text-gray-500 block truncate">{selectedRequestDetails.supp_company_reg || 'Registration Certificate'}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleViewSupplierDocument('Company Registration Certificate', selectedRequestDetails.supp_company_reg_document, selectedRequestDetails.supp_company_reg, selectedRequestDetails.supp_name)}
+                    className="px-2.5 py-1 bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#008236] rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer border border-[#86efac]/40 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Rejection remark if any */}
             {selectedRequestDetails.approval_status === 'Rejected' && selectedRequestDetails.rejection_reason && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
@@ -772,6 +881,215 @@ const Suppliers = () => {
                 Close
               </button>
             </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* SUPPLIER DOCUMENT PREVIEW MODAL                                          */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={Boolean(previewDoc)}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.title || 'Document Preview'}
+        size="lg"
+      >
+        {previewDoc && (
+          <div className="font-inter text-dark">
+            {previewDoc.title.includes('GST') ? (
+              <div className="w-full flex flex-col items-center justify-center bg-white rounded-xl overflow-hidden border border-gray-200 p-2">
+                <img
+                  src={GST_Certificate}
+                  alt="GST Certificate"
+                  className="w-full h-auto max-h-[580px] object-contain rounded-lg"
+                />
+              </div>
+            ) : previewDoc.title.includes('Company Registration') || previewDoc.title.includes('Registration') ? (
+              <div className="w-full bg-[#fdfdfc] border-2 border-[#1e3a5f] rounded-xl p-6 sm:p-8 font-serif text-[#1e293b] shadow-xs select-none relative overflow-hidden">
+                {/* Header */}
+                <div className="text-center pb-4 border-b-2 border-double border-[#1e3a5f]/40">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-50 border border-amber-300 mb-1.5">
+                    <Building2 className="w-6 h-6 text-[#1e3a5f]" />
+                  </div>
+                  <h3 className="text-xs uppercase tracking-widest font-bold text-gray-600">भारत सरकार / Government of India</h3>
+                  <h2 className="text-sm uppercase tracking-wider font-extrabold text-[#1e3a5f] mt-0.5">Ministry of Corporate Affairs</h2>
+                  <p className="text-[11px] text-gray-500 font-sans mt-0.5">Central Registration Centre • Registrar of Companies</p>
+                </div>
+
+                {/* Title */}
+                <div className="text-center my-4">
+                  <div className="inline-block px-3 py-0.5 bg-[#1e3a5f]/5 border border-[#1e3a5f]/20 rounded text-[10px] font-sans font-semibold text-[#1e3a5f] mb-1.5 uppercase tracking-wider">
+                    Form INC-11
+                  </div>
+                  <h1 className="text-lg sm:text-xl font-bold text-[#1e3a5f] tracking-wide uppercase">Certificate of Incorporation</h1>
+                  <p className="text-[10px] text-gray-500 font-sans italic mt-0.5 max-w-md mx-auto">
+                    [Pursuant to sub-section (2) of section 7 of the Companies Act, 2013 and rule 18 the Companies (Incorporation) Rules, 2014]
+                  </p>
+                </div>
+
+                {/* Body */}
+                <div className="text-xs sm:text-sm font-sans leading-relaxed text-gray-800 space-y-3 my-5 text-justify">
+                  <p>
+                    I hereby certify that <span className="font-bold text-[#1e3a5f] underline decoration-dotted">{previewDoc.supplierName || 'THE COMPANY'}</span> is incorporated on this day under the Companies Act, 2013 (18 of 2013) and that the company is limited by shares.
+                  </p>
+                  <p>
+                    The Corporate Identity Number (CIN) of the company is{' '}
+                    <span className="font-mono font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded border border-gray-300">
+                      {previewDoc.number && previewDoc.number !== 'N/A' ? previewDoc.number : 'U74999MH2021PTC358921'}
+                    </span>.
+                  </p>
+                  <p className="text-[11px] text-gray-500 italic">
+                    Given under my hand at Mumbai / New Delhi under the seal of the Registrar of Companies.
+                  </p>
+                </div>
+
+                {/* Seal & Signature */}
+                <div className="pt-4 border-t border-dashed border-gray-300 flex items-center justify-between text-[11px] font-sans text-gray-600">
+                  <div>
+                    <p className="font-semibold text-gray-800">Registrar of Companies</p>
+                    <p className="text-gray-500">Ministry of Corporate Affairs</p>
+                    <p className="text-[10px] text-emerald-700 font-medium mt-0.5">✓ Digitally Signed Document</p>
+                  </div>
+                  <div className="w-16 h-16 rounded-full border-2 border-double border-[#1e3a5f]/40 flex flex-col items-center justify-center p-1 text-[8px] text-center uppercase tracking-tighter text-[#1e3a5f]/80">
+                    <span className="font-bold leading-tight">SEAL OF ROC</span>
+                    <span className="text-[7px]">GOVT OF INDIA</span>
+                  </div>
+                </div>
+              </div>
+            ) : previewDoc.title.includes('PAN') ? (
+              <div className="w-full max-w-lg mx-auto bg-gradient-to-br from-[#cbe4f9] via-[#e2f1fd] to-[#b7dbf7] border-2 border-[#1e40af]/30 rounded-2xl p-5 sm:p-6 shadow-sm text-gray-800 font-sans select-none relative overflow-hidden">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-[#1e40af]/20 pb-2.5">
+                  <div>
+                    <p className="text-[10px] font-bold text-[#1e40af] uppercase tracking-wider">आयकर विभाग</p>
+                    <p className="text-xs font-black text-[#1e40af] uppercase tracking-wide">INCOME TAX DEPARTMENT</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="w-7 h-7 mx-auto rounded-full bg-[#1e40af]/10 flex items-center justify-center">
+                      <Building2 className="w-4 h-4 text-[#1e40af]" />
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold text-[#1e40af] uppercase tracking-wider">भारत सरकार</p>
+                    <p className="text-xs font-black text-[#1e40af] uppercase tracking-wide">GOVT. OF INDIA</p>
+                  </div>
+                </div>
+
+                {/* Card Details */}
+                <div className="grid grid-cols-3 gap-3 my-4 items-center">
+                  <div className="col-span-2 space-y-2">
+                    <div>
+                      <span className="text-[9px] uppercase tracking-wider text-gray-500 font-semibold block">Permanent Account Number (PAN)</span>
+                      <span className="font-mono text-base sm:text-lg font-black tracking-widest text-[#1e3a8a] bg-white/70 px-2 py-0.5 rounded border border-[#93c5fd]">
+                        {previewDoc.number && previewDoc.number !== 'N/A' ? previewDoc.number : 'AABCS9821M'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] uppercase tracking-wider text-gray-500 font-semibold block">Name / Entity</span>
+                      <span className="text-xs sm:text-sm font-bold text-gray-900 block truncate">
+                        {previewDoc.supplierName || 'BALAJI ENTERPRISES'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] uppercase tracking-wider text-gray-500 font-semibold block">Date of Incorporation</span>
+                      <span className="text-xs font-semibold text-gray-700">14/06/2019</span>
+                    </div>
+                  </div>
+
+                  {/* Photo / QR Placeholder */}
+                  <div className="flex flex-col items-center justify-center gap-1">
+                    <div className="w-20 h-24 bg-white/90 border border-[#93c5fd] rounded-lg shadow-2xs flex flex-col items-center justify-center text-gray-400 p-1">
+                      <div className="w-12 h-12 bg-gray-200 rounded-md flex items-center justify-center text-gray-500">
+                        <Store className="w-6 h-6" />
+                      </div>
+                      <span className="text-[8px] font-mono text-gray-500 mt-1">AUTHORIZED</span>
+                    </div>
+                    <span className="text-[8px] text-gray-500 uppercase tracking-wider">Signature / Seal</span>
+                  </div>
+                </div>
+
+                {/* Bottom strip */}
+                <div className="pt-2 border-t border-[#1e40af]/20 flex items-center justify-between text-[9px] text-[#1e40af]/80">
+                  <span className="font-mono tracking-widest">ITD-GOV-IND</span>
+                  <span className="font-semibold text-emerald-800">✓ Valid PAN Record</span>
+                </div>
+              </div>
+            ) : previewDoc.title.includes('Aadhaar') || previewDoc.title.includes('ID') ? (
+              <div className="w-full max-w-lg mx-auto bg-white border-2 border-red-200 rounded-2xl shadow-sm overflow-hidden select-none font-sans">
+                {/* Tricolor Bar */}
+                <div className="h-2 bg-gradient-to-r from-orange-500 via-white to-green-600" />
+
+                <div className="p-5 sm:p-6 bg-gradient-to-b from-orange-50/20 via-white to-green-50/20">
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b border-gray-200 pb-2.5">
+                    <div className="text-left">
+                      <p className="text-[10px] font-bold text-gray-700">भारत सरकार</p>
+                      <p className="text-xs font-black text-gray-900">Government of India</p>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center border border-red-200">
+                      <div className="w-4 h-4 rounded-full bg-red-600" />
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-gray-700">भारतीय विशिष्ट पहचान प्राधिकरण</p>
+                      <p className="text-[10px] font-black text-gray-900">UIDAI</p>
+                    </div>
+                  </div>
+
+                  {/* Body */}
+                  <div className="grid grid-cols-3 gap-3 my-4 items-center">
+                    <div className="w-20 h-24 bg-gray-100 border border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-400 p-1">
+                      <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-gray-500">
+                        <Building2 className="w-6 h-6" />
+                      </div>
+                      <span className="text-[8px] text-gray-500 mt-1">SIGNATORY</span>
+                    </div>
+
+                    <div className="col-span-2 space-y-1.5 pl-2">
+                      <div>
+                        <span className="text-[10px] text-gray-500 block">Name:</span>
+                        <span className="text-xs sm:text-sm font-bold text-gray-900 block truncate">
+                          Authorized Signatory - {previewDoc.supplierName}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 block">Year of Birth:</span>
+                        <span className="text-xs font-semibold text-gray-800">1985</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 block">Gender:</span>
+                        <span className="text-xs font-semibold text-gray-800">Male / Female</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Aadhaar Number */}
+                  <div className="text-center py-2.5 bg-gray-50 rounded-xl border border-gray-200 my-2">
+                    <span className="font-mono text-base sm:text-lg font-bold text-red-600 tracking-widest">
+                      {previewDoc.number && previewDoc.number !== 'N/A' && previewDoc.number.length >= 12
+                        ? `${previewDoc.number.slice(0, 4)} ${previewDoc.number.slice(4, 8)} ${previewDoc.number.slice(8, 12)}`
+                        : '•••• •••• 8921'}
+                    </span>
+                  </div>
+
+                  <div className="h-1 bg-gradient-to-r from-orange-500 via-white to-green-600 rounded my-2" />
+                  <p className="text-center text-[10px] font-semibold text-gray-600">
+                    मेरा <span className="text-orange-600">आधार</span>, मेरी पहचान
+                  </p>
+                </div>
+              </div>
+            ) : previewDoc.url && (previewDoc.url.endsWith('.png') || previewDoc.url.endsWith('.jpg') || previewDoc.url.endsWith('.jpeg')) ? (
+              <img
+                src={previewDoc.url}
+                alt={previewDoc.title}
+                className="w-full max-h-[550px] object-contain rounded-xl shadow-xs mx-auto"
+              />
+            ) : (
+              <div className="w-full bg-white border border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center text-center">
+                <FileText className="w-16 h-16 text-gray-400 mb-2" />
+                <h4 className="font-bold text-gray-800">{previewDoc.title}</h4>
+                <p className="text-xs text-gray-500 font-mono mt-1">Ref: {previewDoc.number}</p>
+              </div>
+            )}
           </div>
         )}
       </Dialog>

@@ -104,6 +104,13 @@ const StockWriteOff = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+  const rawRole = String(user?.user_type || user?.role || storedUserType || localStorage.getItem('role') || localStorage.getItem('userRole') || '').toUpperCase();
+  const isSuperAdmin = (['SA', 'SUPER_ADMIN'].includes(rawRole)) && !rawRole.includes('STORE');
 
   const [writeOffsData, setWriteOffsData] = useState(() => {
     try {
@@ -319,7 +326,7 @@ const StockWriteOff = () => {
       minWidth: '170px',
       render: (row) => <span className="text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{row.reason}</span>
     },
-    {
+    ...(isSuperAdmin ? [{
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
@@ -329,7 +336,7 @@ const StockWriteOff = () => {
           {row.status}
         </span>
       )
-    },
+    }] : []),
     {
       id: 'disposition',
       header: 'DISPOSITION STATUS',

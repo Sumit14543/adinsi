@@ -5,6 +5,7 @@ export const initialRawMaterialProducts = [
   {
     id: 1,
     name: 'Premium Sharbati Wheat (Loose Grain)',
+    sku: 'RM-WHT-001',
     supplier: 'Malwa Agri Commodities Pvt Ltd',
     base_unit: 'kg',
     packet_sizes: [
@@ -16,6 +17,7 @@ export const initialRawMaterialProducts = [
   {
     id: 2,
     name: 'Organic Unpolished Toor Dal (Loose)',
+    sku: 'RM-DAL-002',
     supplier: 'Latur Kisan Agro Producers',
     base_unit: 'kg',
     packet_sizes: [
@@ -27,6 +29,7 @@ export const initialRawMaterialProducts = [
   {
     id: 3,
     name: 'Cold Pressed Mustard Oil (Loose Bulk)',
+    sku: 'RM-OIL-003',
     supplier: 'Bharat Agro Oil Mills',
     base_unit: 'Litre',
     packet_sizes: [
@@ -39,6 +42,7 @@ export const initialRawMaterialProducts = [
   {
     id: 4,
     name: 'Royal Dehraduni Basmati Rice (Loose)',
+    sku: 'RM-RIC-004',
     supplier: 'Himalayan Harvest Syndicate',
     base_unit: 'kg',
     packet_sizes: [
@@ -51,6 +55,7 @@ export const initialRawMaterialProducts = [
   {
     id: 5,
     name: 'Organic MP Desi Chana (Loose Raw)',
+    sku: 'RM-CHN-005',
     supplier: 'Narmada Organic Farmer Producer Co.',
     base_unit: 'kg',
     packet_sizes: [
@@ -173,7 +178,12 @@ export const getStoredRawMaterialProducts = () => {
     const raw = localStorage.getItem(PRODUCTS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((p, idx) => ({
+          ...p,
+          sku: p.sku || `RM-${(p.name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(p.id || idx + 1).padStart(3, '0')}`
+        }));
+      }
     }
   } catch (e) {
     console.error('Error reading raw material products:', e);
@@ -222,7 +232,12 @@ export const getStoredPackingAllocations = () => {
     const raw = localStorage.getItem(ALLOCATIONS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((a, idx) => ({
+          ...a,
+          sku: a.sku || `RM-${(a.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(a.product_id || idx + 1).padStart(3, '0')}`
+        }));
+      }
     }
   } catch (e) {
     console.error('Error reading packing allocations:', e);
@@ -284,9 +299,13 @@ export const addRawMaterialProduct = (productData) => {
     label: s.label || `${s.size} ${s.unit || baseUnit}`
   }));
 
+  const cleanName = productData.name.trim();
+  const defaultSku = `RM-${cleanName.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(products.length + 1).padStart(3, '0')}`;
+
   const newProduct = {
     id: newId,
-    name: productData.name.trim(),
+    name: cleanName,
+    sku: productData.sku ? productData.sku.trim() : defaultSku,
     supplier: (productData.supplier || 'Direct Farm Source').trim(),
     base_unit: baseUnit,
     packet_sizes: sizes.length > 0 ? sizes : [
@@ -310,6 +329,7 @@ export const createPackingAllocation = (allocationData) => {
     hub_id: allocationData.central_hub.includes('Bengaluru') ? 'CH-BLR-01' : allocationData.central_hub.includes('Delhi') ? 'CH-DEL-01' : 'CH-BOM-01',
     product_id: allocationData.product_id,
     product_name: allocationData.product_name,
+    sku: allocationData.sku || '',
     supplier: allocationData.supplier,
     received_qty: Number(allocationData.received_qty) || 0,
     base_unit: allocationData.base_unit || 'kg',
@@ -340,6 +360,7 @@ export const updateRawMaterialProduct = (productId, updatedData) => {
       return {
         ...p,
         name: updatedData.name.trim(),
+        sku: updatedData.sku !== undefined ? updatedData.sku.trim() : (p.sku || ''),
         supplier: (updatedData.supplier || p.supplier).trim(),
         base_unit: baseUnit,
         packet_sizes: sizes.length > 0 ? sizes : p.packet_sizes

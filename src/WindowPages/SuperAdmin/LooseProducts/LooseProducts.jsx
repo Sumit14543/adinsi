@@ -5,7 +5,7 @@ import CustomDropdown from '../../../components/DeshBoardComponents/common/Custo
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import Dialog from '../../../components/DeshBoardComponents/common/Dialog';
 import { PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
-import { Eye, Clock, CheckCircle2, AlertCircle, Package, Plus, Layers, Building2, Check, ArrowRight, Save, X, Trash2, Edit3 } from 'lucide-react';
+import { Eye, Clock, CheckCircle2, AlertCircle, Package, Plus, Layers, Building2, Check, ArrowRight, Save, X, Trash2, Edit3, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
 import {
@@ -77,11 +77,99 @@ const LooseProducts = () => {
   }, [products]);
 
   // =========================================================================
+  // SEARCH & FILTER STATE
+  // =========================================================================
+  const [searchQuery, setSearchQuery] = useState('');
+  const [supplierFilter, setSupplierFilter] = useState('All Suppliers');
+  const [unitFilter, setUnitFilter] = useState('All Units');
+  const [hubFilter, setHubFilter] = useState('All Hubs');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+
+  const supplierFilterOptions = useMemo(() => [
+    { value: 'All Suppliers', label: 'All Suppliers' },
+    ...Array.from(new Set([
+      ...products.map(p => p.supplier),
+      ...allocations.map(a => a.supplier)
+    ].filter(Boolean))).map(s => ({ value: s, label: s }))
+  ], [products, allocations]);
+
+  const unitFilterOptions = useMemo(() => [
+    { value: 'All Units', label: 'All Units' },
+    { value: 'kg', label: 'kg' },
+    { value: 'Litre', label: 'Litre' },
+    { value: 'g', label: 'g' },
+    { value: 'ml', label: 'ml' }
+  ], []);
+
+  const hubFilterOptions = useMemo(() => [
+    { value: 'All Hubs', label: 'All Hubs' },
+    { value: 'Bengaluru Central Hub', label: 'Bengaluru Central Hub' },
+    { value: 'Delhi NCR Central Hub', label: 'Delhi NCR Central Hub' },
+    { value: 'Mumbai Metro Central Hub', label: 'Mumbai Metro Central Hub' }
+  ], []);
+
+  const statusFilterOptions = useMemo(() => [
+    { value: 'All Status', label: 'All Status' },
+    { value: 'In Progress', label: 'In Progress' },
+    { value: 'Completed', label: 'Completed' },
+    { value: 'Pending', label: 'Pending' }
+  ], []);
+
+  // Filtered datasets based on search and selected dropdown filters
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const q = searchQuery.trim().toLowerCase();
+      const sku = (p.sku || `RM-${(p.name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(p.id).padStart(3, '0')}`).toLowerCase();
+      const matchesSearch = !q ||
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        sku.includes(q) ||
+        (p.supplier && p.supplier.toLowerCase().includes(q));
+
+      const matchesUnit = unitFilter === 'All Units' || p.base_unit === unitFilter;
+
+      return matchesSearch && matchesUnit;
+    });
+  }, [products, searchQuery, unitFilter]);
+
+  const filteredAllocations = useMemo(() => {
+    return allocations.filter((a) => {
+      const q = searchQuery.trim().toLowerCase();
+      const sku = (a.sku || `RM-${(a.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(a.product_id || 1).padStart(3, '0')}`).toLowerCase();
+      const matchesSearch = !q ||
+        (a.product_name && a.product_name.toLowerCase().includes(q)) ||
+        sku.includes(q) ||
+        (a.central_hub && a.central_hub.toLowerCase().includes(q)) ||
+        (a.supplier && a.supplier.toLowerCase().includes(q));
+
+      const matchesStatus = statusFilter === 'All Status' || a.packing_status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [allocations, searchQuery, statusFilter]);
+
+  const filteredStatusRecords = useMemo(() => {
+    return allocations.filter((a) => {
+      const q = searchQuery.trim().toLowerCase();
+      const sku = (a.sku || `RM-${(a.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(a.product_id || 1).padStart(3, '0')}`).toLowerCase();
+      const matchesSearch = !q ||
+        (a.product_name && a.product_name.toLowerCase().includes(q)) ||
+        sku.includes(q) ||
+        (a.central_hub && a.central_hub.toLowerCase().includes(q)) ||
+        (a.supplier && a.supplier.toLowerCase().includes(q));
+
+      const matchesStatus = statusFilter === 'All Status' || a.packing_status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [allocations, searchQuery, statusFilter]);
+
+  // =========================================================================
   // ADD & EDIT RAW MATERIAL MODAL (SUPER ADMIN)
   // =========================================================================
   const [isAddRawMaterialModalOpen, setIsAddRawMaterialModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [rawMaterialName, setRawMaterialName] = useState('');
+  const [rawMaterialSku, setRawMaterialSku] = useState('');
   const [rawMaterialSupplier, setRawMaterialSupplier] = useState('');
   const [isCustomSupplier, setIsCustomSupplier] = useState(false);
   const [rawMaterialBaseUnit, setRawMaterialBaseUnit] = useState('kg');
@@ -96,6 +184,7 @@ const LooseProducts = () => {
   const handleOpenAddRawMaterialModal = () => {
     setEditingProduct(null);
     setRawMaterialName('');
+    setRawMaterialSku('');
     setRawMaterialSupplier(availableSuppliers[0] || 'Malwa Agri Commodities Pvt Ltd');
     setIsCustomSupplier(false);
     setRawMaterialBaseUnit('kg');
@@ -111,6 +200,7 @@ const LooseProducts = () => {
   const handleOpenEditRawMaterial = (row) => {
     setEditingProduct(row);
     setRawMaterialName(row.name || '');
+    setRawMaterialSku(row.sku || row.raw_material_sku || '');
     setRawMaterialSupplier(row.supplier || '');
     setIsCustomSupplier(!availableSuppliers.includes(row.supplier));
     setRawMaterialBaseUnit(row.base_unit || 'kg');
@@ -199,6 +289,7 @@ const LooseProducts = () => {
     if (editingProduct) {
       const updatedList = updateRawMaterialProduct(editingProduct.id, {
         name: rawMaterialName,
+        sku: rawMaterialSku,
         supplier: rawMaterialSupplier,
         base_unit: rawMaterialBaseUnit,
         packet_sizes: rawMaterialPacketSizes
@@ -210,6 +301,7 @@ const LooseProducts = () => {
     } else {
       const { updatedList } = addRawMaterialProduct({
         name: rawMaterialName,
+        sku: rawMaterialSku,
         supplier: rawMaterialSupplier,
         base_unit: rawMaterialBaseUnit,
         packet_sizes: rawMaterialPacketSizes
@@ -251,6 +343,7 @@ const LooseProducts = () => {
       central_hub: newAllocHub,
       product_id: targetProduct.id,
       product_name: targetProduct.name,
+      sku: targetProduct.sku || '',
       supplier: targetProduct.supplier,
       received_qty: Number(newAllocReceivedQty),
       base_unit: targetProduct.base_unit,
@@ -305,6 +398,17 @@ const LooseProducts = () => {
   };
 
   const packetConfigColumns = useMemo(() => [
+    {
+      id: 'sku',
+      header: 'SKU',
+      accessor: 'sku',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="font-normal text-sm text-dark">
+          {row.sku || row.raw_material_sku || `RM-${(row.name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(row.id).padStart(3, '0')}`}
+        </span>
+      )
+    },
     {
       id: 'product_name',
       header: 'PRODUCT NAME',
@@ -477,6 +581,17 @@ const LooseProducts = () => {
       )
     },
     {
+      id: 'sku',
+      header: 'SKU',
+      accessor: 'sku',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="font-normal text-sm text-dark">
+          {row.sku || row.raw_material_sku || `RM-${(row.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(row.product_id || 1).padStart(3, '0')}`}
+        </span>
+      )
+    },
+    {
       id: 'product_name',
       header: 'PRODUCT NAME',
       accessor: 'product_name',
@@ -593,6 +708,17 @@ const LooseProducts = () => {
       )
     },
     {
+      id: 'sku',
+      header: 'SKU',
+      accessor: 'sku',
+      minWidth: '130px',
+      render: (row) => (
+        <span className="font-normal text-sm text-dark">
+          {row.sku || row.raw_material_sku || `RM-${(row.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(row.product_id || 1).padStart(3, '0')}`}
+        </span>
+      )
+    },
+    {
       id: 'product_name',
       header: 'PRODUCT NAME',
       accessor: 'product_name',
@@ -701,6 +827,21 @@ const LooseProducts = () => {
     return matched.length > 0 ? matched : allocations;
   }, [allocations, user]);
 
+  const filteredHubAllocations = useMemo(() => {
+    return hubAllocations.filter((a) => {
+      const q = searchQuery.trim().toLowerCase();
+      const sku = (a.sku || `RM-${(a.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(a.product_id || 1).padStart(3, '0')}`).toLowerCase();
+      const matchesSearch = !q ||
+        (a.product_name && a.product_name.toLowerCase().includes(q)) ||
+        sku.includes(q) ||
+        (a.supplier && a.supplier.toLowerCase().includes(q));
+
+      const matchesStatus = statusFilter === 'All Status' || a.packing_status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [hubAllocations, searchQuery, statusFilter]);
+
   const handleOpenUpdatePackingModal = (row) => {
     setSelectedHubAllocForPacking(row);
     const initialCounts = {};
@@ -786,7 +927,10 @@ const LooseProducts = () => {
           <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
             <Package className="w-4 h-4 text-emerald-600" />
           </div>
-          <span className="font-medium text-sm text-dark">{row.product_name}</span>
+          <div className="flex flex-col">
+            <span className="font-medium text-sm text-dark">{row.product_name}</span>
+            <span className="text-xs font-mono text-gray-500">{row.sku || `RM-${(row.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(row.product_id || 1).padStart(3, '0')}`}</span>
+          </div>
         </div>
       )
     },
@@ -949,70 +1093,85 @@ const LooseProducts = () => {
             </button>
           </div>
 
+          {/* Search & Filters Bar */}
+          <div className="bg-white border border-[#E9E9E9] rounded-2xl p-3 flex items-center gap-3 flex-wrap">
+            <div className="flex-1 min-w-[200px] px-4 py-2 flex gap-3 items-center border rounded-xl border-[#E9E9E9] bg-white">
+              <Search className="w-4 h-4 text-[#99A1AF] shrink-0" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-full outline-none bg-transparent text-sm text-dark placeholder:text-[#99A1AF]"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {superAdminTab === 'packet_config' && (
+              <CustomDropdown
+                value={unitFilter}
+                onChange={(val) => setUnitFilter(val)}
+                options={unitFilterOptions}
+                placeholder="All Units"
+                className="w-36"
+                triggerClassName="py-2 px-3 text-sm rounded-xl border border-[#E9E9E9] bg-white text-left font-normal text-dark shadow-2xs"
+              />
+            )}
+
+            {(superAdminTab === 'allocation' || superAdminTab === 'status') && (
+              <CustomDropdown
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val)}
+                options={statusFilterOptions}
+                placeholder="All Status"
+                className="w-40"
+                triggerClassName="py-2 px-3 text-sm rounded-xl border border-[#E9E9E9] bg-white text-left font-normal text-dark shadow-2xs"
+              />
+            )}
+          </div>
+
           {/* Section 2: Packet Config Table */}
           {superAdminTab === 'packet_config' && (
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-dark">Predefined Packet Configurations</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    View configured packet sizes and add new packet sizes against existing products without creating duplicates.
-                  </p>
-                </div>
-              </div>
-              <DataTable
-                title=""
-                data={products}
-                columns={packetConfigColumns}
-                showPagination={false}
-                emptyMessage="No raw material products found"
-                maxHeight="520px"
-              />
-            </div>
+            <DataTable
+              title=""
+              data={filteredProducts}
+              columns={packetConfigColumns}
+              showPagination={false}
+              emptyMessage={searchQuery || unitFilter !== 'All Units' ? "No raw material products matching search criteria" : "No raw material products found"}
+              maxHeight="520px"
+            />
           )}
 
           {/* Section 3: Central Hub Packing Allocation Table */}
           {superAdminTab === 'allocation' && (
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Allocations</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Define required packet counts for each predefined packet size based on received raw material quantity at each Central Hub.
-                  </p>
-                </div>
-              </div>
-              <DataTable
-                title=""
-                data={allocations}
-                columns={allocationColumns}
-                showPagination={false}
-                emptyMessage="No packing allocations found"
-                maxHeight="520px"
-              />
-            </div>
+            <DataTable
+              title=""
+              data={filteredAllocations}
+              columns={allocationColumns}
+              showPagination={false}
+              emptyMessage={searchQuery || statusFilter !== 'All Status' ? "No packing allocations matching search criteria" : "No packing allocations found"}
+              maxHeight="520px"
+            />
           )}
 
           {/* Section 4: Central Hub Packing Status Table (Read-Only) */}
           {superAdminTab === 'status' && (
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-dark">Central Hub Packing Status</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Read-only view monitoring live packing progress across all Central Hubs. Updates are owned by Central Hub records.
-                  </p>
-                </div>
-              </div>
-              <DataTable
-                title=""
-                data={allocations}
-                columns={statusColumns}
-                showPagination={false}
-                emptyMessage="No packing status records found"
-                maxHeight="520px"
-              />
-            </div>
+            <DataTable
+              title=""
+              data={filteredStatusRecords}
+              columns={statusColumns}
+              showPagination={false}
+              emptyMessage={searchQuery || statusFilter !== 'All Status' ? "No packing status records matching search criteria" : "No packing status records found"}
+              maxHeight="520px"
+            />
           )}
         </div>
       )}
@@ -1022,25 +1181,46 @@ const LooseProducts = () => {
       {/* ========================================================================= */}
       {isCentralHubRole && (
         <div className="flex flex-col gap-4">
-          <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col gap-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold text-dark">Raw Material Packing (Central Hub Allocation List)</h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Record actual packed packet counts for assigned raw material allocations. System marks complete when required count is met.
-                </p>
-              </div>
+          {/* Search & Filters Bar */}
+          <div className="bg-white border border-[#E9E9E9] rounded-2xl p-3 flex items-center gap-3 flex-wrap">
+            <div className="flex-1 min-w-[200px] px-4 py-2 flex gap-3 items-center border rounded-xl border-[#E9E9E9] bg-white">
+              <Search className="w-4 h-4 text-[#99A1AF] shrink-0" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-full outline-none bg-transparent text-sm text-dark placeholder:text-[#99A1AF]"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
             </div>
 
-            <DataTable
-              title=""
-              data={hubAllocations}
-              columns={centralHubPackingColumns}
-              showPagination={false}
-              emptyMessage="No packing allocations found for this Central Hub"
-              maxHeight="520px"
+            <CustomDropdown
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val)}
+              options={statusFilterOptions}
+              placeholder="All Status"
+              className="w-40"
+              triggerClassName="py-2 px-3 text-sm rounded-xl border border-[#E9E9E9] bg-white text-left font-normal text-dark shadow-2xs"
             />
           </div>
+
+          <DataTable
+            title=""
+            data={filteredHubAllocations}
+            columns={centralHubPackingColumns}
+            showPagination={false}
+            emptyMessage={searchQuery || statusFilter !== 'All Status' ? "No packing allocations matching search criteria" : "No packing allocations found for this Central Hub"}
+            maxHeight="520px"
+          />
         </div>
       )}
 
@@ -1057,6 +1237,10 @@ const LooseProducts = () => {
           <div className="p-6 flex flex-col gap-5">
             {/* Product Summary */}
             <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 flex flex-wrap gap-4 text-xs">
+              <div>
+                <span className="text-gray-500">SKU:</span>{' '}
+                <strong className="text-dark font-mono font-medium">{selectedProductForConfig.sku || `RM-${(selectedProductForConfig.name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(selectedProductForConfig.id).padStart(3, '0')}`}</strong>
+              </div>
               <div>
                 <span className="text-gray-500">Supplier:</span>{' '}
                 <strong className="text-dark font-medium">{selectedProductForConfig.supplier}</strong>
@@ -1153,8 +1337,9 @@ const LooseProducts = () => {
                 <strong className="text-dark font-medium">{selectedAllocation.central_hub}</strong>
               </div>
               <div>
-                <span className="text-gray-500 block">Product & Supplier</span>
+                <span className="text-gray-500 block">Product & SKU</span>
                 <strong className="text-dark font-medium">{selectedAllocation.product_name}</strong>
+                <span className="text-[11px] font-mono text-gray-500 block">{selectedAllocation.sku || `RM-${(selectedAllocation.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(selectedAllocation.product_id || 1).padStart(3, '0')}`}</span>
                 <span className="text-[11px] text-gray-400 block">{selectedAllocation.supplier}</span>
               </div>
               <div>
@@ -1306,8 +1491,9 @@ const LooseProducts = () => {
                   <strong className="text-dark font-medium">{selectedStatusRecord.central_hub}</strong>
                 </div>
                 <div>
-                  <span className="text-gray-500 block">Product Name</span>
+                  <span className="text-gray-500 block">Product & SKU</span>
                   <strong className="text-dark font-medium">{selectedStatusRecord.product_name}</strong>
+                  <span className="text-[11px] font-mono text-gray-500 block">{selectedStatusRecord.sku || `RM-${(selectedStatusRecord.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(selectedStatusRecord.product_id || 1).padStart(3, '0')}`}</span>
                   <span className="text-[11px] text-gray-400 block">{selectedStatusRecord.supplier}</span>
                 </div>
                 <div>
@@ -1411,8 +1597,9 @@ const LooseProducts = () => {
               {/* Summary */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs">
                 <div>
-                  <span className="text-gray-500 block">Product Name</span>
+                  <span className="text-gray-500 block">Product & SKU</span>
                   <strong className="text-dark font-medium">{selectedHubAllocForPacking.product_name}</strong>
+                  <span className="text-[11px] font-mono text-gray-500 block">{selectedHubAllocForPacking.sku || `RM-${(selectedHubAllocForPacking.product_name || 'RAW').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-${String(selectedHubAllocForPacking.product_id || 1).padStart(3, '0')}`}</span>
                   <span className="text-[11px] text-gray-400 block">{selectedHubAllocForPacking.supplier}</span>
                 </div>
                 <div>
@@ -1594,6 +1781,20 @@ const LooseProducts = () => {
         className="max-w-xl"
       >
         <div className="p-6 flex flex-col gap-5">
+          {/* Raw Material SKU Number */}
+          <div>
+            <label className="text-xs font-semibold text-gray-700 block mb-1">
+              Raw Material SKU Number <span className="text-gray-400 font-normal">(optional, auto-generated if empty)</span>
+            </label>
+            <input
+              type="text"
+              value={rawMaterialSku}
+              onChange={(e) => setRawMaterialSku(e.target.value)}
+              placeholder="e.g. RM-WHT-001"
+              className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-white"
+            />
+          </div>
+
           {/* Raw Material Name */}
           <div>
             <label className="text-xs font-semibold text-gray-700 block mb-1">

@@ -1376,7 +1376,7 @@ const CycleCount = ({ defaultTab }) => {
         </span>
       )
     },
-    {
+    ...(isSuperAdmin ? [{
       id: 'status',
       header: 'STATUS',
       accessor: 'status',
@@ -1392,7 +1392,7 @@ const CycleCount = ({ defaultTab }) => {
           {row.status}
         </span>
       )
-    },
+    }] : []),
     {
       id: 'disposition',
       header: 'DISPOSITION STATUS',
