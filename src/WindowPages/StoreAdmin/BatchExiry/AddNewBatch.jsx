@@ -10,9 +10,35 @@ import { ChevronDownIcon } from 'lucide-react';
 import HeaderButton from '../../../components/DeshBoardComponents/common/HeaderButton';
 import SelectProductModal from '../StockWriteOff/components/SelectProductModal';
 import ConfirmBatchDetailsModal from './components/ConfirmBatchDetailsModal';
+import { useAuth } from '../../../hooks/useAuth';
 
 const AddNewBatch = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(
+    user?.user_type ||
+    user?.role ||
+    storedUserType ||
+    localStorage.getItem('role') ||
+    localStorage.getItem('userRole') ||
+    ''
+  ).toUpperCase();
+
+  const isStoreRole =
+    rawRole === 'STORE_ADMIN' ||
+    rawRole === 'STORE_INVENTORY_MANAGER' ||
+    rawRole === 'STORE_MANAGER' ||
+    rawRole === 'SIM' ||
+    rawRole === 'AD' ||
+    rawRole === 'SM' ||
+    (rawRole.includes('STORE') && !rawRole.includes('CENTRAL'));
 
   // Form state
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -345,7 +371,7 @@ const AddNewBatch = () => {
                   {/* Supplier */}
                   <div>
                     <label className="block text-[16px] font-bold text-dark mb-2">
-                      Supplier <span className="text-red-500">*</span>
+                      {isStoreRole ? 'Regional Supplier' : 'Supplier'} <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <select
@@ -353,7 +379,7 @@ const AddNewBatch = () => {
                         onChange={(e) => setSupplier(e.target.value)}
                         className="w-full p-3 border border-gray-200 rounded-xl bg-[#F3F3F5] focus:bg-white focus:outline-none appearance-none cursor-pointer"
                       >
-                        <option value="">Select a supplier</option>
+                        <option value="">{isStoreRole ? 'Select a regional supplier' : 'Select a supplier'}</option>
                         {suppliers.map((s, index) => (
                           <option key={index} value={s}>{s}</option>
                         ))}
@@ -441,7 +467,7 @@ const AddNewBatch = () => {
                     </div>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-sm text-gray-600">Supplier</span>
+                    <span className="text-sm text-gray-600">{isStoreRole ? 'Regional Supplier' : 'Supplier'}</span>
                     <span className="font-bold text-[16px] text-dark mt-2">{supplier || 'Not selected'}</span>
                   </div>
                   {manufactureDate && expiryDate && (

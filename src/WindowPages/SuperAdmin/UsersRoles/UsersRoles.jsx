@@ -97,6 +97,10 @@ const UsersRoles = ({ embedded = false }) => {
     return <CHUserManagement />;
   }
 
+  return <UsersRolesContent embedded={embedded} />;
+};
+
+const UsersRolesContent = ({ embedded }) => {
   // State management
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);

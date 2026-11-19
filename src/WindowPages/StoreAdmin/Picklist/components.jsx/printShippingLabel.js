@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { escapeHtml } from '../../../../lib/escapeHtml';
 
 export const defaultProductsByOrder = {
     'ORD-2024-1234': [
@@ -111,9 +112,9 @@ export const printCustomerShippingLabel = ({
 
     const itemsRows = resolvedItems.map((item, idx) => `
         <tr style="border-bottom: 1px dashed #d1d5db;">
-            <td style="padding: 6px 8px; font-size: 11px; color: #111;">${idx + 1}. ${item.name || item.product || 'Product Item'}</td>
-            <td style="padding: 6px 8px; font-size: 11px; color: #555; font-family: monospace;">${item.sku || 'SKU-GEN'}</td>
-            <td style="padding: 6px 8px; font-size: 11px; text-align: center; font-weight: bold; color: #111;">${item.qty || '1 Pcs'}</td>
+            <td style="padding: 6px 8px; font-size: 11px; color: #111;">${idx + 1}. ${escapeHtml(item.name || item.product || 'Product Item')}</td>
+            <td style="padding: 6px 8px; font-size: 11px; color: #555; font-family: monospace;">${escapeHtml(item.sku || 'SKU-GEN')}</td>
+            <td style="padding: 6px 8px; font-size: 11px; text-align: center; font-weight: bold; color: #111;">${escapeHtml(item.qty || '1 Pcs')}</td>
             <td style="padding: 6px 8px; font-size: 11px; text-align: right; color: #008236; font-weight: 600;">✓ PACKED</td>
         </tr>
     `).join('');
@@ -123,7 +124,7 @@ export const printCustomerShippingLabel = ({
     <html>
     <head>
         <meta charset="utf-8" />
-        <title>Shipping Label - ${orderId}</title>
+        <title>Shipping Label - ${escapeHtml(orderId)}</title>
         <style>
             @page {
                 size: auto;
@@ -281,30 +282,30 @@ export const printCustomerShippingLabel = ({
             <div class="header">
                 <div>
                     <div class="brand">ADINSI QUICK COMMERCE</div>
-                    <div class="order-id">${orderId}</div>
+                    <div class="order-id">${escapeHtml(orderId)}</div>
                 </div>
                 <div style="text-align: right;">
                     <span class="verified-stamp">SEALED & PACKED</span>
-                    ${picklistId ? `<div style="font-size: 10px; color: #6b7280; font-family: monospace; margin-top: 4px;">PL: ${picklistId}</div>` : ''}
+                    ${picklistId ? `<div style="font-size: 10px; color: #6b7280; font-family: monospace; margin-top: 4px;">PL: ${escapeHtml(picklistId)}</div>` : ''}
                 </div>
             </div>
 
             <div class="barcode-wrap">
                 ${generateBarcodeSvg(orderId)}
-                <div class="barcode-text">* ${orderId} *</div>
+                <div class="barcode-text">* ${escapeHtml(orderId)} *</div>
             </div>
 
             <div class="section">
                 <div class="section-title">DELIVER TO CUSTOMER:</div>
-                <div class="customer-name">${customerName}</div>
-                <div class="customer-meta">ORDER ID: <strong>${orderId}</strong> • ${customerPhone}</div>
-                <div class="customer-address">${customerAddress}</div>
+                <div class="customer-name">${escapeHtml(customerName)}</div>
+                <div class="customer-meta">ORDER ID: <strong>${escapeHtml(orderId)}</strong> • ${escapeHtml(customerPhone)}</div>
+                <div class="customer-address">${escapeHtml(customerAddress)}</div>
             </div>
 
             <div class="metrics-row">
-                <span class="badge">${count} items</span>
-                <span class="badge">Wt: ${resolvedWeight} kg</span>
-                <span class="badge">${resolvedBox}</span>
+                <span class="badge">${escapeHtml(count)} items</span>
+                <span class="badge">Wt: ${escapeHtml(resolvedWeight)} kg</span>
+                <span class="badge">${escapeHtml(resolvedBox)}</span>
             </div>
 
             <div style="margin-top: 10px;">

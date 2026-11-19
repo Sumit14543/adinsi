@@ -7,6 +7,7 @@ import { ClipBoardIcon, CheckCircleIcon, UserIcon, StoreIcon, PhoneIcon } from '
 import { ChevronDown, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../hooks/useAuth';
+import { escapeHtml } from '../../../lib/escapeHtml';
 
 // Sample product dataset mapped by Order ID (as Picklist ID)
 const defaultProductsByOrder = {
@@ -171,9 +172,9 @@ const PicklistDetails = () => {
 
         const itemsRows = products.map((item, idx) => `
             <tr style="border-bottom: 1px dashed #d1d5db;">
-                <td style="padding: 6px 8px; font-size: 11px; color: #111;">${idx + 1}. ${item.name}</td>
-                <td style="padding: 6px 8px; font-size: 11px; color: #555; font-family: monospace;">${item.sku}</td>
-                <td style="padding: 6px 8px; font-size: 11px; text-align: center; font-weight: bold; color: #111;">${item.qty}</td>
+                <td style="padding: 6px 8px; font-size: 11px; color: #111;">${idx + 1}. ${escapeHtml(item.name)}</td>
+                <td style="padding: 6px 8px; font-size: 11px; color: #555; font-family: monospace;">${escapeHtml(item.sku)}</td>
+                <td style="padding: 6px 8px; font-size: 11px; text-align: center; font-weight: bold; color: #111;">${escapeHtml(item.qty)}</td>
                 <td style="padding: 6px 8px; font-size: 11px; text-align: right; color: #008236; font-weight: 600;">✓ PACKED</td>
             </tr>
         `).join('');
@@ -183,7 +184,7 @@ const PicklistDetails = () => {
         <html>
         <head>
             <meta charset="utf-8" />
-            <title>Shipping Label - ${orderId}</title>
+            <title>Shipping Label - ${escapeHtml(orderId)}</title>
             <style>
                 @page {
                     size: auto;
@@ -341,7 +342,7 @@ const PicklistDetails = () => {
                 <div class="header">
                     <div>
                         <div class="brand">ADINSI QUICK COMMERCE</div>
-                        <div class="order-id">${orderId}</div>
+                        <div class="order-id">${escapeHtml(orderId)}</div>
                     </div>
                     <div style="text-align: right;">
                         <span class="verified-stamp">SEALED & PACKED</span>
@@ -350,29 +351,29 @@ const PicklistDetails = () => {
 
                 <div class="barcode-wrap">
                     ${generateBarcodeSvg(orderId)}
-                    <div class="barcode-text">* ${orderId} *</div>
+                    <div class="barcode-text">* ${escapeHtml(orderId)} *</div>
                 </div>
 
                 ${isStoreCustomerDelivery ? `
                 <div class="section">
                     <div class="section-title">DELIVER TO CUSTOMER:</div>
-                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${customerName}</div>
-                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">ORDER ID: <strong>${orderId}</strong> • ${customerPhone}</div>
-                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${customerAddress}</div>
+                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${escapeHtml(customerName)}</div>
+                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">ORDER ID: <strong>${escapeHtml(orderId)}</strong> • ${escapeHtml(customerPhone)}</div>
+                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${escapeHtml(customerAddress)}</div>
                 </div>
                 ` : `
                 <div class="section">
                     <div class="section-title">DELIVER TO STORE:</div>
-                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${storeName}</div>
-                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">STORE CODE: <strong>${storeCode}</strong> • ${storePhone}</div>
-                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${storeAddress}</div>
+                    <div class="store-name" style="font-size: 16px; font-weight: 800; color: #000; margin-bottom: 3px; font-family: 'Space Mono', monospace;">${escapeHtml(storeName)}</div>
+                    <div class="store-meta" style="font-size: 11px; font-weight: 700; color: #1f2937; margin-bottom: 4px; font-family: 'Space Mono', monospace;">STORE CODE: <strong>${escapeHtml(storeCode)}</strong> • ${escapeHtml(storePhone)}</div>
+                    <div class="store-address" style="font-size: 11px; color: #4b5563; line-height: 1.4; font-family: 'Space Mono', monospace;">${escapeHtml(storeAddress)}</div>
                 </div>
                 `}
 
                 <div class="metrics-row">
-                    <span class="badge">${itemCount} items</span>
-                    <span class="badge">Wt: ${packageWeight} kg</span>
-                    <span class="badge">${boxType}</span>
+                    <span class="badge">${escapeHtml(itemCount)} items</span>
+                    <span class="badge">Wt: ${escapeHtml(packageWeight)} kg</span>
+                    <span class="badge">${escapeHtml(boxType)}</span>
                 </div>
 
                 <div style="margin-top: 10px;">

@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:analyze": "vite build --mode analyze",
     "lint": "eslint .",
+    "test:frontend": "node --test --test-isolation=none tests/frontend-regression.test.cjs",
     "preview": "vite preview"
   },
   "dependencies": {

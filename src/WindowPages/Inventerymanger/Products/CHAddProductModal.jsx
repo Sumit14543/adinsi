@@ -195,6 +195,36 @@ const CHAddProductModal = ({ isOpen, onClose, product, mode, onSuccess }) => {
         image: formData.images.length > 0 ? formData.images[0] : null
       };
 
+      if (mode !== 'edit') {
+        try {
+          const formattedTime = new Date().toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+          }).toLowerCase();
+          const newNotif = {
+            id: Date.now(),
+            title: productData.name,
+            product: productData.name,
+            sku: productData.sku || 'SKU-NEW',
+            message: `New product added to catalog: ${productData.name} (${productData.category || 'General'}). Selling price: ₹${productData.price || 0}. Available for store ordering.`,
+            status: 'Low',
+            time: formattedTime,
+            read: false,
+          };
+          const existingNotifs = JSON.parse(localStorage.getItem('store_product_notifications') || '[]');
+          existingNotifs.unshift(newNotif);
+          localStorage.setItem('store_product_notifications', JSON.stringify(existingNotifs));
+          window.dispatchEvent(new CustomEvent('store_product_notification_added', { detail: newNotif }));
+        } catch (notifErr) {
+          console.error('Failed to dispatch new product notification from modal:', notifErr);
+        }
+      }
+
       toast.success(
         mode === 'edit' 
           ? 'Product updated successfully!' 

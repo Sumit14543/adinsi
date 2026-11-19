@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Title from '../../../components/DeshBoardComponents/common/Title';
-import { LocationIcon, PhoneIcon, SearchIcon, ViewIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { LocationIcon, PhoneIcon, SearchIcon, ViewIcon, PlusIcon } from '../../../assets/SvgIcons/SvgIcons';
 import { ChevronDown, Building2, User, Store as StoreIconLucide } from 'lucide-react';
 import DataTable from '../../../components/DeshBoardComponents/DataTable';
 import { useNavigate } from 'react-router-dom';
@@ -19,6 +19,21 @@ const CentralHub = () => {
             return dummyCentralHubs;
         }
     });
+
+    useEffect(() => {
+        const refreshHubs = () => {
+            try {
+                const saved = localStorage.getItem('central_hubs_data');
+                if (saved) setHubs(JSON.parse(saved));
+            } catch {}
+        };
+        window.addEventListener('storage', refreshHubs);
+        window.addEventListener('focus', refreshHubs);
+        return () => {
+            window.removeEventListener('storage', refreshHubs);
+            window.removeEventListener('focus', refreshHubs);
+        };
+    }, []);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
@@ -229,6 +244,14 @@ const CentralHub = () => {
                         des="Manage Central Hub facilities, view inventory, GRN, audits and operations"
                     />
                 </div>
+                <button
+                    type="button"
+                    onClick={() => navigate('/dashboard/central-hub-add')}
+                    className="flex items-center gap-2.5 bg-[#12BC12] hover:bg-[#118911] px-4 py-2.5 rounded-2xl h-fit text-white transition-colors cursor-pointer shadow-sm"
+                >
+                    <PlusIcon width={18} height={18} />
+                    <span className="font-inter font-medium text-[13px] leading-4">Add Central Hub</span>
+                </button>
             </div>
 
             {/* Badges / KPI Row */}

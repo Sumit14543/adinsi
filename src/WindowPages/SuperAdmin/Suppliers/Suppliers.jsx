@@ -314,15 +314,17 @@ const Suppliers = ({
     const isFromStore = location.pathname.includes('store') || (embedded && filterSource && String(filterSource).toLowerCase().includes('store'));
     const originTab = isFromCentralHub ? 'central-hub' : isFromStore ? 'store' : '';
 
+    const slug = row.supp_slug || row.id || String(row.supp_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const queryParams = new URLSearchParams();
-    if (row.supp_slug) queryParams.set('slug', row.supp_slug);
+    if (slug) queryParams.set('slug', slug);
     if (originTab) queryParams.set('from', originTab);
     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
 
     navigate(`/dashboard/suppliers-details${queryString}`, {
       state: {
-        supplier_slug: row.supp_slug,
+        supplier_slug: slug,
         supplier: row,
+        isRegional: true,
         fromTab: originTab,
         returnUrl: location.pathname + location.search
       }
@@ -884,18 +886,13 @@ const Suppliers = ({
         headerClassName: "flex justify-center",
         cellClassName: "flex justify-center items-center",
         render: (row) => {
-          const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
           return (
             <div className="flex justify-center">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (isFromCentralHub) {
-                    handleOpenRequestDetailsModal(row);
-                  } else {
-                    handleViewDetails(row);
-                  }
+                  handleViewDetails(row);
                 }}
                 className="text-dark border flex items-center gap-2 border-gray-200 px-4 py-1.5 rounded-xl hover:bg-gray-50 transition-colors text-sm cursor-pointer"
               >
@@ -1297,10 +1294,7 @@ const Suppliers = ({
               totalResults={filteredRegionalSuppliers.length}
               onPageChange={(p) => setRegionalCurrentPage(p)}
               onRowClick={(row) => {
-                const isFromCentralHub = location.pathname.includes('central-hub') || (embedded && filterSource && String(filterSource).toLowerCase().includes('hub'));
-                if (isFromCentralHub) {
-                  handleOpenRequestDetailsModal(row);
-                }
+                handleViewDetails(row);
               }}
               emptyMessage="No approved regional suppliers found matching criteria"
               rowsPerPage={rowsPerPage}

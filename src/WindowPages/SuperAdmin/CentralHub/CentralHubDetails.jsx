@@ -534,18 +534,18 @@ const CentralHubDetails = () => {
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="border border-gray-200 rounded-xl p-4">
                                     <p className="text-xs text-gray-500">GST Registration</p>
-                                    <p className="text-sm font-medium text-dark mt-1">29AADCB2230M1Z2</p>
-                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">Verified</span>
+                                    <p className="text-sm font-medium text-dark mt-1">{hubData?.gst_number || '29AADCB2230M1Z2'}</p>
+                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">{hubData?.gst_status || 'Verified'}</span>
                                 </div>
                                 <div className="border border-gray-200 rounded-xl p-4">
                                     <p className="text-xs text-gray-500">FSSAI Central Warehouse License</p>
-                                    <p className="text-sm font-medium text-dark mt-1">10020042001890</p>
-                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">Valid until 2028</span>
+                                    <p className="text-sm font-medium text-dark mt-1">{hubData?.fssai_license || '10020042001890'}</p>
+                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">{hubData?.fssai_validity || 'Valid until 2028'}</span>
                                 </div>
                                 <div className="border border-gray-200 rounded-xl p-4">
                                     <p className="text-xs text-gray-500">Warehouse Safety Audit</p>
-                                    <p className="text-sm font-medium text-dark mt-1">Grade A+ (ISO 9001:2015)</p>
-                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">Passed</span>
+                                    <p className="text-sm font-medium text-dark mt-1">{hubData?.safety_audit || 'Grade A+ (ISO 9001:2015)'}</p>
+                                    <span className="inline-block mt-2 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full font-medium">{hubData?.audit_status || 'Passed'}</span>
                                 </div>
                             </div>
                         </div>

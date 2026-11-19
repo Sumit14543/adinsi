@@ -15,6 +15,20 @@ const UpdateGRNModal = ({
 }) => {
   if (!grnData) return null;
 
+  return (
+    <UpdateGRNContent
+      isOpen={isOpen}
+      onClose={onClose}
+      grnData={grnData}
+      onUpdateSuccess={onUpdateSuccess}
+      hideSupplier={hideSupplier}
+      isStoreAdmin={isStoreAdmin}
+      orderLabel={orderLabel}
+    />
+  );
+};
+
+const UpdateGRNContent = ({ isOpen, onClose, grnData, onUpdateSuccess, hideSupplier, isStoreAdmin, orderLabel }) => {
   // Determine whether this modal is operating in SO (Stock Order) or PO (Purchase Order) mode
   const isSO = Boolean(
     orderLabel === 'SO' ||
@@ -57,13 +71,17 @@ const UpdateGRNModal = ({
           if (Array.isArray(item.batches) && item.batches.length > 0) {
             batches = item.batches.map(b => ({
               batchNo: b.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-              quantity: b.quantity ?? received
+              quantity: b.quantity ?? received,
+              mfgDate: toDateInputString(b.mfgDate || item.mfgDate, '2026-02-10'),
+              expiryDate: toDateInputString(b.expiryDate || item.expiryDate, '2026-05-10')
             }));
           } else {
             batches = [
               {
                 batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-                quantity: received
+                quantity: received,
+                mfgDate: toDateInputString(item.mfgDate, '2026-02-10'),
+                expiryDate: toDateInputString(item.expiryDate, '2026-05-10')
               }
             ];
           }
@@ -105,7 +123,9 @@ const UpdateGRNModal = ({
             batches: [
               {
                 batchNo: `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
-                quantity: rec
+                quantity: rec,
+                mfgDate: p.mfgDate,
+                expiryDate: p.expiryDate
               }
             ],
             unit: p.unit
@@ -147,7 +167,11 @@ const UpdateGRNModal = ({
   const handleItemFieldChange = (index, field, value) => {
     setItems(prev => {
       const next = [...prev];
-      next[index] = { ...next[index], [field]: value };
+      const updatedBatches = [...next[index].batches];
+      if (updatedBatches.length === 1 && (field === 'mfgDate' || field === 'expiryDate')) {
+        updatedBatches[0] = { ...updatedBatches[0], [field]: value };
+      }
+      next[index] = { ...next[index], [field]: value, batches: updatedBatches };
       return next;
     });
   };
@@ -171,8 +195,12 @@ const UpdateGRNModal = ({
         };
       } else {
         updatedBatches[batchIndex] = { ...updatedBatches[batchIndex], [field]: value };
+        const itemSync = {};
+        if (field === 'mfgDate' && batchIndex === 0) itemSync.mfgDate = value;
+        if (field === 'expiryDate' && batchIndex === 0) itemSync.expiryDate = value;
         next[itemIndex] = {
           ...currentItem,
+          ...itemSync,
           batches: updatedBatches
         };
       }
@@ -185,9 +213,18 @@ const UpdateGRNModal = ({
       const next = [...prev];
       const currentItem = next[itemIndex];
       const nextBatchNumber = `BTH-2026-${String(itemIndex + 1).padStart(3, '0')}-${currentItem.batches.length + 1}`;
+      const lastBatch = currentItem.batches[currentItem.batches.length - 1];
+      const defaultMfg = lastBatch?.mfgDate || currentItem.mfgDate || '2026-02-10';
+      const defaultExp = lastBatch?.expiryDate || currentItem.expiryDate || '2026-05-10';
+
       const updatedBatches = [
         ...currentItem.batches,
-        { batchNo: nextBatchNumber, quantity: 0 }
+        {
+          batchNo: nextBatchNumber,
+          quantity: 0,
+          mfgDate: defaultMfg,
+          expiryDate: defaultExp
+        }
       ];
       next[itemIndex] = {
         ...currentItem,
@@ -246,8 +283,8 @@ const UpdateGRNModal = ({
           batchNo: item.batches && item.batches.length > 0
             ? item.batches.map(b => `${b.batchNo}${b.quantity ? ` (${b.quantity} ${item.unit || 'pcs'})` : ''}`).join(', ')
             : `BTH-2026-001`,
-          mfgDate: item.mfgDate,
-          expiryDate: item.expiryDate,
+          mfgDate: item.batches?.[0]?.mfgDate || item.mfgDate,
+          expiryDate: item.batches?.[0]?.expiryDate || item.expiryDate,
           unit: item.unit
         }))
       };
@@ -271,8 +308,8 @@ const UpdateGRNModal = ({
                 orderedQty: item.ordered,
                 receivedQty: item.received,
                 batches: item.batches,
-                mfgDate: item.mfgDate,
-                expiryDate: item.expiryDate,
+                mfgDate: item.batches?.[0]?.mfgDate || item.mfgDate,
+                expiryDate: item.batches?.[0]?.expiryDate || item.expiryDate,
                 unit: item.unit,
                 price: 60
               }))
@@ -417,27 +454,39 @@ const UpdateGRNModal = ({
                         />
                       </td>
                       <td className="py-2.5 px-3 align-top">
-                        <input
-                          type="date"
-                          value={item.mfgDate || ''}
-                          onChange={(e) => handleItemFieldChange(index, 'mfgDate', e.target.value)}
-                          className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
-                          title="Manufacturing Date"
-                        />
+                        <div className="space-y-1.5">
+                          {item.batches.map((batch, bIdx) => (
+                            <div key={bIdx} className="h-8 flex items-center">
+                              <input
+                                type="date"
+                                value={batch.mfgDate || item.mfgDate || ''}
+                                onChange={(e) => handleBatchFieldChange(index, bIdx, 'mfgDate', e.target.value)}
+                                className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
+                                title={`Batch ${batch.batchNo} Mfg Date`}
+                              />
+                            </div>
+                          ))}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
-                        <input
-                          type="date"
-                          value={item.expiryDate || ''}
-                          onChange={(e) => handleItemFieldChange(index, 'expiryDate', e.target.value)}
-                          className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
-                          title="Expiry Date"
-                        />
+                        <div className="space-y-1.5">
+                          {item.batches.map((batch, bIdx) => (
+                            <div key={bIdx} className="h-8 flex items-center">
+                              <input
+                                type="date"
+                                value={batch.expiryDate || item.expiryDate || ''}
+                                onChange={(e) => handleBatchFieldChange(index, bIdx, 'expiryDate', e.target.value)}
+                                className="w-32 px-2 py-1 text-xs text-dark bg-[#F5F5F5] border border-gray-300 rounded-lg focus:bg-white focus:border-green focus:outline-none"
+                                title={`Batch ${batch.batchNo} Expiry Date`}
+                              />
+                            </div>
+                          ))}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
                         <div className="space-y-1.5 min-w-[210px]">
                           {item.batches.map((batch, bIdx) => (
-                            <div key={bIdx} className="flex items-center gap-1.5">
+                            <div key={bIdx} className="h-8 flex items-center gap-1.5">
                               <input
                                 type="text"
                                 value={batch.batchNo}

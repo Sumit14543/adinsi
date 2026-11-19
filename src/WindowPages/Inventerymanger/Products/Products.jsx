@@ -11,6 +11,8 @@ import { getProducts, deleteProduct, getSuggestion } from '../../../lib/dummyDat
 import ImageModal from '../../StoreAdmin/Inventery/ImageModal'; // adjust path as needed
 import { getApiError } from '../../../lib/error';
 import { useAuth } from '../../../hooks/useAuth';
+import ProductNotifications from './ProductNotifications';
+
 const Products = () => {
   const { user } = useAuth();
   const normalizedRole = String(user?.user_type || user?.role || user?.role_name || '').toUpperCase();
@@ -29,6 +31,150 @@ const Products = () => {
     'SIM',
     'STORE'
   ].includes(normalizedRole) || normalizedRole.includes('OPERATIONS') || normalizedRole.includes('HUB') || normalizedRole.includes('STORE');
+
+  const [selectedTab, setSelectedTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = (params.get('tab') || '').toLowerCase().trim();
+      if (tabParam === 'notifications' || tabParam === 'notification') {
+        return 'Notifications';
+      }
+    } catch {}
+    return 'Products';
+  });
+
+  const DEFAULT_PRODUCT_NOTIFICATIONS = useMemo(() => [
+    {
+      id: 1,
+      title: 'Amul Taza Milk 1L',
+      product: 'Amul Taza Milk 1L',
+      sku: 'AMU-MLK-001',
+      message: 'New product added to catalog: Amul Taza Milk 1L (Dairy). Selling price: ₹62. Available for store ordering.',
+      status: 'Low',
+      time: '18/1/2026, 11:30:00 am',
+      read: false,
+    },
+    {
+      id: 2,
+      title: 'Nestle Maggi Noodles 70g',
+      product: 'Nestle Maggi Noodles 70g',
+      sku: 'NES-MGG-005',
+      message: 'New product added to catalog: Nestle Maggi Noodles 70g (Snacks). Selling price: ₹14. Available for store ordering.',
+      status: 'Low',
+      time: '18/1/2026, 10:15:00 am',
+      read: false,
+    },
+    {
+      id: 3,
+      title: 'Britannia Good Day 1kg',
+      product: 'Britannia Good Day 1kg',
+      sku: 'BRT-BSC-004',
+      message: 'New product added to catalog: Britannia Good Day 1kg (Bakery). Selling price: ₹240. Available for store ordering.',
+      status: 'Low',
+      time: '17/1/2026, 4:45:00 pm',
+      read: true,
+    },
+    {
+      id: 4,
+      title: 'Tata Tea Gold 500g',
+      product: 'Tata Tea Gold 500g',
+      sku: 'TAT-TEA-003',
+      message: 'New product added to catalog: Tata Tea Gold 500g (Beverages). Selling price: ₹310. Available for store ordering.',
+      status: 'Low',
+      time: '17/1/2026, 2:20:00 pm',
+      read: true,
+    },
+  ], []);
+
+  const [productNotifications, setProductNotifications] = useState(() => {
+    try {
+      const stored = localStorage.getItem('store_product_notifications');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    try {
+      localStorage.setItem('store_product_notifications', JSON.stringify(DEFAULT_PRODUCT_NOTIFICATIONS));
+    } catch (e) {
+      console.error(e);
+    }
+    return DEFAULT_PRODUCT_NOTIFICATIONS;
+  });
+
+  const unreadNotifCount = useMemo(() => {
+    return productNotifications.filter(n => !n.read).length;
+  }, [productNotifications]);
+
+  const tabs = [
+    {
+      title: 'Products',
+      badge: 0,
+    },
+    {
+      title: 'Notifications',
+      badge: unreadNotifCount,
+    },
+  ];
+
+  // Listen for newly added products in real-time
+  useEffect(() => {
+    const handleNewProductAdded = (e) => {
+      if (e.detail) {
+        setProductNotifications(prev => [e.detail, ...prev.filter(n => n.id !== e.detail.id)]);
+      }
+    };
+    const handleStorageChange = (e) => {
+      if (e.key === 'store_product_notifications' && e.newValue) {
+        try {
+          setProductNotifications(JSON.parse(e.newValue));
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+    window.addEventListener('store_product_notification_added', handleNewProductAdded);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('store_product_notification_added', handleNewProductAdded);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
+  const handleMarkAsRead = (id) => {
+    const updated = productNotifications.map(n => n.id === id ? { ...n, read: true } : n);
+    setProductNotifications(updated);
+    try {
+      localStorage.setItem('store_product_notifications', JSON.stringify(updated));
+    } catch (e) {
+      console.error(e);
+    }
+    toast.success('Notification marked as read');
+  };
+
+  const markAllNotificationsAsRead = () => {
+    const updated = productNotifications.map(n => ({ ...n, read: true }));
+    setProductNotifications(updated);
+    try {
+      localStorage.setItem('store_product_notifications', JSON.stringify(updated));
+    } catch (e) {
+      console.error(e);
+    }
+    toast.success('All notifications marked as read');
+  };
+
+  const handleViewProductInTable = (productName) => {
+    setSelectedTab('Products');
+    setCategoryFilter('All Categories');
+    setStatusFilter('All Status');
+    setAdvancedFilters({});
+    setSearchTerm(productName);
+    setDebouncedSearchTerm(productName);
+    setCurrentPage(1);
+    toast.success(`Showing "${productName}" in products list`);
+  };
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState([]);
@@ -553,118 +699,157 @@ const Products = () => {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3 mt-4">
-        {stats.map((item, index) => (
-          <div
-            key={index}
-            className="min-w-37.5 flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
-          >
-            <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
-            <p className={`font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
-              {item.value}
-            </p>
-          </div>
-        ))}
+      {/* Tabs Row (matching CRM StockAlerts.jsx) */}
+      <div className="flex items-center justify-between border-b border-bordrColor mt-4 flex-wrap gap-4">
+        <div className="flex items-center gap-6">
+          {tabs.map((item, index) => {
+            const isActive = selectedTab === item.title;
+            return (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setSelectedTab(item.title)}
+                className={`font-inter font-medium text-sm leading-5 pb-3 border-b-2 transition-all cursor-pointer ${
+                  isActive
+                    ? 'text-dark border-[#00A63E]'
+                    : 'text-gray-600 hover:text-gray-900 border-transparent'
+                }`}
+              >
+                <span>{item.title}</span>
+                {item.badge > 0 && (
+                  <span className="ml-2.5 px-2 py-0.5 text-xs font-bold text-white bg-[#22C55E] rounded-full inline-flex items-center justify-center min-w-5 h-5">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
-        <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
-          <SearchIcon width={16} height={16} stroke="#99A1AF" />
-          <input
-            type="text"
-            placeholder="Search products..."
-            className="w-full outline-none bg-transparent"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <div className="relative">
-          <div
-            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
-            className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-          >
-            <h1>{categoryFilter}</h1>
-            <ChevronDown width={16} height={16} stroke="#000" />
+      {selectedTab === 'Products' ? (
+        <>
+          <div className="flex flex-wrap gap-3 mt-4">
+            {stats.map((item, index) => (
+              <div
+                key={index}
+                className="min-w-37.5 flex-1 bg-white px-6 py-4 rounded-2xl border border-bordrColor flex-col justify-between flex"
+              >
+                <h1 className="font-normal text-[#4A5565] text-sm leading-5">{item.title}</h1>
+                <p className={`font-bold text-2xl leading-8 ${getValueColor(item.title)}`}>
+                  {item.value}
+                </p>
+              </div>
+            ))}
           </div>
-          {openDropdown === 'category' && (
-            <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
-              {categoryOptions.map((cat, idx) => (
-                <div
-                  key={idx}
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                  onClick={() => {
-                    setCategoryFilter(cat);
-                    setCurrentPage(1);
-                    setOpenDropdown(null);
-                  }}
-                >
-                  {cat}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
 
-        {!isCentralHubAdmin && (
-          <div className="relative">
-            <div
-              onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
-              className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
-            >
-              <h1>{statusFilter}</h1>
-              <ChevronDown width={16} height={16} stroke="#000" />
+          <div ref={dropdownRef} className="bg-white border border-bordrColor rounded-2xl mt-4 p-3 flex items-center gap-3 flex-wrap relative z-20">
+            <div className="flex-1 min-w-50 px-4 py-2 flex gap-3 items-center border rounded-xl border-bordrColor">
+              <SearchIcon width={16} height={16} stroke="#99A1AF" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-full outline-none bg-transparent"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-            {openDropdown === 'status' && (
-              <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
-                {statusOptions.map((status, idx) => (
-                  <div
-                    key={idx}
-                    className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
-                    onClick={() => {
-                      setStatusFilter(status);
-                      setCurrentPage(1);
-                      setOpenDropdown(null);
-                    }}
-                  >
-                    {status}
+
+            <div className="relative">
+              <div
+                onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+                className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+              >
+                <h1>{categoryFilter}</h1>
+                <ChevronDown width={16} height={16} stroke="#000" />
+              </div>
+              {openDropdown === 'category' && (
+                <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10 max-h-60 overflow-y-auto">
+                  {categoryOptions.map((cat, idx) => (
+                    <div
+                      key={idx}
+                      className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        setCurrentPage(1);
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      {cat}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {!isCentralHubAdmin && (
+              <div className="relative">
+                <div
+                  onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
+                  className="flex items-center border min-w-40 justify-between border-bordrColor rounded-xl px-4 py-2 cursor-pointer bg-white"
+                >
+                  <h1>{statusFilter}</h1>
+                  <ChevronDown width={16} height={16} stroke="#000" />
+                </div>
+                {openDropdown === 'status' && (
+                  <div className="absolute w-full mt-1 bg-white border border-bordrColor rounded-xl shadow-lg z-10">
+                    {statusOptions.map((status, idx) => (
+                      <div
+                        key={idx}
+                        className="px-4 py-2 hover:bg-gray-50 cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                        onClick={() => {
+                          setStatusFilter(status);
+                          setCurrentPage(1);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        {status}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
+              </div>
+            )}
+
+            {(categoryFilter !== 'All Categories' || (!isCentralHubAdmin && statusFilter !== 'All Status') || searchTerm !== '') && (
+              <div
+                onClick={() => {
+                  setCategoryFilter('All Categories');
+                  setStatusFilter('All Status');
+                  setSearchTerm('');
+                  setDebouncedSearchTerm('');
+                }}
+                className="border px-5 py-2 flex items-center gap-3 rounded-lg border-red-300 text-red-600 cursor-pointer hover:bg-red-50"
+              >
+                <h1>Reset</h1>
               </div>
             )}
           </div>
-        )}
 
-        {(categoryFilter !== 'All Categories' || (!isCentralHubAdmin && statusFilter !== 'All Status') || searchTerm !== '') && (
-          <div
-            onClick={() => {
-              setCategoryFilter('All Categories');
-              setStatusFilter('All Status');
-              setSearchTerm('');
-              setDebouncedSearchTerm('');
-            }}
-            className="border px-5 py-2 flex items-center gap-3 rounded-lg border-red-300 text-red-600 cursor-pointer hover:bg-red-50"
-          >
-            <h1>Reset</h1>
+          <div className="mt-4">
+            <DataTable
+              title="Products Inventory"
+              data={filteredProducts}
+              columns={columns}
+              showPagination={true}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalResults={totalResults}
+              onPageChange={(page) => setCurrentPage(page)}
+              isLoading={loading}
+              emptyMessage="No products found"
+              rowsPerPage={rowsPerPage}
+            />
           </div>
-        )}
-      </div>
-
-      <div className="mt-4">
-        <DataTable
-          title="Products Inventory"
-          data={filteredProducts}
-          columns={columns}
-          showPagination={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalResults={totalResults}
-          onPageChange={(page) => setCurrentPage(page)}
-          isLoading={loading}
-          emptyMessage="No products found"
-          rowsPerPage={rowsPerPage}
+        </>
+      ) : (
+        <ProductNotifications
+          notifications={productNotifications}
+          onMarkAsRead={handleMarkAsRead}
+          onMarkAllAsRead={markAllNotificationsAsRead}
+          onViewProduct={handleViewProductInTable}
         />
-      </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog

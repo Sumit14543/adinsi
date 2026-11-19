@@ -1,6 +1,7 @@
 // components/Common/Dialog.jsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { XIcon } from '../../../assets/SvgIcons/SvgIcons';
+import { lockBodyScroll } from '../../../lib/bodyScrollLock';
 
 const Dialog = ({
   isOpen,
@@ -14,24 +15,24 @@ const Dialog = ({
   closeOnEsc = false,
   className = '',
 }) => {
+  const titleId = useId();
   
   // Handle ESC key press (disabled by default so popups only close via cross/buttons)
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleEscKey = (event) => {
       if (closeOnEsc && event.key === 'Escape') {
         onClose();
       }
     };
 
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscKey);
-      // Prevent body scroll when dialog is open
-      document.body.style.overflow = 'hidden';
-    }
+    document.addEventListener('keydown', handleEscKey);
+    const unlockBodyScroll = lockBodyScroll(document.body);
 
     return () => {
       document.removeEventListener('keydown', handleEscKey);
-      document.body.style.overflow = 'unset';
+      unlockBodyScroll();
     };
   }, [isOpen, closeOnEsc, onClose]);
 
@@ -63,17 +64,17 @@ const Dialog = ({
         className={`bg-white rounded-2xl pb-5 shadow-xl w-full ${className ? className : sizeClasses[size]} transform transition-all`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="dialog-title"
+        aria-labelledby={hasTitle ? titleId : undefined}
       >
         {/* Header */}
         <div className={`flex items-center ${hasTitle ? 'justify-between' : 'justify-end'} px-6 pt-4`}>
           {hasTitle && (
             typeof title === 'string' ? (
-              <h2 id="dialog-title" className="text-xl font-semibold text-dark">
+              <h2 id={titleId} className="text-xl font-semibold text-dark">
                 {title}
               </h2>
             ) : (
-              <div id="dialog-title" className="flex items-center">
+              <div id={titleId} className="flex items-center">
                 {title}
               </div>
             )

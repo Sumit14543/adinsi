@@ -124,6 +124,7 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
                 ordered: item.orderedQty ?? item.ordered ?? 0,
                 received: item.receivedQty ?? item.received ?? 0,
                 damaged: item.damagedQty ?? item.damaged ?? 0,
+                batches: item.batches,
                 batchNo: item.batchNo || `BTH-2026-${String(idx + 1).padStart(3, '0')}`,
                 mfgDate: formatDateDisplay(item.mfgDate, "10 Feb 2026"),
                 expiryDate: formatDateDisplay(item.expiryDate, "28 Feb 2026"),
@@ -197,9 +198,22 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             minWidth: '10px',
             headerClassName: "text-left",
             cellClassName: "text-center",
-            render: (row) => (
-                <span className="text-sm text-[#434241]">{row.batchNo}</span>
-            )
+            render: (row) => {
+                if (row.batches && Array.isArray(row.batches) && row.batches.length > 1) {
+                    return (
+                        <div className="flex flex-col gap-1 items-start text-left">
+                            {row.batches.map((b, idx) => (
+                                <span key={idx} className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono bg-gray-100 text-[#434241]">
+                                    {b.batchNo} {b.quantity ? `(${b.quantity})` : ''}
+                                </span>
+                            ))}
+                        </div>
+                    );
+                }
+                return (
+                    <span className="text-sm text-[#434241]">{row.batchNo}</span>
+                );
+            }
         },
         {
             id: 'mfgDate',
@@ -208,9 +222,22 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             minWidth: '10px',
             headerClassName: "text-left",
             cellClassName: "text-center",
-            render: (row) => (
-                <span className="text-sm text-[#434241] font-medium">{row.mfgDate}</span>
-            )
+            render: (row) => {
+                if (row.batches && Array.isArray(row.batches) && row.batches.length > 1) {
+                    return (
+                        <div className="flex flex-col gap-1 items-start text-left">
+                            {row.batches.map((b, idx) => (
+                                <span key={idx} className="text-sm text-[#434241] font-medium leading-[26px]">
+                                    {formatDateDisplay(b.mfgDate, row.mfgDate)}
+                                </span>
+                            ))}
+                        </div>
+                    );
+                }
+                return (
+                    <span className="text-sm text-[#434241] font-medium">{row.mfgDate}</span>
+                );
+            }
         },
         {
             id: 'expiryDate',
@@ -219,9 +246,22 @@ const ItemsReceived = ({ items: propItems, grnData }) => {
             minWidth: '10px',
             headerClassName: "text-left",
             cellClassName: "text-center",
-            render: (row) => (
-                <span className="text-sm text-[#434241] font-medium">{row.expiryDate}</span>
-            )
+            render: (row) => {
+                if (row.batches && Array.isArray(row.batches) && row.batches.length > 1) {
+                    return (
+                        <div className="flex flex-col gap-1 items-start text-left">
+                            {row.batches.map((b, idx) => (
+                                <span key={idx} className="text-sm text-[#434241] font-medium leading-[26px]">
+                                    {formatDateDisplay(b.expiryDate, row.expiryDate)}
+                                </span>
+                            ))}
+                        </div>
+                    );
+                }
+                return (
+                    <span className="text-sm text-[#434241] font-medium">{row.expiryDate}</span>
+                );
+            }
         },
         {
             id: 'unitPrice',

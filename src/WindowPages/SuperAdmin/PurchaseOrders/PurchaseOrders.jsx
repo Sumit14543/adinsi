@@ -735,20 +735,22 @@ const getDefaultContactForSupplier = (supplierName = '') => {
   return { phone: '+91 98765 00099', email: 'supply@adinsi-vendors.in', city: 'Bengaluru' };
 };
 
-const getSuppliersForHub = (hub) => {
-  if (!hub || !Array.isArray(hub.products)) return [];
+const getSuppliersForHub = (hub, po) => {
+  const prods = po?.products || hub?.products || [];
+  if (!Array.isArray(prods)) return [];
   const map = new Map();
-  const supplierStatuses = hub.supplierStatuses || {};
+  const supplierStatuses = hub?.supplierStatuses || {};
 
-  hub.products.forEach((p) => {
+  prods.forEach((p) => {
     const suppName = p.supplier_name || getDefaultSupplierForProduct(p.product);
     if (!map.has(suppName)) {
       const contactInfo = getDefaultContactForSupplier(suppName);
-      const defaultStatus = hub.status === 'Stock Ordered' ? 'Stock Ordered' : 'Pending';
+      const defaultStatus = hub?.status === 'Stock Ordered' ? 'Stock Ordered' : 'Pending';
       const currentStatus = supplierStatuses[suppName] || p.supplier_order_status || defaultStatus;
 
       map.set(suppName, {
         id: `SUP-${suppName.replace(/[^a-zA-Z0-9]/g, '-').toUpperCase()}`,
+        poNumber: p.poNumber || p.po_number || po?.poNumber || 'PO-BLR-2026-001',
         supplier_name: suppName,
         category: p.supplier_category || getDefaultCategoryForSupplier(suppName),
         phone: p.supplier_phone || contactInfo.phone,
@@ -1561,22 +1563,17 @@ const SuperAdminCentralHubPO = () => {
   // Columns for Level 2: Central Hub Purchase Orders List (New Page)
   const hubPOColumns = [
     {
-      id: 'po_number',
-      header: 'PO NUMBER / REQ NO',
-      accessor: 'poNumber',
+      id: 'req_number',
+      header: 'REQUEST NUMBER',
+      accessor: 'reqNo',
       minWidth: '220px',
       headerClassName: 'text-left pl-5',
       cellClassName: 'text-left pl-5',
       render: (row) => (
         <div className="flex flex-col py-1.5 justify-center">
           <span className="font-inter font-bold text-[13px] text-dark leading-tight">
-            {row.poNumber}
+            {row.reqNo || row.poNumber}
           </span>
-          {row.reqNo && (
-            <span className="font-inter font-normal text-xs text-[#7E6F67] leading-tight mt-1">
-              Req No: {row.reqNo}
-            </span>
-          )}
         </div>
       )
     },
@@ -1676,6 +1673,52 @@ const SuperAdminCentralHubPO = () => {
     const start = (poCurrentPage - 1) * rowsPerPage;
     return filteredHubPOs.slice(start, start + rowsPerPage);
   }, [filteredHubPOs, poCurrentPage]);
+
+  // Export Central Hub Purchase Orders / Restock Requests table to CSV
+  const handleExportHubPOs = () => {
+    if (!filteredHubPOs || filteredHubPOs.length === 0) {
+      toast.error('No requests data to export');
+      return;
+    }
+
+    const headers = [
+      'REQUEST NUMBER',
+      'DATE',
+      'PRODUCT ITEMS COUNT',
+      'PRODUCTS',
+      'STATUS',
+      'ORDER VALUE (INR)'
+    ];
+
+    const rows = filteredHubPOs.map((po) => {
+      const itemsCount = po.itemsCount || (Array.isArray(po.products) ? po.products.length : 0);
+      const prodList = Array.isArray(po.products)
+        ? po.products.map((p) => p.product || p.name).join('; ')
+        : '';
+
+      return [
+        `"${(po.reqNo || po.poNumber || '').replace(/"/g, '""')}"`,
+        `"${(po.date || po.createdDate || '').replace(/"/g, '""')}"`,
+        itemsCount,
+        `"${prodList.replace(/"/g, '""')}"`,
+        `"${(po.status || 'Active').replace(/"/g, '""')}"`,
+        po.totalAmount || 0
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    const hubSafe = (selectedHubForView?.hub_name || 'Hub').replace(/[^a-zA-Z0-9_-]/g, '_');
+    link.setAttribute('download', `${hubSafe}_requests_list.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Requests list exported successfully!');
+  };
 
   const calculateProgress = (current, max) => {
     if (!max || max === 0) return 0;
@@ -1814,8 +1857,8 @@ const SuperAdminCentralHubPO = () => {
   // -------------------------------------------------------------------------------------------------
   const hubSuppliers = useMemo(() => {
     if (!selectedHubForView) return [];
-    return getSuppliersForHub(selectedHubForView);
-  }, [selectedHubForView]);
+    return getSuppliersForHub(selectedHubForView, selectedPOForView);
+  }, [selectedHubForView, selectedPOForView]);
 
   const filteredHubSuppliers = useMemo(() => {
     return hubSuppliers.filter((s) => {
@@ -1829,11 +1872,12 @@ const SuperAdminCentralHubPO = () => {
         const matchCat = s.category.toLowerCase().includes(q);
         const matchCity = s.city.toLowerCase().includes(q);
         const matchPhone = s.phone.includes(q);
-        if (!matchName && !matchCat && !matchCity && !matchPhone) return false;
+        const matchPo = (s.poNumber || selectedPOForView?.poNumber || '').toLowerCase().includes(q);
+        if (!matchName && !matchCat && !matchCity && !matchPhone && !matchPo) return false;
       }
       return true;
     });
-  }, [hubSuppliers, supplierStatusFilter, supplierSearch]);
+  }, [hubSuppliers, supplierStatusFilter, supplierSearch, selectedPOForView]);
 
   const totalSupplierResults = filteredHubSuppliers.length;
   const totalSupplierPages = Math.max(Math.ceil(totalSupplierResults / rowsPerPage), 1);
@@ -1842,15 +1886,84 @@ const SuperAdminCentralHubPO = () => {
     return filteredHubSuppliers.slice(start, start + rowsPerPage);
   }, [filteredHubSuppliers, supplierPage]);
 
+  // Export filtered suppliers breakdown table to CSV
+  const handleExportSuppliers = () => {
+    if (!filteredHubSuppliers || filteredHubSuppliers.length === 0) {
+      toast.error('No suppliers data to export');
+      return;
+    }
+
+    const headers = [
+      'PO NUMBER',
+      'SUPPLIER',
+      'CATEGORY',
+      'CONTACT PHONE',
+      'CONTACT EMAIL',
+      'LOCATION',
+      'PRODUCTS TO RESTOCK',
+      'CRITICAL STOCK',
+      'LOW STOCK',
+      'SAFE STOCK',
+      'ORDER STATUS'
+    ];
+
+    const rows = filteredHubSuppliers.map((s) => {
+      const critical = (s.products || []).filter((p) => p.status === 'Critical').length;
+      const low = (s.products || []).filter((p) => p.status === 'Low Stock').length;
+      const safe = (s.products || []).length - critical - low;
+      const poNum = s.poNumber || selectedPOForView?.poNumber || '';
+
+      return [
+        `"${poNum.replace(/"/g, '""')}"`,
+        `"${(s.supplier_name || '').replace(/"/g, '""')}"`,
+        `"${(s.category || '').replace(/"/g, '""')}"`,
+        `"${(s.phone || '').replace(/"/g, '""')}"`,
+        `"${(s.email || '').replace(/"/g, '""')}"`,
+        `"${(s.city || '').replace(/"/g, '""')}"`,
+        (s.products || []).length,
+        critical,
+        low,
+        safe,
+        `"${(s.status || 'Pending').replace(/"/g, '""')}"`
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    const poNum = (selectedPOForView?.poNumber || 'PO').replace(/[^a-zA-Z0-9_-]/g, '_');
+    link.setAttribute('download', `${poNum}_suppliers_breakdown.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Suppliers breakdown exported successfully!');
+  };
+
   // Columns for Level 2 (Suppliers Table)
   const supplierColumns = [
+    {
+      id: 'po_number',
+      header: 'PO NUMBER',
+      accessor: 'poNumber',
+      minWidth: '170px',
+      headerClassName: 'text-left pl-5',
+      cellClassName: 'text-left pl-5',
+      render: (row) => (
+        <span className="font-inter font-bold text-[13px] text-dark leading-tight">
+          {row.poNumber || selectedPOForView?.poNumber || 'PO-BLR-2026-001'}
+        </span>
+      )
+    },
     {
       id: 'supplier',
       header: 'SUPPLIER',
       accessor: 'supplier_name',
       minWidth: '220px',
-      headerClassName: 'text-left pl-5',
-      cellClassName: 'text-left pl-5',
+      headerClassName: 'text-left',
+      cellClassName: 'text-left',
       render: (row) => (
         <div className="flex items-center gap-3 py-2">
           <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center flex-shrink-0 text-blue-700 font-semibold text-xs">
@@ -2035,6 +2148,51 @@ const SuperAdminCentralHubPO = () => {
     return filteredDetailProducts.slice(start, start + rowsPerPage);
   }, [filteredDetailProducts, detailPage]);
 
+  // Export filtered supplier products table to CSV
+  const handleExportSupplierProducts = () => {
+    if (!filteredDetailProducts || filteredDetailProducts.length === 0) {
+      toast.error('No products data to export');
+      return;
+    }
+
+    const headers = [
+      'PRODUCT',
+      'SKU',
+      'STOCK LEVEL',
+      'MIN / MAX',
+      'REORDER QTY',
+      'DAYS OF STOCK',
+      'STATUS'
+    ];
+
+    const rows = filteredDetailProducts.map((p) => {
+      const stockLevelStr = `${p.stockLevel ?? 0} ${p.stockUnit || ''}`.trim();
+      return [
+        `"${(p.product || '').replace(/"/g, '""')}"`,
+        `"${(p.sku || '').replace(/"/g, '""')}"`,
+        `"${stockLevelStr.replace(/"/g, '""')}"`,
+        `"${(p.minMax || `${p.minStock ?? ''} / ${p.maxStock ?? ''}`).replace(/"/g, '""')}"`,
+        `"${(p.reorderQty || '').replace(/"/g, '""')}"`,
+        `"${(p.daysOfStock || '').replace(/"/g, '""')}"`,
+        `"${(p.status || '').replace(/"/g, '""')}"`
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    const suppName = (selectedSupplierForView?.supplier_name || 'Supplier').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const poNum = (selectedPOForView?.poNumber || 'PO').replace(/[^a-zA-Z0-9_-]/g, '_');
+    link.setAttribute('download', `${poNum}_${suppName}_products.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Supplier products exported successfully!');
+  };
+
   // =================================================================================================
   // LEVEL 4 VIEW: PRODUCTS UNDER A SPECIFIC SUPPLIER FOR THIS PO
   // =================================================================================================
@@ -2103,6 +2261,15 @@ const SuperAdminCentralHubPO = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleExportSupplierProducts}
+              className="bg-white border border-bordrColor hover:bg-gray-50 text-dark rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-3.5 py-2 transition inline-flex items-center gap-1.5"
+              title="Export Products to CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-gray-600" />
+              <span>Export</span>
+            </button>
             <button
               type="button"
               onClick={() => handleToggleSupplierOrderStatus(selectedHubForView.id, selectedSupplierForView.supplier_name)}
@@ -2256,6 +2423,15 @@ const SuperAdminCentralHubPO = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleExportSuppliers}
+              className="bg-white border border-bordrColor hover:bg-gray-50 text-dark rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-3.5 py-2 transition inline-flex items-center gap-1.5"
+              title="Export Suppliers to CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-gray-600" />
+              <span>Export</span>
+            </button>
             <span className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${
               isOrdered
                 ? 'bg-[#DCFCE7] text-[#008236] border-[#BBF7D0]'
@@ -2427,12 +2603,15 @@ const SuperAdminCentralHubPO = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <HeaderButton
-              icon={<Upload className="w-4 h-4 text-white" />}
-              className="bg-[#00A63E] hover:bg-green-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-4 py-2.5 transition flex items-center gap-2"
-              title="Import PO"
-              onClick={() => handleOpenImportModal(selectedHubForView.id)}
-            />
+            <button
+              type="button"
+              onClick={handleExportHubPOs}
+              className="bg-white border border-bordrColor hover:bg-gray-50 text-dark rounded-xl text-xs font-semibold shadow-xs cursor-pointer px-3.5 py-2 transition inline-flex items-center gap-1.5"
+              title="Export Requests to CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-gray-600" />
+              <span>Export</span>
+            </button>
           </div>
         </div>
 
@@ -2482,7 +2661,7 @@ const SuperAdminCentralHubPO = () => {
               <SearchIcon width={16} height={16} stroke={'#99A1AF'} />
               <input
                 type="text"
-                placeholder="Search by PO number, Req No, or product..."
+                placeholder="Search by Request No, or product..."
                 className="w-full outline-none bg-transparent text-sm font-inter text-dark placeholder:text-[#99A1AF]"
                 value={poSearchQuery}
                 onChange={(e) => {

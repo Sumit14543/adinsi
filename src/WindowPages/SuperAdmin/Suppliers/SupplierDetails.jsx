@@ -14,6 +14,7 @@ import ConfirmationModal from './componenets/ConfirmationMoadle'
 import { getApiError } from '../../../lib/error'
 import { GetSupplierDetail } from '../../../lib/CS_Api'
 import { useAuth } from '../../../hooks/useAuth'
+import { getStoredRegionalSuppliers } from './regionalSupplierData'
 
 const CustomerDetails = () => {
   const navigate = useNavigate();
@@ -42,6 +43,21 @@ const CustomerDetails = () => {
     }
   }, [location.search, location?.state, slug]);
 
+  const returnUrl = useMemo(() => {
+    const ret = location?.state?.returnUrl;
+    if (ret) {
+      try {
+        sessionStorage.setItem(`supplier_return_${slug || 'current'}`, ret);
+      } catch (e) {}
+      return ret;
+    }
+    try {
+      return sessionStorage.getItem(`supplier_return_${slug || 'current'}`) || '';
+    } catch (e) {
+      return '';
+    }
+  }, [location?.state?.returnUrl, slug]);
+
   // Strictly identify if viewing supplier from Super Admin's Central Hub section
   const isSuperAdminCentralHubSupplier = isSuperAdmin && (
     fromParam === 'central-hub' ||
@@ -53,7 +69,22 @@ const CustomerDetails = () => {
     searchParams.get('from') === 'central_hub'
   );
 
-  const initialSupplier = location?.state?.supplier || null;
+  const regionalMatch = useMemo(() => {
+    if (!slug) return null;
+    try {
+      const list = getStoredRegionalSuppliers();
+      return list.find(s =>
+        s.supp_slug === slug ||
+        s.id === slug ||
+        String(s.id).toLowerCase() === String(slug).toLowerCase() ||
+        String(s.supp_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === String(slug).toLowerCase()
+      ) || null;
+    } catch {
+      return null;
+    }
+  }, [slug]);
+
+  const initialSupplier = location?.state?.supplier || regionalMatch || null;
   const [supplierData, setSupplierData] = useState(initialSupplier);
   const [loading, setLoading] = useState(!initialSupplier);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -90,6 +121,15 @@ const CustomerDetails = () => {
       } catch (error) {
         console.error('Failed to fetch supplier details:', error);
         if (!initialSupplier) {
+          try {
+            const stored = getStoredRegionalSuppliers().find(
+              s => s.supp_slug === slug || s.id === slug || String(s.id).toLowerCase() === String(slug).toLowerCase()
+            );
+            if (stored) {
+              setSupplierData(stored);
+              return;
+            }
+          } catch (e) {}
           toast.error(getApiError(error, 'Failed to load supplier details'));
           setSupplierData(null);
         }
@@ -208,6 +248,7 @@ const CustomerDetails = () => {
         <div className='flex items-center gap-3'>
           <BackButton
             fallbackPath={
+              returnUrl ||
               location?.state?.returnUrl ||
               (fromParam === 'central-hub' ? '/dashboard/central-hub' :
                fromParam === 'store' ? '/dashboard/store' :
@@ -272,7 +313,7 @@ const CustomerDetails = () => {
         {/* left  */}
         <div className='flex gap-4 py-4 flex-col '>
           <ContectInfirmation supplierData={supplierData} />
-          {!isSuperAdminCentralHubSupplier && (
+          {(!isSuperAdminCentralHubSupplier || isRegionalSupplier) && (
             <BusinessInformation supplierData={supplierData} isCentralHubAdmin={isCentralHubAdmin} isRegionalSupplier={isRegionalSupplier} />
           )}
         </div>

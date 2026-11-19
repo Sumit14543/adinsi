@@ -62,6 +62,7 @@ const StoreDetails = lazy(() => import('../WindowPages/SuperAdmin/store/StoreDet
 const StoreEdit = lazy(() => import('../WindowPages/SuperAdmin/store/StoreEdit'));
 const CentralHub = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/CentralHub'));
 const CentralHubDetails = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/CentralHubDetails'));
+const AddCentralHub = lazy(() => import('../WindowPages/SuperAdmin/CentralHub/AddCentralHub'));
 const SuperAdmin_DeliveryPartners = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartners'));
 const Super_DeliveryPartnerDetails = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/DeliveryPartnerDetails'));
 const Super_Pendingapproval = lazy(() => import('../WindowPages/SuperAdmin/DeliveryPartners/Pendingapproval'));
@@ -212,6 +213,8 @@ const AppRoutes = () => {
                             <Route path="store-details" element={<StoreDetails />} />
                             <Route path="store-edit" element={<StoreEdit />} />
                             <Route path="central-hub" element={<CentralHub />} />
+                            <Route path="central-hub-add" element={<AddCentralHub />} />
+                            <Route path="add-central-hub" element={<AddCentralHub />} />
                             <Route path="central-hub-details" element={<CentralHubDetails />} />
                             <Route path="delivery-partners" element={<SuperAdmin_DeliveryPartners />} />
                             <Route path="delivery-partners-details" element={<Super_DeliveryPartnerDetails />} />

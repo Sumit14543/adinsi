@@ -42,6 +42,10 @@ const StockAlerts = () => {
     return <StoreInventoryStockAlerts />
   }
 
+  return <StoreAdminStockAlerts user={user} />;
+};
+
+const StoreAdminStockAlerts = ({ user }) => {
   const [selectedTab, setSelectedTab] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);

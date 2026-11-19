@@ -1,13 +1,41 @@
 // BatchExpiry/components/ConfirmBatchDetailsModal.jsx
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Dialog from '../../../../components/DeshBoardComponents/common/Dialog';
 import { CalenderIcon, CubeIcon } from '../../../../assets/SvgIcons/SvgIcons';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../../hooks/useAuth';
+import { getApiError } from '../../../../lib/error';
 
 const ConfirmBatchDetailsModal = ({ isOpen, onClose, batchData, onConfirm }) => {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
+    const confirmingRef = useRef(false);
+
+    let storedUserType = '';
+    try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        storedUserType = u?.user_type || u?.role || '';
+    } catch (e) {}
+
+    const rawRole = String(
+        user?.user_type ||
+        user?.role ||
+        storedUserType ||
+        localStorage.getItem('role') ||
+        localStorage.getItem('userRole') ||
+        ''
+    ).toUpperCase();
+
+    const isStoreRole =
+        rawRole === 'STORE_ADMIN' ||
+        rawRole === 'STORE_INVENTORY_MANAGER' ||
+        rawRole === 'STORE_MANAGER' ||
+        rawRole === 'SIM' ||
+        rawRole === 'AD' ||
+        rawRole === 'SM' ||
+        (rawRole.includes('STORE') && !rawRole.includes('CENTRAL'));
 
     if (!batchData) return null;
 
@@ -35,24 +63,30 @@ const ConfirmBatchDetailsModal = ({ isOpen, onClose, batchData, onConfirm }) => 
     const daysToExpiry = calculateDaysToExpiry(batchData.expiryDate);
 
     const handleConfirm = async () => {
+        if (confirmingRef.current) return;
+        confirmingRef.current = true;
         setIsLoading(true);
 
-        // Simulate loading for 2 seconds
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        try {
+            // Preserve the existing confirmation delay and demo behaviour.
+            await new Promise(resolve => setTimeout(resolve, 2000));
 
-        // Call the onConfirm callback if provided
-        if (onConfirm) {
-            onConfirm(batchData);
-        } else {
-            // Default behavior
-            toast.success('Batch added successfully');
-            setTimeout(() => {
-                navigate('/dashboard/batch-expiry');
-            }, 1500);
+            if (onConfirm) {
+                await onConfirm(batchData);
+            } else {
+                toast.success('Batch added successfully');
+                setTimeout(() => {
+                    navigate('/dashboard/batch-expiry');
+                }, 1500);
+            }
+
+            onClose();
+        } catch (error) {
+            toast.error(getApiError(error, 'Unable to add batch. Please try again.'));
+        } finally {
+            confirmingRef.current = false;
+            setIsLoading(false);
         }
-
-        setIsLoading(false);
-        onClose();
     };
 
     return (
@@ -124,7 +158,9 @@ const ConfirmBatchDetailsModal = ({ isOpen, onClose, batchData, onConfirm }) => 
 
                             {/* Supplier */}
                             <tr className="bg-white">
-                                <td className="px-4 py-3 text-sm font-medium text-gray-500 bg-gray-50">Supplier</td>
+                                <td className="px-4 py-3 text-sm font-medium text-gray-500 bg-gray-50">
+                                    {isStoreRole ? 'Regional Supplier' : 'Supplier'}
+                                </td>
                                 <td className="px-4 py-3 text-sm font-bold text-dark">
                                     {batchData.supplier || 'Amul Dairy'}
                                 </td>

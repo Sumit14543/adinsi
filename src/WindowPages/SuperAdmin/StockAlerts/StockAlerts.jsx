@@ -23,6 +23,10 @@ const StockAlerts = ({ embedded = false }) => {
     return <CHStockAlerts embedded={embedded} />
   }
 
+  return <SuperAdminStockAlerts embedded={embedded} />;
+};
+
+const SuperAdminStockAlerts = ({ embedded }) => {
   // Original SuperAdmin StockAlerts view
   const [selectedTab, setselectedTab] = useState(() => {
     try {

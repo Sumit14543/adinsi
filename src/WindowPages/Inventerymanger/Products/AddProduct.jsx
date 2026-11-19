@@ -716,6 +716,39 @@ const AddProduct = () => {
       } else {
         await addProduct(payload);
         toast.success('Product added successfully');
+        try {
+          const catObj = categories.find(c => String(c.id) === String(selectedCategory));
+          const unitObj = units.find(u => String(u.id) === String(selectedUnit));
+          const firstImg = images && images.length > 0 ? (typeof images[0] === 'string' ? images[0] : images[0]?.url) : null;
+          const prodName = name || payload.name || 'New Product';
+          const prodSku = sku || payload.product_sku || '';
+          const prodCat = catObj?.category_name || 'General';
+          const formattedTime = new Date().toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+          }).toLowerCase();
+          const newNotif = {
+            id: Date.now(),
+            title: prodName,
+            product: prodName,
+            sku: prodSku,
+            message: `New product added to catalog: ${prodName} (${prodCat}). Selling price: ₹${sellingPrice || payload.selling_price || 0}. Available for store ordering.`,
+            status: 'Low',
+            time: formattedTime,
+            read: false,
+          };
+          const existingNotifs = JSON.parse(localStorage.getItem('store_product_notifications') || '[]');
+          existingNotifs.unshift(newNotif);
+          localStorage.setItem('store_product_notifications', JSON.stringify(existingNotifs));
+          window.dispatchEvent(new CustomEvent('store_product_notification_added', { detail: newNotif }));
+        } catch (notifErr) {
+          console.error('Failed to dispatch new product notification:', notifErr);
+        }
       }
 
       try {

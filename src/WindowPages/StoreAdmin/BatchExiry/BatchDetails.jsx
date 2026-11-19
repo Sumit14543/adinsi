@@ -9,13 +9,39 @@ import ProductInformation from './components/ProductInformation';
 import DatesExpiryCard from './components/DatesExpiryCard';
 import QuickSummary from './components/QuickSummary';
 import CreateWriteOff from './components/CreateWriteOff';
+import { useAuth } from '../../../hooks/useAuth';
 
 const BatchDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const batch = location.state?.batch;
 
   const [isWriteOffDialogOpen, setIsWriteOffDialogOpen] = useState(false);
+
+  let storedUserType = '';
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    storedUserType = u?.user_type || u?.role || '';
+  } catch (e) {}
+
+  const rawRole = String(
+    user?.user_type ||
+    user?.role ||
+    storedUserType ||
+    localStorage.getItem('role') ||
+    localStorage.getItem('userRole') ||
+    ''
+  ).toUpperCase();
+
+  const isStoreRole =
+    rawRole === 'STORE_ADMIN' ||
+    rawRole === 'STORE_INVENTORY_MANAGER' ||
+    rawRole === 'STORE_MANAGER' ||
+    rawRole === 'SIM' ||
+    rawRole === 'AD' ||
+    rawRole === 'SM' ||
+    (rawRole.includes('STORE') && !rawRole.includes('CENTRAL'));
 
   // If no batch data, redirect back
   React.useEffect(() => {
@@ -121,9 +147,13 @@ const BatchDetails = () => {
 
           {/* Supplier Information Card */}
           <Card className="p-6">
-            <h2 className="text-[20px] font-bold text-dark mb-4">Supplier Information</h2>
+            <h2 className="text-[20px] font-bold text-dark mb-4">
+              {isStoreRole ? 'Regional Supplier Information' : 'Supplier Information'}
+            </h2>
             <div className='bg-[#F9FAFB] rounded-xl p-5'>
-              <p className="text-sm font-normal text-[#4A5565] mb-1">Supplier Name</p>
+              <p className="text-sm font-normal text-[#4A5565] mb-1">
+                {isStoreRole ? 'Regional Supplier Name' : 'Supplier Name'}
+              </p>
               <p className="font-bold text-[18px] text-dark">{batch.supplier || 'N/A'}</p>
             </div>
           </Card>
